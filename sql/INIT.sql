@@ -1,6 +1,6 @@
 -- First release system seed. Generated exclusively from an isolated empty database.
 -- Existing default-account credential contract is preserved; change it before exposing this development installation.
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4 ;
 
 
 INSERT INTO `PEACH_AUTH_FUNCTION` (`ID`,`TENANT_ID`,`ORG_ID`,`PARTY_CODE`,`PARTY_TYPE`,`FUNC_CODE`,`STATE`,`CREATED_TIME`,`CREATOR_ID`,`MODIFY_TIME`,`MODIFIER_ID`,`IS_DELETE`) VALUES

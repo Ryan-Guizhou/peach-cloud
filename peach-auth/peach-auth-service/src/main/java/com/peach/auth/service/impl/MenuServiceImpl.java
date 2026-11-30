@@ -1,7 +1,7 @@
 package com.peach.auth.service.impl;
 
 import com.github.pagehelper.page.PageMethod;
-
+import com.peach.common.constant.PubCommonConst;
 import lombok.RequiredArgsConstructor;
 
 import com.github.pagehelper.PageInfo;
@@ -19,7 +19,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 import java.util.HashSet;
-import java.util.UUID;
+import java.util.Optional;
+
 import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.entity.FunctionDO;
 import com.peach.auth.service.support.AdminScope;
@@ -64,16 +65,20 @@ public class MenuServiceImpl implements IMenuService {
     public void add(MenuDTO menuDTO) {
         MenuDO menuDO = new MenuDO();
         BeanUtils.copyProperties(menuDTO, menuDO);
-        menuDO.setMenuId(UUID.randomUUID().toString().replace("-", ""));
+        menuDO.setMenuId(StringUtil.getUUID());
         menuDO.setTenantId(AdminScope.actor().getTenantId());
-        menuDO.setIsDelete(0);
-        if (menuDO.getIsLeaf() == null) menuDO.setIsLeaf(1);
-        if (menuDO.getIsDisable() == null) menuDO.setIsDisable(0);
-        if (menuDO.getIsShow() == null) menuDO.setIsShow(1);
-        validateRelations(menuDO);
+        menuDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
+        menuDO.setIsLeaf(Optional.ofNullable(menuDO.getIsLeaf()).orElse(PubCommonConst.LOGIC_TRUE));
+        menuDO.setIsDisable(Optional.ofNullable(menuDO.getIsDisable()).orElse(PubCommonConst.LOGIC_FLASE));
+        menuDO.setIsShow(Optional.ofNullable(menuDO.getIsShow()).orElse(PubCommonConst.LOGIC_TRUE));
         menuDO.setMenuCode(codeGenerator.next(menuDO.getTenantId(), "MENU"));
         menuDO.fillCreateTime(AdminScope.actor().getUserId());
-        try { menuDao.insert(menuDO); } catch (DuplicateKeyException ex) { throw new BusinessException("菜单编码或ID已存在"); }
+        validateRelations(menuDO);
+        try {
+            menuDao.insert(menuDO);
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("菜单编码或ID已存在");
+        }
     }
 
     @Override
@@ -88,11 +93,15 @@ public class MenuServiceImpl implements IMenuService {
         var row = new MenuDO(); BeanUtils.copyProperties(menuDTO, row);
         row.setMenuCode(existing.getMenuCode()); row.setTenantId(existing.getTenantId());
         row.setIsDelete(existing.getIsDelete());
-        if (row.getFuncCode() == null) row.setFuncCode(existing.getFuncCode());
-        if (row.getParentMenuId() == null) row.setParentMenuId(existing.getParentMenuId());
-        validateRelations(row);
+        row.setFuncCode(StringUtil.nvl(row.getFuncCode(),existing.getFuncCode()));
+        row.setParentMenuId(StringUtil.nvl(row.getParentMenuId(),existing.getParentMenuId()));
         row.fillModifyTime(AdminScope.actor().getUserId());
-        try { menuDao.updateById(row); } catch (DuplicateKeyException ex) { throw new BusinessException("菜单编码或ID已存在"); }
+        validateRelations(row);
+        try {
+            menuDao.updateById(row);
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("菜单编码或ID已存在");
+        }
     }
 
     private void validateRelations(MenuDO row) {

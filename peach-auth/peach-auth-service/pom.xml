@@ -18,7 +18,22 @@
     </parent>
 
     <dependencies>
-        <dependency><groupId>com.peach</groupId><artifactId>peach-code-starter</artifactId></dependency>
+
+        <dependency>
+            <groupId>com.peach</groupId>
+            <artifactId>peach-scheduler-starter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.peach</groupId>
+            <artifactId>peach-auth-log-external</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.peach</groupId>
+            <artifactId>peach-code-starter</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>com.peach</groupId>
             <artifactId>peach-auth-entity</artifactId>

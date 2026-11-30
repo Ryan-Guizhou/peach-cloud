@@ -1,6 +1,6 @@
 -- Upgrade existing consumer records to the current JDBC lease/fencing contract.
 -- Select the target Peach database first. Compatible with MySQL 5.7; repeatable.
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4 ;
 
 SET @PEACH_CONSUME_DDL = (
     SELECT IF(COUNT(*) = 0, 'ALTER TABLE MQ_CONSUME_RECORD ADD COLUMN OWNER_TOKEN VARCHAR(64) NULL COMMENT ''当前认领者令牌''',

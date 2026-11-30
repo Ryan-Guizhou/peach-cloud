@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import java.io.Serial;
 import java.io.Serializable;
 import java.io.UnsupportedEncodingException;
+import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -20,6 +21,7 @@ import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -804,5 +806,57 @@ public final class StringUtil implements Serializable {
         }
 
         consumer.accept(value);
+    }
+
+    /**
+     * 通用的「有值才覆盖」赋值工具：仅当新值"有意义"时，才通过 {@code setter} 写入目标对象。
+     *
+     * <p>不同数据类型的判空规则不同，方法内按类型分派：</p>
+     * <ul>
+     *     <li>{@link String}：使用 {@link StringUtil#isNotBlank} 判断，null、空串、纯空白串均视为"无值"；</li>
+     *     <li>{@link Collection}：非 null 且非空集合视为"有值"；</li>
+     *     <li>{@link Map}：非 null 且非空 Map 视为"有值"；</li>
+     *     <li>数组（含基本类型数组）：非 null 且长度大于 0 视为"有值"；</li>
+     *     <li>其他类型（如 {@link Integer}、{@link Long}、{@link Boolean} 等包装类型）：非 null 即视为"有值"。</li>
+     * </ul>
+     *
+     * <p>典型用法（DTO → Entity 的部分字段更新，null/空白值不覆盖原值）：</p>
+     * <pre>{@code
+     * overrideIfNotNull(input.getFuncCode(), row::setFuncCode);
+     * overrideIfNotNull(input.getIsAuth(), row::setIsAuth);
+     * overrideIfNotNull(input.getIsCache(), row::setIsCache);
+     * }</pre>
+     *
+     * <p>注意：</p>
+     * <ul>
+     *     <li>基本类型（{@code int}/{@code long} 等）作为泛型参数会被自动装箱，{@code 0} 会被视为"有值"并覆盖；</li>
+     *     <li>若业务上 {@code 0} 表示"未设置"，需在调用前自行判断，或为本方法扩展 {@link Number} 分支；</li>
+     *     <li>本方法不修改 {@code newVal} 本身，仅决定是否调用 {@code setter}。</li>
+     * </ul>
+     *
+     * @param newVal 待写入的新值，为 null 时直接跳过
+     * @param setter 写入目标的 setter 方法引用，如 {@code row::setFuncCode}
+     * @param <T>    新值类型
+     */
+    public static <T> void overrideIfNotNull(T newVal, Consumer<T> setter) {
+        if (newVal == null) {
+            return;
+        }
+        boolean hasValue;
+        if (newVal instanceof String str) {
+            hasValue = StringUtil.isNotBlank(str);
+        } else if (newVal instanceof Collection<?> coll) {
+            hasValue = !coll.isEmpty();
+        } else if (newVal instanceof Map<?, ?> map) {
+            hasValue = !map.isEmpty();
+        } else if (newVal.getClass().isArray()) {
+            hasValue = Array.getLength(newVal) > 0;
+        } else {
+            // Integer / Long / Boolean 等包装类型：非 null 即视为有值
+            hasValue = true;
+        }
+        if (hasValue) {
+            setter.accept(newVal);
+        }
     }
 }

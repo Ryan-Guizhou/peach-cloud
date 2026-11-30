@@ -69,7 +69,7 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
                 authPartyDO.setId(UniqueIdFacade.nextId());
                 authPartyDO.setTenantId(userRoleAuthDTO.getTenantId());
                 authPartyDO.setOrgId(userRoleAuthDTO.getOrgId());
-                authPartyDO.setRoleCode(roleCode.trim());
+                authPartyDO.setRoleCode(StringUtil.trim(roleCode));
                 authPartyDO.setRoleType("CUSTOM");
                 authPartyDO.setPartyCode(userRoleAuthDTO.getUserCode().trim());
                 authPartyDO.setPartyType("USER");
@@ -112,7 +112,7 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
     private String currentOperator() {
         try {
             String userId = StpUtil.getLoginIdAsString();
-            return StringUtil.isBlank(userId) ? null : userId;
+            return StringUtil.nvl(userId);
         } catch (RuntimeException exception) {
             return null;
         }

@@ -1,5 +1,7 @@
 package com.peach.auth.dao;
 
+import org.apache.ibatis.annotations.Param;
+
 import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.auth.entity.AuthLogDO;
@@ -16,4 +18,10 @@ import org.springframework.stereotype.Indexed;
 @Indexed
 @MybatisDao
 public interface AuthLogDao extends PeachDao<AuthLogDO, AuthLogVO> {
+    /**
+     * 后台保留期清理，删除所有严格早于截止时间的日志。
+     * @param cutoff 由内部任务计算的固定截止时间
+     * @return 删除数量
+     */
+    int deleteExpired(@Param("cutoff") String cutoff);
 }

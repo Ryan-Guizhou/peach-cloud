@@ -1,24 +1,27 @@
 package com.peach.auth.service.impl;
 
+import com.peach.common.util.StringUtil;
+
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.LoginLogDao;
 import com.peach.auth.entity.LoginLogDO;
 import com.peach.auth.qo.LoginLogQO;
 import com.peach.auth.service.support.LoginAuditContext;
-import com.peach.auth.service.support.LoginAuditProperties;
+import com.peach.auth.service.support.LogRetentionPolicy;
 import com.peach.common.exception.BusinessException;
+import com.peach.common.util.DateUtil;
+import com.peach.common.util.ThrowUtil;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.Duration;
 import java.util.Objects;
 
 /**
- * 登录日志只读查询与保留期清理；客户端不能指定其他租户或绕过平台权限。
+ * 登录日志只读查询；客户端不能指定其他租户或绕过平台权限，保留期与后台清理一致。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
@@ -27,7 +30,6 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class LoginLogService {
     private final LoginLogDao dao;
-    private final LoginAuditProperties properties;
 
     /** 当前租户查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。 */
     public PageInfo<LoginLogDO> pageList(LoginLogQO query) {
@@ -39,28 +41,44 @@ public class LoginLogService {
         query.setTenantId(actor.getTenantId());
         query.setAccountHash(query.getAccount() == null || query.getAccount().isBlank() ? null : LoginAuditContext.hashAccount(query.getAccount()));
         LocalDateTime now = LocalDateTime.now();
-        if (query.getStartTime() == null) query.setStartTime(now.minusDays(7));
-        if (query.getEndTime() == null) query.setEndTime(now.plusSeconds(1));
-        LocalDateTime earliest = now.minusDays(properties.getRetentionDays());
-        if (query.getStartTime().isBefore(earliest)) query.setStartTime(earliest);
-        if (!query.getStartTime().isBefore(query.getEndTime()) || Duration.between(query.getStartTime(), query.getEndTime()).compareTo(Duration.ofDays(90)) > 0) {
+        String startTime = query.getStartTime() == null || query.getStartTime().isBlank()
+                ? StringUtil.dateToStrLong(now.minusDays(7)) : validatedTime(query.getStartTime());
+        String endTime = query.getEndTime() == null || query.getEndTime().isBlank()
+                ? StringUtil.dateToStrLong(now.plusSeconds(1)) : validatedTime(query.getEndTime());
+        String earliest = LogRetentionPolicy.cutoff(StringUtil.dateToStrLong(now));
+        if (startTime.compareTo(earliest) < 0) startTime = earliest;
+        if (startTime.compareTo(endTime) >= 0 || Duration.between(DateUtil.parseLocalDateTime(startTime),
+                DateUtil.parseLocalDateTime(endTime)).compareTo(Duration.ofDays(90)) > 0) {
             throw new BusinessException("请选择不超过90天的有效时间范围");
         }
+        query.setStartTime(startTime);
+        query.setEndTime(endTime);
         return PageMethod.startPage(query.getPageNum(), query.getPageSize()).doSelectPageInfo(() -> dao.selectByQO(query));
     }
     /** 按主键查询后再次检查租户归属；平台未归属权限不能读取其他租户日志。 */
     public LoginLogDO selectById(String id) {
         UserContext actor = authorized();
         LoginLogDO row = dao.selectById(id);
-        if (row == null || row.getOccurredAt().isBefore(LocalDateTime.now().minusDays(properties.getRetentionDays()))) throw new BusinessException("日志不存在或已过保留期");
+        if (row == null || row.getOccurredAt() == null
+                || row.getOccurredAt().compareTo(LogRetentionPolicy.cutoff(DateUtil.nowTime())) < 0) {
+            throw new BusinessException("日志不存在或已过保留期");
+        }
         boolean allowed = row.getTenantId() == null ? dao.hasPermission(actor, "loginLog:platform") > 0 : Objects.equals(actor.getTenantId(), row.getTenantId());
-        if (!allowed) throw new BusinessException("日志不存在或不可访问");
+        ThrowUtil.throwIf(!allowed,new BusinessException("日志不存在或不可访问"));
         return row;
     }
-    /** 仅由内部定时任务调用，每批独立提交，避免长事务。 */
-    @Transactional(rollbackFor = Exception.class)
-    public int deleteExpired() { return dao.deleteExpired(LocalDateTime.now().minusDays(properties.getRetentionDays())); }
 
+    /** 校验固定宽度及真实日期，防止非规范时间绕过字符串排序和查询跨度限制。 */
+    private String validatedTime(String value) {
+        try {
+            if (value.length() == 19 && value.equals(DateUtil.formatTime(value))) {
+                return value;
+            }
+        } catch (IllegalArgumentException exception) {
+            throw new BusinessException("时间格式必须为 yyyy-MM-dd HH:mm:ss，且为有效日期");
+        }
+        throw new BusinessException("时间格式必须为 yyyy-MM-dd HH:mm:ss，且为有效日期");
+    }
     private UserContext authorized() {
         UserContext actor = SecurityContextHolder.get();
         if (actor == null || actor.getUserId() == null || actor.getTenantId() == null || dao.hasPermission(actor, "loginLog:view") == 0) throw new BusinessException("无登录日志查看权限");

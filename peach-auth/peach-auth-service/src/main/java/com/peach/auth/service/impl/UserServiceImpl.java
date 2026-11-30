@@ -2,7 +2,7 @@ package com.peach.auth.service.impl;
 
 import java.nio.charset.StandardCharsets;
 import com.github.pagehelper.page.PageMethod;
-
+import com.peach.common.util.ThrowUtil;
 import lombok.RequiredArgsConstructor;
 
 import cn.dev33.satoken.stp.StpUtil;
@@ -249,9 +249,9 @@ public class UserServiceImpl implements IUserService {
         }
         CaptchaVO captchaVO = new CaptchaVO();
         captchaVO.setCaptchaType(loginInitConfigSupport.resolveCaptchaType());
-        captchaVO.setCaptchaVerification(captchaVerification.trim());
+        captchaVO.setCaptchaVerification(StringUtil.trim(captchaVerification));
         if (StringUtil.isNotBlank(clientUid)) {
-            captchaVO.setClientUid(clientUid.trim());
+            captchaVO.setClientUid(StringUtil.trim(clientUid));
         }
         Response response = captchaService.verification(captchaVO);
         if (response == null || !response.isSuccess()) {

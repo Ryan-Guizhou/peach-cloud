@@ -26,7 +26,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 真实MySQL验证独立审计事务、筛选、平台未归属范围及90天保留期清理；测试记录最终删除。
+ * 真实MySQL验证独立审计事务、筛选、平台未归属范围及六个月保留期清理；测试记录最终删除。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
@@ -72,17 +72,17 @@ class LoginAuditDatabaseTest {
                     status.setRollbackOnly(); return null;
                 });
                 assertNotNull(dao.selectById(id));
-                LoginLogQO query = new LoginLogQO(); query.setTenantId(tenant); query.setStartTime(LocalDateTime.now().minusHours(1)); query.setEndTime(LocalDateTime.now().plusHours(1));
+                LoginLogQO query = new LoginLogQO(); query.setTenantId(tenant); query.setStartTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().minusHours(1))); query.setEndTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().plusHours(1)));
                 query.setAccountHash(LoginAuditContext.hashAccount("fixture-account"));
                 assertEquals(1, dao.selectByQO(query).size());
                 query.setTenantId("different"); assertTrue(dao.selectByQO(query).isEmpty());
-                var missing = record(unassignedId, null, LocalDateTime.now().minusDays(91));
+                var missing = record(unassignedId, null, LocalDateTime.now().minusMonths(7));
                 context.getBean(LoginLogWriter.class).save(missing);
-                query.setScope("UNASSIGNED"); query.setStartTime(LocalDateTime.now().minusDays(92)); query.setEndTime(LocalDateTime.now().minusDays(90));
+                query.setScope("UNASSIGNED"); query.setStartTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().minusMonths(8))); query.setEndTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().minusMonths(6)));
                 assertTrue(dao.selectByQO(query).stream().anyMatch(log -> log.getLogId().equals(unassignedId)));
                 // Delete within a rollback transaction so real expired records remain untouched by the test.
                 new TransactionTemplate(tx).execute(status -> {
-                    assertTrue(dao.deleteExpired(LocalDateTime.now().minusDays(90)) >= 1);
+                    assertTrue(dao.deleteExpired(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().minusMonths(6))) >= 1);
                     assertNull(dao.selectById(unassignedId));
                     assertNotNull(dao.selectById(id));
                     status.setRollbackOnly(); return null;
@@ -95,7 +95,7 @@ class LoginAuditDatabaseTest {
         }
     }
     private static LoginLogDO record(String id, String tenant, LocalDateTime time) {
-        LoginLogDO row = new LoginLogDO(); row.setLogId(id); row.setTenantId(tenant); row.setOccurredAt(time);
+        LoginLogDO row = new LoginLogDO(); row.setLogId(id); row.setTenantId(tenant); row.setOccurredAt(com.peach.common.util.DateUtil.formatTime(time));
         row.setEventType("LOGIN"); row.setResult("FAILED"); row.setReasonCode("BAD_CREDENTIALS");
         row.setAccount("fi***t"); row.setAccountHash(LoginAuditContext.hashAccount("fixture-account"));
         row.setIpAddress("192.0.2.1"); row.setBrowser("Other"); row.setDurationMs(1L); row.setTraceId(id);

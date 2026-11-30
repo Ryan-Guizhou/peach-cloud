@@ -2,29 +2,35 @@
 
 [Chinese](README.md)
 
-Shared MySQL initialization for the JDBC applications. This pre-release repository now has one complete Flyway V1: it directly executes the packaged `ALL_TABLE_CREATE.sql` and `INIT.sql`. It does not replay an internal history of upgrades.
+Shared MySQL initialization for JDBC applications. The project has not been released. This change consolidates the final log schema and complete comments into Flyway V1, which executes packaged `ALL_TABLE_CREATE.sql` and `INIT.sql` without replaying temporary development V2/V3 upgrades.
 
 ## Starting a development database
 
-Use an empty development schema and start an application with its existing data source configuration. V1 creates the complete current schema, 27 page routes, menus, function relationships, administrator grants and four-digit M/F/RT/RL codes. There are 255 explicit console resource definitions plus the retained platform-login-log and router-delete permissions (257 total). Resource permission identifiers remain unchanged. The four code rules and durable issuance ledger are initialized; there is no historical code mapping table in a new installation.
+Configure a new empty development schema using `utf8mb4` and start an application with its existing datasource settings. V1 creates the complete schema, 27 page routes, menus, function relationships, administrator grants and four-digit M/F/RT/RL codes. There are 257 resources: 255 console definitions plus the retained platform-login-log and router-delete permissions. Four code rules and the issuance ledger are initialized; new databases have no historical code mapping table.
 
-The seed is derived exclusively from an isolated empty database initialized by repository-owned system scripts. It contains no copied business database rows. Existing development default-account credentials are preserved by the seed contract; change them before exposing the environment. No credential value is documented here.
+Login `OCCURRED_AT` is created as `VARCHAR(19)` using `yyyy-MM-dd HH:mm:ss`. V1 also includes cleanup indexes on operation logs `(CREATE_TIME, ID)` and authorization logs `(OPERAT_TIME, LOG_ID)`; login logs reuse their existing time index. Every table and column in the creation scripts has a `COMMENT`.
 
-## Existing local databases
+The seed comes only from repository system scripts executed against an isolated empty database, without copying business records. Existing development default-account contracts remain; change default credentials before exposing the environment. No credential values are documented here.
 
-The consolidated V1 is incompatible with old development histories including V14. Do not clean, repair, delete history, or rebaseline an existing database automatically. Back up any useful local data and configure a new empty schema, then re-enter only reviewed development data. Unversioned nonempty schemas and old BASELINE/applied-version histories are explicitly rejected before migration. The existing local database is not changed by repository edits.
+## Existing development databases
 
-A MySQL named lock serializes initialization across application instances. Hikari maximumPoolSize must be at least 3. Failures block startup. DDL may commit independently, so a failed first initialization can leave a partial schema; inspect it and use a fresh empty development schema. Automatic clean and repair are disabled. Successful repeated starts validate checksums without overwriting user edits.
+Reworking the unreleased V1 changes its checksum. Old development histories and temporary V2/V3 migrations are not supported upgrade paths. Back up useful data, configure a new empty schema and re-enter only reviewed development records. Do not bypass validation by changing stored checksums, automatically cleaning, repairing or rebaselining. Repository edits do not rebuild existing databases.
+
+Unversioned nonempty schemas, old BASELINE histories and applied histories lacking a successful JDBC V1 are rejected before migration. Flyway validates other histories and checksums. Migration failures block startup. MySQL DDL may commit implicitly; failed initialization can leave partial structures, so inspect the cause and use a new empty development schema.
+
+A MySQL named lock serializes initialization across applications. Hikari `maximumPoolSize` must be at least 3. When no migrations are pending, restarts only validate versions without overwriting user edits. Automatic clean and repair are disabled.
 
 ## Maintaining the first version
 
-Edit individual table files under `sql/` and the system seed `sql/INIT.sql`, then run from the repository root:
+Before a production release, individual `sql/` table scripts and the system seed may be adjusted when development-database rebuilding has explicitly been accepted. Then run from the repository root:
 
 ```bash
 node scripts/sync-database-sql.mjs
 node scripts/verify-changes.mjs
 ```
 
-The generator synchronizes the combined schema and Docker initialization mirrors. Historical manual scripts under `sql/migrations/` are reference material, not startup instructions. Runtime migration scanning contains no V2-V15 chain. After the first actual release, freeze V1 and add forward migrations for subsequent changes.
+The generator synchronizes the combined schema and Docker initialization mirrors. Manual scripts under `sql/migrations/` are historical references rather than startup steps. Freeze V1 at the first production release; subsequent schema and system-data changes require new versioned migrations.
 
-Verification uses JDK 21 and isolated MySQL schemas: complete initialization, valid references and API grants, four-digit allocation and exhaustion, repeated/concurrent startup, checksum/SQL failure protection, legacy-history rejection and Boot startup wiring. Integration fixtures remove only their generated test schemas.
+Administrators enable auth's three draft cleanup jobs after database initialization and Nacos configuration import; see [Log retention](../peach-auth/docs/login-audit.en-US.md). Initialization itself does not clean logs.
+
+Verification entry points use JDK21 and isolated MySQL schemas to cover full initialization, references and API grants, four-digit allocation and exhaustion, repeated/concurrent startup, checksum/SQL failure protection, legacy-history rejection and Boot wiring. Integration tests only clean their own generated schemas.

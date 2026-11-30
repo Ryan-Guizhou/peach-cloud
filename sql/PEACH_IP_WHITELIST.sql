@@ -1,15 +1,15 @@
 CREATE TABLE `PEACH_IP_WHITELIST` (
-  `ID` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '主键ID',
-  `IP_ADDRESS` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'IP地址',
-  `IP_DESC` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'IP说明',
+  `ID` varchar(64) NOT NULL COMMENT '主键ID',
+  `IP_ADDRESS` varchar(64) NOT NULL COMMENT 'IP地址',
+  `IP_DESC` varchar(255) DEFAULT NULL COMMENT 'IP说明',
   `STATUS` int(11) DEFAULT '1' COMMENT '状态，1启用，0禁用',
-  `TENANT_ID` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '租户ID',
-  `ORG_ID` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '机构ID',
-  `CREATED_TIME` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '创建时间',
-  `CREATOR_ID` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '创建人ID',
-  `MODIFY_TIME` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '修改时间',
-  `MODIFIER_ID` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '修改人ID',
+  `TENANT_ID` varchar(32) NOT NULL COMMENT '租户ID',
+  `ORG_ID` varchar(32) NOT NULL COMMENT '机构ID',
+  `CREATED_TIME` varchar(20) DEFAULT NULL COMMENT '创建时间',
+  `CREATOR_ID` varchar(32) DEFAULT NULL COMMENT '创建人ID',
+  `MODIFY_TIME` varchar(20) DEFAULT NULL COMMENT '修改时间',
+  `MODIFIER_ID` varchar(32) DEFAULT NULL COMMENT '修改人ID',
   PRIMARY KEY (`ID`),
   UNIQUE KEY `UK_IP_WHITELIST_CONTEXT_IP` (`TENANT_ID`,`ORG_ID`,`IP_ADDRESS`),
   KEY `IDX_IP_WHITELIST_STATUS` (`STATUS`,`IP_ADDRESS`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='IP白名单表';
+) ENGINE=InnoDB COMMENT='IP白名单表';

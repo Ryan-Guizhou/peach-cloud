@@ -14,6 +14,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * 授权日志写入辅助，补全操作人与被授权对象必填字段。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/11/30 18:00
  */
 @Indexed
 @Component
@@ -59,7 +62,7 @@ public class AuthLogSupport {
     }
 
     private void fillRoleTarget(AuthLogDO authLogDO, String tenantId, String orgId, String roleCode) {
-        String safeRoleCode = StringUtil.isBlank(roleCode) ? UNKNOWN : roleCode.trim();
+        String safeRoleCode = StringUtil.isBlank(roleCode) ? UNKNOWN : StringUtil.trim(roleCode);
         authLogDO.setUserId(safeRoleCode);
         authLogDO.setUserCode(safeRoleCode);
         RoleDO query = new RoleDO();
@@ -75,7 +78,7 @@ public class AuthLogSupport {
     }
 
     private void fillUserTarget(AuthLogDO authLogDO, String userCode) {
-        String safeUserCode = StringUtil.isBlank(userCode) ? UNKNOWN : userCode.trim();
+        String safeUserCode = StringUtil.isBlank(userCode) ? UNKNOWN : StringUtil.trim(userCode);
         UserDO query = new UserDO();
         query.setUserCode(safeUserCode);
         var users = userDao.select(query);

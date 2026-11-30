@@ -59,9 +59,15 @@ public final class PeachMigrationStrategy implements FlywayMigrationStrategy {
         }
         if (tables.isEmpty()) return;
         if (tables.contains("PEACH_FLYWAY_HISTORY")) {
-            try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY WHERE TYPE='BASELINE' OR (SUCCESS=1 AND VERSION IS NOT NULL AND VERSION<>'1')")) {
+            try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT "
+                    + "COUNT(CASE WHEN TYPE='BASELINE' THEN 1 END), "
+                    + "COUNT(CASE WHEN SUCCESS=1 AND VERSION='1' AND TYPE='JDBC' THEN 1 END), "
+                    + "COUNT(CASE WHEN SUCCESS=1 AND VERSION IS NOT NULL THEN 1 END) "
+                    + "FROM PEACH_FLYWAY_HISTORY")) {
                 rows.next();
-                if(rows.getInt(1)>0) throw new FlywayException("Legacy development migration history is incompatible with the consolidated first version; use a new schema");
+                if(rows.getInt(1)>0 || (rows.getInt(3)>0 && rows.getInt(2)==0)) {
+                    throw new FlywayException("Legacy development migration history is incompatible with the consolidated first version; use a new schema");
+                }
             }
             return;
         }

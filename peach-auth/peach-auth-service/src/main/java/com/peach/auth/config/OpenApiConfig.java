@@ -1,5 +1,7 @@
 package com.peach.auth.config;
 
+import com.peach.common.util.StringUtil;
+
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -77,7 +79,7 @@ public class OpenApiConfig {
                 );
         if (serverUrl != null && !serverUrl.isBlank()) {
             openAPI.servers(List.of(new Server()
-                    .url(serverUrl.trim())
+                    .url(StringUtil.trim(serverUrl))
                     .description(serverDescription)));
         }
         return openAPI;

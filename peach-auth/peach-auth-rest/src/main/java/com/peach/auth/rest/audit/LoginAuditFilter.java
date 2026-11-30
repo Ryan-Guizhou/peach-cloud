@@ -1,5 +1,7 @@
 package com.peach.auth.rest.audit;
 
+import com.peach.common.util.StringUtil;
+
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.auth.service.support.LoginAuditProperties;
 import com.peach.auth.service.support.LoginLogWriter;
@@ -17,7 +19,6 @@ import org.slf4j.MDC;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * 认证请求审计边界：不读取请求体，仅采集白名单元数据；审计故障不改变认证返回。
@@ -44,7 +45,7 @@ public class LoginAuditFilter extends OncePerRequestFilter {
         String event = path.endsWith("logout") ? "LOGOUT" : path.endsWith("checkCaptcha") ? "CAPTCHA" : "LOGIN";
         String previousTrace = MDC.get("traceId");
         String trace = previousTrace;
-        if (trace == null || !trace.matches("[0-9a-fA-F]{16,32}")) trace = UUID.randomUUID().toString().replace("-", "");
+        if (trace == null || !trace.matches("[0-9a-fA-F]{16,32}")) trace = StringUtil.getUUID();
         LoginAuditContext.begin(event, sourceIp(request), browser(request.getHeader("User-Agent")), trace);
         MDC.put("traceId", trace);
         if ("CAPTCHA".equals(event)) LoginAuditContext.reason("CAPTCHA_FAILED");
@@ -72,7 +73,7 @@ public class LoginAuditFilter extends OncePerRequestFilter {
         if (forwarded == null || forwarded.length() > 1024) return safeIp(current);
         String[] hops = forwarded.split(",");
         for (int i = hops.length - 1; i >= 0 && properties.getTrustedProxies().contains(current); i--) {
-            String candidate = hops[i].trim();
+            String candidate = StringUtil.trim(hops[i]);
             if ("unknown".equals(safeIp(candidate))) return safeIp(request.getRemoteAddr());
             current = candidate;
         }

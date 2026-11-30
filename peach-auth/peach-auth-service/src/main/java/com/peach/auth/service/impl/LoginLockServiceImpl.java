@@ -17,6 +17,9 @@ import java.util.List;
 
 /**
  * 基于 Redis Lua 的登录失败锁定实现。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/11/30 18:00
  */
 @Indexed
 @Service
@@ -154,7 +157,7 @@ public class LoginLockServiceImpl implements LoginLockService {
     }
 
     private String buildKey(String account) {
-        return KEY_PREFIX + sha256(account.trim().toLowerCase());
+        return KEY_PREFIX + sha256(StringUtil.trim(account).toLowerCase());
     }
 
     private static String sha256(String value) {

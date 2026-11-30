@@ -253,4 +253,7 @@
             <include refid="allColumnCond" />
         </where>
     </select>
+    <delete id="deleteExpired" timeout="30">
+        DELETE FROM PEACH_AUTH_LOG WHERE OPERAT_TIME &lt; #{cutoff}
+    </delete>
 </mapper>

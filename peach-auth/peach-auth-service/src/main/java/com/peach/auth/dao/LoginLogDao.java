@@ -1,11 +1,11 @@
 package com.peach.auth.dao;
 
+
 import com.peach.common.annoation.MybatisDao;
 import com.peach.auth.entity.LoginLogDO;
 import com.peach.auth.qo.LoginLogQO;
 import com.peach.satoken.context.UserContext;
 import org.apache.ibatis.annotations.Param;
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -24,6 +24,10 @@ public interface LoginLogDao {
     LoginLogDO selectById(String id);
     /** 校验当前身份的活动角色在当前租户和机构下的显式资源授权。 */
     int hasPermission(@Param("actor") UserContext actor, @Param("permission") String permission);
-    /** 每批最多清理1000条早于截止时间的日志，供后台保留期任务使用。 */
-    int deleteExpired(@Param("cutoff") LocalDateTime cutoff);
+    /**
+     * 后台保留期清理，删除所有严格早于截止时间的日志。
+     * @param cutoff 由内部任务计算的固定截止时间
+     * @return 删除数量
+     */
+    int deleteExpired(@Param("cutoff") String cutoff);
 }

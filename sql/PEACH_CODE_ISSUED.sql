@@ -1,9 +1,9 @@
 CREATE TABLE `PEACH_CODE_ISSUED` (
-  `TENANT_ID` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `CODE_TYPE` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `CODE_VALUE` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `SEQUENCE_VALUE` bigint(20) NOT NULL,
-  `CREATED_TIME` varchar(23) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `TENANT_ID` varchar(32) NOT NULL COMMENT '租户ID',
+  `CODE_TYPE` varchar(32) NOT NULL COMMENT '业务编码类型，例如 MENU、FUNCTION、ROUTER、ROLE',
+  `CODE_VALUE` varchar(64) NOT NULL COMMENT '已签发的完整业务编码',
+  `SEQUENCE_VALUE` bigint(20) NOT NULL COMMENT '签发时使用的数字序号',
+  `CREATED_TIME` varchar(23) DEFAULT NULL COMMENT '签发时间，格式 yyyy-MM-dd HH:mm:ss',
   PRIMARY KEY (`TENANT_ID`,`CODE_VALUE`),
   KEY `IDX_CODE_ISSUED_TYPE` (`TENANT_ID`,`CODE_TYPE`,`SEQUENCE_VALUE`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB COMMENT='租户业务编码签发账本';

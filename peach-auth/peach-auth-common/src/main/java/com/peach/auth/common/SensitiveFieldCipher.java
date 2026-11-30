@@ -43,7 +43,7 @@ public final class SensitiveFieldCipher {
         if (StringUtil.isBlank(value)) {
             return false;
         }
-        String normalized = value.trim();
+        String normalized = StringUtil.trim(value);
         if (VERSIONED_AES_CIPHER_PATTERN.matcher(normalized).matches()) {
             return true;
         }
@@ -64,7 +64,7 @@ public final class SensitiveFieldCipher {
         if (StringUtil.isBlank(plainText)) {
             return plainText;
         }
-        String normalized = plainText.trim();
+        String normalized = StringUtil.trim(plainText);
         if (isEncrypted(normalized)) {
             return normalized;
         }
@@ -86,7 +86,7 @@ public final class SensitiveFieldCipher {
             return cipherText;
         }
         try {
-            return AES.decrypt(cipherText.trim());
+            return AES.decrypt(StringUtil.trim(cipherText));
         } catch (GeneralSecurityException exception) {
             return cipherText;
         }
@@ -99,7 +99,7 @@ public final class SensitiveFieldCipher {
      * @return 匹配手机号规则时返回 {@code true}
      */
     public static boolean isPhone(String value) {
-        return StringUtil.isNotBlank(value) && PHONE_PATTERN.matcher(value.trim()).matches();
+        return StringUtil.isNotBlank(value) && PHONE_PATTERN.matcher(StringUtil.trim(value)).matches();
     }
 
     /**
@@ -109,6 +109,6 @@ public final class SensitiveFieldCipher {
      * @return 匹配邮箱规则时返回 {@code true}
      */
     public static boolean isEmail(String value) {
-        return StringUtil.isNotBlank(value) && EMAIL_PATTERN.matcher(value.trim()).matches();
+        return StringUtil.isNotBlank(value) && EMAIL_PATTERN.matcher(StringUtil.trim(value)).matches();
     }
 }

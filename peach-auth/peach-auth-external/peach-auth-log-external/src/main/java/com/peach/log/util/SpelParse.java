@@ -1,5 +1,7 @@
 package com.peach.log.util;
 
+import com.peach.common.util.StringUtil;
+
 import org.springframework.lang.Nullable;
 
 import lombok.extern.slf4j.Slf4j;
@@ -69,7 +71,7 @@ public class SpelParse {
         try {
             Expression expression = PARSER.parseExpression(express);
             String result = expression.getValue(context, String.class);
-            return result == null ? "" : result;
+            return StringUtil.getStringValue(result);
         } catch (Exception ex) {
             log.warn("Failed to parse operation log expression, keeping template, expressionLength={}", express.length(), ex);
             return express;

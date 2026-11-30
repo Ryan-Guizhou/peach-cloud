@@ -75,7 +75,7 @@ public class LoginPermissionCacheRefresher {
             return;
         }
         UserDO query = new UserDO();
-        query.setUserCode(userCode.trim());
+        query.setUserCode(StringUtil.trim(userCode));
         List<UserVO> users = userDao.select(query);
         if (CollectionUtils.isEmpty(users)) {
             return;
@@ -89,7 +89,7 @@ public class LoginPermissionCacheRefresher {
         RoleQO roleQO = new RoleQO();
         roleQO.setTenantId(tenantId);
         roleQO.setOrgId(orgId);
-        roleQO.setUserCode(userCode.trim());
+        roleQO.setUserCode(StringUtil.trim(userCode));
         List<RoleVO> roleList = roleService.selectByUserCode(roleQO);
         LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
                 currentUserOrg, roleList);

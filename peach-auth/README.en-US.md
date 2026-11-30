@@ -55,16 +55,16 @@ mvn -f "peach-auth/pom.xml" -DskipTests package
 - Commands and examples must be verifiable against the current repository. Do not include real secrets, tokens, private keys, production passwords, signed URLs, or complete sensitive payloads.
 
 
-## Scheduler integration demo
+## Scheduled log cleanup
 
-Launch the existing application entry point in IDEA with the normal `dev` (or `docker`) profile. Local application YAML retains startup and Nacos imports; Nacos manages scheduler settings, the managed `scheduler` virtual-thread group, RocketMQ, Outbox and task defaults. The service registers `authSchedulerDemo`, sends heartbeats and consumes execution commands through the managed executor and Claim gate. The demo returns success without changing business data. Set `PEACH_SCHEDULER_DEMO_ENABLED=false` to disable the demo Handler and consumer.
+Launch the existing entry point in IDEA with the normal `dev` (or `docker`) profile. Handlers, cleanup and command consumption reside in `peach-auth-service`, reusing existing log DAOs. Nacos `peach-auth.yml` manages initial job definitions, trusted audit proxies and OpenAPI settings. Nacos also manages scheduler infrastructure, the managed `scheduler` virtual-thread group, RocketMQ and Outbox. Local YAML retains only bootstrap, Nacos connection and import settings. Import centralized configuration before starting the service. Commands execute through the managed executor and Claim gate; the auth scheduler demo has been removed.
 
 Task registration follows service startup automatically; inspect its definition and initial state in task management. Services and the control plane require the same reachable Nacos, Redis, MySQL Outbox and RocketMQ environment. Verify execution against live services.
 
 
 ## Automatic task registration
 
-Services declare stable `jobCode` and `jobName` in `@PeachJob` and supply complete defaults through Nacos `peach.scheduler.executor.jobs[handlerName]`: schedule, time zone, misfire and concurrency policies, timeout, retries, parameters and initial state. The control plane validates the definition on first registration and creates the task. Missing metadata permits Handler registration and heartbeats only, without creating a placeholder draft. Later heartbeats preserve schedules, parameters and lifecycle or deleted states maintained by administrators. Additional tasks may use the same Handler. Initial state is managed centrally.
+Services declare stable `jobCode` and `jobName` in `@PeachJob` and supply complete defaults through Nacos `peach.scheduler.executor.jobs[handlerName]`: schedule, time zone, misfire and concurrency policies, timeout, retries and parameters. The control plane validates the first definition and creates a draft task. Handlers without a declared task identity only register capabilities and refresh heartbeats. A declared identity without its default definition fails startup. Later heartbeats preserve administrator-maintained schedules, parameters and lifecycle or deleted states. Additional tasks may use the same Handler; initial tasks are always drafts enabled by administrators.
 
 ## Tenant management
 
@@ -84,7 +84,7 @@ Existing environments must run the [migration SQL](../sql/migrations/20261122_fu
 
 ## Login audit and function categories
 
-Provides independent-transaction login auditing, tenant-isolated read-only queries and cleanup with a default90-day retention period. The function tree contains a function-list root, System Settings, Log Audit, Files and Storage, and Scheduling. See [Login audit](docs/login-audit.en-US.md) for upgrades, permissions and capture boundaries.
+Provides independent-transaction login auditing and tenant-isolated read-only queries. Three Peach Scheduler jobs retain operation, authorization and login logs for six calendar months. Jobs are initially registered as drafts; administrators enable them after the index migration. The function tree contains a function-list root, System Settings, Log Audit, Files and Storage, and Scheduling. See [Login audit](docs/login-audit.en-US.md) for upgrades, cleanup policy, permissions and capture boundaries.
 
 ## Roles, routes and operation logs
 

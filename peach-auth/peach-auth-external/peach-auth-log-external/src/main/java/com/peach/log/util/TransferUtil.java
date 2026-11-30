@@ -1,5 +1,7 @@
 package com.peach.log.util;
 
+import com.peach.common.util.StringUtil;
+
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.vo.UserOperLogVO;
 import com.peach.common.response.Response;
@@ -8,7 +10,6 @@ import com.peach.satoken.context.SecurityContextHolder;
 import org.aopalliance.intercept.MethodInvocation;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-import java.util.UUID;
 import java.util.List;
 import java.util.ArrayList;
 import org.springframework.beans.BeanWrapperImpl;
@@ -30,7 +31,7 @@ public final class TransferUtil {
         var actor = SecurityContextHolder.get();
         if (actor == null || actor.getTenantId() == null || actor.getOrgId() == null) return null;
         var record = new UserOperLogVO();
-        record.setId(UUID.randomUUID().toString().replace("-", ""));
+        record.setId(StringUtil.getUUID());
         record.setTenantId(actor.getTenantId()); record.setOrgId(actor.getOrgId());
         record.setCreatorCode(bound(actor.getUserCode(), 50)); record.setCreatorName(bound(actor.getUserName() == null ? actor.getUserCode() : actor.getUserName(), 100));
         record.setModuleCode(annotation.moduleCode().getModuleCode());

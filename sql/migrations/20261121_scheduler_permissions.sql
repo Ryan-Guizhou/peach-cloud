@@ -1,7 +1,7 @@
 -- Run against the existing Peach database. Change context variables if needed.
 -- Grants only scheduler APIs to ROLE_SYS_ADMIN in the selected context.
 -- Existing grants are preserved. Re-login after applying to rebuild permission caches.
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4 ;
 SET @TENANT_ID = '0a8e3d5f7c4b4e3a9d2c1b0f8e6a5c4d';
 SET @DEFAULT_ORG_ID = '1b9f4e6a8d3c4f2b9a7e5d1c0b8f6a4e';
 SET @ADMIN_USER_ID = '3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e';

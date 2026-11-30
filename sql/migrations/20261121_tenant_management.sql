@@ -2,7 +2,7 @@
 -- Back up PEACH_TENANT first. MySQL DDL commits implicitly; rollback requires restoring
 -- that backup and deploying the previous application. Legacy columns are retained.
 -- IDs, TENANT_ID and organization/user/role references are never regenerated.
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4 ;
 SET @TENANT_DDL = (SELECT IF(NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='PEACH_TENANT' AND COLUMN_NAME='ID'), 'ALTER TABLE PEACH_TENANT ADD COLUMN ID VARCHAR(36) NULL', 'SELECT 1'));
 PREPARE TENANT_STMT FROM @TENANT_DDL;
 EXECUTE TENANT_STMT;

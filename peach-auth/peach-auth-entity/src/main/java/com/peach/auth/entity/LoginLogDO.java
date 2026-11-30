@@ -1,9 +1,7 @@
 package com.peach.auth.entity;
 
 import lombok.Data;
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import java.time.LocalDateTime;
 
 /**
  * 登录审计记录，仅包含可审计白名单字段，不持有认证凭据。
@@ -15,9 +13,8 @@ import java.time.LocalDateTime;
 public class LoginLogDO {
     /** 日志ID。 */
     private String logId;
-    /** 事件时间。 */
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss.SSS")
-    private LocalDateTime occurredAt;
+    /** 事件时间，固定格式 yyyy-MM-dd HH:mm:ss。 */
+    private String occurredAt;
     /** LOGIN、LOGOUT 或 CAPTCHA。 */
     private String eventType;
     /** SUCCESS 或 FAILED。 */
