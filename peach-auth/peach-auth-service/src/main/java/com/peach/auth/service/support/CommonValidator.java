@@ -1,5 +1,7 @@
 package com.peach.auth.service.support;
 
+import com.peach.common.util.StringUtil;
+
 import com.peach.common.exception.ValidationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +17,12 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 统一调用 Bean Validation，按分组校验并汇总字段错误。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/11/30 18:00
+ */
 @Slf4j
 @Indexed
 @Component
@@ -181,12 +189,9 @@ public class CommonValidator {
         return violations.stream()
                 .map(v -> {
                     String field = v.getPropertyPath().toString();
-                    return isNotBlank(field) ? field + ": " + v.getMessage() : v.getMessage();
+                    return StringUtil.isNotBlank(field) ? field + ": " + v.getMessage() : v.getMessage();
                 })
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    private static boolean isNotBlank(String str) {
-        return str != null && !str.isBlank();
-    }
 }

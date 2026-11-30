@@ -1,7 +1,7 @@
 -- Upgrade an existing Outbox table to the current JdbcMqOutboxStore contract.
 -- Select the target Peach database before running. Compatible with MySQL 5.7.
 -- Existing rows retain NULL, which uses the default send timeout.
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET NAMES utf8mb4 ;
 
 SET @PEACH_OUTBOX_TIMEOUT_DDL = (
     SELECT IF(COUNT(*) = 0,

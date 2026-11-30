@@ -1,5 +1,7 @@
 package com.peach.auth.service.impl;
 
+import com.peach.common.util.StringUtil;
+
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.TenantDao;
@@ -22,7 +24,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * 租户管理。
@@ -43,7 +44,9 @@ public class TenantServiceImpl implements ITenantService {
     }
 
     @Override
-    public List<TenantVO> list(TenantQO query) { return tenantDao.selectByQO(query); }
+    public List<TenantVO> list(TenantQO query) {
+        return tenantDao.selectByQO(query);
+    }
 
     @Override
     public TenantVO selectById(String id) {
@@ -98,7 +101,9 @@ public class TenantServiceImpl implements ITenantService {
         if (unavailable) protectCurrent(tenant);
         tenant.setStatus(status);
         if ("ACTIVE".equals(status) && tenant.getActivatedTime() == null) tenant.setActivatedTime(now());
-        if ("CLOSED".equals(status)) tenant.setClosedAt(now());
+        if ("CLOSED".equals(status)) {
+            tenant.setClosedAt(now());
+        }
         audit(tenant);
         changed(tenantDao.updateStatus(tenant));
         if (unavailable) events.publishEvent(new TenantUnavailableEvent(tenant.getTenantId()));
@@ -164,5 +169,5 @@ public class TenantServiceImpl implements ITenantService {
         tenant.setContactEmail(input.getContactEmail());
     }
     private static String now() { return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")); }
-    private static String uuid() { return UUID.randomUUID().toString().replace("-", ""); }
+    private static String uuid() { return StringUtil.getUUID(); }
 }

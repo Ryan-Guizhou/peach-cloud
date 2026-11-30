@@ -62,7 +62,7 @@ class PeachDatabaseMigrationTest {
     private DriverManagerDataSource source() {
         String database = "peach_" + UUID.randomUUID().toString().replace("-", "");
         var root = new DriverManagerDataSource(url,username,password);
-        new JdbcTemplate(root).execute("CREATE DATABASE `" + database + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        new JdbcTemplate(root).execute("CREATE DATABASE `" + database + "` CHARACTER SET utf8mb4 ");
         schemas.add(database);
         String jdbcUrl=url.substring(0,url.indexOf('/',"jdbc:mysql://".length())+1)+database+(url.contains("?")?url.substring(url.indexOf('?')):"");
         return new DriverManagerDataSource(jdbcUrl,username,password);
@@ -72,7 +72,7 @@ class PeachDatabaseMigrationTest {
     @Test void initializesCompleteFirstVersionAndKeepsRestartChanges() {
         var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
-        assertEquals("1",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY",String.class));
+        assertEquals("1",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
         assertEquals(27,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
         assertEquals(257,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE",Integer.class));
         assertEquals(4,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_CODE_RULE WHERE MAX_CODE_WIDTH=4",Integer.class));
@@ -97,7 +97,7 @@ class PeachDatabaseMigrationTest {
             jdbc.update("UPDATE PEACH_FLYWAY_HISTORY SET VERSION='14',TYPE=?",type);
             assertThrows(Exception.class,()->migrate(source));
             assertEquals(27,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
-            assertEquals("14",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY",String.class));
+            assertEquals("14",jdbc.queryForObject("SELECT DISTINCT VERSION FROM PEACH_FLYWAY_HISTORY",String.class));
         }
     }
     @Test void blocksChecksumAndSqlFailuresWithoutCleaning() {

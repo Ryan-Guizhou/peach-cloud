@@ -9,7 +9,7 @@ export function syncDatabaseSql(root, { check = false } = {}) {
     .sort().map(name => ({ name, text: fs.readFileSync(path.join(sql, name), 'utf8').replace(/\r\n?/g, '\n').trim() }))
     .filter(({ text }) => /\bCREATE\s+TABLE\b/i.test(text));
   if (!sources.length) throw new Error('No source table scripts found');
-  const schema = '-- ALL_TABLE_CREATE.sql\n-- Generated from individual table scripts under /sql\n-- Frozen after first Flyway rollout; future schema changes require a new versioned migration.\n\n'
+  const schema = '-- ALL_TABLE_CREATE.sql\n-- Generated from individual table scripts under /sql\n-- Development baseline; freeze after the first production release and use versioned migrations afterwards.\n\n'
     + sources.map(({ name, text }) => `-- ${name}\n${text}\n`).join('\n');
   const seed = fs.readFileSync(path.join(sql, 'INIT.sql'), 'utf8').replace(/\r\n?/g, '\n');
   const outputs = new Map([

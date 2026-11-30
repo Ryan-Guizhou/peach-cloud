@@ -36,29 +36,29 @@ import org.springframework.web.bind.annotation.RestController;
 @Indexed
 @Validated
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/auth/router")
 @Tag(name = "RouterController", description = "路由管理管理")
-@RequiredArgsConstructor
 public class RouterController {
 
     private final IRouterService routerService;
 
-    @Operation(summary = "根据路由ID查询路由信息")
     @GetMapping("/selectById")
+    @Operation(summary = "根据路由ID查询路由信息")
     public Response selectById(String routerId) {
         RouterVO routerVO = routerService.selectById(routerId);
         return Response.success(routerVO);
     }
 
-    @Operation(summary = "分页查询路由信息")
     @PostMapping("/pageList")
+    @Operation(summary = "分页查询路由信息")
     public Response pageList(@RequestBody RouterQO routerQO) {
         PageInfo<RouterVO> pageInfo = routerService.pageList(routerQO);
         return Response.success(pageInfo);
     }
 
-    @Operation(summary = "新增路由信息")
     @PostMapping("/add")
+    @Operation(summary = "新增路由信息")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'新增路由信息,路由信息:['+#p0+']'")
     public Response add(@Validated({RouterGroup.InsertGroup.class})@RequestBody RouterDTO routerDTO) {
@@ -66,19 +66,19 @@ public class RouterController {
         return Response.success();
     }
 
-    @Operation(summary = "根据ID删除路由信息")
     @DeleteMapping("/delById")
+    @Operation(summary = "根据ID删除路由信息")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
                  optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除路由信息,路由ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "routerId conn't be blank") String routerId) {
+    public Response delById(@NotBlank(message = "路由ID不能为空") String routerId) {
         routerService.delById(routerId);
         return Response.success();
     }
 
-    @Operation(summary = "更新路由信息")
     @PostMapping("update")
+    @Operation(summary = "更新路由信息")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
-            optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'新增路由信息,路由信息:['+#p0+']'")
+            optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'跟新路由信息,路由ID:['+#p0+']'")
     public Response update(@Validated(RouterGroup.UpdateGroup.class) @RequestBody RouterDTO routerDTO) {
         routerService.update(routerDTO);
         return Response.success();

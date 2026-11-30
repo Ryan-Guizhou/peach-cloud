@@ -1,4 +1,4 @@
-package com.peach.auth.launch.scheduler;
+package com.peach.auth.service.scheduler;
 
 import com.peach.rocket.annotation.MqConsumer;
 import com.peach.rocket.core.MqConsumeContext;
@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Indexed;
 
 /**
- * auth 服务测试执行命令入口，统一通过执行器完成 Claim 和结果上报。
+ * auth 服务执行命令入口，统一通过执行器完成 Claim 和结果上报。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -18,17 +18,18 @@ import org.springframework.stereotype.Indexed;
  */
 @Indexed
 @Component
+// 沿用既有消费组，避免滚动升级时生成第二个订阅组。
 @MqConsumer(topic = "scheduler-execute-peach-auth", tag = "execute",
         consumerGroup = "peach-auth-scheduler-demo-executor", idempotent = true)
-@ConditionalOnProperty(name = "peach.scheduler.demo.enabled", havingValue = "true")
-public class AuthSchedulerDemoConsumer implements MqMessageHandler<JobExecutionCommand> {
+@ConditionalOnProperty(name = "peach.scheduler.enabled", havingValue = "true", matchIfMissing = true)
+public class AuthSchedulerConsumer implements MqMessageHandler<JobExecutionCommand> {
     private final PeachJobExecutor executor;
 
     /**
      * 创建命令消费者。
      * @param executor 受管任务执行器
      */
-    public AuthSchedulerDemoConsumer(PeachJobExecutor executor) {
+    public AuthSchedulerConsumer(PeachJobExecutor executor) {
         this.executor = executor;
     }
 

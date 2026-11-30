@@ -381,4 +381,7 @@
             <include refid="allColumnCond" />
         </where>
     </select>
+    <delete id="deleteExpired" timeout="30">
+        DELETE FROM USER_OPER_LOG WHERE CREATE_TIME &lt; #{cutoff}
+    </delete>
 </mapper>

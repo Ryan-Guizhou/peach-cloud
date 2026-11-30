@@ -20,7 +20,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.entity.FunctionDO;
 import com.peach.auth.service.support.DefinitionScope;
@@ -60,7 +59,9 @@ public class ResouceServceImpl implements IResouceService {
     @Override
     public ResourceVO selectById(String id) {
         ResourceVO row = resourceDao.selectById(id);
-        if (row == null || Integer.valueOf(1).equals(row.getIsDelete())) throw new BusinessException("资源不存在");
+        if (row == null || Integer.valueOf(1).equals(row.getIsDelete())) {
+            throw new BusinessException("资源不存在");
+        }
         DefinitionScope.requireTenant(row.getTenantId());
         return row;
     }
@@ -70,13 +71,16 @@ public class ResouceServceImpl implements IResouceService {
     public void add(ResourceDTO resourceDTO) {
         ResourceDO resourceDO = new ResourceDO();
         BeanUtils.copyProperties(resourceDTO, resourceDO);
-        if (StringUtil.isBlank(resourceDO.getResourceId())) resourceDO.setResourceId(UUID.randomUUID().toString().replace("-", ""));
+        if (StringUtil.isBlank(resourceDO.getResourceId())) resourceDO.setResourceId(StringUtil.getUUID());
         resourceDO.setTenantId(DefinitionScope.tenantId());
-        lockFunction(resourceDO);
         resourceDO.fillCreateTime(null);
         resourceDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
-        try { resourceDao.insert(resourceDO); }
-        catch (DuplicateKeyException ex) { throw new BusinessException("当前功能下资源编码或ID已存在"); }
+        lockFunction(resourceDO);
+        try {
+            resourceDao.insert(resourceDO);
+        }catch (DuplicateKeyException ex) {
+            throw new BusinessException("当前功能下资源编码或ID已存在");
+        }
     }
 
     @Override
@@ -84,7 +88,9 @@ public class ResouceServceImpl implements IResouceService {
     public void delById(String id) {
         ResourceVO row = selectById(id);
         lockFunction(row);
-        if (resourceDao.countReferences(row) > 0) throw new BusinessException("资源存在授权引用，请先解除授权");
+        if (resourceDao.countReferences(row) > 0) {
+            throw new BusinessException("资源存在授权引用，请先解除授权");
+        }
         resourceDao.delById(id);
     }
 
@@ -106,8 +112,11 @@ public class ResouceServceImpl implements IResouceService {
         change.setIsDelete(existing.getIsDelete());
         change.setTenantId(existing.getTenantId());
         change.fillModifyTime(null);
-        try { resourceDao.updateById(change); }
-        catch (DuplicateKeyException ex) { throw new BusinessException("当前功能下资源编码已存在"); }
+        try {
+            resourceDao.updateById(change);
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("当前功能下资源编码已存在");
+        }
     }
 
     private void lockFunction(ResourceDO row) {
@@ -117,6 +126,8 @@ public class ResouceServceImpl implements IResouceService {
         FunctionDO query = new FunctionDO();
         query.setTenantId(row.getTenantId());
         query.setFuncCode(row.getFuncCode());
-        if (functionDao.lockByCode(query) == null) throw new BusinessException("所属功能不存在或不可访问");
+        if (functionDao.lockByCode(query) == null){
+            throw new BusinessException("所属功能不存在或不可访问");
+        }
     }
 }

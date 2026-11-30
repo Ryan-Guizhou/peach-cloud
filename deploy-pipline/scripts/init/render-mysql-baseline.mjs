@@ -34,7 +34,7 @@ function renderRecoverySeed(seed) {
         column = insert[1];
         return line;
       }
-      if (/^(?:\s*|--.*|SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;)$/.test(line)) return line;
+      if (/^(?:\s*|--.*|SET NAMES utf8mb4(?: COLLATE utf8mb4_unicode_ci)?\s*;)$/.test(line)) return line;
       throw new Error('Unsupported baseline seed statement at line ' + (index + 1));
     }
     if (!/^\(.*\)[,;]$/.test(line)) {

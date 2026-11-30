@@ -112,16 +112,16 @@ mvn -pl peach-auth/peach-auth-launch -am -Dspring-boot.run.profiles=dev spring-b
 - README 中的命令、类名、配置项和示例必须能从当前仓库验证；不得写入真实密钥、token、私钥、生产密码、签名 URL 或完整敏感报文。
 
 
-## 调度联调案例
+## 日志清理调度
 
-在 IDEA 中使用现有应用入口和正常的 `dev`（或 `docker`）环境启动。本地 application YAML 保留启动与 Nacos 导入配置；调度、受管 `scheduler` 虚拟线程组、RocketMQ、Outbox 和任务默认定义由 Nacos 管理。服务自动登记 `authSchedulerDemo`、发送心跳并消费执行命令，经受管执行器 Claim 后执行。案例仅返回成功，不修改业务数据。可通过 `PEACH_SCHEDULER_DEMO_ENABLED=false` 关闭测试 Handler 和消费者。
+在 IDEA 中使用现有应用入口和正常的 `dev`（或 `docker`）环境启动。任务处理器、清理服务和消费者均位于 `peach-auth-service`，复用现有日志 DAO。三个任务的首次登记定义、审计可信代理和 OpenAPI 配置统一位于 Nacos 的 `peach-auth.yml`；调度基础设施、受管 `scheduler` 虚拟线程组、RocketMQ 和 Outbox 也由 Nacos 管理。本地 YAML 仅保留启动和 Nacos 连接、导入配置。先导入集中配置再启动服务；消费者经受管执行器 Claim 后执行任务，auth 调度 demo 已移除。
 
 服务启动后自动登记任务，可在任务管理查看定义和初始状态。业务服务与控制面需要共用可访问的 Nacos、Redis、MySQL Outbox 和 RocketMQ 环境。实际执行需在线验证。
 
 
 ## 任务自动登记
 
-服务通过 `@PeachJob` 提供稳定的 `jobCode`、`jobName`，在 Nacos 的 `peach.scheduler.executor.jobs[handlerName]` 提供完整默认任务定义，包括周期、时区、误触发与并发策略、超时、重试、参数和初始状态。控制面首次登记时校验定义并创建任务；元数据缺失时只登记 Handler 和刷新心跳，不创建占位草稿。后续心跳不覆盖管理端已维护的周期、参数、启停或删除状态。同一 Handler 仍可关联其他任务。初始状态由集中配置维护。
+服务通过 `@PeachJob` 提供稳定的 `jobCode`、`jobName`，在 Nacos 的 `peach.scheduler.executor.jobs[handlerName]` 提供完整默认定义，包括周期、时区、误触发与并发策略、超时、重试和参数。控制面首次登记时校验定义并创建草稿任务；未声明任务身份的 Handler 仅登记能力和刷新心跳。声明了任务身份但缺少默认定义时启动失败。后续心跳不覆盖管理端已维护的周期、参数、启停或删除状态。同一 Handler 可关联其他任务；首次任务固定为草稿，由管理员启用。
 
 ## 租户管理
 
@@ -141,7 +141,7 @@ mvn -pl peach-auth/peach-auth-launch -am -Dspring-boot.run.profiles=dev spring-b
 
 ## 登录审计与功能分类
 
-提供独立事务登录审计、租户隔离的只读查询和默认90天保留期清理。功能树按功能列表根、系统设置、日志审计、文件与存储、任务调度组织。升级步骤、权限与采集边界见 [登录审计](docs/login-audit.md)。
+提供独立事务登录审计、租户隔离的只读查询。操作、授权、登录日志通过三个 Peach Scheduler 任务统一保留六个自然月，首次登记为草稿，索引迁移后由管理员启用。功能树按功能列表根、系统设置、日志审计、文件与存储、任务调度组织。升级步骤、清理策略、权限与采集边界见 [登录审计](docs/login-audit.md)。
 
 ## 角色、路由与操作日志
 

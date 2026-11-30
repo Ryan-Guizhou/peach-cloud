@@ -43,7 +43,7 @@ class LoginAuditTest {
 
     @Test void rejectsUnassignedScopeWithoutSeparatePlatformPermission() {
         var dao = mock(LoginLogDao.class);
-        var service = new LoginLogService(dao, new LoginAuditProperties());
+        var service = new LoginLogService(dao);
         UserContext actor = new UserContext();
         actor.setTenantId("tenant"); actor.setUserId("user"); actor.setOrgId("org");
         SecurityContextHolder.set(actor);
@@ -55,11 +55,11 @@ class LoginAuditTest {
 
     @Test void recordDetailCannotCrossTenantEvenWithPlatformPermission() {
         var dao = mock(LoginLogDao.class);
-        var service = new LoginLogService(dao, new LoginAuditProperties());
+        var service = new LoginLogService(dao);
         UserContext actor = new UserContext(); actor.setTenantId("tenant"); actor.setUserId("user");
         SecurityContextHolder.set(actor);
         when(dao.hasPermission(eq(actor), eq("loginLog:view"))).thenReturn(1);
-        LoginLogDO row = new LoginLogDO(); row.setTenantId("other"); row.setOccurredAt(LocalDateTime.now());
+        LoginLogDO row = new LoginLogDO(); row.setTenantId("other"); row.setOccurredAt(com.peach.common.util.DateUtil.nowTime());
         when(dao.selectById("id")).thenReturn(row);
         assertThrows(BusinessException.class, () -> service.selectById("id"));
     }

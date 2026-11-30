@@ -278,7 +278,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     }
 
     private String normalizeOptional(String value) {
-        return value == null ? null : value.trim();
+        return StringUtil.trim(value);
     }
 
     private AvatarHistoryVO findCurrent(List<AvatarHistoryVO> history) {

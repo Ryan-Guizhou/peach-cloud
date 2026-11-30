@@ -54,6 +54,8 @@ public class ResourceController {
 
     @GetMapping("/selectById")
     @Operation(summary = "根据资源ID查询资源")
+    @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.SELECT,
+            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'根据ID查询资源信息,资源信息:['+#p0+']'")
     public Response selectById(@NotBlank(message = "资源ID不能为空") String resourceId) {
         ResourceVO resourceVO = resourceService.selectById(resourceId);
         return Response.success(resourceVO);
@@ -62,7 +64,7 @@ public class ResourceController {
     @PostMapping("/add")
     @Operation(summary = "新增资源")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
-            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增资源信息,资源信息:['+#p0+']'")
+            optLevel = UserLogEnum.LogLevel.WARN, optContent = "'新增资源信息,资源信息:['+#p0+']'")
     public Response add(@Validated({PeachGroup.InsertGroup.class}) @RequestBody ResourceDTO resourceDTO) {
         resourceService.add(resourceDTO);
         return Response.success();

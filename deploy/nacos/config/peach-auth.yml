@@ -20,23 +20,54 @@ springdoc:
     - com.peach.auth.launch.health
 
 peach:
+  # 任务首次登记为草稿，核对时间索引后由管理员启用。
   scheduler:
     executor:
       jobs:
-        authSchedulerDemo:
+        operationLogRetention:
           schedule-type: CRON
-          cron-expression: 0 * * * * ?
+          cron-expression: "0 0 3 * * ?"
           time-zone: Asia/Shanghai
           misfire-policy: SKIP
           concurrency-policy: DISALLOW
-          timeout-ms: 30000
+          timeout-ms: 60000
           max-attempts: 1
-          retry-interval-seconds: 10
-          parameters-json: '{}'
+          retry-interval-seconds: 60
+          parameters-json: "{}"
+        authorizationLogRetention:
+          schedule-type: CRON
+          cron-expression: "0 10 3 * * ?"
+          time-zone: Asia/Shanghai
+          misfire-policy: SKIP
+          concurrency-policy: DISALLOW
+          timeout-ms: 60000
+          max-attempts: 1
+          retry-interval-seconds: 60
+          parameters-json: "{}"
+        loginLogRetention:
+          schedule-type: CRON
+          cron-expression: "0 20 3 * * ?"
+          time-zone: Asia/Shanghai
+          misfire-policy: SKIP
+          concurrency-policy: DISALLOW
+          timeout-ms: 60000
+          max-attempts: 1
+          retry-interval-seconds: 60
+          parameters-json: "{}"
+  auth:
+    login-audit:
+      # 仅列出受信任的直连代理 IP；空列表不采信转发地址。
+      trusted-proxies: []
   captcha:
     cache-type: REDIS
     service-type: BLOCKPUZZLE
   openapi:
+    title: 认证服务 API
+    description: PEACH-CLOUD管理系统认证模块 API 接口
+    contact:
+      name: Ryan_GuiZhou
+      url: https://peachsoft.com
+      email: huanhuanshu48@gmail.com
     version: V1.0.0
     server-url: /api/auth
     server-description: Gateway

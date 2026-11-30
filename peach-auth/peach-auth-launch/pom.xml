@@ -27,11 +27,6 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-
-        <dependency>
-            <groupId>com.peach</groupId>
-            <artifactId>peach-scheduler-starter</artifactId>
-        </dependency>
         <dependency>
             <groupId>com.peach</groupId>
             <artifactId>peach-scheduled-openfeign-external</artifactId>

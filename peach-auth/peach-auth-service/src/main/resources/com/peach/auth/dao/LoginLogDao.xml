@@ -33,8 +33,7 @@
           AND a.OP_TYPE = 'BUTTON' AND a.RESOURCE_CODE = #{permission}
           AND a.IS_DELETE = 0 AND p.IS_DELETE = 0 AND COALESCE(r.IS_DELETE, 0) = 0
     </select>
-    <delete id="deleteExpired">
+    <delete id="deleteExpired" timeout="30">
         DELETE FROM PEACH_LOGIN_LOG WHERE OCCURRED_AT &lt; #{cutoff}
-        ORDER BY OCCURRED_AT, LOG_ID LIMIT 1000
     </delete>
 </mapper>

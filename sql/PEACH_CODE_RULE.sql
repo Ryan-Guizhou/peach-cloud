@@ -1,16 +1,16 @@
 CREATE TABLE `PEACH_CODE_RULE` (
-  `TENANT_ID` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '租户ID',
-  `ORG_ID` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '机构ID',
-  `CODE_PREFIX` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '编码前缀，例如 MENU、NOTICE',
+  `TENANT_ID` varchar(32) NOT NULL COMMENT '租户ID',
+  `ORG_ID` varchar(32) NOT NULL COMMENT '机构ID',
+  `CODE_PREFIX` varchar(32) NOT NULL COMMENT '编码前缀，例如 MENU、NOTICE',
   `MAX_CODE_WIDTH` int(11) NOT NULL DEFAULT '8' COMMENT '数字部分最大长度，不足左侧补零',
   `CURRENT_VALUE` bigint(20) NOT NULL DEFAULT '0' COMMENT '当前已提交的最大序号',
-  `STATUS` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ENABLE' COMMENT '规则状态',
-  `CREATED_TIME` varchar(23) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `CREATOR_ID` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '创建人ID',
-  `MODIFY_TIME` varchar(23) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `MODIFIER_ID` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '修改人ID',
-  `CODE_TYPE` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `STATUS` varchar(16) NOT NULL DEFAULT 'ENABLE' COMMENT '规则状态',
+  `CREATED_TIME` varchar(23) DEFAULT NULL COMMENT '创建时间，格式 yyyy-MM-dd HH:mm:ss',
+  `CREATOR_ID` varchar(32) DEFAULT NULL COMMENT '创建人ID',
+  `MODIFY_TIME` varchar(23) DEFAULT NULL COMMENT '修改时间，格式 yyyy-MM-dd HH:mm:ss',
+  `MODIFIER_ID` varchar(32) DEFAULT NULL COMMENT '修改人ID',
+  `CODE_TYPE` varchar(32) NOT NULL COMMENT '业务编码类型，例如 MENU、FUNCTION、ROUTER、ROLE',
   PRIMARY KEY (`TENANT_ID`,`ORG_ID`,`CODE_PREFIX`),
   UNIQUE KEY `UK_PEACH_CODE_TENANT_PREFIX` (`TENANT_ID`,`CODE_PREFIX`),
   UNIQUE KEY `UK_CODE_RULE_TYPE` (`TENANT_ID`,`CODE_TYPE`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='租户业务编码规则与序列表';
+) ENGINE=InnoDB COMMENT='租户业务编码规则与序列表';

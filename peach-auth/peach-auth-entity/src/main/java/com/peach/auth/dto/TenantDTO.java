@@ -10,10 +10,10 @@ import lombok.Data;
  */
 @Data
 public class TenantDTO {
-    @NotBlank(groups = TenantGroup.Update.class)
+    @NotBlank(groups = TenantGroup.UpdateGroup.class)
     @Size(max = 36)
     private String id;
-    @NotNull(groups = TenantGroup.Update.class)
+    @NotNull(groups = TenantGroup.UpdateGroup.class)
     @PositiveOrZero
     private Long version;
     @NotBlank

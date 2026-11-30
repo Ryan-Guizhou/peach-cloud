@@ -3,7 +3,7 @@ package com.peach.auth.service.impl;
 
 import com.github.pagehelper.page.PageMethod;
 import com.peach.code.CodeGenerator;
-
+import com.peach.common.util.ThrowUtil;
 import lombok.RequiredArgsConstructor;
 
 import com.github.pagehelper.PageInfo;
@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 import com.peach.auth.dao.RoleWorkspaceDao;
 import com.peach.auth.service.support.AdminScope;
 import com.peach.common.exception.BusinessException;
@@ -70,38 +69,48 @@ public class RoleServiceImpl implements IRoleService {
     public void add(RoleDTO roleDTO) {
         RoleDO roleDO = new RoleDO();
         BeanUtils.copyProperties(roleDTO, roleDO);
-        roleDO.setRoleId(UUID.randomUUID().toString().replace("-", ""));
+        roleDO.setRoleId(StringUtil.getUUID());
         roleDO.setTenantId(AdminScope.actor().getTenantId());
         roleDO.setOrgId(AdminScope.actor().getOrgId());
         roleDO.setRoleCode(codeGenerator.next(roleDO.getTenantId(), "ROLE"));
         roleDO.setSkipUrl("");
-        if (roleDO.getRoleScope() == null) roleDO.setRoleScope("ORG");
-        if (roleDO.getRoleType() == null) roleDO.setRoleType("CUSTOM");
+        roleDO.setRoleScope(StringUtil.nvl(roleDO.getRoleScope(),"ORG"));
+        roleDO.setRoleType(StringUtil.nvl(roleDO.getRoleType(),"CUSTOM"));
+        roleDO.setIsDelete(roleDO.getIsDelete() == null ? PubCommonConst.LOGIC_FLASE : roleDO.getIsDelete());
         roleDO.fillCreateTime(AdminScope.actor().getUserId());
-        if (roleDO.getIsDelete() == null) {
-            roleDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
+        try {
+            roleDao.insert(roleDO);
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("当前机构下角色编码已存在");
         }
-        try { roleDao.insert(roleDO); } catch (DuplicateKeyException ex) { throw new BusinessException("当前机构下角色编码已存在"); }
     }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delById(String id) {
         var role = workspaceDao.lockRole(id,AdminScope.actor());
-        if (role == null) throw new BusinessException("角色不存在或不可访问");
-        if (workspaceDao.countReferences(role) > 0) throw new BusinessException("角色仍有用户、功能或资源授权，请先解除关联");
+        ThrowUtil.throwIf(role == null ,new BusinessException("角色不存在或不可访问"));
+        ThrowUtil.throwIf(workspaceDao.countReferences(role) > 0,new BusinessException("角色仍有用户、功能或资源授权，请先解除关联") );
         roleDao.delById(id);
     }
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(RoleDTO input) {
         var current = workspaceDao.lockRole(input.getRoleId(),AdminScope.actor());
-        if (current == null) throw new BusinessException("角色不存在或不可访问");
-        if (input.getRoleCode() != null && !Objects.equals(input.getRoleCode(),current.getRoleCode())) throw new BusinessException("角色编码创建后不可修改");
-        if (input.getSkipUrl() != null && !Objects.equals(input.getSkipUrl(),current.getSkipUrl())) throw new BusinessException("请通过默认菜单入口修改登录菜单");
-        RoleDO change = new RoleDO(); BeanUtils.copyProperties(input,change);
-        change.setRoleCode(current.getRoleCode()); change.setTenantId(current.getTenantId()); change.setOrgId(current.getOrgId()); change.setIsDelete(0); change.setSkipUrl(current.getSkipUrl());
-        change.fillModifyTime(AdminScope.actor().getUserId()); roleDao.updateById(change);
+        ThrowUtil.throwIf(current == null , new BusinessException("角色不存在或不可访问"));
+        if (input.getRoleCode() != null && !Objects.equals(input.getRoleCode(),current.getRoleCode()))
+            throw new BusinessException("角色编码创建后不可修改");
+        if (input.getSkipUrl() != null && !Objects.equals(input.getSkipUrl(),current.getSkipUrl()))
+            throw new BusinessException("请通过默认菜单入口修改登录菜单");
+        RoleDO change = new RoleDO();
+        BeanUtils.copyProperties(input,change);
+        change.setRoleCode(current.getRoleCode());
+        change.setTenantId(current.getTenantId());
+        change.setOrgId(current.getOrgId());
+        change.setIsDelete(PubCommonConst.LOGIC_FLASE);
+        change.setSkipUrl(current.getSkipUrl());
+        change.fillModifyTime(AdminScope.actor().getUserId());
+        roleDao.updateById(change);
     }
 
     @Override

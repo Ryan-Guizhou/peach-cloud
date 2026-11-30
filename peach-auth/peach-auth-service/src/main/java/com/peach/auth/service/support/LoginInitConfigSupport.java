@@ -65,7 +65,7 @@ public class LoginInitConfigSupport {
         if (StringUtil.isBlank(captchaType)) {
             return CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode();
         }
-        return captchaType.trim();
+        return StringUtil.trim(captchaType);
     }
 
     private Map<String, String> loadLoginConfigMap() {
@@ -89,7 +89,7 @@ public class LoginInitConfigSupport {
                 if (item.getStatus() != null && item.getStatus() == 0) {
                     continue;
                 }
-                merged.put(item.getItemCode().trim(), item.getItemValue().trim());
+                merged.put(StringUtil.trim(item.getItemCode()), StringUtil.trim(item.getItemValue()));
             }
             return merged;
         } catch (RuntimeException exception) {
@@ -112,6 +112,6 @@ public class LoginInitConfigSupport {
         if (StringUtil.isBlank(value)) {
             return defaultValue;
         }
-        return "1".equals(value) || "true".equalsIgnoreCase(value.trim()) || "Y".equalsIgnoreCase(value.trim());
+        return "1".equals(value) || "true".equalsIgnoreCase(StringUtil.trim(value)) || "Y".equalsIgnoreCase(StringUtil.trim(value));
     }
 }

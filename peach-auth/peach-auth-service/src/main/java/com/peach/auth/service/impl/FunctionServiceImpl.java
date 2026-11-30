@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 import com.peach.auth.service.support.DefinitionScope;
 import com.peach.common.exception.BusinessException;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,7 +70,7 @@ public class FunctionServiceImpl implements IFunctionService {
     public void add(FunctionDTO functionDTO) {
         FunctionDO functionDO = new FunctionDO();
         BeanUtils.copyProperties(functionDTO, functionDO);
-        functionDO.setFuncId(UUID.randomUUID().toString().replace("-", ""));
+        functionDO.setFuncId(StringUtil.getUUID());
         functionDO.setTenantId(DefinitionScope.tenantId());
         functionDO.setFuncCode(null);
         validateParent(functionDO);
