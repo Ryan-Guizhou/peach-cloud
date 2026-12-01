@@ -521,6 +521,49 @@
         </where>
     </select>
 
+    <select id="selectScopedByQO" resultType="com.peach.auth.vo.UserVO">
+        SELECT <include refid="allColumnAlias" />
+        FROM PEACH_USER
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND STATUS IN ('ENABLE', '1')
+          AND EXISTS (
+              SELECT 1
+              FROM PEACH_USER_ORG uo
+              JOIN PEACH_TENANT_MEMBER m ON m.TENANT_ID = uo.TENANT_ID AND m.USER_ID = uo.USER_ID
+              JOIN PEACH_TENANT t ON t.TENANT_ID = uo.TENANT_ID
+              JOIN PEACH_ORGANIZATION o ON o.TENANT_ID = uo.TENANT_ID AND o.ORG_ID = uo.ORG_ID
+              WHERE uo.USER_ID = PEACH_USER.USER_ID
+                AND uo.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+                AND uo.ORG_ID = #{orgId,jdbcType=VARCHAR}
+                AND uo.STATUS IN ('ENABLE', '1')
+                AND COALESCE(uo.IS_DELETE, 0) = 0
+                AND m.STATUS = 'ENABLE'
+                AND COALESCE(m.IS_DELETE, 0) = 0
+                AND t.STATUS = 'ACTIVE'
+                AND t.DELETED = 0
+                AND o.STATUS IN ('ENABLE', '1')
+                AND COALESCE(o.IS_DELETE, 0) = 0
+          )
+        <if test="query.userId != null and query.userId != ''">
+            AND USER_ID = #{query.userId,jdbcType=VARCHAR}
+        </if>
+        <if test="query.username != null and query.username != ''">
+            AND USER_NAME = #{query.username,jdbcType=VARCHAR}
+        </if>
+        <if test="query.userIdList != null">
+            <choose>
+                <when test="query.userIdList.size() > 0">
+                    AND USER_ID IN
+                    <foreach collection="query.userIdList" item="userId" open="(" separator="," close=")">
+                        #{userId,jdbcType=VARCHAR}
+                    </foreach>
+                </when>
+                <otherwise>AND 1 = 0</otherwise>
+            </choose>
+        </if>
+        ORDER BY USER_ID
+    </select>
+
     <update id="updateProfileBasic">
         UPDATE PEACH_USER
         SET USER_NAME = #{userName,jdbcType=VARCHAR},

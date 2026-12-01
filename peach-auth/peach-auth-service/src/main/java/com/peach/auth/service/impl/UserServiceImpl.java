@@ -6,6 +6,7 @@ import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.service.support.LoginAuditContext;
+import com.peach.auth.service.support.AdminScope;
 import com.peach.auth.common.RsaPasswordUtil;
 import com.peach.auth.common.PasswordCredentialSupport;
 import com.peach.auth.dao.UserDao;
@@ -14,7 +15,6 @@ import com.peach.auth.dto.LoginDTO;
 import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.SwitchContextDTO;
 import com.peach.auth.dto.UserDTO;
-import com.peach.auth.entity.UserDO;
 import com.peach.auth.qo.RoleQO;
 import com.peach.auth.qo.UserQO;
 import com.peach.auth.service.IRoleService;
@@ -35,7 +35,6 @@ import com.peach.auth.vo.UserVO;
 import com.peach.auth.vo.UserCredentialVO;
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.service.CaptchaService;
-import com.peach.common.constant.PubCommonConst;
 import com.peach.common.constant.SaTokenConstant;
 import com.peach.common.response.Response;
 import com.peach.common.util.DateUtil;
@@ -45,7 +44,6 @@ import com.peach.common.util.StringUtil;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
@@ -96,8 +94,11 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public PageInfo<UserVO> pageList(UserQO userQO) {
+        var actor = AdminScope.actor();
+        ThrowUtil.throwIf(StringUtil.isNotBlank(userQO.getPhone()),
+                () -> new BusinessException("Phone search requires verified identity lookup"));
         PageInfo<UserVO> pageInfo = PageMethod.startPage(userQO.getPageNum(), userQO.getPageSize())
-                .doSelectPageInfo(() -> userDao.selectByQO(userQO));
+                .doSelectPageInfo(() -> userDao.selectScopedByQO(userQO, actor.getTenantId(), actor.getOrgId()));
         Optional.ofNullable(pageInfo).ifPresent(
                 page -> page
                         .getList()
@@ -486,48 +487,35 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public UserVO selectUserById(String id) {
-        UserVO userVO = userDao.selectById(id);
-        UserSensitiveFieldSupport.decryptAndMaskUserFields(userVO);
-        return userVO;
+        var actor = AdminScope.actor();
+        ThrowUtil.throwIf(StringUtil.isBlank(id),
+                () -> new BusinessException("User ID is required"));
+        UserQO query = new UserQO();
+        query.setUserId(id);
+        List<UserVO> users = userDao.selectScopedByQO(query, actor.getTenantId(), actor.getOrgId());
+        ThrowUtil.throwIf(CollectionUtils.isEmpty(users),
+                () -> new BusinessException("User not found in current organization"));
+        UserVO user = users.get(0);
+        UserSensitiveFieldSupport.decryptAndMaskUserFields(user);
+        return user;
     }
 
     @Override
     public void add(UserDTO userDTO) {
-        ThrowUtil.throwIf(StringUtil.isBlank(userDTO.getPassword()),
-                () -> new BusinessException("An initial password is required"));
-        UserDO userDO = new UserDO();
-        BeanUtils.copyProperties(userDTO, userDO);
-        userDO.setPassword(PasswordCredentialSupport.encode(userDTO.getPassword()));
-        userDO.setAuthMode("PASSWORD");
-        UserSensitiveFieldSupport.encryptUserFields(userDO);
-        userDO.fillCreateTime(null);
-        if (userDO.getIsDelete() == null) {
-            userDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
-        }
-        userDao.insert(userDO);
+        AdminScope.actor();
+        throw new BusinessException("Global account creation requires the invitation workflow");
     }
 
     @Override
     public void delById(String id) {
-        if (StringUtil.isBlank(id)) {
-            log.info("id is blank");
-            return;
-        }
-        userDao.delById(id);
+        AdminScope.actor();
+        throw new BusinessException("Global accounts cannot be deleted by a tenant; use member management");
     }
 
     @Override
     public void update(UserDTO userDTO) {
-        // 普通资料维护不得通过通用 DTO 替换全局认证凭证。
-        ThrowUtil.throwIf(StringUtil.isNotBlank(userDTO.getPassword()),
-                () -> new BusinessException("Use the dedicated password change operation"));
-        UserDO userDO = new UserDO();
-        BeanUtils.copyProperties(userDTO, userDO);
-        userDO.setPassword(null);
-        userDO.setAuthMode(null);
-        UserSensitiveFieldSupport.encryptUserFields(userDO);
-        userDO.fillModifyTime(null);
-        userDao.updateById(userDO);
+        AdminScope.actor();
+        throw new BusinessException("Global account changes require the dedicated account workflow");
     }
 
 }

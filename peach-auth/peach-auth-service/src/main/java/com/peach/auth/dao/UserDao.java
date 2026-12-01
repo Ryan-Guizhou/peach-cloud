@@ -44,6 +44,16 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
 
     List<UserVO> selectByQO(UserQO userQO);
 
+    /**
+     * 查询当前租户、机构下有效的成员账号，不使用账号的默认租户作为授权依据。
+     * @param query 用户筛选条件
+     * @param tenantId 当前登录租户
+     * @param orgId 当前登录机构
+     * @return 当前作用域可见用户
+     */
+    List<UserVO> selectScopedByQO(@Param("query") UserQO query, @Param("tenantId") String tenantId,
+                                  @Param("orgId") String orgId);
+
     int updateProfileBasic(@Param("userId") String userId, @Param("userName") String userName,
                            @Param("mobilePhone") String mobilePhone, @Param("email") String email,
                            @Param("modifyTime") String modifyTime, @Param("modifierId") String modifierId);
