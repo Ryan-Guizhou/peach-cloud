@@ -8,6 +8,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.data.redis.core.ReactiveValueOperations;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -81,15 +82,40 @@ class GatewayAuthorizationGlobalFilterTest {
         var redis = mock(ReactiveStringRedisTemplate.class);
         ObjectProvider<ReactiveStringRedisTemplate> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(redis);
+        ReactiveValueOperations<String, String> values = mock(ReactiveValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(SaTokenConstant.userAuthVersionKey("user"))).thenReturn(Mono.just("0"));
         when(redis.hasKey(SaTokenConstant.userContextCacheKey("user", "tenant-a", "org-a")))
                 .thenReturn(Mono.just(false));
         var filter = new GatewayAuthorizationGlobalFilter(new GatewaySaTokenProperties(), provider, null);
 
         Mono<Boolean> allowed = ReflectionTestUtils.invokeMethod(filter, "checkApiPermissionForContext",
-                "user", new GatewayTokenContext("tenant-a", "org-a"), "GET:/api/orders", "GET", "/api/orders");
+                "user", new GatewayTokenContext("tenant-a", "org-a", "0"), "GET:/api/orders", "GET", "/api/orders");
 
         assertThat(allowed).isNotNull();
         assertThat(allowed.block(Duration.ofSeconds(3))).isFalse();
+        verify(redis, never()).opsForSet();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldRejectBlockedOrStaleAccountVersionBeforeReadingPermissions() {
+        var redis = mock(ReactiveStringRedisTemplate.class);
+        ObjectProvider<ReactiveStringRedisTemplate> provider = mock(ObjectProvider.class);
+        ReactiveValueOperations<String, String> values = mock(ReactiveValueOperations.class);
+        when(provider.getIfAvailable()).thenReturn(redis);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(SaTokenConstant.userAuthVersionKey("user")))
+                .thenReturn(Mono.just("BLOCKED:0"), Mono.just("1"), Mono.empty());
+        var filter = new GatewayAuthorizationGlobalFilter(new GatewaySaTokenProperties(), provider, null);
+
+        for (int index = 0; index < 3; index++) {
+            Mono<Boolean> allowed = ReflectionTestUtils.invokeMethod(filter, "checkApiPermissionForContext",
+                    "user", new GatewayTokenContext("tenant-a", "org-a", "0"),
+                    "GET:/api/orders", "GET", "/api/orders");
+            assertThat(allowed.block(Duration.ofSeconds(3))).isFalse();
+        }
+
         verify(redis, never()).opsForSet();
     }
 

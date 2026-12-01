@@ -51,14 +51,15 @@ public class LoginTicketService {
      * 签发只用于选择空间的票据，不创建业务令牌。
      * @param userId 已认证的用户业务 ID
      * @param credential 当前已验证的存储凭证
+     * @param authVersion 当前已验证的账号授权版本
      * @param choices 已查询的可用租户机构
      * @return 供当前认证客户端持有的不透明票据
      */
-    public String issue(String userId, String credential, List<LoginContextSelectionVO.Choice> choices) {
+    public String issue(String userId, String credential, long authVersion, List<LoginContextSelectionVO.Choice> choices) {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String ticket = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        Binding binding = new Binding(userId, digest(credential), List.copyOf(choices));
+        Binding binding = new Binding(userId, digest(credential), authVersion, List.copyOf(choices));
         try {
             String value = objectMapper.writeValueAsString(binding);
             Boolean created = redisTemplate.opsForValue().setIfAbsent(PREFIX + digest(ticket), value,
@@ -106,7 +107,13 @@ public class LoginTicketService {
         }
     }
 
-    /** 仅供服务端保存和解析的一次性认证绑定。 */
-    public record Binding(String userId, String credentialDigest, List<LoginContextSelectionVO.Choice> choices) {
+    /**
+     * 仅供服务端保存和解析的一次性认证绑定，旧票据缺少账号版本时拒绝兑换。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/1 17:10
+     */
+    public record Binding(String userId, String credentialDigest, Long authVersion,
+                          List<LoginContextSelectionVO.Choice> choices) {
     }
 }

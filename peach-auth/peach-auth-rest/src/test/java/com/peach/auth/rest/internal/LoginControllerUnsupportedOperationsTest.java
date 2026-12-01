@@ -42,7 +42,6 @@ class LoginControllerUnsupportedOperationsTest {
         return Stream.of(
                 Arguments.of("forget", (Supplier<Response>) controller::forget),
                 Arguments.of("reset", (Supplier<Response>) controller::reset),
-                Arguments.of("changePassword", (Supplier<Response>) controller::changePassword),
                 Arguments.of("changeInfo", (Supplier<Response>) controller::changeInfo),
                 Arguments.of("changeAvatar", (Supplier<Response>) controller::changeAvatar));
     }

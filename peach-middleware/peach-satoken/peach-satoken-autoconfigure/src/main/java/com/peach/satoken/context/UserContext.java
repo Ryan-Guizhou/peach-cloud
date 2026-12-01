@@ -87,6 +87,9 @@ public class UserContext implements Serializable {
      */
     private long contextVersion;
 
+    /** 全局账号授权版本；未恢复可信会话时为空。 */
+    private Long authVersion;
+
 
     public String getUserId() {
         return userId;
@@ -174,6 +177,14 @@ public class UserContext implements Serializable {
 
     public void setContextVersion(long contextVersion) {
         this.contextVersion = contextVersion;
+    }
+
+    public Long getAuthVersion() {
+        return authVersion;
+    }
+
+    public void setAuthVersion(Long authVersion) {
+        this.authVersion = authVersion;
     }
 
     // 可选：为了完整性，可重写 toString、equals 和 hashCode（根据实际需求决定是否添加）

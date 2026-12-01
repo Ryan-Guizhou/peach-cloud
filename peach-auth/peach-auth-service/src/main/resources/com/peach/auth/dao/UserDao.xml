@@ -476,7 +476,7 @@
     </sql>
 
     <select id="selectLoginCredential" resultType="com.peach.auth.vo.UserCredentialVO">
-        SELECT USER_ID as userId, PASSWORD as password
+        SELECT USER_ID as userId, PASSWORD as password, AUTH_VERSION as authVersion
         FROM PEACH_USER
         WHERE USER_CODE = #{username,jdbcType=VARCHAR}
         <include refid="activeLocalCredential" />
@@ -488,6 +488,21 @@
             MODIFY_TIME = #{now,jdbcType=VARCHAR},
             MODIFIER_ID = #{userId,jdbcType=VARCHAR}
         WHERE USER_ID = #{userId,jdbcType=VARCHAR}
+          AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
+    </update>
+
+    <update id="changeCredential">
+        UPDATE PEACH_USER
+        SET PASSWORD = #{password,jdbcType=VARCHAR},
+            AUTH_VERSION = AUTH_VERSION + 1,
+            IS_MODIFY = 1,
+            PASSWD_MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR}
+          AND AUTH_VERSION = #{previousVersion,jdbcType=BIGINT}
+          AND AUTH_VERSION &lt; 9223372036854775807
           AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
         <include refid="activeLocalCredential" />
     </update>

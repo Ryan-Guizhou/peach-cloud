@@ -82,8 +82,8 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
             }
             return chain.filter(exchange);
         }
-        // 已启用 API 权限校验但缺少 Redis 组件时，受保护请求不得继续转发。
-        if (properties.isApiPermissionEnabled() && redisTemplate == null) {
+        // 账号版本门禁不依赖API资源权限开关，受保护请求必须能读取Redis。
+        if (redisTemplate == null) {
             log.warn("Gateway API permission store is unavailable");
             return GatewayFilterSupport.writeError(exchange, HttpStatus.SERVICE_UNAVAILABLE,
                     "Authorization service unavailable");
@@ -118,10 +118,6 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      */
     private Mono<Boolean> checkApiPermission(String loginId, String method, String path,
                                              ServerWebExchange exchange) {
-        if (!properties.isApiPermissionEnabled()) {
-            return Mono.just(true);
-        }
-
         if (redisTemplate == null) {
             return Mono.just(false);
         }
@@ -156,20 +152,32 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
                 loginId, context.tenantId(), context.orgId());
         String contextKey = SaTokenConstant.userContextCacheKey(
                 loginId, context.tenantId(), context.orgId());
-        // 上下文缓存最后发布；权限刷新尚未完成时不得使用残留的 API Set。
-        return redisTemplate.hasKey(contextKey)
-                .defaultIfEmpty(false)
-                .flatMap(ready -> Boolean.TRUE.equals(ready)
-                        ? redisTemplate.opsForSet()
-                        .isMember(key, resourceCode)
-                        .defaultIfEmpty(false)
-                        .flatMap(exactMatched -> Boolean.TRUE.equals(exactMatched)
-                                ? Mono.just(true)
-                                : redisTemplate.opsForSet()
-                                .members(key)
-                                .any(candidate -> apiResourceMatches(candidate, method, path))
-                                .defaultIfEmpty(false))
-                        : Mono.just(false));
+        String versionKey = SaTokenConstant.userAuthVersionKey(loginId);
+        // 旧账号版本、缺失版本、阻断均拒绝；资源权限关闭时也不得跳过身份版本门禁。
+        if (!SaTokenConstant.isValidUserAuthVersion(context.userAuthVersion())) {
+            return Mono.just(false);
+        }
+
+        return redisTemplate.opsForValue().get(versionKey)
+                .filter(context.userAuthVersion()::equals)
+                .flatMap(version -> redisTemplate.hasKey(contextKey))
+                .filter(Boolean.TRUE::equals)
+                .flatMap(ready -> {
+                    if (!properties.isApiPermissionEnabled()) {
+                        return Mono.just(true);
+                    }
+
+                    return redisTemplate.opsForSet().isMember(key, resourceCode)
+                            .defaultIfEmpty(false)
+                            .flatMap(exactMatched -> Boolean.TRUE.equals(exactMatched)
+                                    ? Mono.just(true)
+                                    : redisTemplate.opsForSet().members(key)
+                                    .any(candidate -> apiResourceMatches(candidate, method, path)));
+                })
+                .filter(Boolean.TRUE::equals)
+                .flatMap(allowed -> redisTemplate.opsForValue().get(versionKey)
+                        .map(context.userAuthVersion()::equals))
+                .defaultIfEmpty(false);
     }
 
     /**

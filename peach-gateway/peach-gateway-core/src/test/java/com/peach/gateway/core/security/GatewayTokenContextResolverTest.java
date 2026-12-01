@@ -44,9 +44,10 @@ class GatewayTokenContextResolverTest {
         session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
         session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
         session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
+        session.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "0");
 
         assertThat(resolver.toContext(session).block())
-                .isEqualTo(new GatewayTokenContext("tenant-a", "org-a"));
+                .isEqualTo(new GatewayTokenContext("tenant-a", "org-a", "0"));
     }
 
     @Test
@@ -63,6 +64,18 @@ class GatewayTokenContextResolverTest {
     }
 
     @Test
+    void shouldRejectMissingOrBlockedAccountVersion() {
+        SaSession session = new SaSession("token-session-missing-account-version");
+        session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
+        session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
+        session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
+
+        assertThat(resolver.toContext(session).blockOptional()).isEmpty();
+        session.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "BLOCKED:0");
+        assertThat(resolver.toContext(session).blockOptional()).isEmpty();
+    }
+
+    @Test
     void shouldResolveTenantFromIndependentDeviceTokensAndReflectTenantSwitches() {
         String loginId = "token-context-" + UUID.randomUUID();
         String tokenA = loginWithTenantContext(loginId, "device-a", "tenant-a", "org-a");
@@ -70,16 +83,16 @@ class GatewayTokenContextResolverTest {
 
         try {
             assertThat(resolveCurrentToken(tokenA))
-                    .isEqualTo(new GatewayTokenContext("tenant-a", "org-a"));
+                    .isEqualTo(new GatewayTokenContext("tenant-a", "org-a", "0"));
             assertThat(resolveCurrentToken(tokenB))
-                    .isEqualTo(new GatewayTokenContext("tenant-b", "org-b"));
+                    .isEqualTo(new GatewayTokenContext("tenant-b", "org-b", "0"));
 
             updateCurrentTokenContext(tokenB, "tenant-c", "org-c");
 
             assertThat(resolveCurrentToken(tokenB))
-                    .isEqualTo(new GatewayTokenContext("tenant-c", "org-c"));
+                    .isEqualTo(new GatewayTokenContext("tenant-c", "org-c", "0"));
             assertThat(resolveCurrentToken(tokenA))
-                    .isEqualTo(new GatewayTokenContext("tenant-a", "org-a"));
+                    .isEqualTo(new GatewayTokenContext("tenant-a", "org-a", "0"));
         } finally {
             logoutLoginId(loginId);
         }
@@ -108,7 +121,9 @@ class GatewayTokenContextResolverTest {
         second.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-b");
         second.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-b");
         first.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
+        first.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "0");
         second.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "2");
+        second.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "0");
 
         assertThat(resolver.toContext(first).block().tenantId()).isEqualTo("tenant-a");
         assertThat(resolver.toContext(second).block().tenantId()).isEqualTo("tenant-b");
@@ -161,6 +176,7 @@ class GatewayTokenContextResolverTest {
         session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, tenantId);
         session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, orgId);
         session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
+        session.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "0");
     }
 
     private GatewayTokenContext resolveCurrentToken(String token) {

@@ -67,10 +67,12 @@ public class GatewayTokenContextResolver {
                     String tenantId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID));
                     String orgId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
                     String version = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION));
-                    if (tenantId == null || orgId == null || !isValidVersion(version)) {
+                    String userAuthVersion = value.getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION);
+                    if (tenantId == null || orgId == null || !isValidVersion(version)
+                            || !SaTokenConstant.isValidUserAuthVersion(userAuthVersion)) {
                         return Mono.empty();
                     }
-                    return Mono.just(new GatewayTokenContext(tenantId, orgId));
+                    return Mono.just(new GatewayTokenContext(tenantId, orgId, userAuthVersion));
                 });
     }
 

@@ -18,4 +18,7 @@ public class UserCredentialVO {
 
     @JsonIgnore
     private String password;
+
+    @JsonIgnore
+    private Long authVersion;
 }

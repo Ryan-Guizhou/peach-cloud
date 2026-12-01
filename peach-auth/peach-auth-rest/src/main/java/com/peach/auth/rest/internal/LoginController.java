@@ -10,6 +10,9 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.common.RsaPasswordUtil;
 import com.peach.auth.dto.RegisterDTO;
+import com.peach.auth.dto.ChangePasswordDTO;
+import com.peach.log.annoation.UserOperLog;
+import com.peach.log.enums.UserLogEnum;
 import com.peach.auth.dto.SwitchContextDTO;
 import com.peach.auth.dto.SelectContextDTO;
 import com.peach.auth.service.IUserService;
@@ -145,8 +148,10 @@ public class LoginController {
 
     @PostMapping("/changePassword")
     @Operation(summary = "用户修改密码")
-    public Response changePassword() {
-        return Response.fail("Password changes are not available");
+    @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
+            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'当前用户修改密码'")
+    public Response changePassword(@Validated @RequestBody ChangePasswordDTO input) {
+        return userService.changePassword(input);
     }
 
     @PostMapping("/changeInfo")

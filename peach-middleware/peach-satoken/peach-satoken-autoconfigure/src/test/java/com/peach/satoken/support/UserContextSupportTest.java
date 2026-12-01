@@ -8,6 +8,7 @@ import com.peach.satoken.constant.SatokenConstant;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 
 import java.util.Map;
 
@@ -27,6 +28,9 @@ class UserContextSupportTest {
     @Test
     void shouldRestoreEachTokenFromItsOwnScopeInsteadOfLastLoginProfile() {
         var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(SaTokenConstant.userAuthVersionKey("user"))).thenReturn("0");
         HashOperations<String, Object, Object> hashes = mock(HashOperations.class);
         when(redis.opsForHash()).thenReturn(hashes);
         when(hashes.entries(SatokenConstant.USER_PROFILE_CACHE_PREFIX + "user")).thenReturn(Map.of(
@@ -63,6 +67,9 @@ class UserContextSupportTest {
     @Test
     void shouldRejectMissingScopedCacheWithoutFallingBackToUserProfile() {
         var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(SaTokenConstant.userAuthVersionKey("user"))).thenReturn("0");
         HashOperations<String, Object, Object> hashes = mock(HashOperations.class);
         when(redis.opsForHash()).thenReturn(hashes);
         when(hashes.entries(SatokenConstant.userContextCacheKey("user", "tenant-a", "org-a")))
@@ -78,6 +85,27 @@ class UserContextSupportTest {
         }
     }
 
+    @Test
+    void shouldRejectBlockedOrStaleAccountVersionWithoutRestoringBusinessContext() {
+        var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(SaTokenConstant.userAuthVersionKey("user")))
+                .thenReturn("BLOCKED:0", "1", null);
+        var logic = mock(StpLogic.class);
+        when(logic.getTokenSessionByToken("token-a", false)).thenReturn(session("tenant-a", "org-a", "101"));
+        var support = new UserContextSupport(redis);
+
+        try (var stp = mockStatic(StpUtil.class)) {
+            stp.when(StpUtil::getLoginIdDefaultNull).thenReturn("user");
+            stp.when(StpUtil::getStpLogic).thenReturn(logic);
+            stp.when(StpUtil::getTokenValue).thenReturn("token-a");
+            for (int index = 0; index < 3; index++) {
+                assertThat(support.getUserContextByUserId("user")).isNull();
+            }
+        }
+    }
+
     /**
      * 构造给定令牌业务范围及版本的会话。
      * @param tenantId 租户
@@ -90,6 +118,7 @@ class UserContextSupportTest {
         when(session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID)).thenReturn(tenantId);
         when(session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID)).thenReturn(orgId);
         when(session.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION)).thenReturn(version);
+        when(session.getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION)).thenReturn("0");
         return session;
     }
 

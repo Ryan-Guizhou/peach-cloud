@@ -69,6 +69,13 @@ public class UserContextSupport {
             return null;
         }
 
+        String userAuthVersion = session.getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION);
+        String versionKey = SaTokenConstant.userAuthVersionKey(userId);
+        if (!SaTokenConstant.isValidUserAuthVersion(userAuthVersion)
+                || !userAuthVersion.equals(redisTemplate.opsForValue().get(versionKey))) {
+            return null;
+        }
+
         String key = SatokenConstant.userContextCacheKey(userId, tenantId, orgId);
         Map<Object, Object> scope = redisTemplate.opsForHash().entries(key);
         if (scope == null || !userId.equals(scope.get(SatokenConstant.USER_PROFILE_FIELD_USER_ID))
@@ -100,6 +107,11 @@ public class UserContextSupport {
         context.setOrgName(value(scope, SatokenConstant.USER_PROFILE_FIELD_ORG_NAME));
         context.setLang(value(identity, SatokenConstant.USER_PROFILE_FIELD_LANG));
         context.setContextVersion(contextVersion);
+        context.setAuthVersion(Long.parseLong(userAuthVersion));
+        if (!userAuthVersion.equals(redisTemplate.opsForValue().get(versionKey))) {
+            return null;
+        }
+
         return context;
     }
 

@@ -43,6 +43,19 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
     int upgradeCredential(@Param("userId") String userId, @Param("previousPassword") String previousPassword,
                           @Param("password") String password, @Param("now") String now);
 
+    /**
+     * 已验证当前凭证并阻断旧会话后更新密码与全局授权版本，旧凭证或版本变化时不写入。
+     * @param userId 当前认证用户业务ID
+     * @param previousPassword 已验证的原始存储凭证
+     * @param previousVersion 当前账号授权版本
+     * @param password 新的不可逆密码哈希
+     * @param now 当前业务时间
+     * @return 成功修改的记录数
+     */
+    int changeCredential(@Param("userId") String userId, @Param("previousPassword") String previousPassword,
+                         @Param("previousVersion") long previousVersion, @Param("password") String password,
+                         @Param("now") String now);
+
     List<UserVO> selectByQO(UserQO userQO);
 
     /**

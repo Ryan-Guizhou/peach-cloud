@@ -3,6 +3,10 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
 import { fetchCurrentProfile, selectProfileAvatar, updateCurrentProfile, uploadProfileAvatar } from '../../../api/profile'
 import AdminLayout from '../../../layouts/admin/index.vue'
+import BlockPuzzleCaptcha from '../../../components/auth/BlockPuzzleCaptcha.vue'
+import { changePassword, initLogin } from '../../../api/auth'
+import { encryptLoginPassword } from '../../../utils/rsa'
+import type { LoginInitInfo } from '../../../types/auth'
 import { useAuthStore } from '../../../stores/auth'
 import type { AvatarHistoryItem, UserProfile, UserProfileUpdateRequest } from '../../../types/profile'
 
@@ -11,9 +15,18 @@ type ErrorWithExtras = Error & { cause?: unknown; response?: unknown }
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png'])
 const LOADING_TIP_MS = 3000
-const DEV_DEBUG = true
+const DEV_DEBUG = false
 
 const authStore = useAuthStore()
+const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmation: '' })
+const passwordInit = ref<LoginInitInfo | null>(null)
+const passwordCaptcha = ref('')
+const passwordCaptchaKey = ref(0)
+const passwordOpen = ref(false)
+const passwordLoading = ref(false)
+const passwordSaving = ref(false)
+const passwordError = ref('')
+
 const fileInput = ref<HTMLInputElement | null>(null)
 const profile = ref<UserProfile | null>(null)
 const isLoading = ref(true)
@@ -226,6 +239,68 @@ const loadProfile = async (): Promise<void> => {
       // eslint-disable-next-line no-console
       console.debug(`[profile#${runId}] finally, isLoading=`, isLoading.value, 'profile=', profile.value, 'displayProfile=', displayProfile.value)
     }
+  }
+}
+
+const openPasswordForm = async () => {
+  passwordOpen.value = true
+  passwordError.value = ''
+  passwordLoading.value = true
+  try {
+    passwordInit.value = await initLogin()
+  } catch (error: unknown) {
+    passwordError.value = error instanceof Error ? error.message : '认证配置加载失败'
+  } finally {
+    passwordLoading.value = false
+  }
+}
+
+const closePasswordForm = () => {
+  passwordOpen.value = false
+  passwordForm.oldPassword = ''
+  passwordForm.newPassword = ''
+  passwordForm.confirmation = ''
+  passwordCaptcha.value = ''
+  passwordError.value = ''
+  passwordInit.value = null
+}
+
+const handleChangePassword = async () => {
+  if (passwordSaving.value || !passwordInit.value) return
+  passwordError.value = ''
+  if (!passwordForm.oldPassword || Array.from(passwordForm.newPassword).length < 12
+    || new TextEncoder().encode(passwordForm.newPassword).length > 62) {
+    passwordError.value = '请输入原密码；新密码至少12个字符，最多62字节'
+    return
+  }
+  if (passwordForm.newPassword !== passwordForm.confirmation
+    || passwordForm.oldPassword === passwordForm.newPassword) {
+    passwordError.value = '新密码必须与原密码不同，两次新密码必须一致'
+    return
+  }
+  if (passwordInit.value.captchaRequired !== false && !passwordCaptcha.value) {
+    passwordError.value = '请完成滑块验证'
+    return
+  }
+
+  passwordSaving.value = true
+  try {
+    const publicKey = passwordInit.value.publicKey
+    const [oldPassword, newPassword] = await Promise.all([
+      encryptLoginPassword(passwordForm.oldPassword, publicKey),
+      encryptLoginPassword(passwordForm.newPassword, publicKey),
+    ])
+    await changePassword({ oldPassword, newPassword, captchaVerification: passwordCaptcha.value || undefined })
+    closePasswordForm()
+    authStore.clearSession()
+    // 全部设备旧会话已撤销；重新加载可同时清除动态路由及WebSocket状态。
+    window.location.replace('/login')
+  } catch (error: unknown) {
+    passwordError.value = error instanceof Error ? error.message : '密码修改失败'
+    passwordCaptcha.value = ''
+    passwordCaptchaKey.value += 1
+  } finally {
+    passwordSaving.value = false
   }
 }
 
@@ -443,6 +518,51 @@ onBeforeUnmount(clearLoadingTipTimer)
               </button>
             </form>
           </article>
+        </section>
+
+        <section v-if="profile" class="profile-card avatar-manager">
+          <header>
+            <div>
+              <h2>账户安全</h2>
+              <p>修改密码后需要在所有设备重新登录。</p>
+            </div>
+            <button v-if="!passwordOpen" class="profile-save" type="button" @click="openPasswordForm">修改密码</button>
+          </header>
+          <form v-if="passwordOpen" class="profile-form" @submit.prevent="handleChangePassword">
+            <label class="profile-field">
+              <span>原密码</span>
+              <input v-model="passwordForm.oldPassword" type="password" autocomplete="current-password"
+                     :disabled="passwordSaving || passwordLoading" required />
+            </label>
+            <label class="profile-field">
+              <span>新密码（至少12个字符，最多62字节）</span>
+              <input v-model="passwordForm.newPassword" type="password" autocomplete="new-password"
+                     :disabled="passwordSaving || passwordLoading" required />
+            </label>
+            <label class="profile-field">
+              <span>确认新密码</span>
+              <input v-model="passwordForm.confirmation" type="password" autocomplete="new-password"
+                     :disabled="passwordSaving || passwordLoading" required />
+            </label>
+            <BlockPuzzleCaptcha
+              v-if="passwordInit && passwordInit.captchaRequired !== false"
+              :key="passwordCaptchaKey"
+              :captcha-type="passwordInit.captchaType ?? 'BLOCKPUZZLE'"
+              :disabled="passwordSaving"
+              @verified="passwordCaptcha = $event"
+              @reset="passwordCaptcha = ''"
+            />
+            <p v-if="passwordError" class="profile-feedback is-error" role="alert">{{ passwordError }}</p>
+            <button v-if="!passwordInit && !passwordLoading" class="profile-back" type="button" @click="openPasswordForm">
+              重新加载认证配置
+            </button>
+            <button class="profile-save" type="submit" :disabled="passwordSaving || !passwordInit">
+              {{ passwordSaving ? '正在修改…' : '确认修改' }}
+            </button>
+            <button class="profile-back" type="button" :disabled="passwordSaving || passwordLoading" @click="closePasswordForm">
+              取消
+            </button>
+          </form>
         </section>
 
         <!-- 头像管理卡片 -->

@@ -56,6 +56,19 @@ export async function selectLoginContext(request: { ticket: string; tenantId: st
   return unwrapApiResponse(data, '选择登录空间失败，请重新登录', { requireData: true })
 }
 
+export async function changePassword(request: {
+  oldPassword: string
+  newPassword: string
+  captchaVerification?: string
+}): Promise<void> {
+  const client = getCaptchaClientContext()
+  const { data } = await http.post<ApiResponse<unknown>>('/auth/changePassword', {
+    ...request,
+    clientUid: client.clientUid,
+  })
+  unwrapApiResponse(data, '密码修改失败')
+}
+
 export async function submitLogout(): Promise<void> {
   const { data } = await http.post<ApiResponse<unknown>>('/auth/logout')
   unwrapApiResponse(data, '退出失败')

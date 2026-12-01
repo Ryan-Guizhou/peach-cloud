@@ -122,4 +122,9 @@ public class UserDO extends PeachDO implements Serializable {
     @Schema(description = "密码修改时间")
     private String passwdModifyTime;
 
+    @Column(name = "AUTH_VERSION")
+    @JsonIgnore
+    @Schema(hidden = true, description = "全局身份授权版本，仅专用认证语句维护")
+    private Long authVersion;
+
 }

@@ -2,6 +2,7 @@ package com.peach.auth.service;
 
 import com.github.pagehelper.PageInfo;
 import com.peach.auth.dto.RegisterDTO;
+import com.peach.auth.dto.ChangePasswordDTO;
 import com.peach.auth.dto.SwitchContextDTO;
 import com.peach.auth.dto.UserDTO;
 import com.peach.common.response.Response;
@@ -50,6 +51,13 @@ public interface IUserService {
      * @return 切换后的登录信息
      */
     Response switchContext(SwitchContextDTO switchContextDTO);
+
+    /**
+     * 修改当前认证用户密码，校验原密码及验证码，在新密码提交前阻断旧会话。
+     * @param input 当前密码、新密码及必要验证信息
+     * @return 修改成功或安全失败响应
+     */
+    Response changePassword(ChangePasswordDTO input);
 
     /**
      * 获取登录前所需的系统信息和密码加密公钥。

@@ -29,6 +29,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -140,7 +141,7 @@ class UserServiceImplCredentialTest {
         when(users.selectById(row.getUserId())).thenReturn(profile);
         when(orgs.selectByUserId(row.getUserId())).thenReturn(List.of(
                 binding("tenant-a", "org-a"), binding("tenant-b", "org-b")));
-        when(tickets.issue(eq(row.getUserId()), eq(row.getPassword()), anyList()))
+        when(tickets.issue(eq(row.getUserId()), eq(row.getPassword()), anyLong(), anyList()))
                 .thenReturn("opaque-ticket-fixture");
 
         Response result = attempt("multi-space-fixture", row, null);
@@ -169,7 +170,7 @@ class UserServiceImplCredentialTest {
     void shouldRejectTicketForSpaceNotIncludedInAuthenticatedChoices() {
         var request = selectionRequest();
         when(tickets.consume(request.getTicket())).thenReturn(new LoginTicketService.Binding(
-                "credential-regression-id", "digest-fixture",
+                "credential-regression-id", "digest-fixture", 0L,
                 List.of(new LoginContextSelectionVO.Choice("other-tenant", "Other", "other-org", "Other"))));
 
         try (var sessions = mockStatic(StpUtil.class)) {
@@ -186,7 +187,7 @@ class UserServiceImplCredentialTest {
         profile.setUserId("credential-regression-id");
         profile.setUserCode("credential-regression-user");
         when(tickets.consume(request.getTicket())).thenReturn(new LoginTicketService.Binding(
-                profile.getUserId(), LoginTicketService.digest("old-credential"),
+                profile.getUserId(), LoginTicketService.digest("old-credential"), 0L,
                 List.of(new LoginContextSelectionVO.Choice("tenant-a", "Tenant", "org-a", "Org"))));
         when(users.selectById(profile.getUserId())).thenReturn(profile);
         when(users.selectLoginCredential(eq(profile.getUserCode()), anyString())).thenReturn(credential("new-credential"));
@@ -206,7 +207,7 @@ class UserServiceImplCredentialTest {
         profile.setUserCode("credential-regression-user");
         var row = credential("credential-fixture");
         when(tickets.consume(request.getTicket())).thenReturn(new LoginTicketService.Binding(
-                profile.getUserId(), LoginTicketService.digest(row.getPassword()),
+                profile.getUserId(), LoginTicketService.digest(row.getPassword()), 0L,
                 List.of(new LoginContextSelectionVO.Choice("tenant-a", "Tenant", "org-a", "Org"))));
         when(users.selectById(profile.getUserId())).thenReturn(profile);
         when(users.selectLoginCredential(eq(profile.getUserCode()), anyString())).thenReturn(row);
@@ -249,6 +250,7 @@ class UserServiceImplCredentialTest {
         var row = new UserCredentialVO();
         row.setUserId("credential-regression-id");
         row.setPassword(password);
+        row.setAuthVersion(0L);
         return row;
     }
 

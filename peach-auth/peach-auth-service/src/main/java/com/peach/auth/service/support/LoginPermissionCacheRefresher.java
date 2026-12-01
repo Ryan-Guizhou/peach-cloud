@@ -18,6 +18,7 @@ import com.peach.satoken.constant.SatokenConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
@@ -41,6 +42,41 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class LoginPermissionCacheRefresher {
 
+    /** 按十进制长度和字典序比较版本，避免Lua浮点数丢失BIGINT精度；只发布已提交的更高版本。 */
+    private static final DefaultRedisScript<Long> PUBLISH_USER_VERSION = new DefaultRedisScript<>("""
+            local current = redis.call('GET', KEYS[1])
+            local nextVersion = ARGV[1]
+            if not current then
+                redis.call('SET', KEYS[1], nextVersion)
+                return 1
+            end
+            if current == nextVersion then
+                return 1
+            end
+            local previous = current
+            if string.sub(previous, 1, 8) == 'BLOCKED:' then
+                previous = string.sub(previous, 9)
+            end
+            if not string.match(previous, '^%d+$') then
+                return 0
+            end
+            if string.len(nextVersion) > string.len(previous)
+                or (string.len(nextVersion) == string.len(previous) and nextVersion > previous) then
+                redis.call('SET', KEYS[1], nextVersion)
+                return 1
+            end
+            return 0
+            """, Long.class);
+
+    /** 只有已知当前版本才能原子建立非过期阻断标记。 */
+    private static final DefaultRedisScript<Long> BLOCK_USER_VERSION = new DefaultRedisScript<>("""
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then
+                return 0
+            end
+            redis.call('SET', KEYS[1], 'BLOCKED:' .. ARGV[1])
+            return 1
+            """, Long.class);
+
     private final StringRedisTemplate stringRedisTemplate;
 
     private final UserDao userDao;
@@ -52,6 +88,53 @@ public class LoginPermissionCacheRefresher {
     private final LoginPermissionAssembler loginPermissionAssembler;
 
     private final AuthPartyDao authPartyDao;
+
+    /**
+     * 发布数据库新鲜读取的已提交用户版本，不覆盖更高版本或同版本阻断标记。
+     * @param userId 用户业务ID
+     * @param version 已提交的非负账号版本
+     * @return 版本已发布或已一致时返回true
+     */
+    public boolean publishUserVersion(String userId, long version) {
+        if (StringUtil.isBlank(userId) || version < 0) {
+            return false;
+        }
+
+        Long result = stringRedisTemplate.execute(PUBLISH_USER_VERSION,
+                List.of(SaTokenConstant.userAuthVersionKey(userId)), Long.toString(version));
+        return Long.valueOf(1).equals(result);
+    }
+
+    /**
+     * 在账号变更之前建立阻断，不将失败或未知状态解释为允许写入。
+     * @param userId 用户业务ID
+     * @param version 当前持久账号版本
+     * @return 原子建立阻断时返回true
+     */
+    public boolean blockUserVersion(String userId, long version) {
+        if (StringUtil.isBlank(userId) || version < 0) {
+            return false;
+        }
+
+        Long result = stringRedisTemplate.execute(BLOCK_USER_VERSION,
+                List.of(SaTokenConstant.userAuthVersionKey(userId)), Long.toString(version));
+        return Long.valueOf(1).equals(result);
+    }
+
+    /**
+     * 核对用户版本读模型；不存在、阻断或版本不一致均拒绝。
+     * @param userId 用户业务ID
+     * @param version 当前会话持有的账号版本
+     * @return 版本一致时返回true
+     */
+    public boolean isUserVersionCurrent(String userId, long version) {
+        if (StringUtil.isBlank(userId) || version < 0) {
+            return false;
+        }
+
+        return Long.toString(version).equals(stringRedisTemplate.opsForValue()
+                .get(SaTokenConstant.userAuthVersionKey(userId)));
+    }
 
     /**
      * 刷新指定机构内拥有目标角色的用户权限缓存。
