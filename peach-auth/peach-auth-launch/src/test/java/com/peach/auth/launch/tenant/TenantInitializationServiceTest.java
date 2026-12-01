@@ -8,6 +8,7 @@ import com.peach.auth.dao.TenantDao;
 import com.peach.auth.dao.TenantInitTaskDao;
 import com.peach.auth.entity.OrganizationDO;
 import com.peach.auth.service.impl.TenantInitializationService;
+import com.peach.auth.service.impl.TenantEntitlementInitializationService;
 import com.peach.auth.vo.TenantInitTaskVO;
 import com.peach.auth.vo.TenantVO;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,8 @@ class TenantInitializationServiceTest {
     private final OrganizationDao organizationDao = mock(OrganizationDao.class);
     private final TenantInitTaskDao taskDao = mock(TenantInitTaskDao.class);
     private final RoleDao roleDao = mock(RoleDao.class);
-    private final TenantInitializationService service = new TenantInitializationService(tenantDao, organizationDao, taskDao, roleDao);
+    private final TenantInitializationService service = new TenantInitializationService(tenantDao, organizationDao, taskDao, roleDao,
+            mock(TenantEntitlementInitializationService.class));
 
     private TenantVO tenant;
     private TenantInitTaskVO task;

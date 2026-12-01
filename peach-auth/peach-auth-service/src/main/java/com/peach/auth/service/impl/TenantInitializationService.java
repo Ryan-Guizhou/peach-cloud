@@ -60,6 +60,8 @@ public class TenantInitializationService {
 
     private final RoleDao roleDao;
 
+    private final TenantEntitlementInitializationService entitlementInitializationService;
+
     /**
      * 在调用者的租户创建事务中持久化步骤，任何插入失败使整个创建回滚。
      * @param tenantId 租户业务ID
@@ -115,6 +117,7 @@ public class TenantInitializationService {
         switch (task.getTaskCode()) {
             case "AUTH_ROOT" -> createRoot(tenant, now);
             case "AUTH_ROLE" -> createBuiltinRoles(tenant);
+            case "ENTITLEMENT" -> entitlementInitializationService.initialize(tenant, now);
             default -> throw new BusinessException("Tenant initialization handler is unavailable");
         }
 

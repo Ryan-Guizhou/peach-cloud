@@ -9,7 +9,7 @@
     </sql>
 
     <sql id="runnableStep">
-        AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE')
+        AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE', 'ENTITLEMENT')
         AND IS_DELETE = 0
         AND RETRY_COUNT &lt; MAX_RETRY
         AND (
@@ -111,7 +111,7 @@
         WHERE ID = #{row.id,jdbcType=VARCHAR}
           AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
           AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
-          AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE')
+          AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE', 'ENTITLEMENT')
           AND STATUS = 'RUNNING'
           AND LEASE_OWNER = #{owner,jdbcType=VARCHAR}
           AND VERSION = #{row.version,jdbcType=BIGINT} + 1
@@ -183,7 +183,7 @@
             MODIFY_TIME = #{now,jdbcType=VARCHAR},
             VERSION = VERSION + 1
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
-          AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE')
+          AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE', 'ENTITLEMENT')
           AND STATUS = 'FAILED'
           AND RETRY_COUNT &gt;= MAX_RETRY
           AND NEXT_RETRY_TIME IS NULL

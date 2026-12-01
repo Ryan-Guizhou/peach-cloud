@@ -84,4 +84,24 @@ public class FunctionDO extends PeachDO implements Serializable {
     private String tenantId;
 
 
+    @Column(name = "PARENT_FUNC_ID")
+    @Schema(description = "全局父功能ID")
+    private String parentFuncId;
+
+    @Column(name = "FUNC_SCOPE")
+    @Schema(description = "功能权限范围")
+    private String funcScope;
+
+    @Column(name = "IS_GRANTABLE")
+    @Schema(description = "允许租户授权")
+    private Integer isGrantable;
+
+    @Column(name = "IS_REQUIRED")
+    @Schema(description = "租户必需能力")
+    private Integer isRequired;
+
+    @Column(name = "VERSION")
+    @Schema(description = "定义版本")
+    private Long version;
+
 }

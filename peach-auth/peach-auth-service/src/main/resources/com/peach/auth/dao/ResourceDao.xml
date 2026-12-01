@@ -182,7 +182,8 @@
         UPDATE PEACH_RESOURCE SET
             <include refid="allColumnSet" />
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
@@ -191,6 +192,7 @@
         UPDATE PEACH_RESOURCE
         SET IS_DELETE = 1
         WHERE RESOURCE_ID = #{value,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -201,6 +203,7 @@
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -208,7 +211,8 @@
         UPDATE PEACH_RESOURCE
         SET IS_DELETE = 1
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
@@ -217,6 +221,7 @@
         UPDATE PEACH_RESOURCE SET
             <include refid="allColumnSet" />
         WHERE RESOURCE_ID =  #{resourceId,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -225,6 +230,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_RESOURCE
         WHERE RESOURCE_ID = #{value,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
@@ -236,6 +242,7 @@
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
@@ -244,7 +251,8 @@
             <include refid="allColumnAlias" />
         FROM PEACH_RESOURCE
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -253,7 +261,8 @@
         SELECT COUNT(1)
         FROM PEACH_RESOURCE
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>

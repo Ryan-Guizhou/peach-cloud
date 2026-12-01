@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.TenantEntitlementDao">
+    <select id="lockRequiredFunctions" resultType="com.peach.auth.vo.FunctionVO">
+        SELECT FUNC_ID as funcId, FUNC_CODE as funcCode,
+               PARENT_FUNC_ID as parentFuncId, FUNC_SCOPE as funcScope,
+               IS_GRANTABLE as isGrantable, IS_REQUIRED as isRequired,
+               IS_DISABLE as isDisable, IS_DELETE as isDelete, VERSION as version
+        FROM PEACH_FUNCTION
+        WHERE TENANT_ID IS NULL AND IS_REQUIRED = 1 AND COALESCE(IS_DELETE, 0) = 0
+        ORDER BY FUNC_ID
+        FOR UPDATE
+    </select>
+
+    <select id="lockRequiredResources" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT RESOURCE_ID as resourceId, FUNC_ID as funcId, FUNC_CODE as funcCode,
+               RESOURCE_TYPE as resourceType, RESOURCE_CODE as resourceCode,
+               RESOURCE_SCOPE as resourceScope, IS_GRANTABLE as isGrantable,
+               IS_REQUIRED as isRequired, IS_PRIVILEGED as isPrivileged,
+               IS_DISABLE as isDisable, IS_DELETE as isDelete, VERSION as version
+        FROM PEACH_RESOURCE
+        WHERE TENANT_ID IS NULL AND IS_REQUIRED = 1 AND COALESCE(IS_DELETE, 0) = 0
+        ORDER BY RESOURCE_ID
+        FOR UPDATE
+    </select>
+
+    <insert id="insertInitialFunction">
+        INSERT INTO PEACH_TENANT_FUNCTION (
+            ID, TENANT_ID, FUNC_ID, STATE, GRANT_SOURCE, GRANT_TIME, CREATED_TIME
+        )
+        SELECT #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{funcId,jdbcType=VARCHAR},
+               'ENABLED', 'INIT', #{now,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR}
+        FROM DUAL
+        WHERE NOT EXISTS (
+            SELECT 1 FROM PEACH_TENANT_FUNCTION
+            WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND FUNC_ID = #{funcId,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <insert id="insertInitialResource">
+        INSERT INTO PEACH_TENANT_RESOURCE (
+            ID, TENANT_ID, RESOURCE_ID, STATE, GRANT_SOURCE, GRANT_TIME, CREATED_TIME
+        )
+        SELECT #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{resourceId,jdbcType=VARCHAR},
+               'ENABLED', 'INIT', #{now,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR}
+        FROM DUAL
+        WHERE NOT EXISTS (
+            SELECT 1 FROM PEACH_TENANT_RESOURCE
+            WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND RESOURCE_ID = #{resourceId,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <select id="countEnabledFunction" resultType="int">
+        SELECT COUNT(*) FROM PEACH_TENANT_FUNCTION
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND FUNC_ID = #{funcId,jdbcType=VARCHAR}
+          AND STATE = 'ENABLED' AND IS_DELETE = 0
+          AND (START_TIME IS NULL OR START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (END_TIME IS NULL OR END_TIME &gt; #{now,jdbcType=VARCHAR})
+    </select>
+
+    <select id="countEnabledResource" resultType="int">
+        SELECT COUNT(*) FROM PEACH_TENANT_RESOURCE
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND RESOURCE_ID = #{resourceId,jdbcType=VARCHAR}
+          AND STATE = 'ENABLED' AND IS_DELETE = 0
+          AND (START_TIME IS NULL OR START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (END_TIME IS NULL OR END_TIME &gt; #{now,jdbcType=VARCHAR})
+    </select>
+</mapper>
