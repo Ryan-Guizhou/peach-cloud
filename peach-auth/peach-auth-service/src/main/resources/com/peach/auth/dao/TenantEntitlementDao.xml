@@ -15,7 +15,7 @@
     <select id="lockRequiredResources" resultType="com.peach.auth.vo.ResourceVO">
         SELECT RESOURCE_ID as resourceId, FUNC_ID as funcId, FUNC_CODE as funcCode,
                RESOURCE_TYPE as resourceType, RESOURCE_CODE as resourceCode,
-               RESOURCE_SCOPE as resourceScope, IS_GRANTABLE as isGrantable,
+               RESOURCE_NAME as resourceName, RESOURCE_SCOPE as resourceScope, IS_GRANTABLE as isGrantable,
                IS_REQUIRED as isRequired, IS_PRIVILEGED as isPrivileged,
                IS_DISABLE as isDisable, IS_DELETE as isDelete, VERSION as version
         FROM PEACH_RESOURCE

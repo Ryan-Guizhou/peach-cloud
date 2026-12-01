@@ -143,6 +143,10 @@ public class TenantEntitlementInitializationService {
             row.setRoleId(role.getRoleId());
             row.setFuncId(function.getFuncId());
             row.setFuncCode(function.getFuncCode());
+            row.setPartyType("ROLE");
+            row.setState("ENABLE");
+            row.setCanDelegate(0);
+            row.setIsDelete(0);
             row.setCreatedTime(now);
             row.setCreatorId(tenant.getCreatorId());
             entitlementDao.insertInitialRoleFunction(row);
@@ -163,6 +167,8 @@ public class TenantEntitlementInitializationService {
             row.setOpType(resource.getResourceType());
             row.setResourceCode(resource.getResourceCode());
             row.setResourceName(resource.getResourceName());
+            row.setCanDelegate(0);
+            row.setIsDelete(0);
             row.setCreatedTime(now);
             row.setCreatorId(tenant.getCreatorId());
             entitlementDao.insertInitialRoleResource(row);
