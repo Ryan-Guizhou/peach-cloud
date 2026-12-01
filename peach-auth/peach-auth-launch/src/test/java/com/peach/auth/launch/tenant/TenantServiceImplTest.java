@@ -6,6 +6,7 @@ import com.peach.auth.event.TenantUnavailableEvent;
 import com.peach.auth.service.impl.TenantServiceImpl;
 import com.peach.auth.service.impl.TenantInitializationService;
 import com.peach.auth.service.impl.TenantOwnerInvitationService;
+import com.peach.auth.service.impl.PlatformMemberService;
 import com.peach.auth.vo.TenantVO;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -28,14 +29,18 @@ class TenantServiceImplTest {
     TenantServiceImpl service;
     TenantInitializationService initialization;
     TenantOwnerInvitationService ownerInvitations;
+    PlatformMemberService platform;
     @BeforeEach void setup() {
         dao = mock(TenantDao.class);
         events = mock(ApplicationEventPublisher.class);
         initialization = mock(TenantInitializationService.class);
         ownerInvitations = mock(TenantOwnerInvitationService.class);
-        service = new TenantServiceImpl(dao, events, initialization, ownerInvitations);
+        platform = mock(PlatformMemberService.class);
+        service = new TenantServiceImpl(dao, events, initialization, ownerInvitations, platform);
         UserContext actor = new UserContext();
-        actor.setUserId("admin-id"); actor.setUserCode("admin-account"); actor.setTenantId("current");
+        actor.setUserId("admin-id"); actor.setUserCode("admin-account"); actor.setAuthDomain("PLATFORM");
+        when(platform.requireSuperAdmin()).thenReturn(actor);
+        when(platform.requireSuperAdminForWrite()).thenReturn(actor);
         SecurityContextHolder.set(actor);
     }
     @AfterEach void cleanup() { SecurityContextHolder.clear(); }
@@ -89,12 +94,12 @@ class TenantServiceImplTest {
         assertThrows(BusinessException.class, () -> service.status("id", 2L, "ACTIVE"));
         verify(dao, never()).updateStatus(any());
     }
-    @Test void currentTenantCannotBeSuspendedOrDeleted() {
-        TenantVO tenant = tenant("ACTIVE"); tenant.setTenantId("current");
+    @Test void tenantIdentityCannotGovernTenants() {
+        when(platform.requireSuperAdminForWrite()).thenThrow(new BusinessException("Platform administrator required"));
         assertThrows(BusinessException.class, () -> service.status("id", 2L, "SUSPENDED"));
-        tenant.setStatus("CLOSED");
         assertThrows(BusinessException.class, () -> service.delete("id", 2L));
-        verify(dao, never()).updateStatus(any()); verify(dao, never()).logicalDelete(any());
+        verify(dao, never()).updateStatus(any());
+        verify(dao, never()).logicalDelete(any());
     }
     @Test void staleDatabaseVersionRejectsStatusAndPublishesNoEvent() {
         tenant("ACTIVE"); when(dao.updateStatus(any())).thenReturn(0);

@@ -139,8 +139,9 @@ async function handleContextSelection() {
   try {
     const info = await selectLoginContext({
       ticket: selection.ticket,
-      tenantId: choice.tenantId,
-      orgId: choice.orgId,
+      authDomain: choice.authDomain ?? 'TENANT',
+      tenantId: choice.tenantId ?? undefined,
+      orgId: choice.orgId ?? undefined,
       acceptInvitation: Boolean(choice.invitationId),
     })
     contextSelection.value = null
@@ -193,8 +194,8 @@ onMounted(initializeLogin)
         <span>选择工作空间</span>
         <select v-model="selectedChoice" :disabled="isSubmitting">
           <option disabled value="">请选择租户及机构</option>
-          <option v-for="(choice, index) in contextSelection.choices" :key="choice.tenantId + ':' + choice.orgId + ':' + (choice.invitationId || '')" :value="String(index)">
-            {{ choice.tenantName || choice.tenantId }}{{ choice.invitationId ? ' · 待接受管理员邀请' : ' / ' + (choice.orgName || choice.orgId) }}
+          <option v-for="(choice, index) in contextSelection.choices" :key="(choice.authDomain ?? 'TENANT') + ':' + (choice.tenantId ?? '') + ':' + (choice.orgId ?? '') + ':' + (choice.invitationId || '')" :value="String(index)">
+            {{ choice.authDomain === 'PLATFORM' ? '平台治理' : (choice.tenantName || choice.tenantId) + (choice.invitationId ? ' · 待接受管理员邀请' : ' / ' + (choice.orgName || choice.orgId)) }}
           </option>
         </select>
       </label>

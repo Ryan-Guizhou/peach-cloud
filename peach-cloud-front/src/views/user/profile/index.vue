@@ -469,8 +469,9 @@ onBeforeUnmount(clearLoadingTipTimer)
             <h2>{{ displayProfile.userName }}</h2>
             <p>@{{ displayProfile.userCode }}</p>
             <div class="profile-context">
-              <div><span>租户</span><strong>{{ authStore.session?.tenantName || authStore.session?.tenantId }}</strong></div>
-              <div><span>机构</span><strong>{{ authStore.session?.orgName || authStore.session?.orgId }}</strong></div>
+              <div v-if="authStore.session?.authDomain === 'PLATFORM'"><span>权限域</span><strong>平台治理</strong></div>
+              <div v-else><span>租户</span><strong>{{ authStore.session?.tenantName || authStore.session?.tenantId }}</strong></div>
+              <div v-if="authStore.session?.authDomain !== 'PLATFORM'"><span>机构</span><strong>{{ authStore.session?.orgName || authStore.session?.orgId }}</strong></div>
             </div>
           </article>
 
@@ -566,7 +567,7 @@ onBeforeUnmount(clearLoadingTipTimer)
         </section>
 
         <!-- 头像管理卡片 -->
-        <section class="profile-card avatar-manager" v-if="displayProfile">
+        <section class="profile-card avatar-manager" v-if="displayProfile && authStore.session?.authDomain !== 'PLATFORM'">
           <header>
             <div>
               <span class="profile-card__eyebrow">AVATAR TIMELINE</span>

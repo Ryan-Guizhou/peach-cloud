@@ -103,7 +103,12 @@ export interface AuthResourceInfo {
   resourceName?: string
 }
 
+export type AuthDomain = 'PLATFORM' | 'TENANT'
+
 export interface LoginInfo {
+  authDomain?: AuthDomain
+  memberId?: string
+  platformAvailable?: boolean
   defaultRoute?: string
   userId: string
   userName: string
@@ -128,7 +133,7 @@ export interface LoginContextSelection {
   loginState: 'CONTEXT_REQUIRED'
   ticket: string
   expiresInSeconds: number
-  choices: Array<{ tenantId: string; tenantName?: string; orgId: string; orgName?: string; invitationId?: string; invitationVersion?: number }>
+  choices: Array<{ authDomain?: AuthDomain; tenantId?: string | null; tenantName?: string; orgId?: string | null; orgName?: string; invitationId?: string; invitationVersion?: number }>
 }
 
 export type LoginResult = LoginInfo | LoginContextSelection
@@ -142,6 +147,8 @@ export interface OwnerInvitationAccepted {
 export type ContextSelectionResult = LoginInfo | OwnerInvitationAccepted
 
 export interface AuthSession {
+  authDomain?: AuthDomain
+  memberId?: string
   token: string
   userId: string
   userName: string

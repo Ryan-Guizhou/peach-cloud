@@ -9,6 +9,7 @@ import WebSocketNotifier from '../../components/admin/WebSocketNotifier.vue'
 import { buildMenuGroups } from '../../router/dynamic'
 import { clearDynamicRoutes } from '../../router'
 import { useAuthStore } from '../../stores/auth'
+import type { AuthDomain } from '../../types/auth'
 import { useWebSocketStore } from '../../stores/websocket'
 import { isManualFeatureEnabled, openPeachManual } from '../../utils/manual'
 
@@ -19,15 +20,25 @@ const router = useRouter()
 const authStore = useAuthStore()
 const webSocketStore = useWebSocketStore()
 const isSwitching = ref(false)
-const selectedOrgKey = ref(`${authStore.session?.tenantId ?? ''}:${authStore.session?.orgId ?? ''}`)
+const contextKey = () => authStore.session?.authDomain === 'PLATFORM'
+  ? 'PLATFORM' : `${authStore.session?.tenantId ?? ''}:${authStore.session?.orgId ?? ''}`
+const selectedOrgKey = ref(contextKey())
 
 const menuGroups = computed(() => buildMenuGroups(authStore.loginInfo))
-const userOrgOptions = computed(() => (authStore.loginInfo?.userOrgList ?? []).map(item => ({
-  label: `${item.tenantName ?? item.tenantCode ?? '租户'} / ${item.orgName ?? item.orgCode ?? '机构'}`,
-  value: `${item.tenantId ?? ''}:${item.orgId ?? ''}`,
-  tenantId: item.tenantId ?? '',
-  orgId: item.orgId ?? '',
-})))
+const userOrgOptions = computed(() => {
+  const options: Array<{ label: string; value: string; authDomain: AuthDomain; tenantId?: string; orgId?: string }> =
+    (authStore.loginInfo?.userOrgList ?? []).filter(item => item.tenantId && item.orgId).map(item => ({
+      label: `${item.tenantName ?? item.tenantCode ?? '租户'} / ${item.orgName ?? item.orgCode ?? '机构'}`,
+      value: `${item.tenantId}:${item.orgId}`,
+      authDomain: 'TENANT',
+      tenantId: item.tenantId,
+      orgId: item.orgId,
+    }))
+  if (authStore.loginInfo?.platformAvailable || authStore.session?.authDomain === 'PLATFORM') {
+    options.unshift({ label: '平台治理', value: 'PLATFORM', authDomain: 'PLATFORM' })
+  }
+  return options
+})
 
 const title = computed(() => String(route.meta.title ?? 'Peach Cloud'))
 const activePath = computed(() => route.path)
@@ -51,6 +62,7 @@ async function handleSwitchContext(value: unknown) {
   isSwitching.value = true
   try {
     const loginInfo = await switchContext({
+      authDomain: option.authDomain,
       tenantId: option.tenantId,
       orgId: option.orgId,
     })
@@ -61,7 +73,7 @@ async function handleSwitchContext(value: unknown) {
     window.location.replace(router.resolve('/workspace').href)
   } catch (error: unknown) {
     message.error(error instanceof Error ? error.message : '切换机构失败')
-    selectedOrgKey.value = `${authStore.session?.tenantId ?? ''}:${authStore.session?.orgId ?? ''}`
+    selectedOrgKey.value = contextKey()
   } finally {
     isSwitching.value = false
   }
@@ -134,7 +146,7 @@ function handleOpenManual() {
         <strong>{{ title }}</strong>
       </div>
       <div class="console-topbar__actions">
-        <WebSocketNotifier />
+        <WebSocketNotifier v-if="authStore.session?.authDomain !== 'PLATFORM'" />
         <button
           v-if="manualEnabled"
           type="button"
@@ -149,7 +161,7 @@ function handleOpenManual() {
           class="context-select"
           :loading="isSwitching"
           :options="userOrgOptions"
-          placeholder="选择机构上下文"
+          placeholder="选择权限空间"
           @change="handleSwitchContext"
         />
         <button type="button" class="console-user" @click="router.push('/profile')">

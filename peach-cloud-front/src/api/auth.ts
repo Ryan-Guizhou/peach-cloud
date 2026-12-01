@@ -10,6 +10,7 @@ import type {
   LoginRequest,
   LoginResult,
   ContextSelectionResult,
+  AuthDomain,
 } from '../types/auth'
 
 function withCaptchaClient(payload: Partial<CaptchaRequestPayload>): CaptchaRequestPayload {
@@ -51,7 +52,7 @@ export async function submitLogin(request: LoginRequest): Promise<LoginResult> {
   return unwrapApiResponse(data, '登录失败', { requireData: true })
 }
 
-export async function selectLoginContext(request: { ticket: string; tenantId: string; orgId: string; acceptInvitation?: boolean }): Promise<ContextSelectionResult> {
+export async function selectLoginContext(request: { ticket: string; authDomain?: AuthDomain; tenantId?: string; orgId?: string; acceptInvitation?: boolean }): Promise<ContextSelectionResult> {
   const { data } = await http.post<ApiResponse<ContextSelectionResult>>('/auth/selectContext', request)
   return unwrapApiResponse(data, '选择登录空间失败，请重新登录', { requireData: true })
 }

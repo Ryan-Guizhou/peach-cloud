@@ -59,7 +59,7 @@ class UserAuthVersionRecoveryTest {
 
     private final UserServiceImpl service = new UserServiceImpl(availability, users, organizations, null, null,
             locks, mock(LoginInitConfigSupport.class), null, versions, accountLock,
-            new MockEnvironment(), tickets, mock(TenantOwnerInvitationService.class));
+            new MockEnvironment(), tickets, mock(TenantOwnerInvitationService.class), mock(PlatformMemberService.class));
 
     private final SelectContextDTO input = new SelectContextDTO();
 
