@@ -117,4 +117,15 @@ public class MenuDO extends PeachDO implements Serializable {
     private String tenantId;
 
 
+    @Column(name = "FUNC_ID")
+    @Schema(description = "关联全局功能业务ID")
+    private String funcId;
+
+    @Column(name = "VERSION")
+    @Schema(description = "定义版本")
+    private Long version;
+
+    @Column(name = "GLOBAL_MENU_CODE", insertable = false, updatable = false)
+    @Schema(description = "全局菜单唯一编码")
+    private String globalMenuCode;
 }

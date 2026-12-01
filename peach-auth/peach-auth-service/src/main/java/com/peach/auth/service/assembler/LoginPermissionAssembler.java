@@ -62,14 +62,26 @@ public class LoginPermissionAssembler {
         String orgId = currentUserOrg.getOrgId();
         Set<String> funcCodes = loadAuthorizedFunctionCodes(tenantId, orgId, roleCodes);
         List<AuthResourceVO> resources = new ArrayList<>(loadAuthorizedResources(tenantId, orgId, roleCodes));
+        List<MenuVO> menus = new ArrayList<>(loadMenus(tenantId, funcCodes));
+        List<RouterVO> routers = new ArrayList<>(loadRouters(tenantId, funcCodes));
         if (StringUtil.isNotBlank(currentUserOrg.getUserId())) {
             List<AuthResourceVO> stableResources = authResourceDao.selectStableByBinding(currentUserOrg);
             if (!CollectionUtils.isEmpty(stableResources)) {
                 resources.addAll(stableResources);
             }
+
+            List<AuthFunctionVO> stableFunctions = authFunctionDao.selectStableByBinding(currentUserOrg);
+            if (!CollectionUtils.isEmpty(stableFunctions)) {
+                Set<String> stableIds = stableFunctions.stream()
+                        .map(AuthFunctionVO::getFuncId)
+                        .filter(StringUtil::isNotBlank)
+                        .collect(Collectors.toCollection(LinkedHashSet::new));
+                if (!stableIds.isEmpty()) {
+                    menus.addAll(menuDao.selectGlobalByFuncIds(stableIds));
+                    routers.addAll(routerDao.selectGlobalByFuncIds(stableIds));
+                }
+            }
         }
-        List<MenuVO> menus = loadMenus(tenantId, funcCodes);
-        List<RouterVO> routers = loadRouters(tenantId, funcCodes);
 
         Map<String, AuthResourceVO> distinct = new LinkedHashMap<>();
         for (AuthResourceVO resource : resources) {

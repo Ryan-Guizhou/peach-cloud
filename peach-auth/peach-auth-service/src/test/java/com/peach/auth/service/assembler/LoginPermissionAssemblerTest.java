@@ -4,12 +4,16 @@ import com.peach.auth.dao.AuthFunctionDao;
 import com.peach.auth.dao.AuthResourceDao;
 import com.peach.auth.dao.MenuDao;
 import com.peach.auth.dao.RouterDao;
+import com.peach.auth.vo.AuthFunctionVO;
 import com.peach.auth.vo.AuthResourceVO;
+import com.peach.auth.vo.MenuVO;
+import com.peach.auth.vo.RouterVO;
 import com.peach.auth.vo.RoleVO;
 import com.peach.auth.vo.UserOrgVO;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -73,5 +77,35 @@ class LoginPermissionAssemblerTest {
         assertThat(result.getApiResourceCodes()).isEmpty();
         assertThat(result.getButtonResourceCodes()).isEmpty();
         verify(resourceDao, never()).selectStableByBinding(any());
+    }
+    @Test
+    void shouldResolveGlobalNavigationByStableIdsInsteadOfLegacyCodes() {
+        UserOrgVO binding = new UserOrgVO();
+        binding.setTenantId("tenant-a");
+        binding.setOrgId("root-a");
+        binding.setUserId("user-a");
+        RoleVO role = new RoleVO();
+        role.setRoleCode("TENANT_ADMIN");
+        AuthFunctionVO function = new AuthFunctionVO();
+        function.setFuncId("global-role-function");
+        function.setFuncCode("role");
+        MenuVO menu = new MenuVO();
+        menu.setMenuId("global-role-menu");
+        menu.setFuncId("global-role-function");
+        menu.setMenuUrl("/role");
+        RouterVO router = new RouterVO();
+        router.setRouterId("global-role-router");
+        router.setFuncId("global-role-function");
+        router.setRouterUrl("/role");
+        when(functionDao.selectStableByBinding(binding)).thenReturn(List.of(function));
+        when(menuDao.selectGlobalByFuncIds(Set.of("global-role-function"))).thenReturn(List.of(menu));
+        when(routerDao.selectGlobalByFuncIds(Set.of("global-role-function"))).thenReturn(List.of(router));
+
+        var result = assembler.assemble(binding, List.of(role));
+
+        assertThat(result.getMenuList()).containsExactly(menu);
+        assertThat(result.getRouterList()).containsExactly(router);
+        verify(menuDao, never()).selectByFuncCodes(any(), any());
+        verify(routerDao, never()).selectByFuncCodes(any(), any());
     }
 }

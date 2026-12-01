@@ -486,4 +486,35 @@
           AND IS_LEAF = 0 AND IS_DELETE = 0 AND IS_DISABLE = 0 AND IS_SHOW = 1
         ORDER BY SORT_NO, MENU_SEQ
     </select>
+
+    <select id="selectGlobalByFuncIds" resultType="com.peach.auth.vo.MenuVO">
+        SELECT <include refid="allColumnAlias" />,
+               FUNC_ID as funcId, VERSION as version
+        FROM PEACH_MENU
+        WHERE TENANT_ID IS NULL
+          AND COALESCE(IS_DELETE, 0) = 0
+          AND COALESCE(IS_DISABLE, 0) = 0 AND IS_SHOW = 1
+          AND EXISTS (
+              SELECT 1 FROM PEACH_FUNCTION f
+              WHERE f.FUNC_ID = PEACH_MENU.FUNC_ID AND f.FUNC_CODE = PEACH_MENU.FUNC_CODE
+                AND f.TENANT_ID IS NULL AND f.FUNC_SCOPE IN ('TENANT', 'SHARED')
+                AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+          )
+          AND (IS_LEAF = 0 OR (IS_LEAF = 1 AND EXISTS (
+              SELECT 1 FROM PEACH_ROUTER route
+              WHERE route.FUNC_ID = PEACH_MENU.FUNC_ID AND route.FUNC_CODE = PEACH_MENU.FUNC_CODE
+                AND route.ROUTER_URL = PEACH_MENU.MENU_URL AND route.TENANT_ID IS NULL
+                AND route.IS_AUTH = 1 AND route.IS_DISABLE = 0 AND COALESCE(route.IS_DELETE, 0) = 0
+          )))
+        <choose>
+            <when test="funcIds != null and funcIds.size() > 0">
+                AND FUNC_ID IN
+                <foreach collection="funcIds" item="item" open="(" separator="," close=")">
+                    #{item,jdbcType=VARCHAR}
+                </foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+        ORDER BY SORT_NO, MENU_SEQ, MENU_ID
+    </select>
 </mapper>

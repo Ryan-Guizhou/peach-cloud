@@ -480,4 +480,78 @@
           AND ORG_ID = #{role.orgId}
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
+
+    <sql id="stableRoleWorkspaceJoins">
+        FROM PEACH_AUTH_FUNCTION af
+        JOIN PEACH_ROLE r ON r.ROLE_ID = af.ROLE_ID AND r.TENANT_ID = af.TENANT_ID
+          AND r.ORG_ID = af.ORG_ID AND r.ROLE_CODE = af.PARTY_CODE
+        JOIN PEACH_FUNCTION f ON f.FUNC_ID = af.FUNC_ID AND f.FUNC_CODE = af.FUNC_CODE
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = af.TENANT_ID
+    </sql>
+
+    <sql id="stableRoleWorkspaceConditions">
+        WHERE af.ROLE_ID = #{roleId,jdbcType=VARCHAR}
+          AND af.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND af.ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND af.PARTY_CODE = #{roleCode,jdbcType=VARCHAR}
+          AND r.ROLE_TYPE = 'SYSTEM' AND r.ROLE_KEY = 'TENANT_ADMIN'
+          AND r.ROLE_SCOPE = 'TENANT' AND r.STATUS = 'ENABLE'
+          AND COALESCE(r.IS_DELETE, 0) = 0
+          AND af.PARTY_TYPE = 'ROLE' AND af.STATE IN ('ENABLE', 'ENABLED')
+          AND COALESCE(af.IS_DELETE, 0) = 0
+          AND f.TENANT_ID IS NULL AND f.FUNC_SCOPE IN ('TENANT', 'SHARED')
+          AND f.IS_GRANTABLE = 1 AND f.IS_REQUIRED = 1
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+          AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+          AND tf.START_TIME IS NULL AND tf.END_TIME IS NULL
+    </sql>
+
+    <select id="selectStableFunctions" resultType="com.peach.auth.vo.FunctionVO">
+        SELECT DISTINCT
+        f.FUNC_ID as funcId,                              f.FUNC_CODE as funcCode,                          f.FUNC_NAME as funcName,                          f.FUNC_DESC as funcDesc,
+        f.PARENT_FUNC_ID as parentFuncId,                  f.FUNC_SCOPE as funcScope,                        f.IS_GRANTABLE as isGrantable,                    f.IS_REQUIRED as isRequired,
+        f.IS_DISABLE as isDisable,                        f.IS_DELETE as isDelete,                         f.VERSION as version
+        <include refid="stableRoleWorkspaceJoins" />
+        <include refid="stableRoleWorkspaceConditions" />
+        ORDER BY f.FUNC_CODE, f.FUNC_ID
+    </select>
+
+    <select id="selectStableResources" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT DISTINCT
+        d.RESOURCE_ID as resourceId,                     d.FUNC_ID as funcId,                             d.FUNC_CODE as funcCode,                          d.RESOURCE_TYPE as resourceType,
+        d.RESOURCE_CODE as resourceCode,                 d.RESOURCE_NAME as resourceName,                 d.RESOURCE_SCOPE as resourceScope,                d.IS_GRANTABLE as isGrantable,
+        d.IS_REQUIRED as isRequired,                     d.IS_PRIVILEGED as isPrivileged,                 d.IS_DISABLE as isDisable,                        d.IS_DELETE as isDelete,
+        d.VERSION as version
+        <include refid="stableRoleWorkspaceJoins" />
+        JOIN PEACH_AUTH_RESOURCE a ON a.ROLE_ID = af.ROLE_ID AND a.FUNC_ID = af.FUNC_ID
+          AND a.TENANT_ID = af.TENANT_ID AND a.ORG_ID = af.ORG_ID
+          AND a.PARTY_CODE = af.PARTY_CODE AND a.FUNC_CODE = af.FUNC_CODE
+        JOIN PEACH_RESOURCE d ON d.RESOURCE_ID = a.DEFINITION_RESOURCE_ID AND d.FUNC_ID = f.FUNC_ID
+          AND d.FUNC_CODE = f.FUNC_CODE AND d.RESOURCE_TYPE = a.OP_TYPE AND d.RESOURCE_CODE = a.RESOURCE_CODE
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = a.TENANT_ID AND tr.RESOURCE_ID = d.RESOURCE_ID
+        <include refid="stableRoleWorkspaceConditions" />
+          AND COALESCE(a.IS_DELETE, 0) = 0
+          AND d.TENANT_ID IS NULL AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED')
+          AND d.RESOURCE_TYPE IN ('API', 'BUTTON') AND d.IS_PRIVILEGED = 0
+          AND d.IS_REQUIRED = 1 AND d.IS_GRANTABLE = 1
+          AND COALESCE(d.IS_DELETE, 0) = 0 AND COALESCE(d.IS_DISABLE, 0) = 0
+          AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
+          AND tr.START_TIME IS NULL AND tr.END_TIME IS NULL
+        ORDER BY d.RESOURCE_TYPE, d.RESOURCE_CODE, d.RESOURCE_ID
+    </select>
+
+    <select id="selectStableMenus" resultType="com.peach.auth.vo.MenuVO">
+        SELECT DISTINCT
+        m.MENU_ID as menuId,                              m.MENU_NAME as menuName,                          m.MENU_URL as menuUrl,                            m.FUNC_CODE as funcCode,
+        m.FUNC_ID as funcId
+        <include refid="stableRoleWorkspaceJoins" />
+        JOIN PEACH_MENU m ON m.FUNC_ID = f.FUNC_ID AND m.FUNC_CODE = f.FUNC_CODE
+        JOIN PEACH_ROUTER route ON route.FUNC_ID = m.FUNC_ID AND route.FUNC_CODE = m.FUNC_CODE
+          AND route.ROUTER_URL = m.MENU_URL AND route.TENANT_ID IS NULL
+          AND route.IS_AUTH = 1 AND route.IS_DISABLE = 0 AND COALESCE(route.IS_DELETE, 0) = 0
+        <include refid="stableRoleWorkspaceConditions" />
+          AND m.TENANT_ID IS NULL AND m.IS_LEAF = 1 AND m.IS_SHOW = 1
+          AND COALESCE(m.IS_DELETE, 0) = 0 AND COALESCE(m.IS_DISABLE, 0) = 0
+        ORDER BY m.MENU_ID
+    </select>
 </mapper>

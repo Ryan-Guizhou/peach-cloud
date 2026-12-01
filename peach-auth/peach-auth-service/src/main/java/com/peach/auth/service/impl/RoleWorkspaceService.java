@@ -329,14 +329,25 @@ public class RoleWorkspaceService {
         resources.setTenantId(role.getTenantId());
         Set<String> entitledFunctions = new HashSet<>(dao.entitledFunctionCodes(role.getTenantId()));
         Set<String> entitledResources = new HashSet<>(dao.entitledResourceIds(role.getTenantId()));
-        result.setFunctions(functionDao.selectByQO(functions).stream()
+        List<FunctionVO> visibleFunctions = new ArrayList<>(functionDao.selectByQO(functions).stream()
                 .filter(item -> entitledFunctions.contains(item.getFuncCode())).toList());
-        result.setResources(resourceDao.selectByQO(resources).stream()
+        List<ResourceVO> visibleResources = new ArrayList<>(resourceDao.selectByQO(resources).stream()
                 .filter(item -> entitledResources.contains(item.getResourceId())
                         && entitledFunctions.contains(item.getFuncCode())).toList());
+        var visibleMenus = new ArrayList<>(dao.menus(role));
+        if ("SYSTEM".equals(role.getRoleType()) && "TENANT".equals(role.getRoleScope())
+                && "TENANT_ADMIN".equals(role.getRoleCode())) {
+            // 稳定定义仅在受保护的系统角色只读工作区展示，不进入普通角色的编码授权入口。
+            visibleFunctions.addAll(dao.selectStableFunctions(role));
+            visibleResources.addAll(dao.selectStableResources(role));
+            visibleMenus.addAll(dao.selectStableMenus(role));
+        }
+
+        result.setFunctions(visibleFunctions);
+        result.setResources(visibleResources);
         result.setFuncCodes(dao.functions(role));
         result.setResourceGrants(dao.resources(role));
-        result.setMenus(dao.menus(role));
+        result.setMenus(visibleMenus);
         result.setRevision(digest(part(result.getFuncCodes().stream().sorted().map(RoleWorkspaceService::part).collect(Collectors.joining()))
                 + part(result.getResourceGrants().stream()
                 .map(item -> key(item.getFuncCode(), item.getOpType(), item.getResourceCode()))

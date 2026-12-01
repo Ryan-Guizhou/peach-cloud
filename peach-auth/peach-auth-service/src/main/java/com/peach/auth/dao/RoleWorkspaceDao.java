@@ -5,6 +5,8 @@ import com.peach.auth.entity.AuthPartyDO;
 import com.peach.auth.entity.AuthResourceDO;
 import com.peach.auth.entity.RoleDO;
 import com.peach.auth.vo.AuthResourceVO;
+import com.peach.auth.vo.FunctionVO;
+import com.peach.auth.vo.ResourceVO;
 import com.peach.auth.vo.MenuVO;
 import com.peach.auth.vo.RoleVO;
 import com.peach.auth.vo.UserVO;
@@ -175,4 +177,24 @@ public interface RoleWorkspaceDao {
      * @param url 站内跳转地址
      */
     void updateDefault(@Param("role") RoleDO role, @Param("url") String url);
+    /**
+     * 读取受保护初始管理员已显式绑定的全局功能定义。
+     * @param role 服务端已校验的目标角色
+     * @return 有效稳定功能授权
+     */
+    List<FunctionVO> selectStableFunctions(RoleDO role);
+
+    /**
+     * 读取同一稳定角色路径上的普通全局资源定义。
+     * @param role 服务端已校验的目标角色
+     * @return 有效稳定资源授权
+     */
+    List<ResourceVO> selectStableResources(RoleDO role);
+
+    /**
+     * 读取该角色全局功能关联的可见菜单及真实路由。
+     * @param role 服务端已校验的目标角色
+     * @return 可见全局菜单
+     */
+    List<MenuVO> selectStableMenus(RoleDO role);
 }
