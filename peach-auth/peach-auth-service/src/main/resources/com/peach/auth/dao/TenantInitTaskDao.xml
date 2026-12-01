@@ -8,8 +8,8 @@
         VERSION as version
     </sql>
 
-    <sql id="runnableRoot">
-        AND TASK_CODE = 'AUTH_ROOT'
+    <sql id="runnableStep">
+        AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE')
         AND IS_DELETE = 0
         AND RETRY_COUNT &lt; MAX_RETRY
         AND (
@@ -18,6 +18,27 @@
                 AND NEXT_RETRY_TIME &lt;= #{now,jdbcType=VARCHAR})
             OR (STATUS = 'RUNNING' AND LEASE_EXPIRE_TIME IS NOT NULL
                 AND LEASE_EXPIRE_TIME &lt;= #{now,jdbcType=VARCHAR})
+        )
+    </sql>
+
+    <sql id="previousStepsComplete">
+        AND NOT EXISTS (
+            SELECT 1
+            FROM PEACH_TENANT_INIT_TASK previous_step
+            WHERE previous_step.TENANT_ID = PEACH_TENANT_INIT_TASK.TENANT_ID
+              AND previous_step.TASK_SEQ &lt; PEACH_TENANT_INIT_TASK.TASK_SEQ
+              AND previous_step.IS_DELETE = 0
+              AND previous_step.STATUS != 'SUCCESS'
+        )
+        AND (
+            TASK_CODE = 'AUTH_ROOT'
+            OR EXISTS (
+                SELECT 1 FROM PEACH_TENANT_INIT_TASK root_step
+                WHERE root_step.TENANT_ID = PEACH_TENANT_INIT_TASK.TENANT_ID
+                  AND root_step.TASK_CODE = 'AUTH_ROOT'
+                  AND root_step.STATUS = 'SUCCESS'
+                  AND root_step.IS_DELETE = 0
+            )
         )
     </sql>
 
@@ -33,7 +54,7 @@
         )
     </insert>
 
-    <select id="runnableRoots" resultType="com.peach.auth.vo.TenantInitTaskVO">
+    <select id="runnableSteps" resultType="com.peach.auth.vo.TenantInitTaskVO">
         SELECT <include refid="allColumnAlias" />
         FROM PEACH_TENANT_INIT_TASK
         WHERE EXISTS (
@@ -43,22 +64,25 @@
               AND t.STATUS = 'PENDING'
               AND t.INIT_STATUS IN ('PENDING', 'RUNNING')
         )
-        <include refid="runnableRoot" />
-        ORDER BY CREATED_TIME, ID
+        <include refid="runnableStep" />
+        <include refid="previousStepsComplete" />
+        ORDER BY CREATED_TIME, TASK_SEQ, ID
         LIMIT 50
     </select>
 
-    <select id="lockRunnableRoot" resultType="com.peach.auth.vo.TenantInitTaskVO">
+    <select id="lockRunnableStep" resultType="com.peach.auth.vo.TenantInitTaskVO">
         SELECT <include refid="allColumnAlias" />
         FROM PEACH_TENANT_INIT_TASK
         WHERE ID = #{row.id,jdbcType=VARCHAR}
           AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
           AND VERSION = #{row.version,jdbcType=BIGINT}
-        <include refid="runnableRoot" />
+        <include refid="runnableStep" />
+        <include refid="previousStepsComplete" />
         FOR UPDATE
     </select>
 
-    <update id="claimRoot">
+    <update id="claimStep">
         UPDATE PEACH_TENANT_INIT_TASK
         SET STATUS = 'RUNNING',
             LEASE_OWNER = #{owner,jdbcType=VARCHAR},
@@ -68,11 +92,12 @@
             VERSION = VERSION + 1
         WHERE ID = #{row.id,jdbcType=VARCHAR}
           AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
           AND VERSION = #{row.version,jdbcType=BIGINT}
-        <include refid="runnableRoot" />
+        <include refid="runnableStep" />
     </update>
 
-    <update id="completeRoot">
+    <update id="completeStep">
         UPDATE PEACH_TENANT_INIT_TASK
         SET STATUS = 'SUCCESS',
             LEASE_OWNER = NULL,
@@ -85,29 +110,31 @@
             VERSION = VERSION + 1
         WHERE ID = #{row.id,jdbcType=VARCHAR}
           AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
-          AND TASK_CODE = 'AUTH_ROOT'
+          AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
+          AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE')
           AND STATUS = 'RUNNING'
           AND LEASE_OWNER = #{owner,jdbcType=VARCHAR}
           AND VERSION = #{row.version,jdbcType=BIGINT} + 1
           AND IS_DELETE = 0
     </update>
 
-    <update id="recordRootFailure">
+    <update id="recordStepFailure">
         UPDATE PEACH_TENANT_INIT_TASK
         SET STATUS = 'FAILED',
             RETRY_COUNT = RETRY_COUNT + 1,
             NEXT_RETRY_TIME = #{nextRetry,jdbcType=VARCHAR},
             LEASE_OWNER = NULL,
             LEASE_EXPIRE_TIME = NULL,
-            ERROR_CODE = 'AUTH_ROOT_FAILED',
-            ERROR_MSG = 'Root organization initialization failed',
+            ERROR_CODE = CONCAT(#{row.taskCode,jdbcType=VARCHAR}, '_FAILED'),
+            ERROR_MSG = 'Tenant initialization step failed',
             END_TIME = #{now,jdbcType=VARCHAR},
             MODIFY_TIME = #{now,jdbcType=VARCHAR},
             VERSION = VERSION + 1
         WHERE ID = #{row.id,jdbcType=VARCHAR}
           AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
           AND VERSION = #{row.version,jdbcType=BIGINT}
-        <include refid="runnableRoot" />
+        <include refid="runnableStep" />
     </update>
 
     <select id="selectByTenantId" resultType="com.peach.auth.vo.TenantInitTaskVO">

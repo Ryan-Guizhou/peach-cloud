@@ -1,6 +1,9 @@
 package com.peach.auth.launch.tenant;
 
 import com.peach.auth.dao.OrganizationDao;
+import com.peach.auth.dao.RoleDao;
+import com.peach.auth.entity.RoleDO;
+import com.peach.auth.vo.OrganizationVO;
 import com.peach.auth.dao.TenantDao;
 import com.peach.auth.dao.TenantInitTaskDao;
 import com.peach.auth.entity.OrganizationDO;
@@ -31,7 +34,8 @@ class TenantInitializationServiceTest {
     private final TenantDao tenantDao = mock(TenantDao.class);
     private final OrganizationDao organizationDao = mock(OrganizationDao.class);
     private final TenantInitTaskDao taskDao = mock(TenantInitTaskDao.class);
-    private final TenantInitializationService service = new TenantInitializationService(tenantDao, organizationDao, taskDao);
+    private final RoleDao roleDao = mock(RoleDao.class);
+    private final TenantInitializationService service = new TenantInitializationService(tenantDao, organizationDao, taskDao, roleDao);
 
     private TenantVO tenant;
     private TenantInitTaskVO task;
@@ -68,11 +72,11 @@ class TenantInitializationServiceTest {
 
     @Test
     void createsRootAndRecordsTaskCompletionUsingTheGeneratedId() {
-        when(taskDao.lockRunnableRoot(eq(task), anyString())).thenReturn(task);
-        when(taskDao.claimRoot(eq(task), anyString(), anyString(), anyString())).thenReturn(1);
+        when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(task);
+        when(taskDao.claimStep(eq(task), anyString(), anyString(), anyString())).thenReturn(1);
         when(tenantDao.recordRoot(eq("tenant"), anyString(), anyString())).thenReturn(1);
-        when(taskDao.completeRoot(eq(task), anyString(), anyString())).thenReturn(1);
-        service.initializeRoot(task);
+        when(taskDao.completeStep(eq(task), anyString(), anyString())).thenReturn(1);
+        service.initializeStep(task);
         ArgumentCaptor<OrganizationDO> root = ArgumentCaptor.forClass(OrganizationDO.class);
         verify(organizationDao).insert(root.capture());
         OrganizationDO row = root.getValue();
@@ -83,26 +87,54 @@ class TenantInitializationServiceTest {
         assertEquals(0, row.getOrgLevel());
         assertNull(row.getParentOrgId());
         verify(tenantDao).recordRoot(eq("tenant"), eq(row.getOrgId()), anyString());
-        verify(taskDao).completeRoot(eq(task), anyString(), anyString());
+        verify(taskDao).completeStep(eq(task), anyString(), anyString());
     }
 
     @Test
     void closedTenantAndStaleCandidateCannotCreateRoots() {
         tenant.setStatus("CLOSED");
-        service.initializeRoot(task);
+        service.initializeStep(task);
         verifyNoInteractions(taskDao, organizationDao);
         tenant.setStatus("PENDING");
-        when(taskDao.lockRunnableRoot(eq(task), anyString())).thenReturn(null);
-        service.initializeRoot(task);
+        when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(null);
+        service.initializeStep(task);
         verifyNoInteractions(organizationDao);
-        verify(taskDao, never()).claimRoot(any(), anyString(), anyString(), anyString());
+        verify(taskDao, never()).claimStep(any(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void shouldCreateOnlyReservedRolesForTenantWithNoOrganizationMode() {
+        tenant.setOrgMode("NONE");
+        tenant.setRootOrgId("root");
+        task.setTaskCode("AUTH_ROLE");
+        OrganizationVO root = new OrganizationVO();
+        root.setOrgId("root");
+        root.setTenantId("tenant");
+        root.setOrgType("ROOT");
+        root.setOrgPath("/root/");
+        root.setOrgLevel(0);
+        root.setStatus("ENABLE");
+        when(organizationDao.selectById("root")).thenReturn(root);
+        when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(task);
+        when(taskDao.claimStep(eq(task), anyString(), anyString(), anyString())).thenReturn(1);
+        when(taskDao.completeStep(eq(task), anyString(), anyString())).thenReturn(1);
+
+        service.initializeStep(task);
+
+        ArgumentCaptor<RoleDO> roles = ArgumentCaptor.forClass(RoleDO.class);
+        verify(roleDao, times(2)).insert(roles.capture());
+        assertEquals(List.of("TENANT_ADMIN", "TENANT_USER"),
+                roles.getAllValues().stream().map(RoleDO::getRoleCode).toList());
+        assertEquals("TENANT", roles.getAllValues().get(0).getRoleScope());
+        assertEquals("SYSTEM", roles.getAllValues().get(0).getRoleType());
+        verify(taskDao).completeStep(eq(task), anyString(), anyString());
     }
 
     @Test
     void exhaustedRetryMarksTenantFailedOnlyAfterVersionedTaskWrite() {
         task.setRetryCount(2);
-        when(taskDao.lockRunnableRoot(eq(task), anyString())).thenReturn(task);
-        when(taskDao.recordRootFailure(eq(task), anyString(), eq(null))).thenReturn(1);
+        when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(task);
+        when(taskDao.recordStepFailure(eq(task), anyString(), eq(null))).thenReturn(1);
         service.recordFailure(task);
         verify(tenantDao).markInitializationFailed(eq("tenant"), anyString());
     }

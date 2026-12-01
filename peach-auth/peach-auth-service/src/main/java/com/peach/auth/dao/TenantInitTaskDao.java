@@ -27,39 +27,39 @@ public interface TenantInitTaskDao {
     int insertStep(@Param("row") TenantInitTaskVO row, @Param("actor") String actor, @Param("now") String now);
 
     /**
-     * 仅扫描已实现的根机构步骤，不抢占其他未实现步骤。
+     * 仅扫描已实现且前置步骤成功的本地初始化任务，不抢占未实现步骤。
      * @param now 当前业务时间
      * @return 有限批次的可执行候选
      */
-    List<TenantInitTaskVO> runnableRoots(@Param("now") String now);
+    List<TenantInitTaskVO> runnableSteps(@Param("now") String now);
 
     /**
-     * 在租户锁后按候选版本锁定可执行根任务。
+     * 在租户锁后按候选版本锁定满足依赖的本地任务。
      * @param row 扫描候选
      * @param now 当前业务时间
      * @return 可执行任务或 null
      */
-    TenantInitTaskVO lockRunnableRoot(@Param("row") TenantInitTaskVO row, @Param("now") String now);
+    TenantInitTaskVO lockRunnableStep(@Param("row") TenantInitTaskVO row, @Param("now") String now);
 
     /**
-     * 根节点本地事务内认领任务。
+     * 在本地初始化事务内认领任务。
      * @param row 已锁定任务
      * @param owner 本次执行标识
      * @param now 开始时间
      * @param leaseExpire 租约过期时间
      * @return 影响行数
      */
-    int claimRoot(@Param("row") TenantInitTaskVO row, @Param("owner") String owner,
+    int claimStep(@Param("row") TenantInitTaskVO row, @Param("owner") String owner,
                   @Param("now") String now, @Param("leaseExpire") String leaseExpire);
 
     /**
-     * 在根记录及租户根引用写入的同一事务完成步骤。
+     * 在实际业务记录写入的同一事务完成步骤。
      * @param row 已锁定任务
      * @param owner 本次执行标识
      * @param now 完成时间
      * @return 影响行数
      */
-    int completeRoot(@Param("row") TenantInitTaskVO row, @Param("owner") String owner, @Param("now") String now);
+    int completeStep(@Param("row") TenantInitTaskVO row, @Param("owner") String owner, @Param("now") String now);
 
     /**
      * 失败事务回滚后以原候选版本记录重试；不覆盖其他执行者的结果。
@@ -68,7 +68,7 @@ public interface TenantInitTaskDao {
      * @param nextRetry 下一次执行时间，耗尽时为空
      * @return 影响行数
      */
-    int recordRootFailure(@Param("row") TenantInitTaskVO row, @Param("now") String now,
+    int recordStepFailure(@Param("row") TenantInitTaskVO row, @Param("now") String now,
                           @Param("nextRetry") String nextRetry);
 
     /**

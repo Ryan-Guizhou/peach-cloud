@@ -343,4 +343,11 @@
         <if test="keyword != null and keyword != ''">AND (LOCATE(#{keyword}, ROLE_CODE) &gt; 0 OR LOCATE(#{keyword}, ROLE_NAME) &gt; 0)</if>
         ORDER BY ROLE_CODE, ROLE_ID
     </select>
+    <select id="selectReservedRole" resultType="com.peach.auth.vo.RoleVO">
+        SELECT <include refid="allColumnAlias" />
+        FROM PEACH_ROLE
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND ROLE_CODE = #{roleCode,jdbcType=VARCHAR}
+    </select>
 </mapper>

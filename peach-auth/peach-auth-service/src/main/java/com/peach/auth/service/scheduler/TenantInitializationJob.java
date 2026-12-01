@@ -30,16 +30,16 @@ public class TenantInitializationJob implements JobHandler {
     @Override
     public JobResult execute(JobContext context) {
         try {
-            for (TenantInitTaskVO task : initializationService.runnableRoots()) {
+            for (TenantInitTaskVO task : initializationService.runnableSteps()) {
                 if (Thread.currentThread().isInterrupted()) {
                     return JobResult.failure("INTERRUPTED", "Tenant initialization interrupted");
                 }
 
                 try {
-                    initializationService.initializeRoot(task);
+                    initializationService.initializeStep(task);
                 } catch (RuntimeException exception) {
-                    log.warn("Tenant initialization step failed, tenantId={}, errorType={}",
-                            task.getTenantId(), exception.getClass().getSimpleName());
+                    log.warn("Tenant initialization step failed, tenantId={}, taskCode={}, errorType={}",
+                            task.getTenantId(), task.getTaskCode(), exception.getClass().getSimpleName());
                     initializationService.recordFailure(task);
                 }
             }

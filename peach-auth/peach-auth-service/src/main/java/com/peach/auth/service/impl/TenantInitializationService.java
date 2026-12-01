@@ -1,9 +1,12 @@
 package com.peach.auth.service.impl;
 
 import com.peach.auth.dao.OrganizationDao;
+import com.peach.auth.dao.RoleDao;
 import com.peach.auth.dao.TenantDao;
 import com.peach.auth.dao.TenantInitTaskDao;
 import com.peach.auth.entity.OrganizationDO;
+import com.peach.auth.entity.RoleDO;
+import com.peach.auth.vo.OrganizationVO;
 import com.peach.auth.vo.TenantInitTaskVO;
 import com.peach.auth.vo.TenantVO;
 import com.peach.common.exception.BusinessException;
@@ -23,7 +26,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * 持久化租户初始化步骤；本地根节点步骤与任务成功记录原子提交。
+ * 持久化租户初始化步骤；本地根机构、内置角色与任务成功记录原子提交。
  * 其余步骤只有对应的真实处理器完成并写入成功后才可进入激活。
  * @Author Mr Shu
  * @Version 1.0.0
@@ -46,7 +49,7 @@ public class TenantInitializationService {
             new Step("ACTIVATE", "激活租户")
     );
 
-    /** 本地根节点事务的预期最长租约。 */
+    /** 本地初始化事务的预期最长租约。 */
     private static final int LEASE_SECONDS = 60;
 
     private final TenantDao tenantDao;
@@ -54,6 +57,8 @@ public class TenantInitializationService {
     private final OrganizationDao organizationDao;
 
     private final TenantInitTaskDao taskDao;
+
+    private final RoleDao roleDao;
 
     /**
      * 在调用者的租户创建事务中持久化步骤，任何插入失败使整个创建回滚。
@@ -78,19 +83,19 @@ public class TenantInitializationService {
 
     /**
      * 只扫描已有实际处理逻辑的步骤；缺少处理器不是成功。
-     * @return 有限数量根节点候选
+     * @return 有限数量且满足依赖的本地任务候选
      */
-    public List<TenantInitTaskVO> runnableRoots() {
-        return taskDao.runnableRoots(DateUtil.nowTime());
+    public List<TenantInitTaskVO> runnableSteps() {
+        return taskDao.runnableSteps(DateUtil.nowTime());
     }
 
     /**
-     * 对本地根节点步骤使用同一数据库事务和租户行锁。
-     * 进程中断时整笔事务回滚，重试不会产生第二个根节点。
+     * 对已实现的本地步骤使用同一数据库事务和租户行锁。
+     * 进程中断时整笔事务回滚；未知处理器不能标记成功。
      * @param candidate 待执行步骤候选
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void initializeRoot(TenantInitTaskVO candidate) {
+    public void initializeStep(TenantInitTaskVO candidate) {
         TenantVO tenant = tenantDao.lockByTenantId(candidate.getTenantId());
         if (tenant == null || !"PENDING".equals(tenant.getStatus())
                 || "FAILED".equals(tenant.getInitStatus())) {
@@ -98,15 +103,31 @@ public class TenantInitializationService {
         }
 
         String now = DateUtil.nowTime();
-        TenantInitTaskVO task = taskDao.lockRunnableRoot(candidate, now);
+        TenantInitTaskVO task = taskDao.lockRunnableStep(candidate, now);
         if (task == null) {
             return;
         }
 
         String owner = UniqueIdFacade.generateUuid();
-        ThrowUtil.throwIf(taskDao.claimRoot(task, owner, now, timeAfter(LEASE_SECONDS)) != 1,
+        ThrowUtil.throwIf(taskDao.claimStep(task, owner, now, timeAfter(LEASE_SECONDS)) != 1,
                 () -> new BusinessException("Tenant initialization claim changed"));
 
+        switch (task.getTaskCode()) {
+            case "AUTH_ROOT" -> createRoot(tenant, now);
+            case "AUTH_ROLE" -> createBuiltinRoles(tenant);
+            default -> throw new BusinessException("Tenant initialization handler is unavailable");
+        }
+
+        ThrowUtil.throwIf(taskDao.completeStep(task, owner, DateUtil.nowTime()) != 1,
+                () -> new BusinessException("Tenant initialization completion changed"));
+    }
+
+    /**
+     * 创建或核验本租户唯一技术根。
+     * @param tenant 已锁定租户
+     * @param now 当前业务时间
+     */
+    private void createRoot(TenantVO tenant, String now) {
         if (StringUtil.isBlank(tenant.getRootOrgId())) {
             OrganizationDO root = new OrganizationDO();
             root.setOrgId(UniqueIdFacade.generateUuid());
@@ -125,20 +146,78 @@ public class TenantInitializationService {
             ThrowUtil.throwIf(tenantDao.recordRoot(tenant.getTenantId(), root.getOrgId(), now) != 1,
                     () -> new BusinessException("Tenant root changed"));
         } else {
-            var root = organizationDao.selectById(tenant.getRootOrgId());
-            ThrowUtil.throwIf(root == null || !tenant.getTenantId().equals(root.getTenantId())
-                            || !"ROOT".equals(root.getOrgType()) || root.getParentOrgId() != null
-                            || !("/" + root.getOrgId() + "/").equals(root.getOrgPath())
-                            || !Integer.valueOf(0).equals(root.getOrgLevel()) || !"ENABLE".equals(root.getStatus()),
-                    () -> new BusinessException("Tenant root is inconsistent"));
+            requireRoot(tenant);
         }
-
-        ThrowUtil.throwIf(taskDao.completeRoot(task, owner, DateUtil.nowTime()) != 1,
-                () -> new BusinessException("Tenant root completion changed"));
     }
 
     /**
-     * 在根节点事务失败回滚后独立记录失败及指数退避。
+     * 确认根引用指向本租户真实且有效的技术根；不可使用其他租户机构。
+     * @param tenant 已锁定租户
+     * @return 有效技术根
+     */
+    private OrganizationVO requireRoot(TenantVO tenant) {
+        ThrowUtil.throwIf(StringUtil.isBlank(tenant.getRootOrgId()),
+                () -> new BusinessException("Tenant root has not been initialized"));
+        OrganizationVO root = organizationDao.selectById(tenant.getRootOrgId());
+        ThrowUtil.throwIf(root == null || !tenant.getTenantId().equals(root.getTenantId())
+                        || !"ROOT".equals(root.getOrgType()) || root.getParentOrgId() != null
+                        || !("/" + root.getOrgId() + "/").equals(root.getOrgPath())
+                        || !Integer.valueOf(0).equals(root.getOrgLevel()) || !"ENABLE".equals(root.getStatus())
+                        || Integer.valueOf(1).equals(root.getIsDelete()),
+                () -> new BusinessException("Tenant root is inconsistent"));
+        return root;
+    }
+
+    /**
+     * 创建固定内置角色。现有角色表仍要求机构锚点，暂以技术根存储，
+     * 不复制旧租户授权、不自动授予任何账号或资源；后续使用稳定角色ID完成授权迁移。
+     * @param tenant 已锁定租户
+     */
+    private void createBuiltinRoles(TenantVO tenant) {
+        OrganizationVO root = requireRoot(tenant);
+        createBuiltinRole(tenant, root.getOrgId(), "TENANT_ADMIN", "租户管理员", "TENANT");
+        createBuiltinRole(tenant, root.getOrgId(), "TENANT_USER", "普通用户", "ORG");
+
+        if (!"NONE".equals(tenant.getOrgMode())) {
+            createBuiltinRole(tenant, root.getOrgId(), "ORG_ADMIN", "机构管理员", "ORG");
+        }
+    }
+
+    /**
+     * 按租户、技术根和保留编码幂等生成系统角色；冲突不得覆盖原角色或恢复删除记录。
+     * @param tenant 已锁定租户
+     * @param rootOrgId 已验证技术根
+     * @param roleCode 内置角色编码
+     * @param roleName 内置角色名称
+     * @param scope 角色默认范围
+     */
+    private void createBuiltinRole(TenantVO tenant, String rootOrgId, String roleCode,
+                                   String roleName, String scope) {
+        var existing = roleDao.selectReservedRole(tenant.getTenantId(), rootOrgId, roleCode);
+        if (existing != null) {
+            ThrowUtil.throwIf(!"SYSTEM".equals(existing.getRoleType())
+                            || !scope.equals(existing.getRoleScope())
+                            || Integer.valueOf(1).equals(existing.getIsDelete()),
+                    () -> new BusinessException("Reserved tenant role is inconsistent"));
+            return;
+        }
+
+        RoleDO role = new RoleDO();
+        role.setRoleId(UniqueIdFacade.generateUuid());
+        role.setTenantId(tenant.getTenantId());
+        role.setOrgId(rootOrgId);
+        role.setRoleCode(roleCode);
+        role.setRoleName(roleName);
+        role.setRoleScope(scope);
+        role.setRoleType("SYSTEM");
+        role.setSkipUrl("");
+        role.setIsDelete(0);
+        role.fillCreateTime(tenant.getCreatorId());
+        roleDao.insert(role);
+    }
+
+    /**
+     * 在本地步骤事务失败回滚后独立记录失败及指数退避。
      * @param candidate 原始版本候选
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -149,7 +228,7 @@ public class TenantInitializationService {
         }
 
         String now = DateUtil.nowTime();
-        TenantInitTaskVO task = taskDao.lockRunnableRoot(candidate, now);
+        TenantInitTaskVO task = taskDao.lockRunnableStep(candidate, now);
         if (task == null) {
             return;
         }
@@ -157,7 +236,7 @@ public class TenantInitializationService {
         int count = task.getRetryCount() + 1;
         boolean exhausted = count >= task.getMaxRetry();
         String next = exhausted ? null : timeAfter(Math.min(3600, 30 * (1 << Math.min(count - 1, 7))));
-        if (taskDao.recordRootFailure(task, now, next) == 1 && exhausted) {
+        if (taskDao.recordStepFailure(task, now, next) == 1 && exhausted) {
             tenantDao.markInitializationFailed(tenant.getTenantId(), now);
         }
     }
