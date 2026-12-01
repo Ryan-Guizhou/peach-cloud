@@ -21,6 +21,18 @@
           ON r.TENANT_ID = p.TENANT_ID
          AND r.ORG_ID = p.ORG_ID
          AND r.ROLE_CODE = p.ROLE_CODE
+         AND r.ROLE_TYPE = p.ROLE_TYPE
+        JOIN PEACH_USER_ORG uo ON uo.USER_ID = u.USER_ID AND uo.TENANT_ID = a.TENANT_ID AND uo.ORG_ID = a.ORG_ID
+        JOIN PEACH_TENANT_MEMBER tm ON tm.USER_ID = u.USER_ID AND tm.TENANT_ID = a.TENANT_ID
+        JOIN PEACH_TENANT t ON t.TENANT_ID = a.TENANT_ID
+        JOIN PEACH_ORGANIZATION o ON o.TENANT_ID = a.TENANT_ID AND o.ORG_ID = a.ORG_ID
+        JOIN PEACH_AUTH_FUNCTION af ON af.TENANT_ID = a.TENANT_ID AND af.ORG_ID = a.ORG_ID
+          AND af.PARTY_CODE = a.PARTY_CODE AND af.FUNC_CODE = a.FUNC_CODE
+        JOIN PEACH_FUNCTION f ON f.TENANT_ID = a.TENANT_ID AND f.FUNC_CODE = a.FUNC_CODE
+        JOIN PEACH_RESOURCE d ON d.TENANT_ID = a.TENANT_ID AND d.FUNC_CODE = a.FUNC_CODE
+          AND d.RESOURCE_TYPE = a.OP_TYPE AND d.RESOURCE_CODE = a.RESOURCE_CODE
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = a.TENANT_ID AND tf.FUNC_ID = f.FUNC_ID
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = a.TENANT_ID AND tr.RESOURCE_ID = d.RESOURCE_ID
         WHERE a.TENANT_ID = #{actor.tenantId}
           AND a.ORG_ID = #{actor.orgId}
           AND a.OP_TYPE = 'BUTTON'
@@ -29,6 +41,63 @@
           AND COALESCE(p.IS_DELETE, 0) = 0
           AND COALESCE(u.IS_DELETE, 0) = 0
           AND COALESCE(r.IS_DELETE, 0) = 0
+          AND COALESCE(uo.IS_DELETE, 0) = 0
+          AND uo.STATUS IN ('ENABLE', '1')
+          AND COALESCE(tm.IS_DELETE, 0) = 0
+          AND tm.STATUS = 'ENABLE'
+          AND t.DELETED = 0
+          AND t.STATUS = 'ACTIVE'
+          AND COALESCE(o.IS_DELETE, 0) = 0
+          AND o.STATUS IN ('ENABLE', '1')
+          AND u.STATUS IN ('ENABLE', '1')
+          AND af.PARTY_TYPE = 'ROLE'
+          AND af.STATE IN ('ENABLE', 'ENABLED')
+          AND COALESCE(af.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DISABLE, 0) = 0
+          AND COALESCE(d.IS_DELETE, 0) = 0
+          AND tf.STATE = 'ENABLED'
+          AND COALESCE(tf.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND tr.STATE = 'ENABLED'
+          AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+    </select>
+
+    <select id="entitledFunctionCodes" resultType="string">
+        SELECT f.FUNC_CODE
+        FROM PEACH_FUNCTION f
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = f.TENANT_ID
+        WHERE f.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND COALESCE(f.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DISABLE, 0) = 0
+          AND tf.STATE = 'ENABLED'
+          AND COALESCE(tf.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+    </select>
+
+    <select id="entitledResourceIds" resultType="string">
+        SELECT d.RESOURCE_ID
+        FROM PEACH_RESOURCE d
+        JOIN PEACH_FUNCTION f ON f.FUNC_CODE = d.FUNC_CODE AND f.TENANT_ID = d.TENANT_ID
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = f.TENANT_ID
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.RESOURCE_ID = d.RESOURCE_ID AND tr.TENANT_ID = d.TENANT_ID
+        WHERE d.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND d.RESOURCE_TYPE IN ('API', 'BUTTON')
+          AND COALESCE(d.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DISABLE, 0) = 0
+          AND tf.STATE = 'ENABLED'
+          AND COALESCE(tf.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND tr.STATE = 'ENABLED'
+          AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
     </select>
 
     <select id="lockRole" resultType="com.peach.auth.vo.RoleVO">
@@ -97,7 +166,12 @@
         FROM PEACH_USER u
         JOIN PEACH_USER_ORG o
           ON o.USER_ID = u.USER_ID
+        JOIN PEACH_TENANT_MEMBER tm ON tm.USER_ID = u.USER_ID AND tm.TENANT_ID = o.TENANT_ID
         WHERE o.TENANT_ID = #{tenantId}
+          AND tm.STATUS = 'ENABLE'
+          AND COALESCE(tm.IS_DELETE, 0) = 0
+          AND u.STATUS IN ('ENABLE', '1')
+          AND o.STATUS IN ('ENABLE', '1')
           AND o.ORG_ID = #{orgId}
           AND COALESCE(o.IS_DELETE, 0) = 0
           AND COALESCE(u.IS_DELETE, 0) = 0

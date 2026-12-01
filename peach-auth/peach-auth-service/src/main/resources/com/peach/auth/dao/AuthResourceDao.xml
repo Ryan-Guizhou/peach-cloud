@@ -308,11 +308,16 @@
               INNER JOIN PEACH_FUNCTION f
                   ON f.TENANT_ID = af.TENANT_ID
                  AND f.FUNC_CODE = af.FUNC_CODE
+              INNER JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = f.TENANT_ID
               WHERE af.TENANT_ID = PEACH_AUTH_RESOURCE.TENANT_ID
                 AND af.ORG_ID = PEACH_AUTH_RESOURCE.ORG_ID
                 AND af.PARTY_CODE = PEACH_AUTH_RESOURCE.PARTY_CODE
                 AND af.FUNC_CODE = PEACH_AUTH_RESOURCE.FUNC_CODE
                 AND af.PARTY_TYPE = 'ROLE'
+                AND tf.STATE = 'ENABLED'
+                AND COALESCE(tf.IS_DELETE, 0) = 0
+                AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
                 AND af.STATE IN ('ENABLE', 'ENABLED')
                 AND COALESCE(af.IS_DELETE, 0) = 0
                 AND COALESCE(f.IS_DELETE, 0) = 0
@@ -321,7 +326,12 @@
           AND EXISTS (
               SELECT 1
               FROM PEACH_RESOURCE r
+              INNER JOIN PEACH_TENANT_RESOURCE tr ON tr.RESOURCE_ID = r.RESOURCE_ID AND tr.TENANT_ID = r.TENANT_ID
               WHERE r.TENANT_ID = PEACH_AUTH_RESOURCE.TENANT_ID
+                AND tr.STATE = 'ENABLED'
+                AND COALESCE(tr.IS_DELETE, 0) = 0
+                AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
                 AND r.FUNC_CODE = PEACH_AUTH_RESOURCE.FUNC_CODE
                 AND r.RESOURCE_TYPE = PEACH_AUTH_RESOURCE.OP_TYPE
                 AND r.RESOURCE_CODE = PEACH_AUTH_RESOURCE.RESOURCE_CODE

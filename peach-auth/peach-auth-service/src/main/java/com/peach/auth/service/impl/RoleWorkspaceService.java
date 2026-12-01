@@ -85,7 +85,7 @@ public class RoleWorkspaceService {
         RoleVO role = role(id);
         RoleMembersVO result = new RoleMembersVO();
         List<UserVO> users = dao.users(role);
-        users.forEach(UserSensitiveFieldSupport::decryptUserFields);
+        users.forEach(UserSensitiveFieldSupport::decryptAndMaskUserFields);
         result.setUsers(users);
         result.setUserCodes(dao.memberCodes(role));
         result.setRevision(memberRevision(role, result.getUserCodes()));
@@ -112,11 +112,9 @@ public class RoleWorkspaceService {
         Map<String, FunctionVO> available = current.getFunctions().stream()
                 .filter(item -> !Integer.valueOf(1).equals(item.getIsDisable()))
                 .collect(Collectors.toMap(FunctionVO::getFuncCode, Function.identity(), (left, right) -> left));
-        Set<String> original = new HashSet<>(current.getFuncCodes());
-
         for (String code : functions) {
-            ThrowUtil.throwIf(!available.containsKey(code) && !original.contains(code),
-                    () -> new BusinessException("Function does not exist or is disabled"));
+            ThrowUtil.throwIf(!available.containsKey(code),
+                    () -> new BusinessException("Function is unavailable or not entitled to the current tenant"));
         }
 
         Map<String, ResourceVO> definitions = current.getResources().stream()
@@ -124,25 +122,15 @@ public class RoleWorkspaceService {
                         item -> key(item.getFuncCode(), item.getResourceType(), item.getResourceCode()),
                         Function.identity(),
                         (left, right) -> left));
-        Map<String, AuthResourceVO> existing = current.getResourceGrants().stream()
-                .collect(Collectors.toMap(
-                        item -> key(item.getFuncCode(), item.getOpType(), item.getResourceCode()),
-                        Function.identity(),
-                        (left, right) -> left));
         List<AuthResourceDO> granted = new ArrayList<>();
 
         for (String resourceKey : resources) {
             ResourceVO resource = definitions.get(resourceKey);
-            AuthResourceVO previous = existing.get(resourceKey);
-            String funcCode = resource == null
-                    ? previous == null ? null : previous.getFuncCode()
-                    : resource.getFuncCode();
-            ThrowUtil.throwIf(funcCode == null || !functions.contains(funcCode),
-                    () -> new BusinessException("Resource must belong to a selected function"));
-            ThrowUtil.throwIf(resource == null && previous == null,
-                    () -> new BusinessException("Resource does not exist"));
-            ThrowUtil.throwIf(resource != null && !available.containsKey(funcCode) && previous == null,
-                    () -> new BusinessException("Cannot grant a resource on a disabled function"));
+            ThrowUtil.throwIfNull(resource,
+                    () -> new BusinessException("Resource is unavailable or not entitled to the current tenant"));
+            String funcCode = resource.getFuncCode();
+            ThrowUtil.throwIf(!functions.contains(funcCode) || !available.containsKey(funcCode),
+                    () -> new BusinessException("Resource must belong to a selected entitled function"));
 
             AuthResourceDO row = new AuthResourceDO();
             row.setResourceId(UniqueIdFacade.generateUuid());
@@ -150,9 +138,9 @@ public class RoleWorkspaceService {
             row.setOrgId(role.getOrgId());
             row.setPartyCode(role.getRoleCode());
             row.setFuncCode(funcCode);
-            row.setOpType(resource == null ? previous.getOpType() : resource.getResourceType());
-            row.setResourceCode(resource == null ? previous.getResourceCode() : resource.getResourceCode());
-            row.setResourceName(resource == null ? previous.getResourceName() : resource.getResourceName());
+            row.setOpType(resource.getResourceType());
+            row.setResourceCode(resource.getResourceCode());
+            row.setResourceName(resource.getResourceName());
             row.fillCreateTime(AdminScope.actor().getUserId());
             granted.add(row);
         }
@@ -216,7 +204,6 @@ public class RoleWorkspaceService {
         revision(input.getRevision(), memberRevision(role, old));
         Set<String> desired = required(input.getUserCodes());
         Set<String> allowed = dao.users(role).stream().map(UserVO::getUserCode).collect(Collectors.toSet());
-        allowed.addAll(old);
         ThrowUtil.throwIf(!allowed.containsAll(desired),
                 () -> new BusinessException("Members must belong to the current tenant organization"));
 
@@ -273,8 +260,13 @@ public class RoleWorkspaceService {
         functions.setTenantId(role.getTenantId());
         ResourceQO resources = new ResourceQO();
         resources.setTenantId(role.getTenantId());
-        result.setFunctions(functionDao.selectByQO(functions));
-        result.setResources(resourceDao.selectByQO(resources));
+        Set<String> entitledFunctions = new HashSet<>(dao.entitledFunctionCodes(role.getTenantId()));
+        Set<String> entitledResources = new HashSet<>(dao.entitledResourceIds(role.getTenantId()));
+        result.setFunctions(functionDao.selectByQO(functions).stream()
+                .filter(item -> entitledFunctions.contains(item.getFuncCode())).toList());
+        result.setResources(resourceDao.selectByQO(resources).stream()
+                .filter(item -> entitledResources.contains(item.getResourceId())
+                        && entitledFunctions.contains(item.getFuncCode())).toList());
         result.setFuncCodes(dao.functions(role));
         result.setResourceGrants(dao.resources(role));
         result.setMenus(dao.menus(role));

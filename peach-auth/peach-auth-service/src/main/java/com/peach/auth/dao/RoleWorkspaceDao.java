@@ -45,6 +45,20 @@ public interface RoleWorkspaceDao {
     RoleVO lockRole(@Param("id") String id, @Param("actor") UserContext actor);
 
     /**
+     * 查询当前租户已开通且仍有效的功能定义。
+     * @param tenantId 当前租户业务 ID
+     * @return 有效功能编码
+     */
+    List<String> entitledFunctionCodes(@Param("tenantId") String tenantId);
+
+    /**
+     * 查询父功能及资源开通均有效的资源定义。
+     * @param tenantId 当前租户业务 ID
+     * @return 有效资源业务 ID
+     */
+    List<String> entitledResourceIds(@Param("tenantId") String tenantId);
+
+    /**
      * 读取角色已授权的功能编码。
      *
      * @param role 已校验范围的角色

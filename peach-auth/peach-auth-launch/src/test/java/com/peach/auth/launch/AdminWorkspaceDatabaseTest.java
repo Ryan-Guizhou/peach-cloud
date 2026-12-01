@@ -77,6 +77,24 @@ class AdminWorkspaceDatabaseTest {
                 var functionDao = session.getMapper(FunctionDao.class); var resourceDao = session.getMapper(ResourceDao.class); var roleDao = session.getMapper(RoleDao.class);
                 FunctionDO function = new FunctionDO(); function.setFuncId(uuid()); function.setTenantId(tenant); function.setFuncCode("FIXTURE"); function.setFuncName("Fixture"); function.setIsDelete(0); function.setIsDisable(0); functionDao.insert(function);
                 ResourceDO resource = new ResourceDO(); resource.setResourceId(uuid()); resource.setTenantId(tenant); resource.setFuncCode("FIXTURE"); resource.setResourceCode("fixture:read"); resource.setResourceName("Fixture read"); resource.setResourceType("BUTTON"); resource.setIsDelete(0); resourceDao.insert(resource);
+                try (var statement = session.getConnection().prepareStatement(
+                        "INSERT INTO PEACH_TENANT_FUNCTION (ID, TENANT_ID, FUNC_ID, GRANT_TIME, CREATED_TIME) VALUES (?, ?, ?, ?, ?)")) {
+                    statement.setString(1, uuid());
+                    statement.setString(2, tenant);
+                    statement.setString(3, function.getFuncId());
+                    statement.setString(4, "2026-12-01 00:00:00");
+                    statement.setString(5, "2026-12-01 00:00:00");
+                    statement.executeUpdate();
+                }
+                try (var statement = session.getConnection().prepareStatement(
+                        "INSERT INTO PEACH_TENANT_RESOURCE (ID, TENANT_ID, RESOURCE_ID, GRANT_TIME, CREATED_TIME) VALUES (?, ?, ?, ?, ?)")) {
+                    statement.setString(1, uuid());
+                    statement.setString(2, tenant);
+                    statement.setString(3, resource.getResourceId());
+                    statement.setString(4, "2026-12-01 00:00:00");
+                    statement.setString(5, "2026-12-01 00:00:00");
+                    statement.executeUpdate();
+                }
                 var routes = new RouterServiceImpl(session.getMapper(RouterDao.class),functionDao, (tenantId, type) -> "FIXTURE_ROUTE");
                 RouterDTO route = new RouterDTO(); route.setRouterCode("FIXTURE_ROUTE"); route.setRouterName("Before"); route.setRouterUrl("/fixture/route"); route.setFilePath("system/role"); route.setModuleCode("fixture"); route.setFuncCode("FIXTURE"); routes.add(route);
                 RouterQO query = new RouterQO(); query.setRouterUrl("fixture/route"); query.setModuleCode("fixture"); query.setRouterCode("FIXTURE");

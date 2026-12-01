@@ -281,13 +281,21 @@
             uo.MODIFY_TIME as modifyTime,
             uo.MODIFIER_ID as modifierId
         FROM PEACH_USER_ORG uo
-        LEFT JOIN PEACH_TENANT t ON uo.TENANT_ID = t.TENANT_ID
-        LEFT JOIN PEACH_ORGANIZATION o ON uo.ORG_ID = o.ORG_ID
+        INNER JOIN PEACH_TENANT t ON uo.TENANT_ID = t.TENANT_ID
+        INNER JOIN PEACH_ORGANIZATION o ON uo.ORG_ID = o.ORG_ID AND uo.TENANT_ID = o.TENANT_ID
+        INNER JOIN PEACH_TENANT_MEMBER tm ON tm.TENANT_ID = uo.TENANT_ID AND tm.USER_ID = uo.USER_ID
+        INNER JOIN PEACH_USER u ON u.USER_ID = uo.USER_ID
         WHERE uo.USER_ID = #{userId,jdbcType=VARCHAR}
-          AND (uo.IS_DELETE IS NULL OR uo.IS_DELETE != 1)
+          AND COALESCE(uo.IS_DELETE, 0) = 0
+          AND uo.STATUS IN ('ENABLE', '1')
           AND t.DELETED = 0
-          AND t.STATUS IN ('ACTIVE', 'ENABLE', '1')
-          AND (o.IS_DELETE IS NULL OR o.IS_DELETE != 1)
+          AND t.STATUS = 'ACTIVE'
+          AND COALESCE(o.IS_DELETE, 0) = 0
+          AND o.STATUS IN ('ENABLE', '1')
+          AND COALESCE(tm.IS_DELETE, 0) = 0
+          AND tm.STATUS = 'ENABLE'
+          AND COALESCE(u.IS_DELETE, 0) = 0
+          AND u.STATUS IN ('ENABLE', '1')
         ORDER BY uo.IS_DEFAULT DESC, t.TENANT_CODE ASC, o.SORT_NUM ASC
     </select>
 
@@ -309,19 +317,29 @@
             uo.MODIFY_TIME as modifyTime,
             uo.MODIFIER_ID as modifierId
         FROM PEACH_USER_ORG uo
-        LEFT JOIN PEACH_TENANT t ON uo.TENANT_ID = t.TENANT_ID
-        LEFT JOIN PEACH_ORGANIZATION o ON uo.ORG_ID = o.ORG_ID
+        INNER JOIN PEACH_TENANT t ON uo.TENANT_ID = t.TENANT_ID
+        INNER JOIN PEACH_ORGANIZATION o ON uo.ORG_ID = o.ORG_ID AND uo.TENANT_ID = o.TENANT_ID
+        INNER JOIN PEACH_TENANT_MEMBER tm ON tm.TENANT_ID = uo.TENANT_ID AND tm.USER_ID = uo.USER_ID
+        INNER JOIN PEACH_USER u ON u.USER_ID = uo.USER_ID
         WHERE uo.USER_ID = #{userId,jdbcType=VARCHAR}
           AND uo.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
-          AND (uo.IS_DELETE IS NULL OR uo.IS_DELETE != 1)
+          AND COALESCE(uo.IS_DELETE, 0) = 0
+          AND uo.STATUS IN ('ENABLE', '1')
           AND t.DELETED = 0
-          AND t.STATUS IN ('ACTIVE', 'ENABLE', '1')
-          AND (o.IS_DELETE IS NULL OR o.IS_DELETE != 1)
+          AND t.STATUS = 'ACTIVE'
+          AND COALESCE(o.IS_DELETE, 0) = 0
+          AND o.STATUS IN ('ENABLE', '1')
+          AND COALESCE(tm.IS_DELETE, 0) = 0
+          AND tm.STATUS = 'ENABLE'
+          AND COALESCE(u.IS_DELETE, 0) = 0
+          AND u.STATUS IN ('ENABLE', '1')
         ORDER BY uo.IS_DEFAULT DESC, t.TENANT_CODE ASC, o.SORT_NUM ASC
     </select>
     <select id="selectUserIdsByTenantId" resultType="string">
-        SELECT DISTINCT USER_ID FROM PEACH_USER_ORG
+        SELECT USER_ID FROM PEACH_USER_ORG
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
-          AND (IS_DELETE IS NULL OR IS_DELETE != 1)
+        UNION
+        SELECT USER_ID FROM PEACH_TENANT_MEMBER
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
     </select>
 </mapper>

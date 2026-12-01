@@ -33,6 +33,7 @@ class RoleWorkspaceSecurityTest {
     void allow() {
         when(dao.hasPermission(any(),anyString())).thenReturn(1);when(roles.selectById("id")).thenReturn(role);when(dao.lockRole(eq("id"),any())).thenReturn(role);
         var f=new FunctionVO();f.setFuncCode("VALID");when(functions.selectByQO(any())).thenReturn(List.of(f));
+        when(dao.entitledFunctionCodes("tenant")).thenReturn(List.of("VALID"));
     }
     @Test void missingPermissionStopsBeforeReadingRoleData() {
         assertThrows(BusinessException.class,()->service.get("id"));verifyNoInteractions(roles,functions,resources);
@@ -46,6 +47,21 @@ class RoleWorkspaceSecurityTest {
         allow();var current=service.get("id");RoleWorkspaceDTO command=new RoleWorkspaceDTO();command.setRoleId("id");command.setRevision(current.getRevision());command.setFuncCodes(List.of("OTHER_TENANT_FUNCTION"));command.setResourceKeys(List.of());
         assertThrows(BusinessException.class,()->service.saveGrants(command));verify(dao,never()).deleteFunctions(any());verify(dao,never()).deleteResources(any());
     }
+    @Test
+    void shouldRejectFunctionOutsideTenantEntitlementBeforeWriting() {
+        allow();
+        when(dao.entitledFunctionCodes("tenant")).thenReturn(List.of());
+        var current = service.get("id");
+        var command = new RoleWorkspaceDTO();
+        command.setRoleId("id");
+        command.setRevision(current.getRevision());
+        command.setFuncCodes(List.of("VALID"));
+        command.setResourceKeys(List.of());
+        assertThrows(BusinessException.class, () -> service.saveGrants(command));
+        verify(dao, never()).deleteFunctions(any());
+        verify(dao, never()).deleteResources(any());
+    }
+
     @Test void defaultMenuRejectsExternalAndUnassignedPages() {
         allow();var menu=new MenuVO();menu.setMenuUrl("/allowed");when(dao.menus(any())).thenReturn(List.of(menu));
         var current=service.get("id");RoleWorkspaceDTO command=new RoleWorkspaceDTO();command.setRoleId("id");command.setRevision(current.getRevision());

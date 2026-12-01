@@ -297,7 +297,12 @@
           AND EXISTS (
               SELECT 1
               FROM PEACH_FUNCTION f
+              INNER JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = f.TENANT_ID
               WHERE f.TENANT_ID = PEACH_AUTH_FUNCTION.TENANT_ID
+                AND tf.STATE = 'ENABLED'
+                AND COALESCE(tf.IS_DELETE, 0) = 0
+                AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
                 AND f.FUNC_CODE = PEACH_AUTH_FUNCTION.FUNC_CODE
                 AND COALESCE(f.IS_DELETE, 0) = 0
                 AND COALESCE(f.IS_DISABLE, 0) = 0
