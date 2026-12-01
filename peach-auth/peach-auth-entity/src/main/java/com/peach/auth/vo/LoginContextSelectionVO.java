@@ -43,10 +43,31 @@ public class LoginContextSelectionVO {
      * @CreateTime 2026/12/1 17:30
      */
     public record Choice(String tenantId, String tenantName, String orgId, String orgName,
-                         String invitationId, Long invitationVersion) {
+                         String invitationId, Long invitationVersion, String authDomain,
+                         String memberId, Long memberVersion) {
 
         public Choice(String tenantId, String tenantName, String orgId, String orgName) {
-            this(tenantId, tenantName, orgId, orgName, null, null);
+            this(tenantId, tenantName, orgId, orgName, null, null, "TENANT", null, null);
+        }
+
+        public Choice(String tenantId, String tenantName, String orgId, String orgName,
+                      String invitationId, Long invitationVersion) {
+            this(tenantId, tenantName, orgId, orgName, invitationId, invitationVersion, "TENANT", null, null);
+        }
+
+        /**
+         * 生成仅由服务端已核验成员构造的平台选择项。
+         * @param memberId 平台成员主键
+         * @param memberVersion 当前成员版本
+         * @return 平台选择项
+         */
+        public static Choice platform(String memberId, Long memberVersion) {
+            return new Choice(null, "平台治理", null, null, null, null, "PLATFORM", memberId, memberVersion);
+        }
+
+        @JsonIgnore
+        public boolean isPlatform() {
+            return "PLATFORM".equals(authDomain);
         }
 
         @JsonIgnore

@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.*;
 @Validated
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/auth/tenant")
+@RequestMapping("/auth/platform/tenant")
 @Tag(name = "TenantController", description = "租户管理")
 public class TenantController {
 

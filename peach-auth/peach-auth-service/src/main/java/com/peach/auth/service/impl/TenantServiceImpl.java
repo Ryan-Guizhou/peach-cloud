@@ -13,7 +13,6 @@ import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.ThrowUtil;
 import com.peach.common.util.StringUtil;
-import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,14 +47,18 @@ public class TenantServiceImpl implements ITenantService {
 
     private final TenantOwnerInvitationService ownerInvitationService;
 
+    private final PlatformMemberService platformMemberService;
+
     @Override
     public PageInfo<TenantVO> pageList(TenantQO query) {
+        platformMemberService.requireSuperAdmin();
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> tenantDao.selectByQO(query));
     }
 
     @Override
     public TenantVO selectById(String id) {
+        platformMemberService.requireSuperAdmin();
         TenantVO tenant = tenantDao.selectById(id);
         ThrowUtil.throwIfNull(tenant,
                 () -> new BusinessException("Tenant does not exist or has been deleted"));
@@ -66,6 +69,7 @@ public class TenantServiceImpl implements ITenantService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void add(TenantDTO input) {
+        platformMemberService.requireSuperAdminForWrite();
         uniqueCode(input.getTenantCode(), null);
         TenantDO tenant = new TenantDO();
         details(input, tenant);
@@ -97,6 +101,7 @@ public class TenantServiceImpl implements ITenantService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(TenantDTO input) {
+        platformMemberService.requireSuperAdminForWrite();
         ThrowUtil.throwIf(StringUtil.isNotBlank(input.getOwnerUserCode()),
                 () -> new BusinessException("Change administrator through the dedicated membership workflow"));
         TenantVO tenant = current(input.getId(), input.getVersion());
@@ -117,6 +122,7 @@ public class TenantServiceImpl implements ITenantService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void status(String id, Long version, String status) {
+        platformMemberService.requireSuperAdminForWrite();
         TenantVO tenant = current(id, version);
         String from = tenant.getStatus();
         if ("PENDING".equals(from) && "PENDING".equals(status)) {
@@ -172,6 +178,7 @@ public class TenantServiceImpl implements ITenantService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(String id, Long version) {
+        platformMemberService.requireSuperAdminForWrite();
         TenantVO tenant = current(id, version);
         protectCurrent(tenant);
         ThrowUtil.throwIf(!Set.of("PENDING", "CLOSED").contains(tenant.getStatus()),
@@ -213,14 +220,11 @@ public class TenantServiceImpl implements ITenantService {
                 () -> new BusinessException("The record has changed, refresh and retry"));
     }
 
-    private static UserContext actor() {
-        UserContext user = SecurityContextHolder.get();
-        ThrowUtil.throwIf(user == null || user.getUserId() == null || user.getUserCode() == null,
-                () -> new BusinessException("Login context is missing"));
-        return user;
+    private UserContext actor() {
+        return platformMemberService.requireSuperAdmin();
     }
 
-    private static void audit(TenantDO tenant) {
+    private void audit(TenantDO tenant) {
         UserContext user = actor();
         tenant.setModifierId(user.getUserId());
         tenant.setModifierCode(user.getUserCode());

@@ -1,10 +1,21 @@
 package com.peach.auth.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import com.github.pagehelper.PageInfo;
+import com.peach.auth.LoginInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.PlatformMemberDao;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.vo.PlatformMemberVO;
+import com.peach.auth.vo.MenuVO;
+import com.peach.auth.vo.RoleVO;
+import com.peach.auth.vo.RouterVO;
+import com.peach.auth.vo.UserOrgVO;
+import com.peach.auth.vo.UserVO;
+import com.peach.common.constant.SaTokenConstant;
+import com.peach.satoken.constant.SatokenConstant;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
@@ -19,6 +30,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -38,6 +51,132 @@ public class PlatformMemberService {
     private final PlatformMemberDao memberDao;
 
     private final UserDao userDao;
+
+    private final StringRedisTemplate redisTemplate;
+
+    /**
+     * 治理写入先锁定受保护角色，避免操作者停用与治理变更并发穿透。
+     * @return 当前有效超管
+     */
+    public UserContext requireSuperAdminForWrite() {
+        ThrowUtil.throwIfNull(memberDao.lockSuperAdminRole(),
+                () -> new BusinessException("Protected platform role is unavailable"));
+        return requireSuperAdmin();
+    }
+
+    /**
+     * 仅由已验证密码或当前有效会话的认证服务调用；在共享平台角色锁下签发新令牌。
+     * @param user 已认证账号
+     * @param bindings 当前可用租户机构
+     * @param memberId 已核验平台成员主键
+     * @param memberVersion 已核验成员版本
+     * @param authVersion 已提交账号版本
+     * @param previousToken 切换时被替换令牌
+     * @return 不包含任何租户机构的平台会话，失效时返回空
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public LoginInfo establishSession(UserVO user, List<UserOrgVO> bindings, String memberId,
+                                      Long memberVersion, long authVersion, String previousToken) {
+        RoleVO role = memberDao.lockSuperAdminRole();
+        PlatformMemberVO member = role == null ? null : activeSuperAdmin(user.getUserId());
+        String accountVersion = Long.toString(authVersion);
+        String accountKey = SaTokenConstant.userAuthVersionKey(user.getUserId());
+        if (member == null || !Objects.equals(member.getId(), memberId)
+                || memberVersion == null || !Objects.equals(member.getVersion(), memberVersion)
+                || !accountVersion.equals(redisTemplate.opsForValue().get(accountKey))) {
+            return null;
+        }
+
+        String userId = user.getUserId();
+        redisTemplate.opsForHash().putAll(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, Map.of(
+                SatokenConstant.USER_PROFILE_FIELD_USER_ID, userId,
+                SatokenConstant.USER_PROFILE_FIELD_USER_CODE, user.getUserCode(),
+                SatokenConstant.USER_PROFILE_FIELD_USER_NAME, StringUtil.nvl(user.getUserName(), "")));
+
+        StpUtil.login(userId, new SaLoginParameter().setIsConcurrent(true).setIsShare(false));
+        String token = StpUtil.getTokenValue();
+        try {
+            var tokenSession = StpUtil.getTokenSession();
+            tokenSession.set(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN, "PLATFORM");
+            tokenSession.set(SaTokenConstant.TOKEN_SESSION_MEMBER_ID, memberId);
+            tokenSession.set(SaTokenConstant.TOKEN_SESSION_MEMBER_VERSION, memberVersion.toString());
+            tokenSession.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, accountVersion);
+            tokenSession.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, Long.toString(System.currentTimeMillis()));
+            redisTemplate.opsForValue().set(SaTokenConstant.platformContextCacheKey(userId, memberId),
+                    memberVersion.toString());
+
+            LoginInfo info = new LoginInfo();
+            info.setAuthDomain("PLATFORM");
+            info.setMemberId(memberId);
+            info.setPlatformAvailable(true);
+            info.setUserId(userId);
+            info.setUserName(user.getUserName());
+            info.setUserOrgList(bindings == null ? List.of() : bindings);
+            role.setRoleCode("PLATFORM_SUPER_ADMIN");
+            role.setRoleScope("PLATFORM");
+            role.setAuthDomain("PLATFORM");
+            info.setRoleList(List.of(role));
+            info.setMenuList(List.of(protectedMenu("platformTenant", "租户管理", "/tenant", 1),
+                    protectedMenu("platformMember", "平台成员", "/platform-members", 2)));
+            info.setRouterList(List.of(protectedRoute("platformTenant", "租户管理", "/tenant", "system/tenant"),
+                    protectedRoute("platformMember", "平台成员", "/platform-members", "system/platform-member")));
+            info.setPermissionList(List.of("tenant:view", "tenant:add", "tenant:update", "tenant:status", "tenant:delete",
+                    "platformMember:view", "platformMember:appoint", "platformMember:status"));
+            info.setResourceList(List.of());
+            info.setDefaultRoute("/workspace");
+            info.setToken(token);
+            if (StringUtil.isNotBlank(previousToken)) {
+                StpUtil.logoutByTokenValue(previousToken);
+            }
+            return info;
+        } catch (RuntimeException exception) {
+            try {
+                StpUtil.logoutByTokenValue(token);
+            } catch (RuntimeException cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+            throw exception;
+        }
+    }
+
+    /**
+     * 构造首批受保护治理菜单；后续全局目录发布接管普通动态菜单。
+     * @param code 稳定菜单编码
+     * @param name 展示名称
+     * @param path 固定前端入口
+     * @param order 展示顺序
+     * @return 已授权菜单
+     */
+    private MenuVO protectedMenu(String code, String name, String path, int order) {
+        MenuVO menu = new MenuVO();
+        menu.setMenuId(code);
+        menu.setMenuCode(code);
+        menu.setMenuName(name);
+        menu.setMenuUrl(path);
+        menu.setIsLeaf(1);
+        menu.setIsShow(1);
+        menu.setSortNo(order);
+        return menu;
+    }
+
+    /**
+     * 构造与现有组件白名单对应的受保护路由。
+     * @param code 稳定编码
+     * @param name 展示名称
+     * @param path 页面地址
+     * @param component 前端组件目录
+     * @return 已授权路由
+     */
+    private RouterVO protectedRoute(String code, String name, String path, String component) {
+        RouterVO route = new RouterVO();
+        route.setRouterId(code);
+        route.setRouterCode(code);
+        route.setRouterName(name);
+        route.setRouterUrl(path);
+        route.setFilePath(component);
+        route.setIsAuth(1);
+        return route;
+    }
 
     /**
      * 仅对已通过本次密码认证的账号查询有效平台治理身份。
@@ -129,6 +268,9 @@ public class PlatformMemberService {
         }
 
         String status = enabled ? "ENABLE" : "DISABLE";
+        // 签发与状态变更共享平台角色锁；写入前删除就绪键，回滚时保持拒绝直到重新认证。
+        Boolean invalidated = redisTemplate.delete(SaTokenConstant.platformContextCacheKey(userId, member.getId()));
+        ThrowUtil.throwIfNull(invalidated, () -> new BusinessException("Platform authorization store is unavailable"));
         ThrowUtil.throwIf(memberDao.updateStatus(member.getId(), version, status, actor.getUserId(), now) != 1,
                 () -> new BusinessException("Platform membership changed, refresh and retry"));
         log.info("Platform membership status changed, userId={}, status={}, actorId={}", userId, status, actor.getUserId());

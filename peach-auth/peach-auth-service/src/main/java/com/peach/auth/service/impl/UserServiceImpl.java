@@ -106,6 +106,8 @@ public class UserServiceImpl implements IUserService {
 
     private final TenantOwnerInvitationService ownerInvitationService;
 
+    private final PlatformMemberService platformMemberService;
+
 
     @Override
     public PageInfo<UserVO> pageList(UserQO userQO) {
@@ -192,7 +194,8 @@ public class UserServiceImpl implements IUserService {
         loginLockService.clearOnSuccess(username);
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
         List<LoginContextSelectionVO.Choice> invitations = ownerInvitationService.pendingChoices(userId);
-        if (CollectionUtils.isEmpty(userOrgList) && CollectionUtils.isEmpty(invitations)) {
+        var platform = platformMemberService.activeSuperAdmin(userId);
+        if (CollectionUtils.isEmpty(userOrgList) && CollectionUtils.isEmpty(invitations) && platform == null) {
             LoginAuditContext.reason("NO_MEMBERSHIP");
             return Response.fail("The current user is not bound to a tenant or organization");
         }
@@ -205,8 +208,12 @@ public class UserServiceImpl implements IUserService {
         }
 
         // 邀请不能作为已激活业务空间进入；即使只有一条邀请也必须由账号本人明确确认。
-        if (!CollectionUtils.isEmpty(invitations) || (!CollectionUtils.isEmpty(userOrgList) && userOrgList.size() > 1)) {
+        if (platform != null || !CollectionUtils.isEmpty(invitations)
+                || (!CollectionUtils.isEmpty(userOrgList) && userOrgList.size() > 1)) {
             List<LoginContextSelectionVO.Choice> choices = new ArrayList<>();
+            if (platform != null) {
+                choices.add(LoginContextSelectionVO.Choice.platform(platform.getId(), platform.getVersion()));
+            }
             if (!CollectionUtils.isEmpty(userOrgList)) {
                 choices.addAll(userOrgList.stream()
                         .map(binding -> new LoginContextSelectionVO.Choice(binding.getTenantId(),
@@ -224,7 +231,7 @@ public class UserServiceImpl implements IUserService {
             return Response.success(new LoginContextSelectionVO(ticket, LoginTicketService.TTL_SECONDS, choices));
         }
 
-        LoginInfo info = establishAuthenticatedSession(userVO, currentUserOrg, userOrgList, stored, authVersion);
+        LoginInfo info = establishAuthenticatedSession(userVO, currentUserOrg, userOrgList, stored, authVersion, null);
         if (info == null) {
             LoginAuditContext.reason("TENANT_UNAVAILABLE");
             return Response.fail("The current tenant is disabled or the binding changed, sign in again");
@@ -247,8 +254,15 @@ public class UserServiceImpl implements IUserService {
         }
 
         boolean acceptInvitation = Boolean.TRUE.equals(input.getAcceptInvitation());
+        boolean platformTarget = "PLATFORM".equals(input.getAuthDomain());
+        if (!validTarget(input.getAuthDomain(), input.getTenantId(), input.getOrgId())
+                || (platformTarget && acceptInvitation)) {
+            return Response.fail("Invalid authorization domain or target context");
+        }
+
         LoginContextSelectionVO.Choice chosen = binding.choices().stream()
                 .filter(Objects::nonNull)
+                .filter(choice -> platformTarget == choice.isPlatform())
                 .filter(choice -> Objects.equals(input.getTenantId(), choice.tenantId())
                         && Objects.equals(input.getOrgId(), choice.orgId())
                         && acceptInvitation == choice.isInvitation())
@@ -268,6 +282,17 @@ public class UserServiceImpl implements IUserService {
                 || loginLockService.checkLock(user.getUserCode()).isLocked()) {
             LoginAuditContext.reason("CREDENTIAL_CHANGED");
             return Response.fail("Credentials changed, sign in again");
+        }
+
+        if (chosen.isPlatform()) {
+            List<UserOrgVO> tenantBindings = userOrgDao.selectByUserId(user.getUserId());
+            LoginInfo info = establishAuthenticatedSession(user, null, tenantBindings, credential.getPassword(),
+                    credential.getAuthVersion(), chosen);
+            if (info == null) {
+                return Response.fail("Platform membership changed, sign in again");
+            }
+            LoginAuditContext.account(user.getUserCode());
+            return Response.success(info);
         }
 
         if (chosen.isInvitation()) {
@@ -300,7 +325,7 @@ public class UserServiceImpl implements IUserService {
             return Response.fail("Login context is unavailable, sign in again");
         }
 
-        LoginInfo info = establishAuthenticatedSession(user, selected, bindings, credential.getPassword(), credential.getAuthVersion());
+        LoginInfo info = establishAuthenticatedSession(user, selected, bindings, credential.getPassword(), credential.getAuthVersion(), null);
         if (info == null) {
             LoginAuditContext.reason("TENANT_UNAVAILABLE");
             return Response.fail("Login context is unavailable, sign in again");
@@ -314,7 +339,7 @@ public class UserServiceImpl implements IUserService {
         String userId = StpUtil.getLoginIdAsString();
         String previousToken = StpUtil.getTokenValue();
         if (StringUtil.isBlank(previousToken) || switchContextDTO == null
-                || StringUtil.isBlank(switchContextDTO.getTenantId()) || StringUtil.isBlank(switchContextDTO.getOrgId())) {
+                || !validTarget(switchContextDTO.getAuthDomain(), switchContextDTO.getTenantId(), switchContextDTO.getOrgId())) {
             return Response.fail("A valid session and target context are required");
         }
 
@@ -334,7 +359,23 @@ public class UserServiceImpl implements IUserService {
                 return Response.fail("The session has changed, sign in again");
             }
 
+            var actor = SecurityContextHolder.get();
+            if (actor != null && "PLATFORM".equals(actor.getAuthDomain())) {
+                platformMemberService.requireSuperAdmin();
+            }
+
             List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
+            if ("PLATFORM".equals(switchContextDTO.getAuthDomain())) {
+                var platform = platformMemberService.activeSuperAdmin(userId);
+                if (platform == null) {
+                    return Response.fail("Platform membership is unavailable");
+                }
+
+                LoginInfo info = platformMemberService.establishSession(userVO, userOrgList,
+                        platform.getId(), platform.getVersion(), credential.getAuthVersion(), previousToken);
+                return info == null ? Response.fail("Platform membership changed, sign in again") : Response.success(info);
+            }
+
             if (CollectionUtils.isEmpty(userOrgList)) {
                 return Response.fail("The current user is not bound to the target tenant");
             }
@@ -456,10 +497,12 @@ public class UserServiceImpl implements IUserService {
      * @param bindings 已查询的可用绑定
      * @param password 初次认证时验证的存储凭证
      * @param authVersion 初次认证时的持久版本
+     * @param platformChoice 服务端票据绑定的平台成员；租户登录为空
      * @return 正式会话或空
      */
     private LoginInfo establishAuthenticatedSession(UserVO user, UserOrgVO selected, List<UserOrgVO> bindings,
-                                                     String password, long authVersion) {
+                                                     String password, long authVersion,
+                                                     LoginContextSelectionVO.Choice platformChoice) {
         String userId = user.getUserId();
         return distributedLockTemplate.call(ACCOUNT_SESSION_LOCK, userId, () -> {
             UserCredentialVO latest = userDao.selectLoginCredential(user.getUserCode(), DateUtil.nowTime());
@@ -488,6 +531,11 @@ public class UserServiceImpl implements IUserService {
 
             if (!loginPermissionCacheRefresher.publishUserVersion(userId, sessionVersion)) {
                 return null;
+            }
+
+            if (platformChoice != null) {
+                return platformMemberService.establishSession(user, bindings, platformChoice.memberId(),
+                        platformChoice.memberVersion(), sessionVersion, null);
             }
 
             return establishSession(user, selected, bindings, null, sessionVersion);
@@ -615,6 +663,7 @@ public class UserServiceImpl implements IUserService {
      */
     private void refreshTokenSessionContext(UserOrgVO currentUserOrg, long authVersion) {
         var tokenSession = StpUtil.getTokenSession();
+        tokenSession.set(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN, "TENANT");
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, currentUserOrg.getTenantId());
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, currentUserOrg.getOrgId());
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, Long.toString(authVersion));
@@ -637,6 +686,8 @@ public class UserServiceImpl implements IUserService {
                                      List<UserOrgVO> userOrgList,
                                      LoginPermissionSnapshotVO snapshot) {
         LoginInfo loginInfo = new LoginInfo();
+        loginInfo.setAuthDomain("TENANT");
+        loginInfo.setPlatformAvailable(platformMemberService.activeSuperAdmin(userVO.getUserId()) != null);
         loginInfo.setUserId(userVO.getUserId());
         loginInfo.setUserName(userVO.getUserName());
         loginInfo.setTenantId(currentUserOrg.getTenantId());
@@ -656,6 +707,21 @@ public class UserServiceImpl implements IUserService {
         loginInfo.setToken(token);
         loginInfo.setDefaultRoute(RoleDefaultRouteSupport.resolve(snapshot));
         return loginInfo;
+    }
+
+    /**
+     * 平台目标不携带租户机构，租户目标必须明确且非空；禁止未知域。
+     * @param domain 目标域，旧租户客户端允许缺省
+     * @param tenantId 目标租户
+     * @param orgId 目标机构
+     * @return 合法目标形态返回true
+     */
+    private boolean validTarget(String domain, String tenantId, String orgId) {
+        if ("PLATFORM".equals(domain)) {
+            return tenantId == null && orgId == null;
+        }
+        return (domain == null || "TENANT".equals(domain))
+                && StringUtil.isNotBlank(tenantId) && StringUtil.isNotBlank(orgId);
     }
 
     /**
