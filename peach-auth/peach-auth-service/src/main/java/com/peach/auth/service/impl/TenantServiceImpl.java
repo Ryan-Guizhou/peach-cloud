@@ -119,6 +119,15 @@ public class TenantServiceImpl implements ITenantService {
     public void status(String id, Long version, String status) {
         TenantVO tenant = current(id, version);
         String from = tenant.getStatus();
+        if ("PENDING".equals(from) && "PENDING".equals(status)) {
+            ThrowUtil.throwIf(!"FAILED".equals(tenant.getInitStatus()),
+                    () -> new BusinessException("Only failed tenant initialization can be restarted"));
+            initializationService.retryExhausted(tenant.getTenantId());
+            audit(tenant);
+            changed(tenantDao.restartInitialization(tenant));
+            return;
+        }
+
         boolean allowed = switch (from) {
             case "PENDING" -> Set.of("ACTIVE", "CLOSED").contains(status);
             case "ACTIVE" -> Set.of("SUSPENDED", "CLOSED").contains(status);

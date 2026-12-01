@@ -108,4 +108,11 @@ public interface TenantDao {
      * @return 影响行数
      */
     int markInitializationFailed(@Param("tenantId") String tenantId, @Param("now") String now);
+    /**
+     * 从初始化失败状态恢复待执行状态，保持租户生命周期及已存在根机构不变。
+     * @param tenant 当前已锁定租户及操作人信息
+     * @return 影响行数
+     */
+    int restartInitialization(TenantDO tenant);
 }
+

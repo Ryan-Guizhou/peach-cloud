@@ -171,4 +171,22 @@
           AND STATUS IN ('PENDING', 'RUNNING', 'FAILED')
           AND IS_DELETE = 0
     </update>
+    <update id="retryExhausted">
+        UPDATE PEACH_TENANT_INIT_TASK
+        SET STATUS = 'PENDING',
+            RETRY_COUNT = 0,
+            NEXT_RETRY_TIME = NULL,
+            LEASE_OWNER = NULL,
+            LEASE_EXPIRE_TIME = NULL,
+            START_TIME = NULL,
+            END_TIME = NULL,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE')
+          AND STATUS = 'FAILED'
+          AND RETRY_COUNT &gt;= MAX_RETRY
+          AND NEXT_RETRY_TIME IS NULL
+          AND IS_DELETE = 0
+    </update>
 </mapper>

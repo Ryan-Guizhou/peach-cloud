@@ -93,4 +93,12 @@ public interface TenantInitTaskDao {
      * @return 成功更新的记录数
      */
     int completeOwnerInvitation(@Param("tenantId") String tenantId, @Param("now") String now);
+    /**
+     * 在租户锁内重新开放耗尽自动重试次数的已实现步骤，保留成功步骤。
+     * @param tenantId 租户业务ID
+     * @param now 当前业务时间
+     * @return 重新开放的步骤数量
+     */
+    int retryExhausted(@Param("tenantId") String tenantId, @Param("now") String now);
 }
+

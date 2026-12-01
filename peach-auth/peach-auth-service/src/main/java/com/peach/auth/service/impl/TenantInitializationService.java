@@ -253,6 +253,16 @@ public class TenantInitializationService {
     }
 
     /**
+     * 重开已耗尽自动重试次数的步骤；调用者持有租户锁且必须与主状态恢复同事务。
+     * @param tenantId 失败租户业务ID
+     */
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public void retryExhausted(String tenantId) {
+        ThrowUtil.throwIf(taskDao.retryExhausted(tenantId, DateUtil.nowTime()) == 0,
+                () -> new BusinessException("No failed initialization step can be retried"));
+    }
+
+    /**
      * 查询当前租户初始化进度，服务端调用者负责授权。
      * @param tenantId 已确认租户业务ID
      * @return 初始化步骤

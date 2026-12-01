@@ -158,7 +158,7 @@ async function mutate(row: Tenant, status?: TenantStatus) {
     if (status) await changeTenantStatus(row, status)
     else await deleteTenant(row)
     if (disposed) return
-    message.success(status ? '状态已更新' : '租户已删除')
+    message.success(status === 'PENDING' ? '已重新提交初始化' : status ? '状态已更新' : '租户已删除')
     await loadData()
   } catch (error: unknown) {
     if (!disposed) message.error(error instanceof Error ? error.message : '操作失败，请刷新后重试')
@@ -210,6 +210,9 @@ onBeforeUnmount(() => { disposed = true; detailGeneration++; progressGeneration+
               <a-button v-if="hasPermission('tenant:view')" type="link" @click="openProgress(record as Tenant)">开通进度</a-button>
               <a-button v-if="hasPermission('tenant:update')" type="link" :disabled="detailLoading || mutating" @click="openEdit(record as Tenant)">编辑</a-button>
               <template v-if="hasPermission('tenant:status')">
+                <a-popconfirm v-if="record.status === 'PENDING' && record.initStatus === 'FAILED'" title="重新执行失败的初始化步骤？已完成的步骤不会重复执行。" ok-text="重试" cancel-text="取消" :disabled="mutating" @confirm="mutate(record as Tenant, 'PENDING')">
+                  <a-button type="link" :disabled="mutating">重试开通</a-button>
+                </a-popconfirm>
                 <a-popconfirm v-for="status in transitions[(record as Tenant).status]" :key="status" :title="`确认${actionLabels[status]}租户「${record.tenantName}」？`" :description="status === 'CLOSED' ? '关闭后无法重新激活。' : undefined" :ok-text="actionLabels[status]" cancel-text="取消" :disabled="mutating || (status === 'ACTIVE' && !canActivate(record as Tenant))" @confirm="mutate(record as Tenant, status)">
                   <a-button type="link" :danger="status === 'CLOSED'" :disabled="mutating || (status === 'ACTIVE' && !canActivate(record as Tenant))">{{ actionLabels[status] }}</a-button>
                 </a-popconfirm>

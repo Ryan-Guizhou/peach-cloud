@@ -510,4 +510,18 @@
           AND DELETED = 0
           AND INIT_STATUS IN ('PENDING', 'RUNNING')
     </update>
+    <update id="restartInitialization">
+        UPDATE PEACH_TENANT
+        SET INIT_STATUS = CASE WHEN ROOT_ORG_ID IS NULL THEN 'PENDING' ELSE 'RUNNING' END,
+            MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            MODIFIER_CODE = #{modifierCode,jdbcType=VARCHAR},
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE ID = #{id,jdbcType=VARCHAR}
+          AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND STATUS = 'PENDING'
+          AND INIT_STATUS = 'FAILED'
+          AND DELETED = 0
+    </update>
 </mapper>
