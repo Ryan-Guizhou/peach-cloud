@@ -11,10 +11,10 @@ import org.springframework.stereotype.Indexed;
 import java.util.Map;
 
 /**
- * 用户上下文支持类。
- * <p>负责从 Redis 缓存中加载当前用户的上下文信息（包括用户ID、编码、姓名、租户、组织、会计期间、语言等），
+ * 从 Redis Hash 加载用户上下文，保留缓存键约定并校验用户 ID 一致性。
+ * 上下文包含用户ID、编码、姓名、租户、组织和语言等信息，
  * 缓存 Key 格式为 {@link SatokenConstant#USER_PROFILE_CACHE_PREFIX} + userId，使用 Hash 结构存储字段。
- * 若缓存缺失或数据不完整（如 userId 不匹配），则返回 {@code null}。</p>
+ * 缓存缺失或 userId 不匹配时返回 {@code null}。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -43,7 +43,7 @@ public class UserContextSupport {
             return null;
         }
 
-        String key = cacheKey(userId);
+        String key = SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId;
         log.debug("Loading user context from redis, userId={}", userId);
 
         Map<Object, Object> values = redisTemplate.opsForHash().entries(key);
@@ -75,16 +75,6 @@ public class UserContextSupport {
 
         log.debug("User context loaded successfully, userId: {}", userId);
         return context;
-    }
-
-    /**
-     * 构建 Redis 缓存 Key。
-     *
-     * @param userId 用户ID
-     * @return 完整的缓存Key
-     */
-    private String cacheKey(String userId) {
-        return SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId;
     }
 
     /**

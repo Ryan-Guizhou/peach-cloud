@@ -1,0 +1,76 @@
+rules:
+  - id: model.do
+    severity: required
+    summary: DO 对应整张表并继承 PeachDO
+    appliesTo:
+      - "**/*DO.java"
+    requirement: |
+      DO 声明表中的全部业务字段，继承 PeachDO，不再声明 createdTime、creatorId、modifyTime、modifierId。使用 jakarta.persistence 的 @Entity、@Table、@Id、@Column。列名写在 @Column 的 name 中。类和每个字段都有中文 @Schema。新表必须包含 isDelete。已有表缺少审计字段或删除标记时，先问用户。
+    good: |
+      @Data
+      @Entity
+      @Table(name = "PEACH_ROLE")
+      @Schema(description = "角色")
+      @EqualsAndHashCode(callSuper = true)
+      public class RoleDO extends PeachDO implements Serializable {
+          @Id
+          @Column(name = "ROLE_ID")
+          @Schema(description = "角色ID")
+          private String roleId;
+      }
+    bad: |
+      @Data
+      public class RoleDO {
+          private String roleId;
+          private String createdTime;
+      }
+  - id: model.dto
+    severity: required
+    summary: DTO 表达命令入参，表 CRUD 使用新增更新分组
+    appliesTo:
+      - "**/*DTO.java"
+    requirement: |
+      DTO 不继承 DO，不包含四个审计字段。类实现 Serializable。表 CRUD 的新增/更新 DTO：主键只在 PeachGroup.UpdateGroup 中必填，必填和长度使用 jakarta.validation，并按 InsertGroup、UpdateGroup 分组。登录、切换上下文、授权命令等专用 DTO 按实际入口定义校验组，不强行添加 CRUD 字段或分组。serialVersionUID 按 java.serial-version 单独生成，并在全仓库唯一。
+    good: |
+      @NotBlank(message = "Role id must not be blank", groups = {PeachGroup.UpdateGroup.class})
+      private String roleId;
+
+      @NotBlank(message = "Role name must not be blank", groups = {PeachGroup.InsertGroup.class})
+      private String roleName;
+    bad: |
+      public class RoleDTO extends RoleDO {
+          @NotNull
+          private String roleName;
+      }
+  - id: model.qo
+    severity: required
+    summary: QO 继承 PeachEntity
+    appliesTo:
+      - "**/*QO.java"
+    requirement: |
+      QO 只放查询条件，继承 PeachEntity。分页使用父类的 pageNum 和 pageSize，不重复声明。类实现 Serializable，并按 java.serial-version 声明本类唯一的 serialVersionUID。
+    good: |
+      public class RoleQO extends PeachEntity implements Serializable {
+          @Schema(description = "角色编码或名称关键词")
+          private String keyword;
+      }
+    bad: |
+      public class RoleQO extends RoleDO {
+          private Integer pageNum = 1;
+          private Integer pageSize = 20;
+      }
+  - id: model.vo
+    severity: required
+    summary: 表视图按输出边界复用 DO，专用视图独立建模
+    appliesTo:
+      - "**/*VO.java"
+    requirement: |
+      表 CRUD 的列表和单条查询返回 VO；DO 的全部可序列化字段都允许对外返回时，VO 继承对应 DO，没有额外展示字段时保持空类。继承前检查密码、凭证、密钥、内部状态和审计信息是否可输出；敏感字段必须通过明确的序列化排除或独立安全投影隔离，不能仅依赖调用方记得清空。登录初始化、权限快照、工作区、聚合结果等没有单表对应关系的 VO 独立建模或组合其他视图，不为满足后缀规则继承 DO。VO 实现 Serializable，使用 @JsonInclude(JsonInclude.Include.NON_NULL)；有父类时使用 @EqualsAndHashCode(callSuper = true)。serialVersionUID 属于本类，不复用父类的值。展示字段不回写 DO。
+    good: |
+      @JsonInclude(JsonInclude.Include.NON_NULL)
+      public class RoleVO extends RoleDO implements Serializable {
+      }
+    bad: |
+      public class UserVO extends UserDO {
+          // UserDO 中的 password 可被序列化，未经输出安全检查就直接返回。
+      }

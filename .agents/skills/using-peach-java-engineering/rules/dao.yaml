@@ -1,0 +1,46 @@
+rules:
+  - id: dao.peach-dao
+    severity: required
+    summary: Dao 继承 PeachDao 并提供 selectByQO
+    appliesTo:
+      - "**/*Dao.java"
+    requirement: |
+      Dao 继承 PeachDao，泛型依次为 DO 和 VO。接口使用 @Indexed 和 @MybatisDao，不使用 @Mapper。除 PeachDao 的方法外，声明 selectByQO。XML 的 namespace 等于接口全名，并实现 insert、batchInsert、update、updateById、batchUpdate、del、delById、delByIds、count、selectById、selectByIds、select、selectByQO。
+      以上方法集合适用于单表 CRUD Dao；专用聚合或查询契约先核实实际调用和负责的表，不机械补齐。审查必须同时对照 Java 泛型/方法返回值和 XML 的 resultType、resultMap.type、语句 ID 与参数，不能仅凭有方法和 SQL 就判通过。
+    good: |
+      @Indexed
+      @MybatisDao
+      public interface RoleDao extends PeachDao<RoleDO, RoleVO> {
+          List<RoleVO> selectByQO(RoleQO roleQO);
+      }
+    bad: |
+      @Mapper
+      public interface RoleDao {
+          int insert(RoleDO roleDO);
+      }
+  - id: dao.logical-delete
+    severity: required
+    summary: 删除语句全部改为逻辑删除
+    requirement: |
+      业务删除使用 UPDATE，把逻辑删除列设为 1，并带上尚未删除的条件。默认列是 IS_DELETE，条件写 COALESCE(IS_DELETE, 0) = 0。表上已经使用 DELETED 作为逻辑删除列时继续用 DELETED = 0，不改列名。del、delById、delByIds 以及其他按业务键删除或替换集合的语句都算业务删除，禁止 DELETE FROM。delById 只有主键参数，XML 不写死修改人。
+      唯一键不含删除标记时，不能先把旧行标成删除再插入同键新行。先把本次不再保留的行标为删除，再用 INSERT ... ON DUPLICATE KEY UPDATE 把仍保留的行恢复为未删除。
+      只有语句 id 为 deleteExpired 的保留期清理可以 DELETE FROM。查询结果类型使用 VO。
+      自定义语句同样检查。为匹配唯一索引而刻意包含已删除记录的冲突探测或恢复查询，须结合 DDL、调用方和用途单独确认，不能自动补过滤改变唯一性判断。动态 SQL、OR、联表和可选条件须核实每条实际执行路径，出现一次删除列条件不代表全部路径有保护。
+      scripts/check-dao-xml.mjs 提供全部 Dao XML 的诊断；scripts/check-code-quality.mjs 执行统一 Git 增量门禁。物理删除、网格和更新赋值等确定性违规可阻断；缺少过滤、DO 映射与片段集合等候选须结合实际契约人工确认，不能为消除提示增加无用片段或改变保留期策略。
+    good: |
+      UPDATE PEACH_ROLE
+      SET IS_DELETE = 1
+      WHERE ROLE_ID = #{value,jdbcType=VARCHAR}
+        AND COALESCE(IS_DELETE, 0) = 0
+    bad: |
+      DELETE FROM PEACH_ROLE
+      WHERE ROLE_ID = #{value}
+  - id: dao.existing-table
+    severity: required
+    summary: 没有表就不新建 Dao
+    requirement: |
+      只有数据库里已经有对应表时，才新建 Dao 接口和 Dao.xml。没有自己的表的查询和写入，写进已经负责相关表的 Dao，不另起一个没有表的 Dao 或 XML。
+    good: |
+      角色成员没有独立的表，成员查询和写入放进已经负责角色表的 Dao。
+    bad: |
+      为一段没有独立表的统计查询新建 StatDao 和 StatDao.xml。

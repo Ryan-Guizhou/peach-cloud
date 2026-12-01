@@ -10,10 +10,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * 集合与对象转换工具类（基于 JDK 21 重构优化）
- * <p>
- * 提供集合空值校验、对象与 Map 相互转换、键名大小写/驼峰转换、代码级次树查找等常用工具方法。
- * </p>
+ * 集合与对象转换工具类（基于 JDK 21 重构优化） 提供集合空值校验、对象与 Map
+ * 相互转换、键名大小写/驼峰转换、代码级次树查找等常用工具方法。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -31,52 +29,22 @@ public final class PeachCollectionUtil {
         throw new IllegalStateException("Utility class");
     }
 
-    /**
-     * 判断集合是否为空（null 或无元素）
-     *
-     * @param collection 待检查的集合，支持 null
-     * @return 若集合为 null 或不包含任何元素返回 {@code true}，否则返回 {@code false}
-     */
     public static boolean isEmpty(Collection<?> collection) {
         return collection == null || collection.isEmpty();
     }
 
-    /**
-     * 判断集合是否非空
-     *
-     * @param collection 待检查的集合，支持 null
-     * @return 若集合不为 null 且包含元素返回 {@code true}，否则返回 {@code false}
-     */
     public static boolean isNotEmpty(Collection<?> collection) {
         return !isEmpty(collection);
     }
 
-    /**
-     * 判断 Map 是否为空（null 或无键值对）
-     *
-     * @param map 待检查的 Map，支持 null
-     * @return 若 Map 为 null 或不包含任何 entry 返回 {@code true}，否则返回 {@code false}
-     */
     public static boolean isEmpty(Map<?, ?> map) {
         return map == null || map.isEmpty();
     }
 
-    /**
-     * 判断 Map 是否非空
-     *
-     * @param map 待检查的 Map，支持 null
-     * @return 若 Map 不为 null 且包含键值对返回 {@code true}，否则返回 {@code false}
-     */
     public static boolean isNotEmpty(Map<?, ?> map) {
         return !isEmpty(map);
     }
 
-    /**
-     * 将 JavaBean 或对象转换为 Map，默认保留空值键值对
-     *
-     * @param object 待转换的对象，支持 null
-     * @return 转换后的 Map（包含 Key-Value 映射），若对象为 null 则返回空 Map
-     */
     public static Map<String, Object> map(Object object) {
         return map(object, false);
     }
@@ -181,12 +149,6 @@ public final class PeachCollectionUtil {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * 将 Map 的 Key 全部转为大写，默认不转换下划线
-     *
-     * @param obj 原 Map 对象
-     * @return Key 转为大写后的新 Map
-     */
     public static Map<String, Object> mapKeyToUpper(Map<String, Object> obj) {
         return mapKeyToUpper(obj, false);
     }
@@ -213,12 +175,6 @@ public final class PeachCollectionUtil {
         return res;
     }
 
-    /**
-     * 批量将对象列表转换并转 Key 为大写
-     *
-     * @param objects 对象列表
-     * @return 转换后的 Map 列表
-     */
     public static List<Map<String, Object>> mapKeyToUpper(List<?> objects) {
         return mapKeyToUpper(objects, false);
     }
@@ -239,13 +195,6 @@ public final class PeachCollectionUtil {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * 将对象转成 Map 并将 Key 转为小写
-     *
-     * @param obj      待转换的对象
-     * @param isToHump 是否将下划线格式转为驼峰格式
-     * @return 转换后的新 Map
-     */
     public static Map<String, Object> mapKeyToLower(Object obj, boolean isToHump) {
         return mapKeyToLower(map(obj), isToHump);
     }
@@ -402,13 +351,6 @@ public final class PeachCollectionUtil {
         return workCode;
     }
 
-    /**
-     * 寻找传入节点代码在指定集合中的第一个末级（叶子）节点代码
-     *
-     * @param srcCode 待匹配的根代码
-     * @param codes   全量代码列表
-     * @return 第一个末级节点代码
-     */
     public static String getFirstLeafCode(String srcCode, List<String> codes) {
         List<String> sortedCodes = sortCodes(new ArrayList<>(codes));
         return getFirstLeafCode(srcCode, srcCode, sortedCodes);

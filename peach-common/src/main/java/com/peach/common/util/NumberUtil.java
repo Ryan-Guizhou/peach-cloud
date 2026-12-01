@@ -8,11 +8,8 @@ import java.text.DecimalFormat;
 
 
 /**
- * 常用数字处理工具类（基于 JDK 21 重构版）
- * <p>
- * 涵盖 {@link BigDecimal}、{@link Long}、{@link Float}、{@link Double} 的空安全计算、
+ * 常用数字处理工具类（基于 JDK 21 重构版） 涵盖 BigDecimal、Long、Float、Double 的空安全计算、
  * 类型安全转换、精度保留、千分位及百分比格式化与区间比较功能。
- * </p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -37,62 +34,26 @@ public final class NumberUtil {
 
     /* ==================================== 空安全与判断 (Null Safety & Predicates) ==================================== */
 
-    /**
-     * 判断 BigDecimal 是否为 null 或数值 0
-     *
-     * @param value 待检查的 BigDecimal 对象
-     * @return true: 为 null 或 0; false: 非 0 数值
-     */
     public static boolean isNullOrZero(BigDecimal value) {
         return value == null || value.compareTo(BigDecimal.ZERO) == 0;
     }
 
-    /**
-     * 判断 Long 是否为 null 或数值 0L
-     *
-     * @param value 待检查的 Long 对象
-     * @return true: 为 null 或 0L; false: 非 0 数值
-     */
     public static boolean isNullOrZero(Long value) {
         return value == null || value == 0L;
     }
 
-    /**
-     * 判断 Float 是否为 null 或数值 0.0f
-     *
-     * @param value 待检查的 Float 对象
-     * @return true: 为 null 或 0.0f; false: 非 0 数值
-     */
     public static boolean isNullOrZero(Float value) {
         return value == null || Float.compare(value, 0.0f) == 0;
     }
 
-    /**
-     * 安全转换 BigDecimal，若为 null 则返回 {@link BigDecimal#ZERO}
-     *
-     * @param value 待转换的 BigDecimal 对象
-     * @return 转换后的 BigDecimal 对象（绝不为 null）
-     */
     public static BigDecimal nullToZero(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
     }
 
-    /**
-     * 安全转换 Long，若为 null 则返回 0L
-     *
-     * @param value 待转换的 Long 对象
-     * @return 转换后的 Long 值（绝不为 null）
-     */
     public static Long nullToZero(Long value) {
         return value == null ? 0L : value;
     }
 
-    /**
-     * 安全转换 Float，若为 null 则返回 0.0f
-     *
-     * @param value 待转换的 Float 对象
-     * @return 转换后的 Float 值（绝不为 null）
-     */
     public static Float nullToZero(Float value) {
         return value == null ? 0.0f : value;
     }
@@ -120,43 +81,18 @@ public final class NumberUtil {
         return new BigDecimal(String.valueOf(value));
     }
 
-    /**
-     * Long 转换为 BigDecimal
-     *
-     * @param value 待转换的 Long 对象
-     * @return 转换后的 BigDecimal 对象；若入参为 null 则返回 {@link BigDecimal#ZERO}
-     */
     public static BigDecimal toBigDecimal(Long value) {
         return value == null ? BigDecimal.ZERO : BigDecimal.valueOf(value);
     }
 
-    /**
-     * Float 转换为 BigDecimal
-     * <p>内部使用 {@link Float#toString(float)} 方式转换，规避直接二进制浮点转换引起的精度丢失风险。</p>
-     *
-     * @param value 待转换的 Float 对象
-     * @return 转换后的 BigDecimal 对象；若入参为 null 则返回 {@link BigDecimal#ZERO}
-     */
     public static BigDecimal toBigDecimal(Float value) {
         return value == null ? BigDecimal.ZERO : new BigDecimal(Float.toString(value));
     }
 
-    /**
-     * BigDecimal 安全转换为 Long（直接截断小数部分，向下取整）
-     *
-     * @param value 待转换的 BigDecimal 对象
-     * @return 对应的 long 值；若入参为 null 则返回 0L
-     */
     public static Long toLong(BigDecimal value) {
         return value == null ? 0L : value.longValue();
     }
 
-    /**
-     * BigDecimal 安全转换为 Float
-     *
-     * @param value 待转换的 BigDecimal 对象
-     * @return 对应的 float 值；若入参为 null 则返回 0.0f
-     */
     public static Float toFloat(BigDecimal value) {
         return value == null ? 0.0f : value.floatValue();
     }
@@ -222,24 +158,10 @@ public final class NumberUtil {
 
     /* ==================================== BigDecimal 安全四则运算 (Safe Math) ==================================== */
 
-    /**
-     * 空安全加法计算 (a + b)
-     *
-     * @param a 被加数（可为 null）
-     * @param b 加数（可为 null）
-     * @return 运算结果 BigDecimal（绝不为 null）
-     */
     public static BigDecimal add(BigDecimal a, BigDecimal b) {
         return nullToZero(a).add(nullToZero(b));
     }
 
-    /**
-     * 空安全减法计算 (a - b)
-     *
-     * @param a 被减数（可为 null）
-     * @param b 减数（可为 null）
-     * @return 运算结果 BigDecimal（绝不为 null）
-     */
     public static BigDecimal subtract(BigDecimal a, BigDecimal b) {
         return nullToZero(a).subtract(nullToZero(b));
     }
@@ -258,14 +180,6 @@ public final class NumberUtil {
         return a.multiply(b);
     }
 
-    /**
-     * 空安全除法计算 (a / b)
-     * <p>默认保留 2 位小数，并采用四舍五入模式 {@link RoundingMode#HALF_UP}。</p>
-     *
-     * @param a 被除数（可为 null）
-     * @param b 除数（可为 null 或 0）
-     * @return 运算结果 BigDecimal；若被除数为 null 或除数为 0/null，返回保留 2 位小数的 ZERO
-     */
     public static BigDecimal divide(BigDecimal a, BigDecimal b) {
         return divide(a, b, DEFAULT_SCALE, DEFAULT_ROUNDING);
     }
@@ -297,8 +211,12 @@ public final class NumberUtil {
      * @return true: 数值相等或引用同一对象; false: 数值不等或单侧为 null
      */
     public static boolean equals(BigDecimal a, BigDecimal b) {
-        if (a == b) return true;
-        if (a == null || b == null) return false;
+        if (a == b) {
+            return true;
+        }
+        if (a == null || b == null) {
+            return false;
+        }
         return a.compareTo(b) == 0;
     }
 

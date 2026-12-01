@@ -1,7 +1,7 @@
 package com.peach.common.response;
 
 /**
- * Status枚举。
+ * 接口响应状态，包含状态码和给调用方看的描述。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -34,7 +34,7 @@ public enum StatusEnum {
 
     PRECONDITION_FAILED("412", "条件不符合"),
 
-    UNSUPPORTED_MEDIA_TYPE("415", "不支持的媒体类型"),
+    UNSUPPORTED_MEDIA_TYPE("415", "Unsupported media type"),
 
     API_REQ_LOCK_GET_ERROR("416", "get接口请求次数超限，请稍后再试"),
 
@@ -44,7 +44,7 @@ public enum StatusEnum {
 
     API_REQ_PARAM_ERROR("419", "接口验证参数错误"),
 
-    PARAM_ERROR("420", "参数错误"),
+    PARAM_ERROR("420", "Invalid request parameters"),
     API_CAPTCHA_INVALID("430", "验证码过期,请重新获取"),
 
     TOO_MANY_REQUESTS("429", "请求过于频繁");

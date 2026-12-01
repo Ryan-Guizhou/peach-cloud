@@ -10,9 +10,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 对称加解密 Provider 注册与管理中心。
- *
- * <p>通过 {@link CustomServiceLoader} 扫描并装配所有 {@link EncryptProvider} 实现。</p>
+ * 对称加解密 Provider 注册与管理中心。通过 CustomServiceLoader 扫描并装配所有 EncryptProvider
+ * 实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -21,6 +20,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 public class EncryptRegister {
 
+    /**
+     * 已注册的加密算法提供者，键是算法标识。
+     */
     private static final Map<String, EncryptProvider> PROVIDER_MAP = new ConcurrentHashMap<>();
 
     static {

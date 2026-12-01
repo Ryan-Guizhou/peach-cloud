@@ -1,0 +1,43 @@
+rules:
+  - id: quality.encoding-and-jdk
+    severity: required
+    summary: 源码保持 UTF-8 且构建使用 JDK 21
+    requirement: |
+      文本文件使用不带 BOM 的 UTF-8。除 bat 和 cmd 外使用 LF，文件以换行结束。Markdown 以外的文本去掉行尾空格。构建沿用根 POM 的 JDK 21 enforcer 和 scripts/check-utf8.mjs，不在本地改成其他 JDK。
+    good: |
+      新增 Java、XML、YAML、SQL 均为 UTF-8、LF、无 BOM。
+    bad: |
+      以 GBK 保存 Java 文件，或在文件头加入 UTF-8 BOM。
+  - id: quality.change-scope
+    severity: required
+    summary: 只整理本次改动涉及的代码
+    requirement: |
+      修改一个文件时，把本次触及的代码整理到本规范。不把无关重构、批量重命名或历史 Dao 的物理删除替换混进同一次变更。公共签名、表字段和 XML id 变化时检查调用方。用户点名要检查的模块不能靠这条留着过期注释。工具类、异常、常量和内部类型同样遵守 Javadoc、缩进和控制流，appliesTo 没有点名它们也不等于可以跳过。
+    good: |
+      新增角色查询时，只调整 RoleDao 中本次新增的 selectByQO。
+    bad: |
+      为了统一风格，同一次提交重写全部 Dao XML。
+  - id: quality.enum-and-constant
+    severity: required
+    summary: 枚举和常量按使用范围放置
+    requirement: |
+      两个及以上业务模块使用的枚举和常量放在 peach-common。只在一个服务使用的放该服务的 common 模块。只在一个 starter 使用的放该 starter 的 autoconfigure。一组闭合取值使用 enum，业务状态包含编码和中文描述。同一领域的多组取值使用接口，并在接口内声明多个子枚举，参照 SettingEnum。不相关的枚举不合并到一个类型里。常量类为 final，构造器私有。
+    good: |
+      public enum TenantStatusEnum {
+          ACTIVE("ACTIVE", "正常");
+      }
+    bad: |
+      public enum SettingEnum {
+          VALUE_SET, INFO, DRAFT
+      }
+  - id: quality.confirm-pattern-and-spi
+    severity: required
+    summary: 设计模式和 SPI 先给方案再实现
+    requirement: |
+      功能可能引入设计模式或 SPI 时，先给出方案并停下来等用户确认，不直接写扩展点。至少给出两个能落在本仓库的做法，每个说明接口放在哪个模块、谁提供默认实现、调用方如何替换、会增加哪些依赖。方案要包含本仓库已有的 Spring 方式：接口放在 autoconfigure 或对应 common，默认实现用 @ConditionalOnMissingBean 注册，业务声明自己的 Bean 即可覆盖，参照 peach-rocket 的 MqMessageCodec。另一方案按场景从 Java ServiceLoader 或一个不暴露扩展点的普通类中选择。只被一处调用、没有替换需求时，明确写出不必做 SPI。用户确认前不新增接口、META-INF/services 或自动配置 Bean。
+    good: |
+      方案一：在 peach-rocket-autoconfigure 增加 MqMessageCodec，默认 Jackson 实现用 @ConditionalOnMissingBean 注册。
+      方案二：只在当前服务里写一个私有编码器，不对外扩展。
+      请确认使用哪一个。
+    bad: |
+      未确认就新增 META-INF/services 注册，并让业务服务依赖新的 SPI 包。

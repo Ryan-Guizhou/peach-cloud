@@ -1,0 +1,35 @@
+rules:
+  - id: service.five-methods
+    severity: required
+    summary: 表 CRUD 服务实现五个方法且不新增通用 list
+    appliesTo:
+      - "**/*Service.java"
+      - "**/*ServiceImpl.java"
+    requirement: |
+      本条适用于管理单张业务表的常规 CRUD 服务。登录、审计写入、缓存刷新、权限计算等专用服务按实际契约审查，不强行补齐五个方法。常规 CRUD 接口命名为 I 加实体名加 Service，五个方法的 Javadoc 写在接口上。实现类放在 service.impl，使用 @Slf4j、@Indexed、@Service、@RequiredArgsConstructor。pageList 用 PageMethod.startPage 调用 selectByQO，返回 PageInfo。selectById 查不到、已删除或不在当前范围内时抛 BusinessException，提示使用英文。add 将 DTO 拷贝为 DO，主键使用 UniqueIdFacade.generateUuid()，isDelete 为空时设为 PubCommonConst.LOGIC_FLASE，再 fillCreateTime 和 insert。delById 先确认记录存在于当前范围，再做逻辑删除。update 先确认记录，保留不允许修改的字段，空字符串按清空写入，fillModifyTime 后 updateById。属性拷贝使用 Spring 的 BeanUtils，并核对租户、机构、主键、状态等服务端字段不能被请求覆盖。空判断优先使用 StringUtil 和 ThrowUtil。
+    good: |
+      return PageMethod.startPage(roleQO.getPageNum(), roleQO.getPageSize())
+              .doSelectPageInfo(() -> roleDao.selectByQO(roleQO));
+    bad: |
+      public List<RoleVO> list(RoleQO roleQO) {
+          return roleDao.select(new RoleDO());
+      }
+  - id: service.transaction
+    severity: required
+    summary: 事务放在可代理的业务入口
+    requirement: |
+      需要原子性的写操作在 Service 实现的 public 方法上声明 @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)。不在 Controller 开事务，也不通过同类内部调用绕过代理。唯一约束冲突转换为 BusinessException。
+      审查时沿真实调用链确定事务开始、提交和回滚时点，不以存在注解代替证明。事务内调用锁模板时，核对锁是否在提交前释放；写 Redis、刷新权限、发消息、删除远程文件等数据库外副作用，核对提交后执行、补偿或既有可靠机制。仅有数据库回滚不能证明这些副作用会恢复。变更隔离级别、锁范围或提交时序前遵循仓库复杂任务确认流程。
+    good: |
+      @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+      public void update(RoleDTO input) {
+          roleDao.updateById(change);
+      }
+    bad: |
+      public void update(RoleDTO input) {
+          this.doUpdate(input);
+      }
+
+      private void doUpdate(RoleDTO input) {
+          roleDao.updateById(change);
+      }

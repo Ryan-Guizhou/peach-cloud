@@ -1,43 +1,87 @@
 package com.peach.auth.entity;
 
-import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
- * 登录审计记录，仅包含可审计白名单字段，不持有认证凭据。
+ * 登录审计记录，只保留可对外查询的白名单字段，不保存认证凭据。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
  */
 @Data
-public class LoginLogDO {
-    /** 日志ID。 */
+@Entity
+@Schema(description = "登录审计记录")
+@Table(name = "PEACH_LOGIN_LOG")
+public class LoginLogDO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 8152736409815273640L;
+
+    @Id
+    @Column(name = "LOG_ID")
+    @Schema(description = "日志ID")
     private String logId;
-    /** 事件时间，固定格式 yyyy-MM-dd HH:mm:ss。 */
+
+    @Column(name = "OCCURRED_AT")
+    @Schema(description = "事件时间，格式 yyyy-MM-dd HH:mm:ss")
     private String occurredAt;
-    /** LOGIN、LOGOUT 或 CAPTCHA。 */
+
+    @Column(name = "EVENT_TYPE")
+    @Schema(description = "事件类型：LOGIN、LOGOUT 或 CAPTCHA")
     private String eventType;
-    /** SUCCESS 或 FAILED。 */
+
+    @Column(name = "RESULT")
+    @Schema(description = "事件结果：SUCCESS 或 FAILED")
     private String result;
-    /** 白名单原因码。 */
+
+    @Column(name = "REASON_CODE")
+    @Schema(description = "白名单原因码")
     private String reasonCode;
-    /** 脱敏账户。 */
+
+    @Column(name = "ACCOUNT")
+    @Schema(description = "脱敏账户")
     private String account;
-    /** 用于精确筛选的账户摘要，不对外返回。 */
+
     @JsonIgnore
+    @Column(name = "ACCOUNT_HASH")
+    @Schema(description = "账户摘要，仅用于精确筛选")
     private String accountHash;
-    /** 已认证用户ID。 */
+
+    @Column(name = "USER_ID")
+    @Schema(description = "已认证用户ID")
     private String userId;
-    /** 仅在认证确认后填写的租户ID。 */
+
+    @Column(name = "TENANT_ID")
+    @Schema(description = "已确认租户ID")
     private String tenantId;
-    /** 已确认机构ID。 */
+
+    @Column(name = "ORG_ID")
+    @Schema(description = "已确认机构ID")
     private String orgId;
-    /** 可信来源IP或直连对端地址。 */
+
+    @Column(name = "IP_ADDRESS")
+    @Schema(description = "可信来源IP或直连对端地址")
     private String ipAddress;
-    /** 浏览器和操作系统类别。 */
+
+    @Column(name = "BROWSER")
+    @Schema(description = "浏览器和操作系统类别")
     private String browser;
-    /** 请求耗时毫秒。 */
+
+    @Column(name = "DURATION_MS")
+    @Schema(description = "请求耗时毫秒")
     private Long durationMs;
-    /** 服务端追踪ID。 */
+
+    @Column(name = "TRACE_ID")
+    @Schema(description = "服务端追踪ID")
     private String traceId;
 }

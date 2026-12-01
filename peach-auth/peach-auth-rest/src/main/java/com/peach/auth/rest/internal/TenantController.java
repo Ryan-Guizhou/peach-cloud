@@ -11,8 +11,9 @@ import com.peach.log.enums.UserLogEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Indexed;
@@ -39,15 +40,17 @@ public class TenantController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询租户列表", description = "根据查询条件分页返回租户信息")
-    public Response pageList(@Valid @RequestBody TenantQO query) {
+    public Response pageList(@Validated @RequestBody TenantQO query) {
         return Response.success(tenantService.pageList(query));
     }
 
     @GetMapping("/selectById")
     @Operation(summary = "根据ID查询租户详情", description = "根据租户唯一标识查询单个租户信息")
     public Response selectById(
-            @Parameter(description = "租户ID，最大长度36", required = true)
-            @RequestParam @NotBlank @Size(max = 36) String id) {
+            @Parameter(description = "租户主键", required = true)
+            @NotBlank(message = "Tenant id must not be blank")
+            @Size(max = 36, message = "Tenant id must not exceed 36 characters")
+            String id) {
         return Response.success(tenantService.selectById(id));
     }
 
@@ -73,7 +76,7 @@ public class TenantController {
     @Operation(summary = "变更租户状态", description = "根据ID与版本号（乐观锁）变更租户状态，可选值：PENDING/ACTIVE/SUSPENDED/CLOSED")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'变更租户状态,租户ID:['+#p0.id+']'")
-    public Response status(@Valid @RequestBody StatusCommand input) {
+    public Response status(@Validated @RequestBody StatusCommand input) {
         tenantService.status(input.getId(), input.getVersion(), input.getStatus());
         return Response.success();
     }
@@ -83,8 +86,9 @@ public class TenantController {
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除租户,租户ID:['+#p0+']'")
     public Response delete(
-            @RequestParam @NotBlank(message = "租户ID不能为空") @Size(max = 36, message = "租户ID，最大长度36") String id,
-            @RequestParam @PositiveOrZero Long version) {
+            @NotBlank(message = "Tenant id must not be blank") @Size(max = 36, message = "Tenant id must not exceed 36 characters") String id,
+            @PositiveOrZero(message = "Version must be zero or positive")
+            Long version) {
         tenantService.delete(id, version);
         return Response.success();
     }

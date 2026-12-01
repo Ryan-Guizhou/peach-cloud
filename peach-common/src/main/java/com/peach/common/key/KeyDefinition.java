@@ -1,11 +1,8 @@
 package com.peach.common.key;
 
 /**
- * Key 定义维护契约。
- * <p>
- * 用于业务或组件模块维护可复用 key 的模板和说明信息。peach-common 只提供公共契约，
- * 不保存验证码、认证、消息等具体业务 key。
- * </p>
+ * Key 定义维护契约。用于业务或组件模块维护可复用 key 的模板和说明信息。peach-common
+ * 只提供公共契约，不保存验证码、认证、消息等具体业务 key。
  *
  * @Author Mr Shu
  * @Version 1.0.0

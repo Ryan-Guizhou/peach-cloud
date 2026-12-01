@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peach.local/skill/java-engineering/rule.schema.json",
+  "title": "Peach Java engineering rule file",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules"],
+  "properties": {
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "severity", "summary", "requirement", "good", "bad"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" },
+          "severity": { "enum": ["required", "historical"] },
+          "summary": { "type": "string", "minLength": 1 },
+          "requirement": { "type": "string", "minLength": 1 },
+          "good": { "type": "string", "minLength": 1 },
+          "bad": { "type": "string", "minLength": 1 },
+          "appliesTo": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

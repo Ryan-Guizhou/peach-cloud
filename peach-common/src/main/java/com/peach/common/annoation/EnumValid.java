@@ -11,18 +11,19 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
+ * 校验字段值是否属于指定枚举。fieldName 是枚举上用于比较的属性，默认 code。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/4/14 15:51
- * @Description JSR303 枚举值校验注解 注意fieldName需要填写枚举类需要比较的值的名称 默认是code
  */
 @Documented
+@Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = EnumValidValidator.class)
 @Target({ElementType.FIELD, ElementType.PARAMETER})
-@Retention(RetentionPolicy.RUNTIME)
 public @interface EnumValid {
 
-    String message() default "枚举值不合法";
+    String message() default "Value is not a supported enum constant";
 
     Class<?>[] groups() default {};
 

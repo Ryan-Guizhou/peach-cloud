@@ -6,12 +6,11 @@ import com.peach.common.util.language.MultiLanguage;
 import java.util.Optional;
 
 /**
- * 非法参数异常。
+ * 请求参数不合法时抛出。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/11 10:26
- * @Description 非法参数异常
  */
 public class IllegalParamExceprion extends RuntimeException {
 
@@ -20,6 +19,12 @@ public class IllegalParamExceprion extends RuntimeException {
     private final String language;
 
 
+    /**
+     * 使用消息和语言构造参数异常。
+     *
+     * @param message 异常消息
+     * @param language 语言标识
+     */
     public IllegalParamExceprion(String message,String language) {
         super(message);
         this.language = language;

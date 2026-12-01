@@ -1,32 +1,32 @@
 package com.peach.auth.service.impl;
 
-import com.github.pagehelper.page.PageMethod;
-import com.peach.common.constant.PubCommonConst;
-import lombok.RequiredArgsConstructor;
-
 import com.github.pagehelper.PageInfo;
-import com.peach.auth.dto.MenuDTO;
+import com.github.pagehelper.page.PageMethod;
+import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.dao.MenuDao;
+import com.peach.auth.dto.MenuDTO;
+import com.peach.auth.entity.FunctionDO;
 import com.peach.auth.entity.MenuDO;
 import com.peach.auth.qo.MenuQO;
 import com.peach.auth.service.IMenuService;
+import com.peach.auth.service.support.AdminScope;
 import com.peach.auth.vo.MenuVO;
+import com.peach.code.CodeGenerator;
+import com.peach.common.constant.PubCommonConst;
+import com.peach.common.exception.BusinessException;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
+import com.peach.common.util.ThrowUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
-import java.util.Objects;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Optional;
-
-import com.peach.auth.dao.FunctionDao;
-import com.peach.auth.entity.FunctionDO;
-import com.peach.auth.service.support.AdminScope;
-import com.peach.code.CodeGenerator;
-import com.peach.common.exception.BusinessException;
-import org.springframework.dao.DuplicateKeyException;
 
 /**
  * 菜单服务实现类。
@@ -55,9 +55,11 @@ public class MenuServiceImpl implements IMenuService {
 
     @Override
     public MenuVO selectById(String id) {
-        var row = menuDao.selectById(id);
-        if (row == null || Integer.valueOf(1).equals(row.getIsDelete())
-                || !Objects.equals(row.getTenantId(), AdminScope.actor().getTenantId())) throw new BusinessException("菜单不存在或不可访问");
+        MenuVO row = menuDao.selectById(id);
+        ThrowUtil.throwIf(row == null
+                        || Integer.valueOf(1).equals(row.getIsDelete())
+                        || !Objects.equals(row.getTenantId(), AdminScope.actor().getTenantId()),
+                () -> new BusinessException("Menu does not exist or is not accessible"));
         return row;
     }
 
@@ -65,7 +67,7 @@ public class MenuServiceImpl implements IMenuService {
     public void add(MenuDTO menuDTO) {
         MenuDO menuDO = new MenuDO();
         BeanUtils.copyProperties(menuDTO, menuDO);
-        menuDO.setMenuId(StringUtil.getUUID());
+        menuDO.setMenuId(UniqueIdFacade.generateUuid());
         menuDO.setTenantId(AdminScope.actor().getTenantId());
         menuDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         menuDO.setIsLeaf(Optional.ofNullable(menuDO.getIsLeaf()).orElse(PubCommonConst.LOGIC_TRUE));
@@ -74,46 +76,60 @@ public class MenuServiceImpl implements IMenuService {
         menuDO.setMenuCode(codeGenerator.next(menuDO.getTenantId(), "MENU"));
         menuDO.fillCreateTime(AdminScope.actor().getUserId());
         validateRelations(menuDO);
+
         try {
             menuDao.insert(menuDO);
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException("菜单编码或ID已存在");
+            throw new BusinessException("Menu code or id already exists");
         }
     }
 
     @Override
     public void delById(String id) {
-        selectById(id); menuDao.delById(id);
+        selectById(id);
+        menuDao.delById(id);
     }
 
     @Override
     public void update(MenuDTO menuDTO) {
-        var existing = selectById(menuDTO.getMenuId());
-        if (menuDTO.getMenuCode() != null && !Objects.equals(menuDTO.getMenuCode(), existing.getMenuCode())) throw new BusinessException("菜单编码创建后不可修改");
-        var row = new MenuDO(); BeanUtils.copyProperties(menuDTO, row);
-        row.setMenuCode(existing.getMenuCode()); row.setTenantId(existing.getTenantId());
+        MenuVO existing = selectById(menuDTO.getMenuId());
+        ThrowUtil.throwIf(menuDTO.getMenuCode() != null && !Objects.equals(menuDTO.getMenuCode(), existing.getMenuCode()),
+                () -> new BusinessException("Menu code cannot be changed after creation"));
+
+        MenuDO row = new MenuDO();
+        BeanUtils.copyProperties(menuDTO, row);
+        row.setMenuCode(existing.getMenuCode());
+        row.setTenantId(existing.getTenantId());
         row.setIsDelete(existing.getIsDelete());
-        row.setFuncCode(StringUtil.nvl(row.getFuncCode(),existing.getFuncCode()));
-        row.setParentMenuId(StringUtil.nvl(row.getParentMenuId(),existing.getParentMenuId()));
+        row.setFuncCode(StringUtil.nvl(row.getFuncCode(), existing.getFuncCode()));
+        row.setParentMenuId(StringUtil.nvl(row.getParentMenuId(), existing.getParentMenuId()));
         row.fillModifyTime(AdminScope.actor().getUserId());
         validateRelations(row);
+
         try {
             menuDao.updateById(row);
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException("菜单编码或ID已存在");
+            throw new BusinessException("Menu code or id already exists");
         }
     }
 
     private void validateRelations(MenuDO row) {
-        var visited = new HashSet<String>(); visited.add(row.getMenuId());
+        HashSet<String> visited = new HashSet<>();
+        visited.add(row.getMenuId());
         String parent = row.getParentMenuId();
         while (StringUtil.isNotBlank(parent)) {
-            if (!visited.add(parent)) throw new BusinessException("上级菜单不能指向自身或下级");
+            ThrowUtil.throwIf(!visited.add(parent),
+                    () -> new BusinessException("Parent menu cannot point to itself or a descendant"));
             parent = selectById(parent).getParentMenuId();
         }
+
         if (StringUtil.isNotBlank(row.getFuncCode())) {
-            var query = new FunctionDO(); query.setTenantId(row.getTenantId()); query.setFuncCode(row.getFuncCode()); query.setIsDelete(0);
-            if (functionDao.count(query) == 0) throw new BusinessException("关联功能不存在");
+            FunctionDO query = new FunctionDO();
+            query.setTenantId(row.getTenantId());
+            query.setFuncCode(row.getFuncCode());
+            query.setIsDelete(0);
+            ThrowUtil.throwIf(functionDao.count(query) == 0,
+                    () -> new BusinessException("Referenced function does not exist"));
         }
     }
 }

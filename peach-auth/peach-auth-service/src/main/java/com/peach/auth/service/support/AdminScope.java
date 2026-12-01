@@ -1,6 +1,7 @@
 package com.peach.auth.service.support;
 
 import com.peach.common.exception.BusinessException;
+import com.peach.common.util.ThrowUtil;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 
@@ -11,11 +12,18 @@ import com.peach.satoken.context.UserContext;
  * @CreateTime 2026/11/22 21:00
  */
 public final class AdminScope {
-    private AdminScope() { }
+
+    private AdminScope() {
+    }
+
     /** 返回当前已认证身份。 */
     public static UserContext actor() {
         UserContext actor = SecurityContextHolder.get();
-        if (actor == null || actor.getTenantId() == null || actor.getOrgId() == null || actor.getUserId() == null) throw new BusinessException("登录上下文缺失");
+        ThrowUtil.throwIf(actor == null
+                        || actor.getTenantId() == null
+                        || actor.getOrgId() == null
+                        || actor.getUserId() == null,
+                () -> new BusinessException("Login context is missing"));
         return actor;
     }
 }

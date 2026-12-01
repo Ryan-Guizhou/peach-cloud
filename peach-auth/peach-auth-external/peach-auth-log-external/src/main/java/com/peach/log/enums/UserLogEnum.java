@@ -13,6 +13,9 @@ public final class UserLogEnum {
         throw new IllegalStateException("Utility class");
     }
 
+    /**
+     * 日志枚举无法识别时使用的编码。
+     */
     public static final String UNKNOWN_VALUE = "UNKNOWN";
 
     /**

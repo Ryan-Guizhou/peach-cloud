@@ -2,51 +2,50 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.RouterDao">
     <sql id="allColumn">
-        TENANT_ID, ROUTER_ID,                                        ROUTER_CODE,                                      ROUTER_NAME,                                      ROUTER_URL,
-        FILE_PATH,                                        FUNC_CODE,                                        IS_AUTH,                                          IS_CACHE,
-        MODULE_CODE,                                      ROUTER_LEVEL,                                     CREATED_TIME,                                     CREATOR_ID,
-        MODIFY_TIME,                                      MODIFIER_ID
+        TENANT_ID,                                        ROUTER_ID,                                        ROUTER_CODE,                                      ROUTER_NAME,
+        ROUTER_URL,                                       FILE_PATH,                                        FUNC_CODE,                                        IS_AUTH,
+        IS_CACHE,                                         MODULE_CODE,                                      ROUTER_LEVEL,                                     IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
-        TENANT_ID as tenantId, ROUTER_ID as routerId,                            ROUTER_CODE as routerCode,                        ROUTER_NAME as routerName,                        ROUTER_URL as routerUrl,
-        FILE_PATH as filePath,                            FUNC_CODE as funcCode,                            IS_AUTH as isAuth,                                IS_CACHE as isCache,
-        MODULE_CODE as moduleCode,                        ROUTER_LEVEL as routerLevel,                      CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        TENANT_ID as tenantId,                            ROUTER_ID as routerId,                            ROUTER_CODE as routerCode,                        ROUTER_NAME as routerName,
+        ROUTER_URL as routerUrl,                          FILE_PATH as filePath,                            FUNC_CODE as funcCode,                            IS_AUTH as isAuth,
+        IS_CACHE as isCache,                              MODULE_CODE as moduleCode,                        ROUTER_LEVEL as routerLevel,                      IS_DELETE as isDelete,
+        CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
-        #{tenantId}, #{routerId,jdbcType=VARCHAR},                     #{routerCode,jdbcType=VARCHAR},                   #{routerName,jdbcType=VARCHAR},                   #{routerUrl,jdbcType=VARCHAR},
-        #{filePath,jdbcType=VARCHAR},                     #{funcCode,jdbcType=VARCHAR},                     #{isAuth,jdbcType=INTEGER},                       #{isCache,jdbcType=INTEGER},
-        #{moduleCode,jdbcType=VARCHAR},                   #{routerLevel,jdbcType=INTEGER},                  #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},
-        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{tenantId,jdbcType=VARCHAR},                     #{routerId,jdbcType=VARCHAR},                     #{routerCode,jdbcType=VARCHAR},                   #{routerName,jdbcType=VARCHAR},
+        #{routerUrl,jdbcType=VARCHAR},                    #{filePath,jdbcType=VARCHAR},                     #{funcCode,jdbcType=VARCHAR},                     #{isAuth,jdbcType=INTEGER},
+        #{isCache,jdbcType=INTEGER},                      #{moduleCode,jdbcType=VARCHAR},                   #{routerLevel,jdbcType=INTEGER},                  #{isDelete,jdbcType=INTEGER},
+        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="itemAllColumnValue">
-        #{item.tenantId},
-        #{item.routerId,jdbcType=VARCHAR},                #{item.routerCode,jdbcType=VARCHAR},              #{item.routerName,jdbcType=VARCHAR},              #{item.routerUrl,jdbcType=VARCHAR},
-        #{item.filePath,jdbcType=VARCHAR},                #{item.funcCode,jdbcType=VARCHAR},                #{item.isAuth,jdbcType=INTEGER},                  #{item.isCache,jdbcType=INTEGER},
-        #{item.moduleCode,jdbcType=VARCHAR},              #{item.routerLevel,jdbcType=INTEGER},             #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},
-        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.tenantId,jdbcType=VARCHAR},                #{item.routerId,jdbcType=VARCHAR},                #{item.routerCode,jdbcType=VARCHAR},              #{item.routerName,jdbcType=VARCHAR},
+        #{item.routerUrl,jdbcType=VARCHAR},               #{item.filePath,jdbcType=VARCHAR},                #{item.funcCode,jdbcType=VARCHAR},                #{item.isAuth,jdbcType=INTEGER},
+        #{item.isCache,jdbcType=INTEGER},                 #{item.moduleCode,jdbcType=VARCHAR},              #{item.routerLevel,jdbcType=INTEGER},             #{item.isDelete,jdbcType=INTEGER},
+        #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="routerCode != null and routerCode != ''">
+            <if test="routerCode != null">
                 ROUTER_CODE = #{routerCode,jdbcType=VARCHAR},
             </if>
-            <if test="routerName != null and routerName != ''">
+            <if test="routerName != null">
                 ROUTER_NAME = #{routerName,jdbcType=VARCHAR},
             </if>
-            <if test="routerUrl != null and routerUrl != ''">
+            <if test="routerUrl != null">
                 ROUTER_URL = #{routerUrl,jdbcType=VARCHAR},
             </if>
-            <if test="filePath != null and filePath != ''">
+            <if test="filePath != null">
                 FILE_PATH = #{filePath,jdbcType=VARCHAR},
             </if>
-            <if test="funcCode != null and funcCode != ''">
+            <if test="funcCode != null">
                 FUNC_CODE = #{funcCode,jdbcType=VARCHAR},
             </if>
             <if test="isAuth != null">
@@ -55,23 +54,74 @@
             <if test="isCache != null">
                 IS_CACHE = #{isCache,jdbcType=INTEGER},
             </if>
-            <if test="moduleCode != null and moduleCode != ''">
+            <if test="moduleCode != null">
                 MODULE_CODE = #{moduleCode,jdbcType=VARCHAR},
             </if>
             <if test="routerLevel != null">
                 ROUTER_LEVEL = #{routerLevel,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="isDelete != null">
+                IS_DELETE = #{isDelete,jdbcType=INTEGER},
+            </if>
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
+
+    <sql id="itemAllColumnSet">
+        <trim suffixOverrides=",">
+            <if test="item.routerCode != null">
+                ROUTER_CODE = #{item.routerCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.routerName != null">
+                ROUTER_NAME = #{item.routerName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.routerUrl != null">
+                ROUTER_URL = #{item.routerUrl,jdbcType=VARCHAR},
+            </if>
+            <if test="item.filePath != null">
+                FILE_PATH = #{item.filePath,jdbcType=VARCHAR},
+            </if>
+            <if test="item.funcCode != null">
+                FUNC_CODE = #{item.funcCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.isAuth != null">
+                IS_AUTH = #{item.isAuth,jdbcType=INTEGER},
+            </if>
+            <if test="item.isCache != null">
+                IS_CACHE = #{item.isCache,jdbcType=INTEGER},
+            </if>
+            <if test="item.moduleCode != null">
+                MODULE_CODE = #{item.moduleCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.routerLevel != null">
+                ROUTER_LEVEL = #{item.routerLevel,jdbcType=INTEGER},
+            </if>
+            <if test="item.isDelete != null">
+                IS_DELETE = #{item.isDelete,jdbcType=INTEGER},
+            </if>
+            <if test="item.createdTime != null">
+                CREATED_TIME = #{item.createdTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.creatorId != null">
+                CREATOR_ID = #{item.creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifyTime != null">
+                MODIFY_TIME = #{item.modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifierId != null">
+                MODIFIER_ID = #{item.modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
     </sql>
@@ -79,19 +129,19 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="routerCode != null and routerCode != ''">
+            <if test="routerCode != null">
                 ROUTER_CODE,
             </if>
-            <if test="routerName != null and routerName != ''">
+            <if test="routerName != null">
                 ROUTER_NAME,
             </if>
-            <if test="routerUrl != null and routerUrl != ''">
+            <if test="routerUrl != null">
                 ROUTER_URL,
             </if>
-            <if test="filePath != null and filePath != ''">
+            <if test="filePath != null">
                 FILE_PATH,
             </if>
-            <if test="funcCode != null and funcCode != ''">
+            <if test="funcCode != null">
                 FUNC_CODE,
             </if>
             <if test="isAuth != null">
@@ -100,42 +150,45 @@
             <if test="isCache != null">
                 IS_CACHE,
             </if>
-            <if test="moduleCode != null and moduleCode != ''">
+            <if test="moduleCode != null">
                 MODULE_CODE,
             </if>
             <if test="routerLevel != null">
                 ROUTER_LEVEL,
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="isDelete != null">
+                IS_DELETE,
+            </if>
+            <if test="createdTime != null">
                 CREATED_TIME,
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID,
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME,
             </if>
-            <if test="modifierId != null and modifierId != ''">
-                MODIFIER_ID,
+            <if test="modifierId != null">
+                MODIFIER_ID
             </if>
         </trim>
     </sql>
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="routerCode != null and routerCode != ''">
+            <if test="routerCode != null">
                 #{routerCode,jdbcType=VARCHAR},
             </if>
-            <if test="routerName != null and routerName != ''">
+            <if test="routerName != null">
                 #{routerName,jdbcType=VARCHAR},
             </if>
-            <if test="routerUrl != null and routerUrl != ''">
+            <if test="routerUrl != null">
                 #{routerUrl,jdbcType=VARCHAR},
             </if>
-            <if test="filePath != null and filePath != ''">
+            <if test="filePath != null">
                 #{filePath,jdbcType=VARCHAR},
             </if>
-            <if test="funcCode != null and funcCode != ''">
+            <if test="funcCode != null">
                 #{funcCode,jdbcType=VARCHAR},
             </if>
             <if test="isAuth != null">
@@ -144,73 +197,79 @@
             <if test="isCache != null">
                 #{isCache,jdbcType=INTEGER},
             </if>
-            <if test="moduleCode != null and moduleCode != ''">
+            <if test="moduleCode != null">
                 #{moduleCode,jdbcType=VARCHAR},
             </if>
             <if test="routerLevel != null">
                 #{routerLevel,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="isDelete != null">
+                #{isDelete,jdbcType=INTEGER},
+            </if>
+            <if test="createdTime != null">
                 #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
     </sql>
 
     <sql id="allColumnCond">
-        <if test="tenantId != null and tenantId != ''">
-            AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
-        </if>
-        <if test="routerId != null and routerId != ''">
-            AND ROUTER_ID = #{routerId,jdbcType=VARCHAR}
-        </if>
-        <if test="routerCode != null and routerCode != ''">
-            AND ROUTER_CODE = #{routerCode,jdbcType=VARCHAR}
-        </if>
-        <if test="routerName != null and routerName != ''">
-            AND ROUTER_NAME = #{routerName,jdbcType=VARCHAR}
-        </if>
-        <if test="routerUrl != null and routerUrl != ''">
-            AND ROUTER_URL = #{routerUrl,jdbcType=VARCHAR}
-        </if>
-        <if test="filePath != null and filePath != ''">
-            AND FILE_PATH = #{filePath,jdbcType=VARCHAR}
-        </if>
-        <if test="funcCode != null and funcCode != ''">
-            AND FUNC_CODE = #{funcCode,jdbcType=VARCHAR}
-        </if>
-        <if test="isAuth != null">
-            AND IS_AUTH = #{isAuth,jdbcType=INTEGER}
-        </if>
-        <if test="isCache != null">
-            AND IS_CACHE = #{isCache,jdbcType=INTEGER}
-        </if>
-        <if test="moduleCode != null and moduleCode != ''">
-            AND MODULE_CODE = #{moduleCode,jdbcType=VARCHAR}
-        </if>
-        <if test="routerLevel != null">
-            AND ROUTER_LEVEL = #{routerLevel,jdbcType=INTEGER}
-        </if>
-        <if test="createdTime != null and createdTime != ''">
-            AND CREATED_TIME = #{createdTime,jdbcType=VARCHAR}
-        </if>
-        <if test="creatorId != null and creatorId != ''">
-            AND CREATOR_ID = #{creatorId,jdbcType=VARCHAR}
-        </if>
-        <if test="modifyTime != null and modifyTime != ''">
-            AND MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}
-        </if>
-        <if test="modifierId != null and modifierId != ''">
-            AND MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
-        </if>
+            <if test="tenantId != null and tenantId != ''">
+                AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+            </if>
+            <if test="routerId != null and routerId != ''">
+                AND ROUTER_ID = #{routerId,jdbcType=VARCHAR}
+            </if>
+            <if test="routerCode != null and routerCode != ''">
+                AND ROUTER_CODE = #{routerCode,jdbcType=VARCHAR}
+            </if>
+            <if test="routerName != null and routerName != ''">
+                AND ROUTER_NAME = #{routerName,jdbcType=VARCHAR}
+            </if>
+            <if test="routerUrl != null and routerUrl != ''">
+                AND ROUTER_URL = #{routerUrl,jdbcType=VARCHAR}
+            </if>
+            <if test="filePath != null and filePath != ''">
+                AND FILE_PATH = #{filePath,jdbcType=VARCHAR}
+            </if>
+            <if test="funcCode != null and funcCode != ''">
+                AND FUNC_CODE = #{funcCode,jdbcType=VARCHAR}
+            </if>
+            <if test="isAuth != null">
+                AND IS_AUTH = #{isAuth,jdbcType=INTEGER}
+            </if>
+            <if test="isCache != null">
+                AND IS_CACHE = #{isCache,jdbcType=INTEGER}
+            </if>
+            <if test="moduleCode != null and moduleCode != ''">
+                AND MODULE_CODE = #{moduleCode,jdbcType=VARCHAR}
+            </if>
+            <if test="routerLevel != null">
+                AND ROUTER_LEVEL = #{routerLevel,jdbcType=INTEGER}
+            </if>
+            <if test="isDelete != null">
+                AND IS_DELETE = #{isDelete,jdbcType=INTEGER}
+            </if>
+            <if test="createdTime != null and createdTime != ''">
+                AND CREATED_TIME = #{createdTime,jdbcType=VARCHAR}
+            </if>
+            <if test="creatorId != null and creatorId != ''">
+                AND CREATOR_ID = #{creatorId,jdbcType=VARCHAR}
+            </if>
+            <if test="modifyTime != null and modifyTime != ''">
+                AND MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}
+            </if>
+            <if test="modifierId != null and modifierId != ''">
+                AND MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
+            </if>
     </sql>
 
     <insert id="insert" parameterType="com.peach.auth.entity.RouterDO">
@@ -234,34 +293,42 @@
         UPDATE PEACH_ROUTER SET
             <include refid="allColumnSet" />
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_ROUTER
+    <update id="delById" parameterType="string">
+        UPDATE PEACH_ROUTER
+        SET IS_DELETE = 1
         WHERE ROUTER_ID = #{value,jdbcType=VARCHAR}
-    </delete>
+          AND COALESCE(IS_DELETE, 0) = 0
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_ROUTER
-        WHERE ROUTER_ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        UPDATE PEACH_ROUTER
+        SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND ROUTER_ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.auth.entity.RouterDO">
-        DELETE FROM PEACH_ROUTER
+    <update id="del" parameterType="com.peach.auth.entity.RouterDO">
+        UPDATE PEACH_ROUTER
+        SET IS_DELETE = 1
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
     <update id="updateById" parameterType="com.peach.auth.entity.RouterDO">
         UPDATE PEACH_ROUTER SET
             <include refid="allColumnSet" />
-        WHERE ROUTER_ID =  #{routerId,jdbcType=VARCHAR}
+        WHERE ROUTER_ID = #{routerId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.auth.vo.RouterVO">
@@ -269,13 +336,15 @@
             <include refid="allColumnAlias" />
         FROM PEACH_ROUTER
         WHERE ROUTER_ID = #{value,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
     <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.auth.vo.RouterVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_ROUTER
-        WHERE ROUTER_ID IN
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND ROUTER_ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
@@ -286,6 +355,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_ROUTER
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -294,6 +364,7 @@
         SELECT COUNT(1)
         FROM PEACH_ROUTER
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -301,6 +372,7 @@
     <select id="selectByQO" resultType="com.peach.auth.vo.RouterVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_ROUTER
         WHERE TENANT_ID = #{tenantId}
+          AND COALESCE(IS_DELETE, 0) = 0
         <if test="routerCode != null and routerCode != ''">AND LOCATE(#{routerCode}, ROUTER_CODE) &gt; 0</if>
         <if test="routerName != null and routerName != ''">AND LOCATE(#{routerName}, ROUTER_NAME) &gt; 0</if>
         <if test="moduleCode != null and moduleCode != ''">AND LOCATE(#{moduleCode}, MODULE_CODE) &gt; 0</if>
@@ -319,6 +391,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_ROUTER
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0
           AND FUNC_CODE IN
         <foreach collection="funcCodes" item="item" open="(" separator="," close=")">
             #{item,jdbcType=VARCHAR}
@@ -330,6 +403,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_ROUTER
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0
           AND IS_AUTH = 0
     </select>
 </mapper>

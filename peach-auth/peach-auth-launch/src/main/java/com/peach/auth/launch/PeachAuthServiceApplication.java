@@ -1,15 +1,14 @@
 package com.peach.auth.launch;
 
-import org.springframework.stereotype.Indexed;
-import com.peach.common.annoation.MybatisDao;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import com.peach.auth.launch.datasource.DataSourceProperties;
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.beans.factory.annotation.Qualifier;
+import com.peach.common.annoation.MybatisDao;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
@@ -34,7 +33,6 @@ import javax.sql.DataSource;
  * @CreateTime 2025-11-25 17:47
  */
 @Slf4j
-@Indexed
 @EnableCaching
 @EnableDiscoveryClient
 @EnableAspectJAutoProxy(proxyTargetClass = true)

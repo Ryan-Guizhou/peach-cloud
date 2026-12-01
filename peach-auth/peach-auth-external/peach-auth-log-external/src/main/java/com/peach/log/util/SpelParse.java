@@ -24,10 +24,19 @@ import java.util.regex.Pattern;
 @Slf4j
 public class SpelParse {
 
+    /**
+     * 允许解析的 SpEL 表达式最大长度。
+     */
     private static final int MAX_EXPRESSION_LENGTH = 512;
 
+    /**
+     * 匹配 p0 这类参数变量名。
+     */
     private static final Pattern VARIABLE_NAME = Pattern.compile("p\\d{1,3}");
 
+    /**
+     * 复用的 SpEL 表达式解析器。
+     */
     private static final ExpressionParser PARSER = new SpelExpressionParser();
 
     private final StandardEvaluationContext context;
@@ -39,7 +48,7 @@ public class SpelParse {
         context = new StandardEvaluationContext();
         context.setBeanResolver(SpelParse::denyBeanAccess);
         context.setTypeLocator(typeName -> {
-            throw new EvaluationException("日志表达式不允许访问类型");
+            throw new EvaluationException("Log expressions must not access types");
         });
         context.setConstructorResolvers(java.util.List.of());
         context.setMethodResolvers(java.util.List.of());
@@ -53,7 +62,7 @@ public class SpelParse {
      */
     public SpelParse setVariable(String key, Object value) {
         if (key == null || !VARIABLE_NAME.matcher(key).matches()) {
-            throw new IllegalArgumentException("非法日志表达式变量名");
+            throw new IllegalArgumentException("Illegal log expression variable name");
         }
         context.setVariable(key,value);
         return this;
@@ -87,6 +96,6 @@ public class SpelParse {
     }
 
     private static Object denyBeanAccess(EvaluationContext evaluationContext, @Nullable String beanName) {
-        throw new EvaluationException("日志表达式不允许访问 Bean");
+        throw new EvaluationException("Log expressions must not access beans");
     }
 }

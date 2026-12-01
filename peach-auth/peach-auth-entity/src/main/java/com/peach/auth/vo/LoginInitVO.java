@@ -1,23 +1,23 @@
 package com.peach.auth.vo;
 
-import java.io.Serial;
-
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Map;
 
 /**
- * 登录页初始化信息。
- * /
+ * 登录页初始化信息，包含系统名称、密码加密公钥和验证码开关。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/3/20 16:58
-  */
+ */
 @Data
 @Schema(description = "登录页初始化信息")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class LoginInitVO implements Serializable {
 
     @Serial
@@ -28,8 +28,6 @@ public class LoginInitVO implements Serializable {
 
     @Schema(description = "系统说明")
     private String systemDescription;
-
-
 
     @Schema(description = "RSA公钥，Base64编码的X.509格式")
     private String publicKey;

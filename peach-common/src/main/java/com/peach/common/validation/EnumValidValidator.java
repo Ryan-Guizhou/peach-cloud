@@ -12,10 +12,11 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
+ * 按枚举常量校验字段值是否落在允许范围内。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/4/14 15:51
- * @Description 枚举值校验器
  */
 public class EnumValidValidator implements ConstraintValidator<EnumValid, Object> {
 
@@ -46,6 +47,13 @@ public class EnumValidValidator implements ConstraintValidator<EnumValid, Object
         return validValues.stream().anyMatch(item -> Objects.equals(item, value));
     }
 
+    /**
+     * 从枚举常量读取指定字段，读不到时使用枚举名。
+     *
+     * @param enumConstant 枚举常量
+     * @param fieldName 取值字段名
+     * @return 处理结果
+     */
     private Object extractValue(Enum<?> enumConstant, String fieldName) {
         try {
             Field field = enumConstant.getDeclaringClass().getDeclaredField(fieldName);
@@ -57,12 +65,12 @@ public class EnumValidValidator implements ConstraintValidator<EnumValid, Object
                 Method getter = enumConstant.getDeclaringClass().getMethod(getterName);
                 return getter.invoke(enumConstant);
             } catch (Exception ex) {
-                throw new IllegalArgumentException("无法从枚举 " + enumConstant.getDeclaringClass().getName()
-                        + " 中读取字段: " + fieldName, ex);
+                throw new IllegalArgumentException("Cannot read field " + fieldName
+                        + " from enum " + enumConstant.getDeclaringClass().getName(), ex);
             }
         } catch (Exception ex) {
-            throw new IllegalArgumentException("无法从枚举 " + enumConstant.getDeclaringClass().getName()
-                    + " 中读取字段: " + fieldName, ex);
+            throw new IllegalArgumentException("Cannot read field " + fieldName
+                    + " from enum " + enumConstant.getDeclaringClass().getName(), ex);
         }
     }
 }

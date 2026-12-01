@@ -14,8 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 按固定六个月保留期清理全租户日志，每次调用仅执行一条按时间比较的 DELETE。
- * <p>单次删除使用独立事务，SQL 和事务超时均为 30 秒；异常时回滚并向调度平台报告失败。
- * 不读取外部任务参数，不记录日志内容或数据库异常文本。</p>
+ * 单次删除使用独立事务，SQL 和事务超时均为 30 秒；异常时回滚并向调度平台报告失败。
+ * 不读取外部任务参数，不记录日志内容或数据库异常文本。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/30 16:00

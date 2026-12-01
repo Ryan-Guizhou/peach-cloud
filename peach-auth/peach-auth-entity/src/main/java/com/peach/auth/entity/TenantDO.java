@@ -30,7 +30,7 @@ import java.io.Serializable;
 public class TenantDO extends PeachDO implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 7397081470749548788L;
+    private static final long serialVersionUID = 4817362091847362091L;
 
     @Id
     @Column(name = "ID")

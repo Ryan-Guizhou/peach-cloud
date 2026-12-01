@@ -7,7 +7,7 @@ import com.peach.common.util.language.MultiLanguage;
 import java.util.Optional;
 
 /**
- * 通用异常。
+ * 携带消息和语言的运行时异常。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -20,12 +20,24 @@ public class CommonException extends RuntimeException {
     private final String language;
 
 
+    /**
+     * 使用消息和语言构造通用异常。
+     *
+     * @param message 异常消息
+     * @param language 语言标识
+     */
     public CommonException(String message,String language) {
         super(message);
         this.msg = message;
         this.language = language;
     }
 
+    /**
+     * 从状态枚举取消息，并按指定语言构造通用异常。
+     *
+     * @param statusEnum 状态枚举
+     * @param language 语言标识
+     */
     public CommonException(StatusEnum statusEnum, String language) {
         super(statusEnum.getMessage());
         this.msg = statusEnum.getMessage();

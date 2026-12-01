@@ -10,21 +10,18 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.context.annotation.Bean;
-import org.springframework.stereotype.Indexed;
 
 import jakarta.annotation.PostConstruct;
 
 
 /**
- * Auth服务feign自动装配。
+ * 认证服务 Feign 的自动配置；业务声明同类型 Bean 后，默认降级工厂退出。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025-11-25 17:47
- * @Description Auth服务feign自动装配
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @ConditionalOnClass(FeignClient.class)
 @EnableFeignClients(clients = AuthFeignClient.class)
@@ -38,6 +35,6 @@ public class PeachAuthFeignAutoConfiguration {
 
     @PostConstruct
     public void init() {
-        log.info("AuthFeignClient has been inited");
+        log.info("Auth Feign client initialized");
     }
 }

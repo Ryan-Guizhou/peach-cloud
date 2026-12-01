@@ -15,42 +15,41 @@ import java.io.Serializable;
 
 
 /**
- * 资源DTO。
+ * 资源新增和更新入参，用于维护可授权的接口或按钮资源。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/9 16:45
- * @Description 资源DTO
  */
 @Data
-@Schema(description = "资源DTO")
+@Schema(description = "资源维护参数")
 public class ResourceDTO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 5940398568041986270L;
 
     @Schema(description = "资源ID")
-    @NotBlank(message = "资源ID不能为空", groups = {PeachGroup.UpdateGroup.class})
-    @Size(max = 32, message = "ID长度不能超过32", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = "Resource id must not be blank", groups = {PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = "Id must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String resourceId;
 
     @Schema(description = "功能编码")
-    @Size(max = 50, message = "功能编码长度不能超过50", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 50, message = "Function code must not exceed 50 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcCode;
 
     @Schema(description = "资源类型")
-    @NotBlank(message = "资源类型不能为空", groups = {PeachGroup.InsertGroup.class})
-    @Size(max = 20, message = "资源类型长度不能超过20", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = "Resource type must not be blank", groups = {PeachGroup.InsertGroup.class})
+    @Size(max = 20, message = "Resource type must not exceed 20 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String resourceType;
 
     @Schema(description = "资源编码")
-    @NotBlank(message = "资源编码不能为空", groups = {PeachGroup.InsertGroup.class})
-    @Size(max = 64, message = "资源编码长度不能超过64", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = "Resource code must not be blank", groups = {PeachGroup.InsertGroup.class})
+    @Size(max = 64, message = "Resource code must not exceed 64 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String resourceCode;
 
     @Schema(description = "资源名称")
-    @NotBlank(message = "资源名称不能为空", groups = {PeachGroup.InsertGroup.class})
-    @Size(max = 32, message = "资源名称长度不能超过32", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = "Resource name must not be blank", groups = {PeachGroup.InsertGroup.class})
+    @Size(max = 32, message = "Resource name must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String resourceName;
 
 

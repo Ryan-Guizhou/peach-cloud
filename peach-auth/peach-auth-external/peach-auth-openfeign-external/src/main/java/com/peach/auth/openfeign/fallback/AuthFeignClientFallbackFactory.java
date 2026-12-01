@@ -8,12 +8,11 @@ import org.springframework.cloud.openfeign.FallbackFactory;
 
 
 /**
- * Auth Feign 降级工厂。
+ * 认证服务 Feign 调用失败时返回失败响应，不把远端异常原样抛给调用方。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/2/1 15:00
- * @Description Auth Feign 降级工厂。
  */
 public class AuthFeignClientFallbackFactory implements FallbackFactory<AuthFeignClient> {
 

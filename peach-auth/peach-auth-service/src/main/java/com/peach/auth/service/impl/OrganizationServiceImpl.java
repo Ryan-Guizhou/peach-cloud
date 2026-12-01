@@ -18,8 +18,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-
 /**
  * 机构服务实现类。
  * <p>负责机构的分页、查询以及基础增删改，不承载跨机构权限逻辑。</p>
@@ -40,11 +38,6 @@ public class OrganizationServiceImpl implements IOrganizationService {
     public PageInfo<OrganizationVO> pageList(OrganizationQO organizationQO) {
         return PageMethod.startPage(organizationQO.getPageNum(), organizationQO.getPageSize())
                 .doSelectPageInfo(() -> organizationDao.selectByQO(organizationQO));
-    }
-
-    @Override
-    public List<OrganizationVO> list(OrganizationQO organizationQO) {
-        return organizationDao.selectByQO(organizationQO);
     }
 
     @Override

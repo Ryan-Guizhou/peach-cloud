@@ -14,6 +14,7 @@ import com.peach.auth.qo.RoleQO;
 import com.peach.auth.service.IRoleService;
 import com.peach.auth.vo.RoleVO;
 import com.peach.common.constant.PubCommonConst;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -48,20 +49,21 @@ public class RoleServiceImpl implements IRoleService {
 
     @Override
     public PageInfo<RoleVO> pageList(RoleQO roleQO) {
-        roleQO.setTenantId(AdminScope.actor().getTenantId()); roleQO.setOrgId(AdminScope.actor().getOrgId());
+        roleQO.setTenantId(AdminScope.actor().getTenantId());
+        roleQO.setOrgId(AdminScope.actor().getOrgId());
         return PageMethod.startPage(roleQO.getPageNum(), roleQO.getPageSize())
                 .doSelectPageInfo(() -> roleDao.selectByQO(roleQO));
     }
 
     @Override
-    public List<RoleVO> list(RoleQO roleQO) {
-        return roleDao.selectByUser(roleQO);
-    }
-
-    @Override
     public RoleVO selectById(String id) {
-        var role = roleDao.selectById(id);
-        if (role == null || Integer.valueOf(1).equals(role.getIsDelete()) || !Objects.equals(role.getTenantId(),AdminScope.actor().getTenantId()) || !Objects.equals(role.getOrgId(),AdminScope.actor().getOrgId())) throw new BusinessException("角色不存在或不可访问");
+        RoleVO role = roleDao.selectById(id);
+        boolean inaccessible = role == null
+                || PubCommonConst.LOGIC_TRUE.equals(role.getIsDelete())
+                || !Objects.equals(role.getTenantId(), AdminScope.actor().getTenantId())
+                || !Objects.equals(role.getOrgId(), AdminScope.actor().getOrgId());
+        ThrowUtil.throwIf(inaccessible,
+                () -> new BusinessException("Role does not exist or is not accessible"));
         return role;
     }
 
@@ -69,7 +71,7 @@ public class RoleServiceImpl implements IRoleService {
     public void add(RoleDTO roleDTO) {
         RoleDO roleDO = new RoleDO();
         BeanUtils.copyProperties(roleDTO, roleDO);
-        roleDO.setRoleId(StringUtil.getUUID());
+        roleDO.setRoleId(UniqueIdFacade.generateUuid());
         roleDO.setTenantId(AdminScope.actor().getTenantId());
         roleDO.setOrgId(AdminScope.actor().getOrgId());
         roleDO.setRoleCode(codeGenerator.next(roleDO.getTenantId(), "ROLE"));
@@ -78,10 +80,11 @@ public class RoleServiceImpl implements IRoleService {
         roleDO.setRoleType(StringUtil.nvl(roleDO.getRoleType(),"CUSTOM"));
         roleDO.setIsDelete(roleDO.getIsDelete() == null ? PubCommonConst.LOGIC_FLASE : roleDO.getIsDelete());
         roleDO.fillCreateTime(AdminScope.actor().getUserId());
+
         try {
             roleDao.insert(roleDO);
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException("当前机构下角色编码已存在");
+            throw new BusinessException("Role code already exists in the current organization");
         }
     }
 
@@ -89,19 +92,25 @@ public class RoleServiceImpl implements IRoleService {
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delById(String id) {
         var role = workspaceDao.lockRole(id,AdminScope.actor());
-        ThrowUtil.throwIf(role == null ,new BusinessException("角色不存在或不可访问"));
-        ThrowUtil.throwIf(workspaceDao.countReferences(role) > 0,new BusinessException("角色仍有用户、功能或资源授权，请先解除关联") );
+        ThrowUtil.throwIf(role == null,
+                () -> new BusinessException("Role does not exist or is not accessible"));
+        ThrowUtil.throwIf(workspaceDao.countReferences(role) > 0,
+                () -> new BusinessException("Role still has user, function, or resource grants"));
+
         roleDao.delById(id);
     }
+
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(RoleDTO input) {
         var current = workspaceDao.lockRole(input.getRoleId(),AdminScope.actor());
-        ThrowUtil.throwIf(current == null , new BusinessException("角色不存在或不可访问"));
-        if (input.getRoleCode() != null && !Objects.equals(input.getRoleCode(),current.getRoleCode()))
-            throw new BusinessException("角色编码创建后不可修改");
-        if (input.getSkipUrl() != null && !Objects.equals(input.getSkipUrl(),current.getSkipUrl()))
-            throw new BusinessException("请通过默认菜单入口修改登录菜单");
+        ThrowUtil.throwIf(current == null,
+                () -> new BusinessException("Role does not exist or is not accessible"));
+        ThrowUtil.throwIf(input.getRoleCode() != null && !Objects.equals(input.getRoleCode(), current.getRoleCode()),
+                () -> new BusinessException("Role code cannot be changed after creation"));
+        ThrowUtil.throwIf(input.getSkipUrl() != null && !Objects.equals(input.getSkipUrl(), current.getSkipUrl()),
+                () -> new BusinessException("Change the login menu through the default menu entry"));
+
         RoleDO change = new RoleDO();
         BeanUtils.copyProperties(input,change);
         change.setRoleCode(current.getRoleCode());

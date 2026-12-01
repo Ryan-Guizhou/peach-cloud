@@ -3,6 +3,7 @@ package com.peach.auth.service.support;
 import com.peach.auth.dao.UserOrgDao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Indexed;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2026/11/21 18:00
  */
+@Indexed
 @Component
 @RequiredArgsConstructor
 public class TenantLoginAvailability {

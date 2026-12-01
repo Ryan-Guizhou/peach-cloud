@@ -3,7 +3,6 @@ package com.peach.auth.rest.internal;
 import com.peach.auth.qo.LoginLogQO;
 import com.peach.auth.service.impl.LoginLogService;
 import com.peach.common.response.Response;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -33,14 +32,16 @@ public class LoginLogController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询登录日志")
-    public Response pageList(@Valid @RequestBody LoginLogQO query) {
+    public Response pageList(@Validated @RequestBody LoginLogQO query) {
         return Response.success(service.pageList(query));
     }
 
     @GetMapping("/selectById")
     @Operation(summary = "查询登录日志详情")
-    public Response selectById(@NotBlank(message = "日志ID不能为空")
-                               @Size(max = 32) String logId) {
+    public Response selectById(
+            @NotBlank(message = "Log id must not be blank")
+            @Size(max = 32, message = "Log id must not exceed 32 characters")
+            String logId) {
         return Response.success(service.selectById(logId));
     }
 }

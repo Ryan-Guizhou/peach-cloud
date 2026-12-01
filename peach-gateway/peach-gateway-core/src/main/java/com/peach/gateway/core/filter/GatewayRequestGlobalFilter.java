@@ -13,8 +13,7 @@ import reactor.core.publisher.Mono;
 import java.util.UUID;
 
 /**
- * 网关请求Global过滤器。
- * <p>网关统一生成可信请求 ID，并传递给下游服务和响应头。</p>
+ * 网关覆盖客户端请求 ID，将新生成的可信 ID 同时传递给下游和响应头。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,7 +25,7 @@ public class GatewayRequestGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        String requestId = createRequestId();
+        String requestId = UUID.randomUUID().toString().replace("-", "");
         ServerHttpRequest request = exchange.getRequest().mutate()
                 .headers(headers -> {
                     headers.remove(GatewayConstant.REQUEST_ID_HEADER);
@@ -42,12 +41,4 @@ public class GatewayRequestGlobalFilter implements GlobalFilter, Ordered {
         return -300;
     }
 
-    /**
-     * 创建不带连字符的请求 ID。
-     *
-     * @return 请求 ID
-     */
-    private String createRequestId() {
-        return UUID.randomUUID().toString().replace("-", "");
-    }
 }

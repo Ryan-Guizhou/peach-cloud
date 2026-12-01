@@ -18,10 +18,11 @@ import org.springframework.stereotype.Indexed;
 import java.util.List;
 
 /**
+ * 配置认证服务的 OpenAPI 基本信息、服务地址和令牌安全方案。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/24 15:17
- * @Description 配置 OpenAPI 3.0 的所有基本信息项
  */
 @Slf4j
 @Indexed

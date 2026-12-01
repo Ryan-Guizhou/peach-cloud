@@ -104,6 +104,8 @@ npm run build
 
 See [`AGENTS.md`](AGENTS.md) for repository Agent, Rule, Skill and centralized quality-gate conventions.
 
+Run `node scripts/verify-changes.mjs` after every change. The backend quality gate blocks new deterministic violations while retaining repository-wide historical findings and review candidates; corrected files also require a strict check. See the [backend quality gate and remediation record](docs/reviews/backend-quality.md) for commands, CI behavior and the scope of this remediation.
+
 ## First-time database initialization
 
 Seven JDBC applications use a shared Flyway V1 to initialize the schema and system data in a fresh empty database, including business codes and administration permissions. See [Peach Database](peach-database/README.en-US.md) for first-time initialization and the boundaries for existing development databases.

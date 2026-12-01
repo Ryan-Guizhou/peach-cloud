@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import com.github.pagehelper.PageInfo;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.auth.dto.RoleDTO;
+import com.peach.auth.dto.RoleWorkspaceDTO;
 import com.peach.log.enums.UserLogEnum;
 import com.peach.auth.qo.RoleQO;
 import com.peach.auth.service.IRoleService;
@@ -38,9 +39,9 @@ import jakarta.validation.constraints.NotBlank;
 @Indexed
 @Validated
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/auth/role")
 @Tag(name = "RoleController", description = "角色管理")
-@RequiredArgsConstructor
 public class RoleController {
 
     private final IRoleService roleService;
@@ -48,27 +49,45 @@ public class RoleController {
 
     @GetMapping("/workspace")
     @Operation(summary = "查询角色功能和资源完整快照")
-    public Response workspace(@NotBlank String roleId) { return Response.success(workspace.get(roleId)); }
+    public Response workspace(@NotBlank(message = "Role id must not be blank") String roleId) {
+        return Response.success(workspace.get(roleId));
+    }
 
     @GetMapping("/members")
     @Operation(summary = "查询角色成员和可选用户")
-    public Response members(@NotBlank String roleId) { return Response.success(workspace.members(roleId)); }
+    public Response members(@NotBlank(message = "Role id must not be blank") String roleId) {
+        return Response.success(workspace.members(roleId));
+    }
 
     @PostMapping("/saveGrants")
+    @Operation(summary = "保存角色功能与资源授权")
     @UserOperLog(optContent = "角色功能与资源授权")
-    public Response saveGrants(@jakarta.validation.Valid @RequestBody com.peach.auth.dto.RoleWorkspaceDTO input) { workspace.saveGrants(input); return Response.success(); }
+    public Response saveGrants(@Validated @RequestBody RoleWorkspaceDTO input) {
+        workspace.saveGrants(input);
+        return Response.success();
+    }
 
     @PostMapping("/calibrate")
     @Operation(summary = "预览失效或越界授权，不写库")
-    public Response calibrate(@jakarta.validation.Valid @RequestBody com.peach.auth.dto.RoleWorkspaceDTO input) { return Response.success(workspace.calibrate(input)); }
+    public Response calibrate(@Validated @RequestBody RoleWorkspaceDTO input) {
+        return Response.success(workspace.calibrate(input));
+    }
 
     @PostMapping("/saveMembers")
+    @Operation(summary = "保存角色成员")
     @UserOperLog(optContent = "角色成员维护")
-    public Response saveMembers(@jakarta.validation.Valid @RequestBody com.peach.auth.dto.RoleWorkspaceDTO input) { workspace.saveMembers(input); return Response.success(); }
+    public Response saveMembers(@Validated @RequestBody RoleWorkspaceDTO input) {
+        workspace.saveMembers(input);
+        return Response.success();
+    }
 
     @PostMapping("/saveDefault")
+    @Operation(summary = "保存角色默认菜单")
     @UserOperLog(optContent = "角色默认菜单设置")
-    public Response saveDefault(@jakarta.validation.Valid @RequestBody com.peach.auth.dto.RoleWorkspaceDTO input) { workspace.saveDefault(input); return Response.success(); }
+    public Response saveDefault(@Validated @RequestBody RoleWorkspaceDTO input) {
+        workspace.saveDefault(input);
+        return Response.success();
+    }
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询角色")
@@ -79,7 +98,7 @@ public class RoleController {
 
     @GetMapping("/selectById")
     @Operation(summary = "根据角色ID查询角色")
-    public Response selectById(@NotBlank(message = "角色ID不能为空") String roleId) {
+    public Response selectById(@NotBlank(message = "Role id must not be blank") String roleId) {
         RoleVO roleVO = roleService.selectById(roleId);
         return Response.success(roleVO);
     }
@@ -97,7 +116,7 @@ public class RoleController {
     @Operation(summary = "根据角色ID删除角色")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除角色信息,角色ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "角色ID不能为空") String roleId) {
+    public Response delById(@NotBlank(message = "Role id must not be blank") String roleId) {
         roleService.delById(roleId);
         return Response.success();
     }

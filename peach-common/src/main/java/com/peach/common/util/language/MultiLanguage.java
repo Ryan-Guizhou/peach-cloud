@@ -10,7 +10,7 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 /**
- * MultiLanguage相关类。
+ * 按语言、用途和国家加载文案资源，并缓存解析结果供响应与异常提示复用。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -18,77 +18,62 @@ import java.util.concurrent.TimeUnit;
  */
 public final class MultiLanguage {
 
+    /**
+     * 未指定语言时使用的语言代码。
+     */
     static final String DEFAULT_LANGUAGE = "zh";
 
+    /**
+     * 通用文案资源包路径。
+     */
     static final String DEFAULT_COMMON_PATH = "i18n.common";
 
+    /**
+     * 响应文案资源包路径。
+     */
     static final String DEFAULT_RESPONE_PATH = "i18n.response";
 
+    /**
+     * 异常文案资源包路径。
+     */
     static final String DEFAULT_EXCEPTION_PATH = "i18n.exception";
 
+    /**
+     * 语言资源文件名模板，依次是语言、用途和国家。
+     */
     public static final String FILE_PATH = "{0}_{1}_{2}.properties";
 
+    /**
+     * 语言资源缓存，写入后 10 分钟过期。
+     */
     private static final Cache<String, Props> CAFFINE_CACHE = Caffeine.newBuilder().expireAfterWrite(10, TimeUnit.MINUTES).build();
 
     private MultiLanguage() {
         throw new IllegalStateException("Utility class");
     }
 
-    /**
-     * 获取多语言
-     * @param keyword 关键字
-     * @param language 语言
-     * @return 多语言
-     */
     public static String getResponseMultiLanguage(String keyword, String language) {
         return getMultiLanguage(keyword, language, DEFAULT_RESPONE_PATH);
     }
 
-    /**
-     * 获取多语言
-     * @param keyword 关键字
-     * @return 多语言
-     */
     @Deprecated
     public static String getExceptionMultiLanguage(String keyword) {
         return getMultiLanguage(keyword,DEFAULT_LANGUAGE,DEFAULT_EXCEPTION_PATH);
     }
 
-    /**
-     * 获取多语言
-     * @param keyword 关键字
-     * @param language 语言
-     * @return 多语言
-     */
     public static String getExceptionMultiLanguage(String keyword, String language) {
         return getMultiLanguage(keyword, language, DEFAULT_EXCEPTION_PATH);
     }
 
-    /**
-     * 获取多语言
-     * @param keyword 关键字
-     * @return 多语言
-     */
     @Deprecated
     public static String getResponseMultiLanguage(String keyword) {
         return getMultiLanguage(keyword,DEFAULT_LANGUAGE,DEFAULT_RESPONE_PATH);
     }
 
-    /**
-     * 获取多语言
-     * @param keyword 关键字
-     * @param language 语言
-     * @return 多语言
-     */
     public static String getCommonMultiLanguage(String keyword,String language) {
         return getMultiLanguage(keyword,language,DEFAULT_COMMON_PATH);
     }
 
-    /**
-     * 获取多语言
-     * @param keyword 关键字
-     * @return 多语言
-     */
     @Deprecated
     public static String getCommonMultiLanguage(String keyword) {
         return getMultiLanguage(keyword,DEFAULT_LANGUAGE,DEFAULT_COMMON_PATH);
@@ -111,23 +96,13 @@ public final class MultiLanguage {
         }
 
         String fileName = MessageFormat.format(FILE_PATH, useType.replace(".", "/"), language, country);
-        Props props = CAFFINE_CACHE.get(buildKey(language, useType, country), key -> new Props(fileName, StandardCharsets.UTF_8));
+        String cacheKey = useType.replace("i18n", "") + "_" + language + "_" + country;
+        Props props = CAFFINE_CACHE.get(cacheKey, key -> new Props(fileName, StandardCharsets.UTF_8));
         Object o = props.get(keyword);
         if (o == null) {
             return null;
         }
         return StringUtil.getStringValue(o);
-    }
-
-    /**
-     * 构建key
-     * @param language 语言
-     * @param useType 使用类型
-     * @param country 国家
-     * @return key
-     */
-    private static String buildKey(String language, String useType, String country) {
-        return useType.replace("i18n", "") + "_" + language + "_" + country;
     }
 
 }

@@ -1,7 +1,7 @@
 package com.peach.common.constant;
 
 /**
- * Sa令牌常量。
+ * 登录令牌的组成格式，以及会话中租户和机构上下文的键。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -35,14 +35,6 @@ public final class SaTokenConstant {
     /** 用户 API 资源授权 Redis Set key 前缀。 */
     public static final String USER_API_RESOURCE_CACHE_PREFIX = "peach:security:user:api-resources:";
 
-    /**
-     * 构建按用户、租户和机构隔离的 API 资源缓存 Key。
-     *
-     * @param userId 用户 ID
-     * @param tenantId 租户 ID
-     * @param orgId 机构 ID
-     * @return API 资源缓存 Key
-     */
     public static String userApiResourceCacheKey(String userId, String tenantId, String orgId) {
         return USER_API_RESOURCE_CACHE_PREFIX + userId + ":" + tenantId + ":" + orgId;
     }

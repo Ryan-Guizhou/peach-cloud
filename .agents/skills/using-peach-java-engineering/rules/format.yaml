@@ -1,0 +1,60 @@
+rules:
+  - id: format.editorconfig
+    severity: required
+    summary: 遵循仓库 EditorConfig
+    requirement: |
+      Java、XML、YAML、SQL 和 POM 使用 4 个空格缩进，不使用 Tab。编码、换行和行尾空格遵循仓库根目录的 .editorconfig。
+    good: |
+      public void add(RoleDTO roleDTO) {
+          roleDao.insert(roleDO);
+      }
+    bad: |
+      public void add(RoleDTO roleDTO) {
+        roleDao.insert(roleDO);
+      }
+  - id: format.dao-column-grid
+    severity: required
+    summary: Dao 列网格删除字段后仍保持四列槽位
+    appliesTo:
+      - "**/*Dao.xml"
+    requirement: |
+      与 mybatis.column-grid 使用同一网格。删除其中一个字段后，按剩余字段顺序重排，每行重新排满 4 个，列起点仍是 8、58、108、158，槽宽仍是 50。不保留被删字段的空槽，不把剩余字段改成单空格分隔，也不把整段收成每行一个字段。
+    good: |
+      ROLE_ID,                                          TENANT_ID,                                        ORG_ID,                                           ROLE_CODE,
+      ROLE_NAME,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE
+    bad: |
+      ROLE_ID, TENANT_ID, ORG_ID, ROLE_CODE, ROLE_NAME, ROLE_SCOPE, ROLE_TYPE, IS_DELETE
+  - id: format.keep-indent-and-comments
+    severity: required
+    summary: POM 和 Java 的注释与缩进都不能删
+    appliesTo:
+      - "**/*.java"
+      - "**/pom.xml"
+    requirement: |
+      当前项目中的 POM 和 Java 都保持注释格式和缩进。Java 注释继续按 javadoc 规则书写，注释块与它所说明的类型或方法处于同一缩进层级，星号列对齐。POM 使用 4 个空格，已有 XML 注释保留，并与被说明的元素对齐。修改或删除某一项时，不把其余代码、注释或 POM 节点的缩进去掉，也不把它们顶到行首。不允许用无缩进的压缩格式替换原有层级。
+    good: |
+      <dependencies>
+          <dependency>
+              <groupId>com.peach</groupId>
+              <artifactId>peach-rocket-autoconfigure</artifactId>
+          </dependency>
+      </dependencies>
+
+      /**
+       * 按租户生成下一个角色编码。
+       * @param tenantId 租户 ID
+       * @return 角色编码
+       */
+      String nextRoleCode(String tenantId);
+    bad: |
+      <dependencies>
+      <dependency>
+      <groupId>com.peach</groupId>
+      <artifactId>peach-rocket-autoconfigure</artifactId>
+      </dependency>
+      </dependencies>
+
+      /**
+      * 按租户生成下一个角色编码。
+      */
+          String nextRoleCode(String tenantId);

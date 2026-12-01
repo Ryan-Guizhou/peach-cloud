@@ -6,12 +6,11 @@ import com.peach.common.util.language.MultiLanguage;
 import java.util.Optional;
 
 /**
- * 锁异常。
+ * 获取或释放锁失败时抛出。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/11 10:25
- * @Description 锁异常
  */
 public class LockException extends RuntimeException {
 
@@ -20,6 +19,12 @@ public class LockException extends RuntimeException {
     private final String msg;
 
 
+    /**
+     * 使用消息和语言构造锁异常。
+     *
+     * @param message 异常消息
+     * @param language 语言标识
+     */
     public LockException(String message,String language) {
         super(message);
         this.language = language;

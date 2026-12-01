@@ -1,0 +1,24 @@
+rules:
+  - id: database.v1-sync
+    severity: required
+    summary: 表结构按 v1 同步到四处
+    appliesTo:
+      - "sql/**/*.sql"
+    requirement: |
+      项目尚未正式上线，表结构只维护 v1，不新增 v2 目录。一次变更同时更新 sql/{TABLE}.sql 的完整建表语句、sql/ALL_TABLE_CREATE.sql、deploy-pipline/init/mysql/schema/ALL_TABLE_CREATE.sql，以及 sql/migrations/v1_{短描述}.sql。两份全量脚本保持一致，段首保留 -- {TABLE}.sql。迁移脚本必须幂等，结果与全量基线一致。新表使用 CREATE TABLE IF NOT EXISTS。没有种子数据时不改 INIT.sql。
+    good: |
+      sql/PEACH_ROLE.sql
+      sql/ALL_TABLE_CREATE.sql
+      deploy-pipline/init/mysql/schema/ALL_TABLE_CREATE.sql
+      sql/migrations/v1_role.sql
+    bad: |
+      只改 deploy-pipline 里的全量脚本，并新增 sql/migrations/v2_role.sql
+  - id: database.required-columns
+    severity: required
+    summary: 新表包含审计字段和逻辑删除标记
+    requirement: |
+      新表除业务列外包含 CREATED_TIME varchar(20)、CREATOR_ID varchar(32)、MODIFY_TIME varchar(20)、MODIFIER_ID varchar(32)、IS_DELETE tinyint(1) DEFAULT 0。表名和列名大写并写 COMMENT，引擎使用 InnoDB。主键、唯一键和普通索引写在建表语句中。已有表缺少这些列时先问用户，不直接补进全量脚本。
+    good: |
+      `IS_DELETE` tinyint(1) DEFAULT '0' COMMENT '是否删除'
+    bad: |
+      `is_deleted` datetime DEFAULT NULL

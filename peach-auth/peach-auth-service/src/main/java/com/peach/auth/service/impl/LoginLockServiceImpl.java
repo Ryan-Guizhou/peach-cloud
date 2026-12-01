@@ -26,14 +26,29 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LoginLockServiceImpl implements LoginLockService {
 
+    /**
+     * 登录失败锁定记录的 Redis 键前缀。
+     */
     private static final String KEY_PREFIX = "peach:auth:login:lock:";
 
+    /**
+     * 开始临时锁定的连续失败次数。
+     */
     private static final int LOCK_THRESHOLD = 5;
 
+    /**
+     * 转为永久锁定的连续失败次数。
+     */
     private static final int PERMANENT_THRESHOLD = 10;
 
+    /**
+     * 第一次临时锁定的秒数。
+     */
     private static final int INITIAL_LOCK_SECONDS = 30 * 60;
 
+    /**
+     * 查询账号是否处于临时或永久锁定的 Lua 脚本。
+     */
     private static final String CHECK_LOCK_LUA = """
             local permanent = redis.call('HGET', KEYS[1], 'permanent')
             if permanent == '1' then
@@ -49,6 +64,9 @@ public class LoginLockServiceImpl implements LoginLockService {
             return {'OK'}
             """;
 
+    /**
+     * 记录登录失败并计算锁定截止时间的 Lua 脚本。
+     */
     private static final String RECORD_FAILURE_LUA = """
             local key = KEYS[1]
             local now = tonumber(ARGV[1])
@@ -75,8 +93,14 @@ public class LoginLockServiceImpl implements LoginLockService {
             return {failCount, 0, 0}
             """;
 
+    /**
+     * 查询锁定状态的 Redis 脚本。
+     */
     private static final DefaultRedisScript<List> CHECK_LOCK_SCRIPT = new DefaultRedisScript<>(CHECK_LOCK_LUA, List.class);
 
+    /**
+     * 记录登录失败的 Redis 脚本。
+     */
     private static final DefaultRedisScript<List> RECORD_FAILURE_SCRIPT =
             new DefaultRedisScript<>(RECORD_FAILURE_LUA, List.class);
 

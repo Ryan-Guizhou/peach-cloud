@@ -45,12 +45,6 @@ public class AuthResourceController {
         return Response.success(pageInfo);
     }
 
-    @PostMapping("/list")
-    @Operation(summary = "查询角色资源授权")
-    public Response list(@RequestBody AuthResourceQO authResourceQO) {
-        return Response.success(authResourceService.list(authResourceQO));
-    }
-
     @PostMapping("/saveRoleResources")
     @Operation(summary = "保存角色资源授权")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,

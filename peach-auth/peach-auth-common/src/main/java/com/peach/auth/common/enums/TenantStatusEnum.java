@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 /**
  * 租户状态枚举。
  *
- * <p>状态流转参考：PENDING → ACTIVE → SUSPENDED → CLOSED</p>
+ * 状态流转参考：PENDING → ACTIVE → SUSPENDED → CLOSED
  *
  * @Author Mr Shu
  * @Version 1.0.0

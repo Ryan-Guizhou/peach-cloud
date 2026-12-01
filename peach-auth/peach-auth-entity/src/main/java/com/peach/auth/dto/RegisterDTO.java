@@ -25,19 +25,19 @@ public class RegisterDTO implements Serializable {
     private static final long serialVersionUID = -4598791669753033302L;
 
     @Schema(description = "用户名,可以是手机号、邮箱、账号")
-    @NotBlank(message = "用户名不能为空", groups = {LoginGroup.Register.class})
-    @Size(min = 5, max = 20, message = "用户名长度为5-20个字符")
+    @NotBlank(message = "Username must not be blank", groups = {LoginGroup.Register.class})
+    @Size(min = 5, max = 20, message = "Username length must be 5-20 characters")
     private String username;
 
     @Schema(description = "密码")
-    @NotBlank(message = "确认密码不能为空",groups = {LoginGroup.Register.class})
-    @Size(min = 9, max = 20, message = "密码长度为9-20")
+    @NotBlank(message = "Confirm password must not be blank",groups = {LoginGroup.Register.class})
+    @Size(min = 9, max = 20, message = "Password length must be 9-20 characters")
     private String password;
 
 
     @Schema(description = "密码")
-    @NotBlank(message = "确认密码不能为空",groups = {LoginGroup.Register.class})
-    @Size(min = 9, max = 20, message = "密码长度为9-20")
+    @NotBlank(message = "Confirm password must not be blank",groups = {LoginGroup.Register.class})
+    @Size(min = 9, max = 20, message = "Password length must be 9-20 characters")
     private String confirmPassword;
 
 

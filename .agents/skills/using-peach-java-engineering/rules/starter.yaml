@@ -1,0 +1,40 @@
+rules:
+  - id: starter.module-layout
+    severity: required
+    summary: starter 按 RocketMQ 的模块边界拆分
+    requirement: |
+      新建能力参照 peach-middleware/peach-rocket。聚合 POM 的 parent 是 peach-component 或 peach-middleware。默认三个子模块：peach-{name}-autoconfigure、peach-{name}-starter、peach-{name}-quickstart。starter 是供业务依赖的空聚合 JAR，只声明依赖，不放业务类。可选能力单独成模块，例如 peach-rocket-jdbc，不放进默认 starter。quickstart 只提供示例和测试，业务服务不依赖它。
+    good: |
+      peach-rocket-autoconfigure
+      peach-rocket-jdbc
+      peach-rocket-starter
+      peach-rocket-quickstart
+    bad: |
+      peach-rocket 一个模块里同时放自动配置、JDBC 实现、示例应用和业务 Service
+  - id: starter.autoconfigure-contract
+    severity: required
+    summary: 自动配置使用 Spring Boot 3 的注册方式
+    requirement: |
+      自动配置类放在 autoconfigure 模块，使用 @AutoConfiguration。新建类命名为 Peach{Name}AutoConfiguration。已有的 PeachRocketAutoConfigure 不改名。类上声明 @EnableConfigurationProperties、@ConditionalOnClass，以及 @ConditionalOnProperty(prefix = "peach.{name}", name = "enabled", havingValue = "true", matchIfMissing = true)。可覆盖的 Bean 使用 @ConditionalOnMissingBean。全类名写入 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports。不新增 spring.factories。配置类使用 @ConfigurationProperties(prefix = "peach.{name}", ignoreUnknownFields = false)，并提供 additional-spring-configuration-metadata.json。
+    good: |
+      @AutoConfiguration
+      @ConditionalOnProperty(prefix = "peach.code", name = "enabled", havingValue = "true", matchIfMissing = true)
+      @EnableConfigurationProperties(CodeProperties.class)
+      public class PeachCodeAutoConfiguration {
+      }
+    bad: |
+      @Configuration
+      @ConditionalOnProperty(prefix = "rocketmq.enabled", havingValue = "true")
+      public class RocketAutoConfig {
+      }
+  - id: starter.dependency-direction
+    severity: required
+    summary: 业务只依赖 starter
+    requirement: |
+      autoconfigure 中可有可无的第三方依赖标为 optional。starter 重新声明业务运行所必需的依赖，且这些依赖不是 optional。业务服务的 POM 只依赖 starter。在 peach-dependencies 的 dependencyManagement 中用 ${revision} 登记聚合模块、autoconfigure、starter 和可选模块。
+    good: |
+      starter 依赖 peach-rocket-autoconfigure 和 rocketmq-spring-boot-starter。
+      业务服务只依赖 peach-rocket-starter。
+      该能力专用的工具类留在 autoconfigure，不增加 starter 的体积。
+    bad: |
+      业务服务同时依赖 peach-rocket-autoconfigure、peach-rocket-quickstart 和 rocketmq-client

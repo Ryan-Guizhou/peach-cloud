@@ -5,8 +5,6 @@ import com.peach.auth.dto.RoleResourceAuthDTO;
 import com.peach.auth.qo.AuthResourceQO;
 import com.peach.auth.vo.AuthResourceVO;
 
-import java.util.List;
-
 /**
  * IAuth资源服务类。
  *
@@ -17,8 +15,6 @@ import java.util.List;
 public interface IAuthResourceService {
 
     PageInfo<AuthResourceVO> pageList(AuthResourceQO authResourceQO);
-
-    List<AuthResourceVO> list(AuthResourceQO authResourceQO);
 
     void saveRoleResources(RoleResourceAuthDTO roleResourceAuthDTO);
 }

@@ -3,9 +3,7 @@ package com.peach.common.constant;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 通用公共常量类。
- *
- * <p>定义系统中全局通用的逻辑标识、符号分隔符、字符集、HTTP 协议头、排序方式及基础配置常量。</p>
+ * 通用公共常量类。定义系统中全局通用的逻辑标识、符号分隔符、字符集、HTTP 协议头、排序方式及基础配置常量。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -218,12 +216,12 @@ public final class PubCommonConst {
     public static final String HEADER_CONTENT_TYPE = "Content-Type";
 
     /**
-     * 常用 Content-Type：application/json;charset=UTF-8
+     * 默认 JSON 内容类型，不带字符集。
      */
     public static final String CONTENT_TYPE = "application/json";
 
     /**
-     * 常用 Content-Type：application/json;charset=UTF-8 (带字符集)
+     * JSON 内容类型，字符集为 UTF-8。
      */
     public static final String CONTENT_TYPE_JSON_UTF8 = "application/json;charset=UTF-8";
 

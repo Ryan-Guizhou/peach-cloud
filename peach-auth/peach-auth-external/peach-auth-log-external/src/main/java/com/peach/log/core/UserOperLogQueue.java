@@ -19,6 +19,9 @@ import java.util.concurrent.LinkedBlockingQueue;
 @Slf4j
 public class UserOperLogQueue {
 
+    /**
+     * 操作日志队列的进程内单例。
+     */
     private static final UserOperLogQueue INSTANCE = new UserOperLogQueue();
 
     private final BlockingQueue<UserOperLogVO> operLogQueue = new LinkedBlockingQueue<>();

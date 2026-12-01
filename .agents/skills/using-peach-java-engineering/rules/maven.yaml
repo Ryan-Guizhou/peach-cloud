@@ -1,0 +1,27 @@
+rules:
+  - id: maven.revision
+    severity: required
+    summary: 模块版本使用 revision
+    requirement: |
+      groupId 使用 com.peach。子模块 parent 指向所属聚合模块，version 使用 ${revision}，不手写 1.0.0-SNAPSHOT。依赖版本放在 peach-dependencies 或该聚合模块的 dependencyManagement 中。业务子模块引用内部构件时不重复写版本。
+    good: |
+      <parent>
+          <groupId>com.peach</groupId>
+          <artifactId>peach-rocket</artifactId>
+          <version>${revision}</version>
+      </parent>
+    bad: |
+      <parent>
+          <artifactId>peach-rocket</artifactId>
+          <version>1.0.0-SNAPSHOT</version>
+      </parent>
+  - id: maven.compiler-baseline
+    severity: required
+    summary: 沿用仓库的 Java 21 编译配置
+    requirement: |
+      不在子模块把 compiler release、编码或 Lombok 注解处理器改成另一套。参数名保留由根 POM 的 maven-compiler-plugin parameters 开关统一打开。资源过滤只使用 @ 分隔符。
+    good: |
+      子模块不声明另一套 maven-compiler-plugin release。
+    bad: |
+      <release>17</release>
+      <encoding>GBK</encoding>

@@ -87,7 +87,7 @@ class FunctionDefinitionTest {
     @Test void listAlwaysUsesAuthenticatedTenant() {
         var query = new com.peach.auth.qo.FunctionQO();
         query.setTenantId("forged");
-        service.list(query);
+        service.pageList(query);
         org.junit.jupiter.api.Assertions.assertEquals("tenant", query.getTenantId());
         verify(dao).selectByQO(query);
     }

@@ -9,10 +9,7 @@ import java.security.GeneralSecurityException;
 import java.util.Arrays;
 
 /**
- * 版本化对称加解密模板。
- * <p>
- * 基于 CBC 模式封装，支持 IV 随机生成与版本化 Payload 协议解析，并兼容历史旧格式密文的解密。
- * </p>
+ * 版本化对称加解密模板。基于 CBC 模式封装，支持 IV 随机生成与版本化 Payload 协议解析，并兼容历史旧格式密文的解密。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -24,10 +21,22 @@ public abstract class AbstractCbcEncrypt implements EncryptService {
 
     private final String keyAlgorithm;
 
+    /**
+     * 版本化密文各段之间的分隔符。
+     */
     private static final String PAYLOAD_SEPARATOR = ":";
 
+    /**
+     * 版本化密文的版本号。
+     */
     private static final String PAYLOAD_VERSION = "v1";
 
+    /**
+     * 保存密钥配置和算法名，供 CBC 加解密使用。
+     *
+     * @param keyProfile 密钥配置
+     * @param keyAlgorithm 密钥算法名
+     */
     protected AbstractCbcEncrypt(EncryptKeyProfile keyProfile, String keyAlgorithm) {
         if (keyProfile == null) {
             throw new IllegalArgumentException("Key profile must not be null");
@@ -89,20 +98,10 @@ public abstract class AbstractCbcEncrypt implements EncryptService {
      */
     protected abstract Cipher createCipher(int mode, byte[] iv) throws GeneralSecurityException;
 
-    /**
-     * 解析并获取当前配置对应的密钥字节数组。
-     *
-     * @return 密钥字节数组
-     */
     protected byte[] resolveKeyBytes() {
         return EncryptKeyResolver.resolve(keyProfile);
     }
 
-    /**
-     * 获取对称加密算法名称。
-     *
-     * @return 算法名称（如 "AES", "DESede"）
-     */
     protected String keyAlgorithm() {
         return keyAlgorithm;
     }
@@ -116,12 +115,6 @@ public abstract class AbstractCbcEncrypt implements EncryptService {
      */
     protected abstract Cipher createLegacyCipher(int mode) throws GeneralSecurityException;
 
-    /**
-     * 判断密文是否为带版本的 Payload 格式。
-     *
-     * @param cipherText 待检测的密文字符串
-     * @return {@code true} 如果是以预设版本号开头的格式，否则 {@code false}
-     */
     private boolean isVersionedPayload(String cipherText) {
         return cipherText.startsWith(PAYLOAD_VERSION + PAYLOAD_SEPARATOR);
     }
@@ -153,13 +146,6 @@ public abstract class AbstractCbcEncrypt implements EncryptService {
         return cipher.doFinal(encryptedBytes);
     }
 
-    /**
-     * 解密历史兼容格式的密文。
-     *
-     * @param cipherText 旧版十六进制密文字符串
-     * @return 解密后的明文字节数组
-     * @throws GeneralSecurityException 安全加解密相关异常
-     */
     private byte[] decryptLegacyPayload(String cipherText) throws GeneralSecurityException {
         Cipher cipher = createLegacyCipher(Cipher.DECRYPT_MODE);
         return cipher.doFinal(EncryptHexCodec.hexToBytes(cipherText));

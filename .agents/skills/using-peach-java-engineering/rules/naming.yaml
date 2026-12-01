@@ -1,0 +1,47 @@
+rules:
+  - id: naming.type-suffix
+    severity: required
+    summary: 分层类型使用固定后缀
+    requirement: |
+      数据对象以 DO 结尾，新增和更新入参以 DTO 结尾，查询对象以 QO 结尾，返回视图以 VO 结尾。数据访问接口以 Dao 结尾。服务接口为 I 加实体名加 Service，实现类为实体名加 ServiceImpl。控制器为实体名加 Controller。
+    good: |
+      RoleDO RoleDTO RoleQO RoleVO RoleDao IRoleService RoleServiceImpl RoleController
+    bad: |
+      RoleEntity RoleRequest RoleQuery RoleResponse RoleMapper RoleService RoleServiceImpls RoleApi
+  - id: naming.table-and-column
+    severity: required
+    summary: 表名和列名使用大写下划线
+    requirement: |
+      表名使用大写，业务表以 PEACH_ 开头。列名使用大写下划线，并与 DO 的驼峰属性对应。Java 标识符使用完整英文单词。已有的错误拼写继续沿用，例如 PubCommonConst.LOGIC_FLASE。
+    good: |
+      PEACH_ROLE.ROLE_CODE 对应 roleCode
+      isDelete = PubCommonConst.LOGIC_FLASE
+    bad: |
+      peach_role.roleCode
+      isDelete = PubCommonConst.LOGIC_FALSE
+  - id: naming.package
+    severity: required
+    summary: 包名跟着模块和分层走
+    requirement: |
+      包名以 com.peach 开头，后续是模块和分层。同一模块内的 entity、dto、qo、vo、dao、service、service.impl、rest.internal、rest.external 不要混放。
+    good: |
+      com.peach.auth.entity.RoleDO
+      com.peach.auth.rest.internal.RoleController
+    bad: |
+      com.peach.auth.controller.entity.Role
+  - id: naming.reveal-intent
+    severity: required
+    summary: 名字必须体现用途
+    appliesTo:
+      - "**/*.java"
+      - "**/pom.xml"
+    requirement: |
+      类、方法、字段、参数、变量和模块名都要见名知意，使用完整英文单词表达业务含义。不使用 data、info、obj、temp、tmp、handle、util2、test1、CommonUtil 这类看不出用途的名字。工具类的名字体现它处理的事情，例如 DesensitizeUtil、StringUtil。新增 POM 的 artifactId 同样表达模块职责。
+    good: |
+      RoleCodeGenerator
+      DesensitizeUtil.maskMobile(mobile)
+      peach-rocket-autoconfigure
+    bad: |
+      Helper
+      CommonUtil.doIt(data1)
+      peach-rocket-utils2

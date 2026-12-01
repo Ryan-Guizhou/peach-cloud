@@ -31,8 +31,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 字符串工具类；包含字符串处理、下划线驼峰转换、基础类型安全转换等功能。
- * <p>说明：Date / Timestamp 格式化方法保留以兼容存量调用方。</p>
+ * 包含字符串处理、下划线驼峰转换、基础类型安全转换等功能。说明：Date / Timestamp 格式化方法保留以兼容存量调用方。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -48,24 +47,69 @@ public final class StringUtil implements Serializable {
     // 常量定义：正则表达式与常用字面量
     // ==========================================
 
+    /**
+     * 匹配下划线加一个字符，用于转驼峰。
+     */
     private static final Pattern LINE_PATTERN = Pattern.compile("_(\\w)");
+    /**
+     * 匹配大写字母，用于驼峰转下划线。
+     */
     private static final Pattern HUMP_PATTERN = Pattern.compile("[A-Z]");
+    /**
+     * 匹配制表符和换行，用于清理非法字符。
+     */
     private static final Pattern ILLEGAL_CHAR_PATTERN = Pattern.compile("[\t\r\n]");
+    /**
+     * 匹配一段空白字符。
+     */
     private static final Pattern BLANK_PATTERN = Pattern.compile("\\s*");
 
+    /**
+     * 空字符串。
+     */
     public static final String EMPTY = PubCommonConst.EMPTY;
+    /**
+     * 默认分隔用的单个空格。
+     */
     private static final String DEFAULT_SPLIT_SPACE = " ";
+    /**
+     * 截断文本时追加的省略号。
+     */
     private static final String ELLIPSIS = " ...";
 
+    /**
+     * 视为真的字母 y。
+     */
     private static final String TRUE_VAL_Y = "y";
+    /**
+     * 视为真的单词 true。
+     */
     private static final String TRUE_VAL_TRUE = "true";
+    /**
+     * 视为真的数字 1。
+     */
     private static final String TRUE_VAL_ONE = "1";
 
+    /**
+     * 千分位金额格式，保留两位小数。
+     */
     private static final String NUMBER_FORMAT_PATTERN = "#,##0.00";
+    /**
+     * 日期格式，年-月-日。
+     */
     private static final String DATE_PATTERN_YYYY_MM_DD = "yyyy-MM-dd";
+    /**
+     * 日期时间格式，精确到秒。
+     */
     private static final String DATETIME_PATTERN_YYYY_MM_DD_HH_MM_SS = "yyyy-MM-dd HH:mm:ss";
 
+    /**
+     * 按年-月-日解析和格式化的线程安全格式化器。
+     */
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern(DATE_PATTERN_YYYY_MM_DD);
+    /**
+     * 按年-月-日时分秒解析和格式化的线程安全格式化器。
+     */
     private static final DateTimeFormatter DATETIME_FORMATTER = DateTimeFormatter.ofPattern(DATETIME_PATTERN_YYYY_MM_DD_HH_MM_SS);
 
     private StringUtil() {
@@ -103,33 +147,14 @@ public final class StringUtil implements Serializable {
                 .orElse(def);
     }
 
-    /**
-     * 字符串去除首尾空格，若为 null 则返回 null。
-     *
-     * @param s 待处理字符串
-     * @return 去除首尾空格后的字符串或 null
-     */
     public static String trim(String s) {
         return s == null ? null : s.trim();
     }
 
-    /**
-     * 字符串去除首尾空格并做空值替换，若为 null 则返回默认值。
-     *
-     * @param s      待处理字符串
-     * @param defult 默认值
-     * @return 去除首尾空格后的字符串或默认值
-     */
     public static String nvl(String s, String defult) {
         return (s == null) ? defult : s.trim();
     }
 
-    /**
-     * 字符串去除首尾空格，若为 null 则返回空字符串 {@code ""}。
-     *
-     * @param s 待处理字符串
-     * @return 去除首尾空格后的字符串或空字符串
-     */
     public static String nvl(String s) {
         return (s == null) ? EMPTY : s.trim();
     }
@@ -173,12 +198,6 @@ public final class StringUtil implements Serializable {
                 || TRUE_VAL_ONE.equalsIgnoreCase(val);
     }
 
-    /**
-     * 对象转 long 类型，转换失败或为空时默认返回 0。
-     *
-     * @param value 待转换对象
-     * @return long 数值
-     */
     public static long toLong(Object value) {
         return toLong(value, 0L);
     }
@@ -198,11 +217,6 @@ public final class StringUtil implements Serializable {
         }
     }
 
-    /**
-     * 生成 32 位无横线 UUID。
-     *
-     * @return 32 位 UUID
-     */
     public static String getUUID() {
         return UUID.randomUUID().toString().replace(PubCommonConst.DASH, EMPTY);
     }
@@ -224,12 +238,6 @@ public final class StringUtil implements Serializable {
                 || valueString.isEmpty();
     }
 
-    /**
-     * 判断字符串是否不为空。
-     *
-     * @param value 待检测字符串
-     * @return true 表示非空
-     */
     public static boolean isNotEmpty(String value) {
         return !isEmpty(value);
     }
@@ -248,12 +256,6 @@ public final class StringUtil implements Serializable {
         return valueString.isEmpty() || PubCommonConst.STR_NULL_TEXT.equalsIgnoreCase(valueString);
     }
 
-    /**
-     * 判断对象是否非空白。
-     *
-     * @param value 待检测对象
-     * @return true 表示非空白
-     */
     public static boolean isNotBlank(Object value) {
         return !isBlank(value);
     }
@@ -276,22 +278,10 @@ public final class StringUtil implements Serializable {
         return true;
     }
 
-    /**
-     * 判断 Map 是否非空。
-     *
-     * @param map 待检测 Map
-     * @return true 表示非空
-     */
     public static boolean isNotEmpty(Map<?, ?> map) {
         return !(map == null || map.isEmpty());
     }
 
-    /**
-     * 判断 List 是否非空。
-     *
-     * @param list 待检测 List
-     * @return true 表示非空
-     */
     public static boolean isNotEmpty(List<?> list) {
         return !(list == null || list.isEmpty());
     }
@@ -312,12 +302,6 @@ public final class StringUtil implements Serializable {
         return format.format(bigDecimal.doubleValue());
     }
 
-    /**
-     * 格式化金额转换为 BigDecimal（保留 2 位小数，四舍五入）。
-     *
-     * @param valueString 金额字符串
-     * @return 格式化后的 BigDecimal 实例（例如：1234.00）
-     */
     public static BigDecimal formateNumToDecimal(String valueString) {
         return toBigDecimal(valueString);
     }
@@ -400,12 +384,6 @@ public final class StringUtil implements Serializable {
         return str;
     }
 
-    /**
-     * 规范名称拼写修正（等价于 {@link #celanIllegalChar(String)}）。
-     *
-     * @param str 待清理字符串
-     * @return 清理后的字符串
-     */
     public static String cleanIllegalChar(String str) {
         return celanIllegalChar(str);
     }
@@ -595,13 +573,6 @@ public final class StringUtil implements Serializable {
     // 拼接与 Code-Name 组装
     // ==========================================
 
-    /**
-     * 组装 Code 和 Name，默认以单空格分隔。
-     *
-     * @param code 编码
-     * @param name 名称
-     * @return 组装后的字符串 (例如: "001 名称")
-     */
     public static String buildCodeName(String code, String name) {
         return buildCodeName(code, name, DEFAULT_SPLIT_SPACE);
     }
@@ -686,13 +657,6 @@ public final class StringUtil implements Serializable {
     // 集合拼接与字符串格式化
     // ==========================================
 
-    /**
-     * 格式化字符串集合，默认使用逗号分隔，并支持限制最大拼接元素数。
-     *
-     * @param strs  字符串集合
-     * @param limit 限制显示数量（超出则追加 " ..."，0 表示不限制）
-     * @return 格式化后的字符串
-     */
     public static String formatStrList(List<String> strs, Integer limit) {
         return formatStrList(strs, PubCommonConst.COMMA, limit);
     }
@@ -728,12 +692,6 @@ public final class StringUtil implements Serializable {
         return res.toString();
     }
 
-    /**
-     * 安全提取对象字符串表示（仅处理 BigDecimal、Integer、String 类型）。
-     *
-     * @param value 目标对象
-     * @return 字符串值，无效或空时返回空字符串 {@code ""}
-     */
     public static String getStringValue(Object value) {
         return getStringValue(value, EMPTY);
     }
@@ -768,22 +726,10 @@ public final class StringUtil implements Serializable {
     // ==========================================
 
 
-    /**
-     * 基于 Java StandardCharsets 实现的无受检异常 URL 编码 (推荐现代 JDK 调用)。
-     *
-     * @param str 待编码字符串
-     * @return 编码后的字符串
-     */
     public static String encodeUtf8(String str) {
         return str == null ? EMPTY : URLEncoder.encode(str, StandardCharsets.UTF_8);
     }
 
-    /**
-     * 基于 Java StandardCharsets 实现的无受检异常 URL 解码 (推荐现代 JDK 调用)。
-     *
-     * @param str 待解码字符串
-     * @return 解码后的字符串
-     */
     public static String decodeUtf8(String str) {
         return str == null ? EMPTY : URLDecoder.decode(str, StandardCharsets.UTF_8);
     }

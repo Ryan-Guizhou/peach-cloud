@@ -5,8 +5,6 @@ import com.peach.auth.dto.ResourceDTO;
 import com.peach.auth.qo.ResourceQO;
 import com.peach.auth.vo.ResourceVO;
 
-import java.util.List;
-
 /**
  * IResouce服务类。
  * <p>提供资源分页、查询以及基础增删改能力。</p>
@@ -24,14 +22,6 @@ public interface IResouceService {
      * @return 分页结果
      */
     PageInfo<ResourceVO> pageList(ResourceQO resourceQO);
-
-    /**
-     * 查询资源列表。
-     *
-     * @param resourceQO 查询条件
-     * @return 资源列表
-     */
-    List<ResourceVO> list(ResourceQO resourceQO);
 
     /**
      * 根据ID查询资源。

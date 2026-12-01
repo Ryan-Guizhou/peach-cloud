@@ -1,7 +1,7 @@
 package com.peach.common.util.encrypt;
 
 /**
- * 加解密服务工厂，通过 SPI 加载 {@link EncryptProvider}。
+ * 加解密服务工厂，通过 SPI 加载 EncryptProvider。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -12,13 +12,7 @@ public final class EncryptFactory {
     private EncryptFactory() {
         throw new IllegalStateException("Utility class");
     }
-    /**
-     * 按算法类型获取加解密服务。
-     *
-     * @param type 算法类型，见 {@link EncryptConst}
-     * @return 对应实现
-     * @throws IllegalArgumentException 未注册该类型 Provider 时抛出
-     */
+
     public static EncryptService getEncrypt(String type) {
         return EncryptRegister.getProvider(type).getEncrypt();
     }

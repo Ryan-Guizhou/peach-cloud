@@ -1,28 +1,30 @@
 package com.peach.auth.entity;
 
-import java.io.Serial;
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.peach.common.PeachDO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * User实体。
+ * 保存用户账户、认证状态、联系方式及默认机构。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/17 17:36
-  */
+ */
 @Data
 @Entity
 @Table(name = "PEACH_USER")
-@Schema(description = "User实体")
+@Schema(description = "用户账户")
 @EqualsAndHashCode(callSuper = true)
 public class UserDO extends PeachDO implements Serializable {
 
@@ -39,7 +41,9 @@ public class UserDO extends PeachDO implements Serializable {
     private String userCode;
 
     @Column(name = "PASSWORD")
-    @Schema(description = "用户密码")
+    @JsonIgnore
+    @Schema(hidden = true, description = "存储的登录凭证")
+    @ToString.Exclude
     private String password;
 
     @Column(name = "USER_NAME")

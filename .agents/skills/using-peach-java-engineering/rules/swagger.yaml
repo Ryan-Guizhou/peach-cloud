@@ -1,0 +1,27 @@
+rules:
+  - id: swagger.model-and-controller
+    severity: required
+    summary: 模型和控制器都标注 Swagger
+    appliesTo:
+      - "**/*DO.java"
+      - "**/*DTO.java"
+      - "**/*QO.java"
+      - "**/*VO.java"
+      - "**/*Controller.java"
+    requirement: |
+      DO、DTO、QO、VO 的类和每个字段使用中文 @Schema(description)。控制器使用 @Tag，五个业务方法各自使用 @Operation(summary)。摘要使用中文。
+    good: |
+      @Tag(name = "RoleController", description = "角色管理")
+      public class RoleController {
+          @Operation(summary = "分页查询角色")
+          public Response pageList(@RequestBody RoleQO roleQO) {
+              return Response.success(roleService.pageList(roleQO));
+          }
+      }
+    bad: |
+      @Schema(description = "role")
+      private String roleName;
+
+      public Response pageList(@RequestBody RoleQO roleQO) {
+          return Response.success(roleService.pageList(roleQO));
+      }

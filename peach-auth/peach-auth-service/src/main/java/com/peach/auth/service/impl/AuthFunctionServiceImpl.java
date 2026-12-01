@@ -53,11 +53,6 @@ public class AuthFunctionServiceImpl implements IAuthFunctionService {
     }
 
     @Override
-    public List<AuthFunctionVO> list(AuthFunctionQO authFunctionQO) {
-        return authFunctionDao.select(buildQuery(authFunctionQO));
-    }
-
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveRoleFunctions(RoleFunctionAuthDTO roleFunctionAuthDTO) {
         AuthFunctionDO deleteQuery = new AuthFunctionDO();

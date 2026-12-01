@@ -13,12 +13,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 
 /**
- * SM4/CBC/PKCS5Padding 实现。
- *
- * <p>依赖 BouncyCastle Provider 提供 SM4 算法支持。密钥加载顺序见
- * {@link com.peach.common.util.encrypt.EncryptKeyResolver}，对应配置项为
- * {@link EncryptConst#SM4_KEY_PROPERTY}、{@link EncryptConst#SM4_KEY_ENV}
- * 与 {@link EncryptConst#SM4_DEFAULT_KEY_FILE}。</p>
+ * SM4/CBC/PKCS5Padding 实现。依赖 BouncyCastle Provider 提供 SM4 算法支持。密钥加载顺序见
+ * com.peach.common.util.encrypt.EncryptKeyResolver，对应配置项为
+ * EncryptConst#SM4_KEY_PROPERTY、EncryptConst#SM4_KEY_ENV 与
+ * EncryptConst#SM4_DEFAULT_KEY_FILE。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,16 +24,34 @@ import java.security.GeneralSecurityException;
  */
 public class Sm4EncryptService extends AbstractCbcEncrypt {
 
+    /**
+     * SM4 版本化密文里的算法名。
+     */
     private static final String PAYLOAD_ALGORITHM = "SM4-GCM";
 
+    /**
+     * SM4-GCM 的密码变换名。
+     */
     private static final String GCM_TRANSFORMATION = "SM4/GCM/NoPadding";
 
+    /**
+     * SM4-CBC 的密码变换名。
+     */
     private static final String CIPHER_TRANSFORMATION = "SM4/CBC/PKCS5Padding";
 
+    /**
+     * SM4-GCM 初始向量长度，单位字节。
+     */
     private static final int GCM_IV_LENGTH_BYTES = 12;
 
+    /**
+     * SM4-GCM 认证标签长度，单位比特。
+     */
     private static final int GCM_TAG_LENGTH_BITS = 128;
 
+    /**
+     * 旧版 SM4-CBC 使用的固定初始向量。
+     */
     private static final byte[] LEGACY_IV = "PEACHSM4IV202503".getBytes(StandardCharsets.UTF_8);
 
     static {

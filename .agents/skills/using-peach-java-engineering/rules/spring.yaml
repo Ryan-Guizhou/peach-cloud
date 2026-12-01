@@ -1,0 +1,52 @@
+rules:
+  - id: spring.indexed
+    severity: required
+    summary: 容器内的业务类添加 Indexed
+    requirement: |
+      由组件扫描注册的类都加 @Indexed，包括 @Component、@Service、@RestController、@Controller、@Configuration、@ControllerAdvice，以及带 @MybatisDao 的 Dao。两类类不加 @Indexed：带 @SpringBootApplication 的启动类，以及由 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports 注册的 @AutoConfiguration。健康检查可以留在 launch 模块。
+    good: |
+      @Indexed
+      @Service
+      @RequiredArgsConstructor
+      public class RoleServiceImpl implements IRoleService {
+      }
+    bad: |
+      @SpringBootApplication
+      @Indexed
+      public class PeachAuthServiceApplication {
+      }
+  - id: spring.utility-order
+    severity: required
+    summary: 优先使用已有工具类
+    requirement: |
+      先使用 com.peach.common.util 及其子包里已有的方法。没有对应能力时再使用 Spring 自带 API，最后才使用 Hutool。不为了一次调用新增依赖。
+    good: |
+      UniqueIdFacade.generateUuid()
+      BeanUtils.copyProperties(roleDTO, roleDO)
+    bad: |
+      IdUtil.fastSimpleUUID()
+      new ObjectMapper()
+  - id: spring.utility-home
+    severity: required
+    summary: 工具类按使用范围放置且不增大 starter
+    requirement: |
+      所有服务模块都会使用的工具抽到 peach-common。只有当前服务使用的工具放到该服务的 common 模块。starter 自己的工具放在该能力自己的 autoconfigure 或可选实现模块，不放进 starter 模块，也不为了工具新增 starter 的传递依赖。判断不了会被几个服务使用时，先问用户。
+    good: |
+      各服务都要脱敏时，方法放在 com.peach.common.util.desensitize.DesensitizeUtil。
+      只有认证服务使用的登录态工具放在 peach-auth-common。
+      RocketMQ 的命名工具放在 peach-rocket-autoconfigure。
+    bad: |
+      把只有认证服务使用的登录态工具放进 peach-common。
+      把 RocketMQ 工具类放进 peach-rocket-starter，使所有依赖 starter 的服务都多带一份实现。
+  - id: spring.project-capability
+    severity: required
+    summary: 缓存、锁和幂等优先使用项目现成能力
+    requirement: |
+      需要缓存、锁、幂等、发号或其它基础设施时，先在当前仓库查找。已经有同等语义的可用实现就使用它，不自己接厂商 API。普通读缓存使用二级缓存上的 @Cacheable、@CacheEvict、@CachePut，cacheResolver 沿用该模块已有的 MultiCache 解析器。分布式锁优先使用已有封装，核实注解或模板的实际名称与事务时序。接口防重复使用 @RepeatLimit。消息消费幂等使用 MqIdempotentStore。业务代码不直接使用 RedisTemplate、RedissonClient 或另一套锁重复实现相同能力。原子 Lua、认证锁定状态及跨模块会话缓存按原子性、结果和键契约核实，不能只凭原生类型命中就判违规或直接换成缓存注解。仓库里没有同等能力且需要新增或改变契约时，按 AGENTS.md 确认方案。
+    good: |
+      @Cacheable(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
+      @DistrbutedLock(lockType = LockType.WRITE, keys = {"#roleId"})
+      @RepeatLimit(keys = {"#orderId"})
+    bad: |
+      redissonClient.getLock("role:" + roleId).lock();
+      redisTemplate.opsForValue().set("dict:" + id, value);

@@ -32,10 +32,19 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class LoginInitConfigSupport {
 
+    /**
+     * 值集没有系统名称时使用的默认名称。
+     */
     private static final String DEFAULT_SYSTEM_NAME = "Peach Cloud DataOS";
 
+    /**
+     * 值集没有系统描述时使用的默认描述。
+     */
     private static final String DEFAULT_SYSTEM_DESCRIPTION = "面向租户与机构的数据治理、权限和业务协同平台";
 
+    /**
+     * 值集没有加密算法时使用的默认算法。
+     */
     private static final String DEFAULT_ENCRYPTION_ALGORITHM = "RSA-OAEP";
 
     private final SettingFeignClient settingFeignClient;

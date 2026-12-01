@@ -16,14 +16,29 @@ import java.net.UnknownHostException;
 @Slf4j
 public final class IpUtil {
 
+    /**
+     * 多级代理地址之间的分隔符。
+     */
     private static final String IP_UTILS_FLAG = ",";
 
+    /**
+     * 取不到客户端地址时的占位值。
+     */
     private static final String UNKNOWN = "unknown";
 
+    /**
+     * 本机 IPv6 回环地址。
+     */
     private static final String LOCALHOST_IPV6 = "0:0:0:0:0:0:0:1";
 
+    /**
+     * 本机 IPv4 回环地址。
+     */
     private static final String LOCALHOST_IPV4 = "127.0.0.1";
 
+    /**
+     * 判断文本是否为 IPv4 地址。
+     */
     private static final String IPV4_REGEX = "^(\\d{1,3}\\.){3}\\d{1,3}$";
 
     private IpUtil() {
