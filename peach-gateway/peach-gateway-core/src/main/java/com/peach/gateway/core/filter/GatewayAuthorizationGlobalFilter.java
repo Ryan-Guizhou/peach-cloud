@@ -9,6 +9,7 @@ import cn.dev33.satoken.exception.NotSafeException;
 import cn.dev33.satoken.reactor.context.SaReactorSyncHolder;
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.common.constant.SaTokenConstant;
+import com.peach.common.constant.PlatformEndpointPolicy;
 import com.peach.gateway.core.GatewayRateLimitRedisConfiguration;
 import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import com.peach.gateway.core.constant.GatewayConstant;
@@ -148,6 +149,27 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      */
     private Mono<Boolean> checkApiPermissionForContext(String loginId, GatewayTokenContext context,
                                                         String resourceCode, String method, String path) {
+        if (context.isPlatform()) {
+            if (!PlatformEndpointPolicy.allows(method, path)
+                    || !SaTokenConstant.isValidUserAuthVersion(context.userAuthVersion())
+                    || !SaTokenConstant.isValidUserAuthVersion(context.memberVersion())) {
+                return Mono.just(false);
+            }
+
+            String accountKey = SaTokenConstant.userAuthVersionKey(loginId);
+            String platformKey = SaTokenConstant.platformContextCacheKey(loginId, context.memberId());
+            return redisTemplate.opsForValue().get(accountKey)
+                    .filter(context.userAuthVersion()::equals)
+                    .flatMap(version -> redisTemplate.opsForValue().get(platformKey))
+                    .filter(context.memberVersion()::equals)
+                    .flatMap(version -> redisTemplate.opsForValue().get(accountKey))
+                    .map(context.userAuthVersion()::equals)
+                    .defaultIfEmpty(false);
+        }
+        if (PlatformEndpointPolicy.isGovernancePath(path)) {
+            return Mono.just(false);
+        }
+
         String key = SaTokenConstant.userApiResourceCacheKey(
                 loginId, context.tenantId(), context.orgId());
         String contextKey = SaTokenConstant.userContextCacheKey(

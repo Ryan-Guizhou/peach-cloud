@@ -71,4 +71,24 @@ public class RoleDO extends PeachDO implements Serializable {
     @Schema(description = "角色登陆跳转")
     private String skipUrl;
 
+    @Column(name = "AUTH_DOMAIN", insertable = false, updatable = false)
+    @Schema(description = "权限域")
+    private String authDomain;
+
+    @Column(name = "DOMAIN_KEY", insertable = false, updatable = false)
+    @Schema(description = "权限域索引键")
+    private String domainKey;
+
+    @Column(name = "STATUS")
+    @Schema(description = "有效状态")
+    private String status;
+
+    @Column(name = "VERSION")
+    @Schema(description = "授权版本")
+    private Long version;
+
+    @Column(name = "ROLE_KEY")
+    @Schema(description = "内置角色稳定标识")
+    private String roleKey;
+
 }

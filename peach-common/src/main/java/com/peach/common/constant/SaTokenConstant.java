@@ -29,6 +29,28 @@ public final class SaTokenConstant {
     /** 当前 Token Session 中保存的机构 ID。 */
     public static final String TOKEN_SESSION_ORG_ID = "peach:context:orgId";
 
+    /** 当前令牌的可信权限域。 */
+    public static final String TOKEN_SESSION_AUTH_DOMAIN = "peach:context:authDomain";
+
+    /** 平台成员的稳定主键。 */
+    public static final String TOKEN_SESSION_MEMBER_ID = "peach:context:memberId";
+
+    /** 当前令牌绑定的持久成员版本。 */
+    public static final String TOKEN_SESSION_MEMBER_VERSION = "peach:context:memberVersion";
+
+    /** 独立平台上下文键空间，不复用租户机构缓存。 */
+    public static final String PLATFORM_CONTEXT_CACHE_PREFIX = "peach:security:platform:context:";
+
+    /**
+     * 生成平台身份就绪版本键。
+     * @param userId 已认证账号ID
+     * @param memberId 平台成员主键
+     * @return 平台上下文版本键
+     */
+    public static String platformContextCacheKey(String userId, String memberId) {
+        return PLATFORM_CONTEXT_CACHE_PREFIX + userId + ":" + memberId;
+    }
+
     /** 当前 Token Session 的上下文版本。 */
     public static final String TOKEN_SESSION_CONTEXT_VERSION = "peach:context:version";
 

@@ -53,7 +53,12 @@ public class UserContextSupport {
         String tenantId = session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID);
         String orgId = session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID);
         String version = session.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION);
-        if (!StringUtils.hasText(tenantId) || !StringUtils.hasText(orgId) || !StringUtils.hasText(version)) {
+        String domain = session.getString(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN);
+        boolean platform = "PLATFORM".equals(domain);
+        if (!StringUtils.hasText(version)
+                || (platform && (tenantId != null || orgId != null))
+                || (!platform && ((domain != null && !"TENANT".equals(domain))
+                    || !StringUtils.hasText(tenantId) || !StringUtils.hasText(orgId)))) {
             return null;
         }
 
@@ -74,6 +79,16 @@ public class UserContextSupport {
         if (!SaTokenConstant.isValidUserAuthVersion(userAuthVersion)
                 || !userAuthVersion.equals(redisTemplate.opsForValue().get(versionKey))) {
             return null;
+        }
+
+        if (platform) {
+            String memberId = session.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_ID);
+            String memberVersion = session.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_VERSION);
+            if (!StringUtils.hasText(memberId) || !SaTokenConstant.isValidUserAuthVersion(memberVersion)) {
+                return null;
+            }
+
+            return restorePlatformContext(userId, memberId, memberVersion, userAuthVersion, contextVersion);
         }
 
         String key = SatokenConstant.userContextCacheKey(userId, tenantId, orgId);
@@ -97,6 +112,7 @@ public class UserContextSupport {
         }
 
         UserContext context = new UserContext();
+        context.setAuthDomain("TENANT");
         context.setUserId(userId);
         context.setUserCode(userCode);
         context.setUserName(value(identity, SatokenConstant.USER_PROFILE_FIELD_USER_NAME));
@@ -112,6 +128,48 @@ public class UserContextSupport {
             return null;
         }
 
+        return context;
+    }
+
+    /**
+     * 恢复独立平台身份，不读取或填充任何客户租户机构。
+     * @param userId 已认证账号
+     * @param memberId 平台成员主键
+     * @param memberVersion 令牌绑定的成员版本
+     * @param accountVersion 令牌绑定的账号版本
+     * @param contextVersion 令牌上下文版本
+     * @return 完整平台身份或空
+     */
+    private UserContext restorePlatformContext(String userId, String memberId, String memberVersion,
+                                               String accountVersion, long contextVersion) {
+        String key = SaTokenConstant.platformContextCacheKey(userId, memberId);
+        if (!memberVersion.equals(redisTemplate.opsForValue().get(key))) {
+            return null;
+        }
+
+        Map<Object, Object> identity = redisTemplate.opsForHash()
+                .entries(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId);
+        if (identity == null || !userId.equals(identity.get(SatokenConstant.USER_PROFILE_FIELD_USER_ID))) {
+            return null;
+        }
+
+        String userCode = value(identity, SatokenConstant.USER_PROFILE_FIELD_USER_CODE);
+        if (!StringUtils.hasText(userCode)
+                || !memberVersion.equals(redisTemplate.opsForValue().get(key))
+                || !accountVersion.equals(redisTemplate.opsForValue().get(SaTokenConstant.userAuthVersionKey(userId)))) {
+            return null;
+        }
+
+        UserContext context = new UserContext();
+        context.setAuthDomain("PLATFORM");
+        context.setMemberId(memberId);
+        context.setMemberVersion(Long.parseLong(memberVersion));
+        context.setUserId(userId);
+        context.setUserCode(userCode);
+        context.setUserName(value(identity, SatokenConstant.USER_PROFILE_FIELD_USER_NAME));
+        context.setLang(value(identity, SatokenConstant.USER_PROFILE_FIELD_LANG));
+        context.setContextVersion(contextVersion);
+        context.setAuthVersion(Long.parseLong(accountVersion));
         return context;
     }
 

@@ -90,6 +90,40 @@ public class UserContext implements Serializable {
     /** 全局账号授权版本；未恢复可信会话时为空。 */
     private Long authVersion;
 
+    /** 权限域，平台与真实租户互斥。 */
+    private String authDomain;
+
+    /** 当前权限域内的成员业务标识。 */
+    private String memberId;
+
+    /** 持久成员版本。 */
+    private Long memberVersion;
+
+    public String getAuthDomain() {
+        return authDomain;
+    }
+
+    public void setAuthDomain(String authDomain) {
+        this.authDomain = authDomain;
+    }
+
+    public String getMemberId() {
+        return memberId;
+    }
+
+    public void setMemberId(String memberId) {
+        this.memberId = memberId;
+    }
+
+    public Long getMemberVersion() {
+        return memberVersion;
+    }
+
+    public void setMemberVersion(Long memberVersion) {
+        this.memberVersion = memberVersion;
+    }
+
+
 
     public String getUserId() {
         return userId;

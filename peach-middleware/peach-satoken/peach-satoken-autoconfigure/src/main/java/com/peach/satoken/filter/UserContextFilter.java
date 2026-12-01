@@ -1,6 +1,7 @@
 package com.peach.satoken.filter;
 
 import cn.dev33.satoken.stp.StpUtil;
+import com.peach.common.constant.PlatformEndpointPolicy;
 import com.peach.satoken.config.UserContextProperties;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
@@ -75,6 +76,14 @@ public class UserContextFilter extends OncePerRequestFilter {
         if (context == null) {
             log.warn("User context cache unavailable, userId={}, method={}, path={}", userId, method, path);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Current user cache is unavailable");
+            return;
+        }
+
+        // 平台令牌不得直连客户业务接口；租户令牌也不能进入独立平台治理入口。
+        boolean platform = "PLATFORM".equals(context.getAuthDomain());
+        if ((platform && !PlatformEndpointPolicy.allows(method, path))
+                || (!platform && PlatformEndpointPolicy.isGovernancePath(path))) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Permission domain denied");
             return;
         }
 

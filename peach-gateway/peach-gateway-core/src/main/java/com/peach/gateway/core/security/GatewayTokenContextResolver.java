@@ -68,10 +68,28 @@ public class GatewayTokenContextResolver {
                     String orgId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
                     String version = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION));
                     String userAuthVersion = value.getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION);
-                    if (tenantId == null || orgId == null || !isValidVersion(version)
-                            || !SaTokenConstant.isValidUserAuthVersion(userAuthVersion)) {
+                    if (!isValidVersion(version) || !SaTokenConstant.isValidUserAuthVersion(userAuthVersion)) {
                         return Mono.empty();
                     }
+
+                    String domain = value.getString(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN);
+                    if ("PLATFORM".equals(domain)) {
+                        String memberId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_ID));
+                        String memberVersion = value.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_VERSION);
+                        if (tenantId != null || orgId != null || memberId == null
+                                || !SaTokenConstant.isValidUserAuthVersion(memberVersion)) {
+                            return Mono.empty();
+                        }
+
+                        return Mono.just(new GatewayTokenContext(null, null, userAuthVersion,
+                                domain, memberId, memberVersion));
+                    }
+
+                    // 历史租户令牌只能按原有真实租户机构恢复，绝不能解释为平台身份。
+                    if ((domain != null && !"TENANT".equals(domain)) || tenantId == null || orgId == null) {
+                        return Mono.empty();
+                    }
+
                     return Mono.just(new GatewayTokenContext(tenantId, orgId, userAuthVersion));
                 });
     }

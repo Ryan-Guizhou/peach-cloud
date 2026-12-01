@@ -65,4 +65,28 @@ public class AuthPartyDO extends PeachDO implements Serializable {
     private Integer isDelete;
 
 
+    @Column(name = "AUTH_DOMAIN", insertable = false, updatable = false)
+    @Schema(description = "权限域")
+    private String authDomain;
+
+    @Column(name = "DOMAIN_KEY", insertable = false, updatable = false)
+    @Schema(description = "权限域索引键")
+    private String domainKey;
+
+    @Column(name = "STATUS")
+    @Schema(description = "有效状态")
+    private String status;
+
+    @Column(name = "VERSION")
+    @Schema(description = "授权版本")
+    private Long version;
+
+    @Column(name = "ROLE_ID")
+    @Schema(description = "稳定角色业务ID")
+    private String roleId;
+
+    @Column(name = "USER_ID")
+    @Schema(description = "稳定用户业务ID")
+    private String userId;
+
 }
