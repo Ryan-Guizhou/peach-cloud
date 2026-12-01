@@ -507,6 +507,18 @@
         <include refid="activeLocalCredential" />
     </update>
 
+    <update id="advanceAuthVersion">
+        UPDATE PEACH_USER
+        SET AUTH_VERSION = AUTH_VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR}
+          AND AUTH_VERSION = #{previousVersion,jdbcType=BIGINT}
+          AND AUTH_VERSION &lt; 9223372036854775807
+          AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
+    </update>
+
     <select id="selectByQO" parameterType="com.peach.auth.qo.UserQO" resultType="com.peach.auth.vo.UserVO">
         SELECT <include refid="allColumnAlias" />
         FROM PEACH_USER

@@ -56,6 +56,17 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
                          @Param("previousVersion") long previousVersion, @Param("password") String password,
                          @Param("now") String now);
 
+    /**
+     * 在已认证的恢复流程中推进持久账号版本，不修改密码及密码修改时间。
+     * @param userId 用户业务ID
+     * @param previousPassword 已验证且重新读取的凭证
+     * @param previousVersion 当前账号授权版本
+     * @param now 当前业务时间
+     * @return 成功推进的记录数
+     */
+    int advanceAuthVersion(@Param("userId") String userId, @Param("previousPassword") String previousPassword,
+                           @Param("previousVersion") long previousVersion, @Param("now") String now);
+
     List<UserVO> selectByQO(UserQO userQO);
 
     /**

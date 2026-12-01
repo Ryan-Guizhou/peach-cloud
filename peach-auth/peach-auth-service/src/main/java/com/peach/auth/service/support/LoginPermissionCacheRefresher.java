@@ -47,8 +47,7 @@ public class LoginPermissionCacheRefresher {
             local current = redis.call('GET', KEYS[1])
             local nextVersion = ARGV[1]
             if not current then
-                redis.call('SET', KEYS[1], nextVersion)
-                return 1
+                return 0
             end
             if current == nextVersion then
                 return 1
@@ -63,6 +62,20 @@ public class LoginPermissionCacheRefresher {
             if string.len(nextVersion) > string.len(previous)
                 or (string.len(nextVersion) == string.len(previous) and nextVersion > previous) then
                 redis.call('SET', KEYS[1], nextVersion)
+                return 1
+            end
+            return 0
+            """, Long.class);
+
+    /** 缺失账号版本先阻断；已经阻断当前持久版本时继续恢复，不直接恢复旧令牌。 */
+    private static final DefaultRedisScript<Long> PREPARE_USER_VERSION_RECOVERY = new DefaultRedisScript<>("""
+            local current = redis.call('GET', KEYS[1])
+            local blocked = 'BLOCKED:' .. ARGV[1]
+            if not current then
+                redis.call('SET', KEYS[1], blocked)
+                return 1
+            end
+            if current == blocked then
                 return 1
             end
             return 0
@@ -90,7 +103,7 @@ public class LoginPermissionCacheRefresher {
     private final AuthPartyDao authPartyDao;
 
     /**
-     * 发布数据库新鲜读取的已提交用户版本，不覆盖更高版本或同版本阻断标记。
+     * 发布数据库新鲜读取的已提交用户版本，不恢复缺失键、不覆盖更高版本或同版本阻断标记。
      * @param userId 用户业务ID
      * @param version 已提交的非负账号版本
      * @return 版本已发布或已一致时返回true
@@ -102,6 +115,27 @@ public class LoginPermissionCacheRefresher {
 
         Long result = stringRedisTemplate.execute(PUBLISH_USER_VERSION,
                 List.of(SaTokenConstant.userAuthVersionKey(userId)), Long.toString(version));
+        return Long.valueOf(1).equals(result);
+    }
+
+    /**
+     * 确认重新认证后是否需要恢复当前持久账号版本。
+     * 缺失键会原子写入非过期阻断标记，必须撤销会话并推进数据库版本才能解除。
+     * @param userId 用户业务ID
+     * @param version 当前持久账号版本
+     * @return 当前版本需要恢复时返回true；已有其他状态返回false
+     */
+    public boolean prepareUserVersionRecovery(String userId, long version) {
+        if (StringUtil.isBlank(userId) || version < 0) {
+            throw new IllegalArgumentException("Invalid account version");
+        }
+
+        Long result = stringRedisTemplate.execute(PREPARE_USER_VERSION_RECOVERY,
+                List.of(SaTokenConstant.userAuthVersionKey(userId)), Long.toString(version));
+        if (!Long.valueOf(0).equals(result) && !Long.valueOf(1).equals(result)) {
+            throw new IllegalStateException("Account version recovery status is unavailable");
+        }
+
         return Long.valueOf(1).equals(result);
     }
 

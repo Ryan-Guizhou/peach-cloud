@@ -119,6 +119,7 @@ public class UserServiceImpl implements IUserService {
     }
 
     @Override
+    @Transactional(propagation = Propagation.NEVER)
     public Response login(LoginDTO loginDTO) {
         Response captchaResponse = verifyLoginCaptcha(loginDTO.getCaptchaVerification(), loginDTO.getClientUid());
         if (!captchaResponse.isSuccess()) {
@@ -220,6 +221,7 @@ public class UserServiceImpl implements IUserService {
     }
 
     @Override
+    @Transactional(propagation = Propagation.NEVER)
     public Response selectContext(SelectContextDTO input) {
         var binding = loginTicketService.consume(input.getTicket());
         if (binding == null || binding.authVersion() == null || binding.authVersion() < 0 || binding.choices() == null
@@ -421,12 +423,31 @@ public class UserServiceImpl implements IUserService {
             if (latest == null || !userId.equals(latest.getUserId())
                     || !Objects.equals(latest.getAuthVersion(), authVersion)
                     || !Objects.equals(latest.getPassword(), password)
-                    || loginLockService.checkLock(user.getUserCode()).isLocked()
-                    || !loginPermissionCacheRefresher.publishUserVersion(userId, authVersion)) {
+                    || loginLockService.checkLock(user.getUserCode()).isLocked()) {
                 return null;
             }
 
-            return establishSession(user, selected, bindings, null, authVersion);
+            long sessionVersion = authVersion;
+            if (loginPermissionCacheRefresher.prepareUserVersionRecovery(userId, authVersion)) {
+                if (authVersion == Long.MAX_VALUE) {
+                    return null;
+                }
+
+                // 缓存缺失或上次写入未完成时，旧版本可能仍存在于其他设备。
+                // 阻断之后先撤销所有会话，再提交新的持久版本。
+                StpUtil.logout(userId);
+                if (userDao.advanceAuthVersion(userId, password, authVersion, DateUtil.nowTime()) != 1) {
+                    return null;
+                }
+
+                sessionVersion = authVersion + 1;
+            }
+
+            if (!loginPermissionCacheRefresher.publishUserVersion(userId, sessionVersion)) {
+                return null;
+            }
+
+            return establishSession(user, selected, bindings, null, sessionVersion);
         });
     }
 
