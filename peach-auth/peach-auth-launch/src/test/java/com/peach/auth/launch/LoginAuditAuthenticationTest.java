@@ -15,6 +15,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.env.Environment;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -36,6 +37,7 @@ class LoginAuditAuthenticationTest {
     @Mock LoginInitConfigSupport init;
     @Mock LoginPermissionAssembler permissions;
     @Mock LoginPermissionCacheRefresher refresher;
+    @Mock Environment environment;
     @InjectMocks UserServiceImpl service;
     LoginDTO request;
     @BeforeEach void begin() {

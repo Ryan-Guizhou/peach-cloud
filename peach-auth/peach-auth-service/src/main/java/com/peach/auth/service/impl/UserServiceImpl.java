@@ -7,6 +7,7 @@ import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.auth.common.RsaPasswordUtil;
+import com.peach.auth.common.PasswordCredentialSupport;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.dto.LoginDTO;
@@ -31,22 +32,26 @@ import com.peach.auth.vo.LoginPermissionSnapshotVO;
 import com.peach.auth.vo.RoleVO;
 import com.peach.auth.vo.UserOrgVO;
 import com.peach.auth.vo.UserVO;
+import com.peach.auth.vo.UserCredentialVO;
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.service.CaptchaService;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.constant.SaTokenConstant;
 import com.peach.common.response.Response;
-import com.peach.common.util.Base64Util;
+import com.peach.common.util.DateUtil;
+import com.peach.common.exception.BusinessException;
+import com.peach.common.util.ThrowUtil;
 import com.peach.common.util.StringUtil;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -85,6 +90,8 @@ public class UserServiceImpl implements IUserService {
     private final LoginPermissionCacheRefresher loginPermissionCacheRefresher;
 
     private final DistributedLockTemplate distributedLockTemplate;
+
+    private final Environment environment;
 
 
     @Override
@@ -128,10 +135,12 @@ public class UserServiceImpl implements IUserService {
             return Response.fail("Password decryption failed");
         }
 
-        String base64Password = Base64Util.encodeToString(decryptPassword.getBytes(StandardCharsets.UTF_8));
-        UserVO userVO = userDao.login(username, base64Password);
-        // 数据库排序规则可能忽略大小写，存储的 Base64 凭证须精确匹配。
-        if (userVO == null || !base64Password.equals(userVO.getPassword())) {
+        String now = DateUtil.nowTime();
+        UserCredentialVO credential = userDao.selectLoginCredential(username, now);
+        String stored = credential == null ? null : credential.getPassword();
+        boolean legacyAllowed = PasswordCredentialSupport.isLegacyUpgradeAllowed(
+                environment.getProperty("peach.auth.legacy-password-upgrade-until"), Instant.now());
+        if (!PasswordCredentialSupport.matches(decryptPassword, stored, legacyAllowed)) {
             LoginAuditContext.reason("BAD_CREDENTIALS");
             log.warn("Username or password validation failed, username={}", username);
             LoginLockStatusVO failureStatus = loginLockService.recordFailure(username);
@@ -141,9 +150,22 @@ public class UserServiceImpl implements IUserService {
             }
             return Response.fail("Username or password is incorrect");
         }
-        loginLockService.clearOnSuccess(username);
+        String userId = credential.getUserId();
+        if (!PasswordCredentialSupport.isHashed(stored)) {
+            String upgraded = PasswordCredentialSupport.encode(decryptPassword);
+            if (userDao.upgradeCredential(userId, stored, upgraded, now) != 1) {
+                LoginAuditContext.reason("CREDENTIAL_CHANGED");
+                return Response.fail("Credentials changed, sign in again");
+            }
+        }
 
-        String userId = userVO.getUserId();
+        UserVO userVO = userDao.selectById(userId);
+        if (userVO == null) {
+            LoginAuditContext.reason("BAD_CREDENTIALS");
+            return Response.fail("Username or password is incorrect");
+        }
+
+        loginLockService.clearOnSuccess(username);
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
         if (CollectionUtils.isEmpty(userOrgList)) {
             LoginAuditContext.reason("NO_MEMBERSHIP");
@@ -465,14 +487,18 @@ public class UserServiceImpl implements IUserService {
     @Override
     public UserVO selectUserById(String id) {
         UserVO userVO = userDao.selectById(id);
-        UserSensitiveFieldSupport.decryptUserFields(userVO);
+        UserSensitiveFieldSupport.decryptAndMaskUserFields(userVO);
         return userVO;
     }
 
     @Override
     public void add(UserDTO userDTO) {
+        ThrowUtil.throwIf(StringUtil.isBlank(userDTO.getPassword()),
+                () -> new BusinessException("An initial password is required"));
         UserDO userDO = new UserDO();
         BeanUtils.copyProperties(userDTO, userDO);
+        userDO.setPassword(PasswordCredentialSupport.encode(userDTO.getPassword()));
+        userDO.setAuthMode("PASSWORD");
         UserSensitiveFieldSupport.encryptUserFields(userDO);
         userDO.fillCreateTime(null);
         if (userDO.getIsDelete() == null) {
@@ -492,8 +518,13 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public void update(UserDTO userDTO) {
+        // 普通资料维护不得通过通用 DTO 替换全局认证凭证。
+        ThrowUtil.throwIf(StringUtil.isNotBlank(userDTO.getPassword()),
+                () -> new BusinessException("Use the dedicated password change operation"));
         UserDO userDO = new UserDO();
         BeanUtils.copyProperties(userDTO, userDO);
+        userDO.setPassword(null);
+        userDO.setAuthMode(null);
         UserSensitiveFieldSupport.encryptUserFields(userDO);
         userDO.fillModifyTime(null);
         userDao.updateById(userDO);

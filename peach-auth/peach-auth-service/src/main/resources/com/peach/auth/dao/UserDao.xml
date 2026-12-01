@@ -13,13 +13,13 @@
     </sql>
 
     <sql id="allColumnAlias">
-        USER_ID as userId,                                USER_CODE as userCode,                            PASSWORD as password,                             USER_NAME as userName,
-        IDENTITY_CODE as identityCode,                    INVLIDATE as invlidate,                           AUTH_MODE as authMode,                            STATUS as status,
-        UNLOCK_TIME as unlockTime,                        MENU_STYLE as menuStyle,                          MENU_ROLE as menuRole,                            LASTEST_LOGIN as lastestLogin,
-        ERROR_COUNT as errorCount,                        START_DATE as startDate,                          END_DATE as endDate,                              MOBILE_PHONE as mobilePhone,
-        EMAIL as email,                                   TENANT_ID as defaultTenantId,                     DEFAULT_ORG_ID as defaultOrgId,                   IS_DELETE as isDelete,
-        IS_MODIFY as isModify,                            PASSWD_MODIFY_TIME as passwdModifyTime,           CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        USER_ID as userId,                                USER_CODE as userCode,                            USER_NAME as userName,                            IDENTITY_CODE as identityCode,
+        INVLIDATE as invlidate,                           AUTH_MODE as authMode,                            STATUS as status,                                 UNLOCK_TIME as unlockTime,
+        MENU_STYLE as menuStyle,                          MENU_ROLE as menuRole,                            LASTEST_LOGIN as lastestLogin,                    ERROR_COUNT as errorCount,
+        START_DATE as startDate,                          END_DATE as endDate,                              MOBILE_PHONE as mobilePhone,                      EMAIL as email,
+        TENANT_ID as defaultTenantId,                     DEFAULT_ORG_ID as defaultOrgId,                   IS_DELETE as isDelete,                            IS_MODIFY as isModify,
+        PASSWD_MODIFY_TIME as passwdModifyTime,           CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
+        MODIFIER_ID as modifierId
 
     </sql>
 
@@ -466,16 +466,31 @@
         </where>
     </select>
 
-    <select id="login" resultType="com.peach.auth.vo.UserVO">
-        SELECT <include refid="allColumnAlias" />
+    <sql id="activeLocalCredential">
+        AND STATUS IN ('ENABLE', '1')
+        AND AUTH_MODE IN ('PASSWORD', 'LOCAL')
+        AND COALESCE(IS_DELETE, 0) = 0
+        AND (START_DATE IS NULL OR START_DATE = '' OR START_DATE &lt;= #{now,jdbcType=VARCHAR})
+        AND (END_DATE IS NULL OR END_DATE = '' OR END_DATE &gt; #{now,jdbcType=VARCHAR})
+        AND (INVLIDATE IS NULL OR INVLIDATE = '' OR INVLIDATE &gt; #{now,jdbcType=VARCHAR})
+    </sql>
+
+    <select id="selectLoginCredential" resultType="com.peach.auth.vo.UserCredentialVO">
+        SELECT USER_ID as userId, PASSWORD as password
         FROM PEACH_USER
-        WHERE (USER_CODE = #{username,jdbcType=VARCHAR}
-            OR MOBILE_PHONE = #{username,jdbcType=VARCHAR}
-            OR EMAIL = #{username,jdbcType=VARCHAR})
-          AND PASSWORD = #{password,jdbcType=VARCHAR}
-          AND (STATUS IS NULL OR STATUS = 'ENABLE' OR STATUS = '1')
-          AND COALESCE(IS_DELETE, 0) = 0
+        WHERE USER_CODE = #{username,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
     </select>
+
+    <update id="upgradeCredential">
+        UPDATE PEACH_USER
+        SET PASSWORD = #{password,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR}
+          AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
+    </update>
 
     <select id="selectByQO" parameterType="com.peach.auth.qo.UserQO" resultType="com.peach.auth.vo.UserVO">
         SELECT <include refid="allColumnAlias" />
