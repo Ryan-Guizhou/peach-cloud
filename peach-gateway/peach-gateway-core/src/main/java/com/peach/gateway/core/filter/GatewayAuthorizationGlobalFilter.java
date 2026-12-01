@@ -35,8 +35,7 @@ import reactor.core.scheduler.Schedulers;
 import java.util.Locale;
 
 /**
- * 网关AuthorizationGlobal过滤器。
- * <p>请求进入下游服务前校验 Sa-Token 登录态，公开端点按配置跳过。</p>
+ * 请求进入下游服务前校验 Sa-Token 登录态及 API 资源权限，公开端点按配置跳过。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -47,6 +46,7 @@ import java.util.Locale;
 @Component
 public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
+    /** 请求路径分隔符。 */
     private static final String PATH_SEPARATOR = "/";
 
     private final GatewaySaTokenProperties properties;
@@ -82,6 +82,13 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
             }
             return chain.filter(exchange);
         }
+        // 已启用 API 权限校验但缺少 Redis 组件时，受保护请求不得继续转发。
+        if (properties.isApiPermissionEnabled() && redisTemplate == null) {
+            log.warn("Gateway API permission store is unavailable");
+            return GatewayFilterSupport.writeError(exchange, HttpStatus.SERVICE_UNAVAILABLE,
+                    "Authorization service unavailable");
+        }
+
         return Mono.fromCallable(() -> {
                     SaReactorSyncHolder.setContext(exchange);
                     try {
@@ -106,13 +113,19 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      * @param loginId 当前登录 ID
      * @param method 请求方法
      * @param path 请求路径
+     * @param exchange 当前网关交换上下文
      * @return 允许访问时返回 {@code true}
      */
     private Mono<Boolean> checkApiPermission(String loginId, String method, String path,
                                              ServerWebExchange exchange) {
-        if (!properties.isApiPermissionEnabled() || redisTemplate == null) {
+        if (!properties.isApiPermissionEnabled()) {
             return Mono.just(true);
         }
+
+        if (redisTemplate == null) {
+            return Mono.just(false);
+        }
+
         String resourceCode = buildApiResourceCode(method, path);
         if (isBlank(loginId) || isBlank(resourceCode)) {
             return Mono.just(false);
@@ -235,6 +248,12 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
         return GatewayFilterSupport.writeError(exchange, status, resolveMessage(e));
     }
 
+    /**
+     * 提取认证拒绝的诊断类型及请求头存在性，不输出凭证值。
+     * @param exchange 当前网关交换上下文
+     * @param e 认证异常
+     * @return 不包含令牌值的诊断信息
+     */
     private String resolveAuthenticationRejectDetail(ServerWebExchange exchange, Throwable e) {
         if (e instanceof NotLoginException notLoginException) {
             String tokenName = StpUtil.getTokenName();

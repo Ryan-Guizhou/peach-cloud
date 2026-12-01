@@ -3,6 +3,7 @@ package com.peach.gateway.core.filter;
 import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -14,9 +15,12 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
- * 认证基础设施故障响应回归测试。
+ * 认证与权限基础设施故障响应回归测试，防止受保护请求在授权存储缺失时继续转发。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -36,6 +40,43 @@ class GatewayAuthorizationGlobalFilterTest {
                 HttpStatus.INTERNAL_SERVER_ERROR, "Authentication service error");
     }
 
+    @Test
+    void shouldRejectProtectedRequestWhenPermissionStoreIsMissing() {
+        GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
+                new GatewaySaTokenProperties(), mock(ObjectProvider.class), null);
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/auth/profile").build());
+        GatewayFilterChain chain = mock(GatewayFilterChain.class);
+
+        filter.filter(exchange, chain).block(Duration.ofSeconds(3));
+
+        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(exchange.getResponse().getBodyAsString().block(Duration.ofSeconds(3)))
+                .contains("Authorization service unavailable");
+        verifyNoInteractions(chain);
+    }
+
+    @Test
+    void shouldKeepExplicitPublicEndpointAvailableWhenPermissionStoreIsMissing() {
+        GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
+                new GatewaySaTokenProperties(), mock(ObjectProvider.class), null);
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.post("/api/auth/login").build());
+        GatewayFilterChain chain = mock(GatewayFilterChain.class);
+        when(chain.filter(exchange)).thenReturn(Mono.empty());
+
+        filter.filter(exchange, chain).block(Duration.ofSeconds(3));
+
+        verify(chain).filter(exchange);
+        assertThat(exchange.getResponse().getStatusCode()).isNull();
+    }
+
+    /**
+     * 验证认证基础设施异常被映射为安全的响应状态和消息。
+     * @param failure 认证异常
+     * @param status 预期 HTTP 状态码
+     * @param message 预期安全消息
+     */
     private void assertFailure(Throwable failure, HttpStatus status, String message) {
         GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
                 new GatewaySaTokenProperties(), mock(ObjectProvider.class), null);
