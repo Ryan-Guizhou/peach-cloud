@@ -203,4 +203,108 @@
               AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
         )
     </select>
+
+    <sql id="initialRoleFunctionIdentity">
+        af.TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+        AND af.ORG_ID = #{row.orgId,jdbcType=VARCHAR}
+        AND af.ROLE_ID = #{row.roleId,jdbcType=VARCHAR}
+        AND af.FUNC_ID = #{row.funcId,jdbcType=VARCHAR}
+    </sql>
+
+    <sql id="initialRoleFunctionEffective">
+        AND af.PARTY_CODE = #{row.partyCode,jdbcType=VARCHAR}
+        AND af.FUNC_CODE = #{row.funcCode,jdbcType=VARCHAR}
+        AND af.PARTY_TYPE = 'ROLE'
+        AND af.STATE = 'ENABLE'
+        AND af.CAN_DELEGATE = 0
+        AND COALESCE(af.IS_DELETE, 0) = 0
+        AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+        AND tf.START_TIME IS NULL AND tf.END_TIME IS NULL
+    </sql>
+
+    <insert id="insertInitialRoleFunction">
+        INSERT INTO PEACH_AUTH_FUNCTION (
+            ID, TENANT_ID, ORG_ID, PARTY_CODE,
+            PARTY_TYPE, ROLE_ID, FUNC_ID, FUNC_CODE,
+            STATE, CAN_DELEGATE, IS_DELETE, CREATED_TIME,
+            CREATOR_ID
+        )
+        SELECT
+            #{row.id,jdbcType=VARCHAR}, #{row.tenantId,jdbcType=VARCHAR}, #{row.orgId,jdbcType=VARCHAR}, #{row.partyCode,jdbcType=VARCHAR},
+            'ROLE', #{row.roleId,jdbcType=VARCHAR}, #{row.funcId,jdbcType=VARCHAR}, #{row.funcCode,jdbcType=VARCHAR},
+            'ENABLE', 0, 0, #{row.createdTime,jdbcType=VARCHAR},
+            #{row.creatorId,jdbcType=VARCHAR}
+        FROM PEACH_TENANT_FUNCTION tf
+        WHERE tf.TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND tf.FUNC_ID = #{row.funcId,jdbcType=VARCHAR}
+          AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+          AND tf.START_TIME IS NULL AND tf.END_TIME IS NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM PEACH_AUTH_FUNCTION af
+              WHERE <include refid="initialRoleFunctionIdentity" />
+          )
+    </insert>
+
+    <select id="countInitialRoleFunction" resultType="int">
+        SELECT COUNT(*) FROM PEACH_AUTH_FUNCTION af
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = af.TENANT_ID AND tf.FUNC_ID = af.FUNC_ID
+        WHERE <include refid="initialRoleFunctionIdentity" />
+        <include refid="initialRoleFunctionEffective" />
+    </select>
+
+    <sql id="initialRoleResourceIdentity">
+        a.TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+        AND a.ORG_ID = #{row.orgId,jdbcType=VARCHAR}
+        AND a.ROLE_ID = #{row.roleId,jdbcType=VARCHAR}
+        AND a.FUNC_ID = #{row.funcId,jdbcType=VARCHAR}
+        AND a.DEFINITION_RESOURCE_ID = #{row.definitionResourceId,jdbcType=VARCHAR}
+    </sql>
+
+    <insert id="insertInitialRoleResource">
+        INSERT INTO PEACH_AUTH_RESOURCE (
+            RESOURCE_ID, TENANT_ID, ORG_ID, PARTY_CODE,
+            ROLE_ID, FUNC_ID, DEFINITION_RESOURCE_ID, FUNC_CODE,
+            OP_TYPE, RESOURCE_CODE, RESOURCE_NAME, CAN_DELEGATE,
+            IS_DELETE, CREATED_TIME, CREATOR_ID
+        )
+        SELECT
+            #{row.resourceId,jdbcType=VARCHAR}, #{row.tenantId,jdbcType=VARCHAR}, #{row.orgId,jdbcType=VARCHAR}, #{row.partyCode,jdbcType=VARCHAR},
+            #{row.roleId,jdbcType=VARCHAR}, #{row.funcId,jdbcType=VARCHAR}, #{row.definitionResourceId,jdbcType=VARCHAR}, #{row.funcCode,jdbcType=VARCHAR},
+            #{row.opType,jdbcType=VARCHAR}, #{row.resourceCode,jdbcType=VARCHAR}, #{row.resourceName,jdbcType=VARCHAR}, 0,
+            0, #{row.createdTime,jdbcType=VARCHAR}, #{row.creatorId,jdbcType=VARCHAR}
+        FROM PEACH_TENANT_RESOURCE tr
+        WHERE tr.TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND tr.RESOURCE_ID = #{row.definitionResourceId,jdbcType=VARCHAR}
+          AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
+          AND tr.START_TIME IS NULL AND tr.END_TIME IS NULL
+          AND EXISTS (
+              SELECT 1 FROM PEACH_AUTH_FUNCTION af
+              JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = af.TENANT_ID AND tf.FUNC_ID = af.FUNC_ID
+              WHERE <include refid="initialRoleFunctionIdentity" />
+              <include refid="initialRoleFunctionEffective" />
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM PEACH_AUTH_RESOURCE a
+              WHERE <include refid="initialRoleResourceIdentity" />
+          )
+    </insert>
+
+    <select id="countInitialRoleResource" resultType="int">
+        SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE a
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = a.TENANT_ID AND tr.RESOURCE_ID = a.DEFINITION_RESOURCE_ID
+        WHERE <include refid="initialRoleResourceIdentity" />
+          AND a.PARTY_CODE = #{row.partyCode,jdbcType=VARCHAR}
+          AND a.FUNC_CODE = #{row.funcCode,jdbcType=VARCHAR}
+          AND a.OP_TYPE = #{row.opType,jdbcType=VARCHAR}
+          AND a.RESOURCE_CODE = #{row.resourceCode,jdbcType=VARCHAR}
+          AND a.CAN_DELEGATE = 0 AND COALESCE(a.IS_DELETE, 0) = 0
+          AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
+          AND tr.START_TIME IS NULL AND tr.END_TIME IS NULL
+          AND EXISTS (
+              SELECT 1 FROM PEACH_AUTH_FUNCTION af
+              JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = af.TENANT_ID AND tf.FUNC_ID = af.FUNC_ID
+              WHERE <include refid="initialRoleFunctionIdentity" />
+              <include refid="initialRoleFunctionEffective" />
+          )
+    </select>
 </mapper>

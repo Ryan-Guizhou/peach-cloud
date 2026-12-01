@@ -68,4 +68,19 @@ public class AuthResourceDO extends PeachDO implements Serializable {
     private Integer isDelete;
 
 
+    @Column(name = "ROLE_ID")
+    @Schema(description = "稳定角色业务ID")
+    private String roleId;
+
+    @Column(name = "FUNC_ID")
+    @Schema(description = "全局功能业务ID")
+    private String funcId;
+
+    @Column(name = "DEFINITION_RESOURCE_ID")
+    @Schema(description = "全局资源定义业务ID")
+    private String definitionResourceId;
+
+    @Column(name = "CAN_DELEGATE")
+    @Schema(description = "允许转授权")
+    private Integer canDelegate;
 }

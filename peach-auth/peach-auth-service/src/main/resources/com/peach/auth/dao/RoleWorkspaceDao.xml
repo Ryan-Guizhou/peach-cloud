@@ -34,8 +34,13 @@
         JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = a.TENANT_ID AND tr.RESOURCE_ID = d.RESOURCE_ID
         WHERE a.TENANT_ID = #{actor.tenantId}
           AND a.ORG_ID = #{actor.orgId}
+          AND a.ROLE_ID IS NULL AND a.FUNC_ID IS NULL AND a.DEFINITION_RESOURCE_ID IS NULL
+          AND af.ROLE_ID IS NULL AND af.FUNC_ID IS NULL
           AND COALESCE(a.IS_DELETE, 0) = 0
           AND COALESCE(p.IS_DELETE, 0) = 0
+          AND p.STATUS = 'ENABLE' AND r.STATUS = 'ENABLE'
+          AND (p.ROLE_ID IS NULL OR p.ROLE_ID = r.ROLE_ID)
+          AND (p.USER_ID IS NULL OR p.USER_ID = u.USER_ID)
           AND COALESCE(u.IS_DELETE, 0) = 0
           AND COALESCE(r.IS_DELETE, 0) = 0
           AND COALESCE(uo.IS_DELETE, 0) = 0
@@ -53,6 +58,7 @@
           AND COALESCE(f.IS_DELETE, 0) = 0
           AND COALESCE(f.IS_DISABLE, 0) = 0
           AND COALESCE(d.IS_DELETE, 0) = 0
+          AND COALESCE(d.IS_DISABLE, 0) = 0
           AND tf.STATE = 'ENABLED'
           AND COALESCE(tf.IS_DELETE, 0) = 0
           AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
@@ -64,10 +70,18 @@
     </sql>
 
     <select id="hasPermission" resultType="int">
-        SELECT COUNT(*)
-        <include refid="activeResourcePath" />
-          AND a.OP_TYPE = 'BUTTON'
-          AND a.RESOURCE_CODE = #{permission}
+        SELECT (
+            SELECT COUNT(*)
+            <include refid="activeResourcePath" />
+              AND a.OP_TYPE = 'BUTTON'
+              AND a.RESOURCE_CODE = #{permission,jdbcType=VARCHAR}
+        ) + (
+            SELECT COUNT(*)
+            <include refid="com.peach.auth.dao.AuthResourceDao.stableResourceJoins" />
+            <include refid="com.peach.auth.dao.AuthResourceDao.stableResourceConditions" />
+              AND d.RESOURCE_TYPE = 'BUTTON'
+              AND d.RESOURCE_CODE = #{permission,jdbcType=VARCHAR}
+        )
     </select>
 
     <select id="hasTenantOrganizationPermission" resultType="int">
@@ -122,6 +136,10 @@
         JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = af.TENANT_ID AND tf.FUNC_ID = f.FUNC_ID
         WHERE af.TENANT_ID = #{actor.tenantId}
           AND af.ORG_ID = #{actor.orgId}
+          AND af.ROLE_ID IS NULL AND af.FUNC_ID IS NULL
+          AND p.STATUS = 'ENABLE' AND r.STATUS = 'ENABLE'
+          AND (p.ROLE_ID IS NULL OR p.ROLE_ID = r.ROLE_ID)
+          AND (p.USER_ID IS NULL OR p.USER_ID = u.USER_ID)
           AND COALESCE(p.IS_DELETE, 0) = 0
           AND COALESCE(u.IS_DELETE, 0) = 0
           AND COALESCE(r.IS_DELETE, 0) = 0

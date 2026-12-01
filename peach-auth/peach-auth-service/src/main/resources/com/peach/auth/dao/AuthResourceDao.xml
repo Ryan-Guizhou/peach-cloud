@@ -300,6 +300,7 @@
         FROM PEACH_AUTH_RESOURCE
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
           AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND ROLE_ID IS NULL AND FUNC_ID IS NULL AND DEFINITION_RESOURCE_ID IS NULL
           AND COALESCE(IS_DELETE, 0) = 0
           AND OP_TYPE IN ('API', 'BUTTON')
           AND EXISTS (
@@ -314,6 +315,7 @@
                 AND af.PARTY_CODE = PEACH_AUTH_RESOURCE.PARTY_CODE
                 AND af.FUNC_CODE = PEACH_AUTH_RESOURCE.FUNC_CODE
                 AND af.PARTY_TYPE = 'ROLE'
+                AND af.ROLE_ID IS NULL AND af.FUNC_ID IS NULL
                 AND tf.STATE = 'ENABLED'
                 AND COALESCE(tf.IS_DELETE, 0) = 0
                 AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
@@ -336,6 +338,7 @@
                 AND r.RESOURCE_TYPE = PEACH_AUTH_RESOURCE.OP_TYPE
                 AND r.RESOURCE_CODE = PEACH_AUTH_RESOURCE.RESOURCE_CODE
                 AND COALESCE(r.IS_DELETE, 0) = 0
+                AND COALESCE(r.IS_DISABLE, 0) = 0
           )
         <choose>
             <when test="partyCodes != null and partyCodes.size() > 0">
@@ -348,5 +351,37 @@
                 AND 1 = 0
             </otherwise>
         </choose>
+    </select>
+
+    <sql id="stableResourceJoins">
+        <include refid="com.peach.auth.dao.AuthFunctionDao.stableFunctionJoins" />
+        JOIN PEACH_AUTH_RESOURCE a ON a.TENANT_ID = af.TENANT_ID AND a.ORG_ID = af.ORG_ID
+          AND a.ROLE_ID = af.ROLE_ID AND a.FUNC_ID = af.FUNC_ID
+          AND a.PARTY_CODE = af.PARTY_CODE AND a.FUNC_CODE = af.FUNC_CODE
+        JOIN PEACH_RESOURCE d ON d.RESOURCE_ID = a.DEFINITION_RESOURCE_ID AND d.FUNC_ID = f.FUNC_ID
+          AND d.FUNC_CODE = f.FUNC_CODE AND d.RESOURCE_TYPE = a.OP_TYPE
+          AND d.RESOURCE_CODE = a.RESOURCE_CODE
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = a.TENANT_ID AND tr.RESOURCE_ID = d.RESOURCE_ID
+    </sql>
+
+    <sql id="stableResourceConditions">
+        <include refid="com.peach.auth.dao.AuthFunctionDao.stableFunctionConditions" />
+          AND COALESCE(a.IS_DELETE, 0) = 0
+          AND d.TENANT_ID IS NULL AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED')
+          AND d.IS_GRANTABLE = 1 AND d.IS_REQUIRED = 1 AND d.IS_PRIVILEGED = 0
+          AND d.RESOURCE_TYPE IN ('API', 'BUTTON')
+          AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+          AND tr.STATE = 'ENABLED' AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND tr.START_TIME IS NULL AND tr.END_TIME IS NULL
+    </sql>
+
+    <select id="selectStableByBinding" resultType="com.peach.auth.vo.AuthResourceVO">
+        SELECT DISTINCT
+        a.RESOURCE_ID as resourceId,                     a.TENANT_ID as tenantId,                         a.ORG_ID as orgId,                               a.PARTY_CODE as partyCode,
+        a.ROLE_ID as roleId,                              a.FUNC_ID as funcId,                             a.DEFINITION_RESOURCE_ID as definitionResourceId,
+        d.FUNC_CODE as funcCode,                          d.RESOURCE_TYPE as opType,                       d.RESOURCE_CODE as resourceCode,                  d.RESOURCE_NAME as resourceName,
+        a.CAN_DELEGATE as canDelegate
+        <include refid="stableResourceJoins" />
+        <include refid="stableResourceConditions" />
     </select>
 </mapper>

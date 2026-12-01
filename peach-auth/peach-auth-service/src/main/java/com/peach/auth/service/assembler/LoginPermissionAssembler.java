@@ -23,7 +23,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -62,10 +61,23 @@ public class LoginPermissionAssembler {
         String tenantId = currentUserOrg.getTenantId();
         String orgId = currentUserOrg.getOrgId();
         Set<String> funcCodes = loadAuthorizedFunctionCodes(tenantId, orgId, roleCodes);
-        List<AuthResourceVO> resources = loadAuthorizedResources(tenantId, orgId, roleCodes);
+        List<AuthResourceVO> resources = new ArrayList<>(loadAuthorizedResources(tenantId, orgId, roleCodes));
+        if (StringUtil.isNotBlank(currentUserOrg.getUserId())) {
+            List<AuthResourceVO> stableResources = authResourceDao.selectStableByBinding(currentUserOrg);
+            if (!CollectionUtils.isEmpty(stableResources)) {
+                resources.addAll(stableResources);
+            }
+        }
         List<MenuVO> menus = loadMenus(tenantId, funcCodes);
         List<RouterVO> routers = loadRouters(tenantId, funcCodes);
 
+        Map<String, AuthResourceVO> distinct = new LinkedHashMap<>();
+        for (AuthResourceVO resource : resources) {
+            if (resource != null && StringUtil.isNotBlank(resource.getResourceCode())) {
+                distinct.putIfAbsent(resource.getOpType() + ":" + resource.getResourceCode(), resource);
+            }
+        }
+        resources = new ArrayList<>(distinct.values());
         snapshot.setResourceList(resources);
         snapshot.setMenuList(menus);
         snapshot.setRouterList(routers);

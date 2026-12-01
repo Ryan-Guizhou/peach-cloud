@@ -1,5 +1,7 @@
 package com.peach.auth.dao;
 
+import com.peach.auth.entity.AuthFunctionDO;
+import com.peach.auth.entity.AuthResourceDO;
 import com.peach.auth.qo.TenantCapabilityQO;
 import com.peach.auth.vo.TenantCapabilityVO;
 import com.peach.auth.vo.FunctionVO;
@@ -133,4 +135,31 @@ public interface TenantEntitlementDao {
      * @return 依赖记录数
      */
     int countEnabledDependents(@Param("tenantId") String tenantId, @Param("definitionId") String definitionId);
+    /**
+     * 按全局定义和稳定角色创建初始功能授权；不恢复已经存在的历史记录。
+     * @param row 初始功能授权
+     * @return 新增行数
+     */
+    int insertInitialRoleFunction(@Param("row") AuthFunctionDO row);
+
+    /**
+     * 核对初始功能授权与长期有效租户开通记录。
+     * @param row 初始功能授权
+     * @return 有效且一致的记录数量
+     */
+    int countInitialRoleFunction(@Param("row") AuthFunctionDO row);
+
+    /**
+     * 在同一个稳定角色功能授权下登记初始资源。
+     * @param row 初始资源授权
+     * @return 新增行数
+     */
+    int insertInitialRoleResource(@Param("row") AuthResourceDO row);
+
+    /**
+     * 核对初始资源授权及同角色的功能授权，不恢复历史撤销记录。
+     * @param row 初始资源授权
+     * @return 有效且一致的记录数量
+     */
+    int countInitialRoleResource(@Param("row") AuthResourceDO row);
 }

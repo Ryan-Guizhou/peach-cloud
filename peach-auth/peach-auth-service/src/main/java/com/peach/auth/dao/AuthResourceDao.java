@@ -4,6 +4,7 @@ import com.peach.auth.entity.AuthResourceDO;
 import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.auth.vo.AuthResourceVO;
+import com.peach.auth.vo.UserOrgVO;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Indexed;
 
@@ -24,4 +25,10 @@ public interface AuthResourceDao extends PeachDao<AuthResourceDO, AuthResourceVO
     List<AuthResourceVO> selectByPartyCodes(@Param("tenantId") String tenantId,
                                             @Param("orgId") String orgId,
                                             @Param("partyCodes") Collection<String> partyCodes);
+    /**
+     * 计算已验证租户机构绑定下初始管理员的普通全局授权。
+     * @param actor 实际用户租户机构绑定
+     * @return 同一完整稳定角色路径上的有效许可
+     */
+    List<AuthResourceVO> selectStableByBinding(@Param("actor") UserOrgVO actor);
 }

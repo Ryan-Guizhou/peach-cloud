@@ -67,4 +67,15 @@ public class AuthFunctionDO extends PeachDO implements Serializable {
     private Integer isDelete;
 
 
+    @Column(name = "ROLE_ID")
+    @Schema(description = "稳定角色业务ID")
+    private String roleId;
+
+    @Column(name = "FUNC_ID")
+    @Schema(description = "全局功能业务ID")
+    private String funcId;
+
+    @Column(name = "CAN_DELEGATE")
+    @Schema(description = "允许转授权")
+    private Integer canDelegate;
 }
