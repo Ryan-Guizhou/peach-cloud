@@ -42,7 +42,7 @@ public class LoginAuditFilter extends OncePerRequestFilter {
     /**
      * 需要记录登录审计的请求路径。
      */
-    private static final Set<String> PATHS = Set.of("/auth/login", "/auth/logout", "/auth/checkCaptcha");
+    private static final Set<String> PATHS = Set.of("/auth/login", "/auth/selectContext", "/auth/logout", "/auth/checkCaptcha");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

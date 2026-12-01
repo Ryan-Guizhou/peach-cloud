@@ -11,6 +11,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.common.RsaPasswordUtil;
 import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.SwitchContextDTO;
+import com.peach.auth.dto.SelectContextDTO;
 import com.peach.auth.service.IUserService;
 import com.peach.captcha.constant.CaptchaEnum;
 import com.peach.captcha.model.CaptchaVO;
@@ -60,11 +61,20 @@ public class LoginController {
     public Response login(@RequestBody @Validated(LoginGroup.Login.class) LoginDTO loginDTO) {
         LoginAuditContext.account(loginDTO.getUsername());
         Response response = userService.login(loginDTO);
-        if (response.isSuccess()) {
+        if (response.isSuccess() && response.getData() instanceof LoginInfo info) {
             response.setMsg("Login succeeded");
-            if (response.getData() instanceof LoginInfo info) {
-                LoginAuditContext.identity(info.getUserId(), info.getTenantId(), info.getOrgId());
-            }
+            LoginAuditContext.identity(info.getUserId(), info.getTenantId(), info.getOrgId());
+            LoginAuditContext.success();
+        }
+        return response;
+    }
+
+    @PostMapping("/selectContext")
+    @Operation(summary = "选择登录空间")
+    public Response selectContext(@RequestBody @Validated SelectContextDTO input) {
+        Response response = userService.selectContext(input);
+        if (response.isSuccess() && response.getData() instanceof LoginInfo info) {
+            LoginAuditContext.identity(info.getUserId(), info.getTenantId(), info.getOrgId());
             LoginAuditContext.success();
         }
         return response;

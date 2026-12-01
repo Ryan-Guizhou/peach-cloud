@@ -38,6 +38,7 @@ class LoginAuditAuthenticationTest {
     @Mock LoginPermissionAssembler permissions;
     @Mock LoginPermissionCacheRefresher refresher;
     @Mock Environment environment;
+    @Mock LoginTicketService loginTicketService;
     @InjectMocks UserServiceImpl service;
     LoginDTO request;
     @BeforeEach void begin() {

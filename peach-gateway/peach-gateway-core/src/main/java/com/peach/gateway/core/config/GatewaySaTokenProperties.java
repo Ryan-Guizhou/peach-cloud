@@ -71,6 +71,7 @@ public class GatewaySaTokenProperties {
             GatewaySecurityEndpointRule.any("/sse/**"),
             GatewaySecurityEndpointRule.any("/favicon.ico"),
             GatewaySecurityEndpointRule.of("POST", "/api/auth/login"),
+            GatewaySecurityEndpointRule.of("POST", "/api/auth/selectContext"),
             GatewaySecurityEndpointRule.of("POST", "/api/auth/logout"),
             GatewaySecurityEndpointRule.of("POST", "/api/auth/register"),
             GatewaySecurityEndpointRule.of("POST", "/api/auth/forget"),

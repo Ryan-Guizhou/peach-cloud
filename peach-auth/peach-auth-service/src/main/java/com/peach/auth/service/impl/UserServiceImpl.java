@@ -7,11 +7,13 @@ import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.auth.service.support.AdminScope;
+import com.peach.auth.service.support.LoginTicketService;
 import com.peach.auth.common.RsaPasswordUtil;
 import com.peach.auth.common.PasswordCredentialSupport;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.dto.LoginDTO;
+import com.peach.auth.dto.SelectContextDTO;
 import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.SwitchContextDTO;
 import com.peach.auth.dto.UserDTO;
@@ -27,6 +29,7 @@ import com.peach.auth.service.support.UserSensitiveFieldSupport;
 import com.peach.auth.service.support.TenantLoginAvailability;
 import com.peach.auth.service.support.RoleDefaultRouteSupport;
 import com.peach.auth.vo.LoginInitVO;
+import com.peach.auth.vo.LoginContextSelectionVO;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.auth.vo.LoginPermissionSnapshotVO;
 import com.peach.auth.vo.RoleVO;
@@ -90,6 +93,8 @@ public class UserServiceImpl implements IUserService {
     private final DistributedLockTemplate distributedLockTemplate;
 
     private final Environment environment;
+
+    private final LoginTicketService loginTicketService;
 
 
     @Override
@@ -158,6 +163,7 @@ public class UserServiceImpl implements IUserService {
                 LoginAuditContext.reason("CREDENTIAL_CHANGED");
                 return Response.fail("Credentials changed, sign in again");
             }
+            stored = upgraded;
         }
 
         UserVO userVO = userDao.selectById(userId);
@@ -179,6 +185,17 @@ public class UserServiceImpl implements IUserService {
             return Response.fail("No matching tenant or organization was found");
         }
 
+        if (userOrgList.size() > 1) {
+            List<LoginContextSelectionVO.Choice> choices = userOrgList.stream()
+                    .map(binding -> new LoginContextSelectionVO.Choice(binding.getTenantId(),
+                            binding.getTenantName(), binding.getOrgId(), binding.getOrgName()))
+                    .distinct().toList();
+            String ticket = loginTicketService.issue(userId, stored, choices);
+            LoginAuditContext.identity(userId, null, null);
+            LoginAuditContext.reason("CONTEXT_REQUIRED");
+            return Response.success(new LoginContextSelectionVO(ticket, LoginTicketService.TTL_SECONDS, choices));
+        }
+
         LoginInfo info = establishSession(userVO, currentUserOrg, userOrgList, null);
         if (info == null) {
             LoginAuditContext.reason("TENANT_UNAVAILABLE");
@@ -187,6 +204,50 @@ public class UserServiceImpl implements IUserService {
 
         log.info("User login succeeded, userId={}, tenantId={}, orgId={}", userId,
                 currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+        return Response.success(info);
+    }
+
+    @Override
+    public Response selectContext(SelectContextDTO input) {
+        var binding = loginTicketService.consume(input.getTicket());
+        if (binding == null || binding.choices() == null
+                || binding.choices().stream().noneMatch(choice -> input.getTenantId().equals(choice.tenantId())
+                        && input.getOrgId().equals(choice.orgId()))) {
+            LoginAuditContext.reason("INVALID_LOGIN_TICKET");
+            return Response.fail("Login ticket is invalid or expired, sign in again");
+        }
+
+        UserVO user = userDao.selectById(binding.userId());
+        UserCredentialVO credential = user == null ? null
+                : userDao.selectLoginCredential(user.getUserCode(), DateUtil.nowTime());
+        if (credential == null || credential.getPassword() == null
+                || !binding.userId().equals(credential.getUserId())
+                || !binding.credentialDigest().equals(LoginTicketService.digest(credential.getPassword()))
+                || loginLockService.checkLock(user.getUserCode()).isLocked()) {
+            LoginAuditContext.reason("CREDENTIAL_CHANGED");
+            return Response.fail("Credentials changed, sign in again");
+        }
+
+        List<UserOrgVO> bindings = userOrgDao.selectByUserId(user.getUserId());
+        if (CollectionUtils.isEmpty(bindings)) {
+            LoginAuditContext.reason("NO_MEMBERSHIP");
+            return Response.fail("Login context is unavailable, sign in again");
+        }
+        UserOrgVO selected = bindings.stream()
+                .filter(item -> input.getTenantId().equals(item.getTenantId())
+                        && input.getOrgId().equals(item.getOrgId()))
+                .findFirst().orElse(null);
+        if (selected == null) {
+            LoginAuditContext.reason("CONTEXT_UNAVAILABLE");
+            return Response.fail("Login context is unavailable, sign in again");
+        }
+
+        LoginInfo info = establishSession(user, selected, bindings, null);
+        if (info == null) {
+            LoginAuditContext.reason("TENANT_UNAVAILABLE");
+            return Response.fail("Login context is unavailable, sign in again");
+        }
+        LoginAuditContext.account(user.getUserCode());
         return Response.success(info);
     }
 

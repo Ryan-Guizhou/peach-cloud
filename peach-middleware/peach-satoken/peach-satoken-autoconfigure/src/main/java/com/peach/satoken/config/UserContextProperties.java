@@ -40,6 +40,7 @@ public class UserContextProperties {
             SatokenEndpointRule.any("/checkCaptcha"),
             SatokenEndpointRule.any("/init"),
             SatokenEndpointRule.of("POST", "/auth/login"),
+            SatokenEndpointRule.of("POST", "/auth/selectContext"),
             SatokenEndpointRule.of("POST", "/auth/logout"),
             SatokenEndpointRule.of("POST", "/auth/register"),
             SatokenEndpointRule.of("POST", "/auth/forget"),

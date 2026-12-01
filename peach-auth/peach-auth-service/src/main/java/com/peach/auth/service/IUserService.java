@@ -6,6 +6,7 @@ import com.peach.auth.dto.SwitchContextDTO;
 import com.peach.auth.dto.UserDTO;
 import com.peach.common.response.Response;
 import com.peach.auth.dto.LoginDTO;
+import com.peach.auth.dto.SelectContextDTO;
 import com.peach.auth.qo.UserQO;
 import com.peach.auth.vo.UserVO;
 import com.peach.auth.vo.LoginInitVO;
@@ -34,6 +35,13 @@ public interface IUserService {
      * @return 登录结果
      */
     Response login(LoginDTO loginDTO);
+
+    /**
+     * 原子消费认证票据并重新验证所选租户机构，成功后才签发业务令牌。
+     * @param input 票据及待选择的租户机构
+     * @return 登录信息或明确失败
+     */
+    Response selectContext(SelectContextDTO input);
 
     /**
      * 切换当前租户机构上下文。

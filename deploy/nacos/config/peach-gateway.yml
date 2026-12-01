@@ -60,6 +60,8 @@ peach:
         - method: POST
           path: /api/auth/login
         - method: POST
+          path: /api/auth/selectContext
+        - method: POST
           path: /api/auth/logout
         - method: POST
           path: /api/auth/register
@@ -174,7 +176,7 @@ peach:
           algorithm: SLIDING_WINDOW_LOG
           priority: 20
           methods: [POST]
-          paths: [/api/auth/login]
+          paths: [/api/auth/login, /api/auth/selectContext]
           limit: 10
           window: 60s
           cost: 1

@@ -81,6 +81,8 @@ peach:
         - method: POST
           path: /auth/login
         - method: POST
+          path: /auth/selectContext
+        - method: POST
           path: /auth/logout
         - method: POST
           path: /auth/register

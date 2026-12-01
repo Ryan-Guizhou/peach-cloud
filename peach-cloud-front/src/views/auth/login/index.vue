@@ -2,12 +2,12 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
-import { initLogin, submitLogin } from '../../../api/auth'
+import { initLogin, submitLogin, selectLoginContext } from '../../../api/auth'
 import AuthShell from '../../../components/auth/AuthShell.vue'
 import BlockPuzzleCaptcha from '../../../components/auth/BlockPuzzleCaptcha.vue'
 import { syncDynamicRoutes } from '../../../router'
 import { useAuthStore } from '../../../stores/auth'
-import type { LoginInitInfo } from '../../../types/auth'
+import type { LoginInitInfo, LoginInfo, LoginContextSelection } from '../../../types/auth'
 import { encryptLoginPassword } from '../../../utils/rsa'
 
 const router = useRouter()
@@ -24,6 +24,8 @@ const initInfo = ref<LoginInitInfo | null>(null)
 const formError = ref('')
 const captchaVerification = ref('')
 const captchaPassed = ref(false)
+const contextSelection = ref<LoginContextSelection | null>(null)
+const selectedChoice = ref('')
 
 const passwordLength = computed(() => loginPassword.value.length)
 const captchaRequired = computed(() => initInfo.value?.captchaRequired !== false)
@@ -32,6 +34,7 @@ const canSubmit = computed(() => {
   if (!initInfo.value || isInitializing.value || isSubmitting.value) {
     return false
   }
+  if (contextSelection.value) return selectedChoice.value !== ''
   if (captchaRequired.value && !captchaPassed.value) {
     return false
   }
@@ -67,6 +70,10 @@ const onCaptchaReset = () => {
 }
 
 const handleSubmit = async () => {
+  if (contextSelection.value) {
+    await handleContextSelection()
+    return
+  }
   if (!initInfo.value) {
     formError.value = '登录环境尚未初始化，请先重试初始化'
     return
@@ -89,14 +96,12 @@ const handleSubmit = async () => {
       password: encryptedPassword,
       captchaVerification: captchaRequired.value ? captchaVerification.value : undefined,
     })
-    authStore.establishSession(loginInfo, remember.value)
-    syncDynamicRoutes()
-    const redirect = typeof route.query.redirect === 'string'
-      && route.query.redirect.startsWith('/')
-      && !route.query.redirect.startsWith('//')
-      ? route.query.redirect
-      : (loginInfo.roleList.length === 1 && loginInfo.defaultRoute && router.getRoutes().some(item => item.path === loginInfo.defaultRoute) ? loginInfo.defaultRoute : '/workspace')
-    await router.replace(redirect)
+    if ('loginState' in loginInfo && loginInfo.loginState === 'CONTEXT_REQUIRED') {
+      contextSelection.value = loginInfo
+      selectedChoice.value = ''
+      return
+    }
+    await finishLogin(loginInfo as LoginInfo)
   } catch (error: unknown) {
     formError.value = error instanceof Error ? error.message : '登录失败，请稍后重试'
     captchaVerification.value = ''
@@ -104,6 +109,39 @@ const handleSubmit = async () => {
   } finally {
     isSubmitting.value = false
     loginPassword.value = ''
+  }
+}
+
+async function finishLogin(loginInfo: LoginInfo) {
+  if (!loginInfo.token) throw new Error('登录凭证未返回')
+  authStore.establishSession(loginInfo, remember.value)
+  syncDynamicRoutes()
+  const redirect = typeof route.query.redirect === 'string'
+    && route.query.redirect.startsWith('/')
+    && !route.query.redirect.startsWith('//')
+    ? route.query.redirect
+    : (loginInfo.roleList.length === 1 && loginInfo.defaultRoute && router.getRoutes().some(item => item.path === loginInfo.defaultRoute) ? loginInfo.defaultRoute : '/workspace')
+  await router.replace(redirect)
+}
+
+async function handleContextSelection() {
+  const selection = contextSelection.value
+  const choice = selection?.choices[Number(selectedChoice.value)]
+  if (!selection || !choice || selectedChoice.value === '' || isSubmitting.value) return
+  isSubmitting.value = true
+  formError.value = ''
+  try {
+    const info = await selectLoginContext({ ticket: selection.ticket, tenantId: choice.tenantId, orgId: choice.orgId })
+    contextSelection.value = null
+    await finishLogin(info)
+  } catch (error: unknown) {
+    contextSelection.value = null
+    selectedChoice.value = ''
+    captchaVerification.value = ''
+    captchaPassed.value = !captchaRequired.value
+    formError.value = error instanceof Error ? error.message : '票据已失效，请重新登录'
+  } finally {
+    isSubmitting.value = false
   }
 }
 
@@ -133,21 +171,30 @@ onMounted(initializeLogin)
     </header>
 
     <form class="login-form" novalidate @submit.prevent="handleSubmit">
-      <label class="field">
+      <label v-if="contextSelection" class="field">
+        <span>选择工作空间</span>
+        <select v-model="selectedChoice" :disabled="isSubmitting">
+          <option disabled value="">请选择租户及机构</option>
+          <option v-for="(choice, index) in contextSelection.choices" :key="choice.tenantId + ':' + choice.orgId" :value="String(index)">
+            {{ choice.tenantName || choice.tenantId }} / {{ choice.orgName || choice.orgId }}
+          </option>
+        </select>
+      </label>
+      <label v-if="!contextSelection" class="field">
         <span>账号</span>
         <div class="field__control">
           <input
             v-model="loginUsername"
             type="text"
             autocomplete="username"
-            placeholder="账号 / 手机号 / 邮箱"
+            placeholder="账号"
             @focus="isEmailFocused = true"
             @blur="isEmailFocused = false"
           />
         </div>
       </label>
 
-      <label class="field">
+      <label v-if="!contextSelection" class="field">
         <span>登录密码</span>
         <div class="field__control">
           <input
@@ -169,7 +216,7 @@ onMounted(initializeLogin)
       </label>
 
       <BlockPuzzleCaptcha
-        v-if="initInfo && captchaRequired"
+        v-if="!contextSelection && initInfo && captchaRequired"
         :captcha-type="captchaType"
         :disabled="isInitializing || isSubmitting"
         @verified="onCaptchaVerified"
@@ -204,7 +251,7 @@ onMounted(initializeLogin)
         :aria-busy="isSubmitting"
       >
         <span v-if="isSubmitting" class="button-spinner" aria-hidden="true" />
-        {{ isSubmitting ? '正在验证数据身份' : '安全登录' }}
+        {{ isSubmitting ? '正在验证数据身份' : contextSelection ? '进入工作空间' : '安全登录' }}
       </button>
     </form>
   </AuthShell>

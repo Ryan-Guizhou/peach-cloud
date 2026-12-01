@@ -124,6 +124,15 @@ export interface LoginInfo {
   permissionSnapshot?: LoginPermissionSnapshot
 }
 
+export interface LoginContextSelection {
+  loginState: 'CONTEXT_REQUIRED'
+  ticket: string
+  expiresInSeconds: number
+  choices: Array<{ tenantId: string; tenantName?: string; orgId: string; orgName?: string }>
+}
+
+export type LoginResult = LoginInfo | LoginContextSelection
+
 export interface AuthSession {
   token: string
   userId: string
