@@ -95,8 +95,13 @@ public class LoginPermissionCacheRefresher {
         UserVO userVO = users.get(0);
         UserOrgVO currentUserOrg = resolveUserOrg(userVO.getUserId(), tenantId, orgId);
         if (currentUserOrg == null) {
+            String userId = userVO.getUserId();
+            stringRedisTemplate.delete(SaTokenConstant.userApiResourceCacheKey(userId, tenantId, orgId));
+            stringRedisTemplate.delete(SatokenConstant.userContextCacheKey(userId, tenantId, orgId));
+            stringRedisTemplate.delete(SatokenConstant.userButtonResourceCacheKey(userId, tenantId, orgId));
             return;
         }
+
         RoleQO roleQO = new RoleQO();
         roleQO.setTenantId(tenantId);
         roleQO.setOrgId(orgId);
@@ -108,7 +113,7 @@ public class LoginPermissionCacheRefresher {
     }
 
     /**
-     * 将同一用户、机构和快照写入当前兼容缓存；调用方必须提供已验证的绑定。
+     * 将全局身份资料与租户机构权限缓存分离；调用方必须提供已验证的绑定。
      * @param userVO 用户基础信息
      * @param currentUserOrg 当前有效机构绑定
      * @param snapshot 当前机构权限快照
@@ -116,27 +121,32 @@ public class LoginPermissionCacheRefresher {
     public void writeCache(UserVO userVO, UserOrgVO currentUserOrg,
                            LoginPermissionSnapshotVO snapshot) {
         String userId = userVO.getUserId();
+        String tenantId = currentUserOrg.getTenantId();
+        String orgId = currentUserOrg.getOrgId();
         String profileKey = SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId;
-        String apiKey = SaTokenConstant.userApiResourceCacheKey(
-                userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
-        String legacyApiKey = SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId;
-        String buttonKey = "peach:security:user:button-resources:" + userId;
-        stringRedisTemplate.delete(profileKey);
+        String contextKey = SatokenConstant.userContextCacheKey(userId, tenantId, orgId);
+        String apiKey = SaTokenConstant.userApiResourceCacheKey(userId, tenantId, orgId);
+        String buttonKey = SatokenConstant.userButtonResourceCacheKey(userId, tenantId, orgId);
         stringRedisTemplate.delete(apiKey);
-        stringRedisTemplate.delete(legacyApiKey);
         stringRedisTemplate.delete(buttonKey);
+        stringRedisTemplate.delete(contextKey);
+        // 清除旧用户级授权键，避免不同租户机构之间共享权限。
+        stringRedisTemplate.delete(SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId);
+        stringRedisTemplate.delete(SatokenConstant.USER_BUTTON_RESOURCE_CACHE_PREFIX + userId);
 
         Map<String, String> profile = new LinkedHashMap<>();
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_ID, userId);
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_CODE, userVO.getUserCode());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_NAME, userVO.getUserName());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_TENANT_ID, currentUserOrg.getTenantId());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_TENANT_NAME, currentUserOrg.getTenantName());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_ID, currentUserOrg.getOrgId());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_CODE, currentUserOrg.getOrgCode());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_NAME, currentUserOrg.getOrgName());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_CONTEXT_VERSION, "1");
+        profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_CODE, StringUtil.nvl(userVO.getUserCode(), ""));
+        profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_NAME, StringUtil.nvl(userVO.getUserName(), ""));
         stringRedisTemplate.opsForHash().putAll(profileKey, profile);
+
+        Map<String, String> context = new LinkedHashMap<>();
+        context.put(SatokenConstant.USER_PROFILE_FIELD_USER_ID, userId);
+        context.put(SatokenConstant.USER_PROFILE_FIELD_TENANT_ID, tenantId);
+        context.put(SatokenConstant.USER_PROFILE_FIELD_TENANT_NAME, StringUtil.nvl(currentUserOrg.getTenantName(), ""));
+        context.put(SatokenConstant.USER_PROFILE_FIELD_ORG_ID, orgId);
+        context.put(SatokenConstant.USER_PROFILE_FIELD_ORG_CODE, StringUtil.nvl(currentUserOrg.getOrgCode(), ""));
+        context.put(SatokenConstant.USER_PROFILE_FIELD_ORG_NAME, StringUtil.nvl(currentUserOrg.getOrgName(), ""));
 
         Set<String> apiResources = snapshot.getApiResourceCodes() == null
                 ? new LinkedHashSet<>()
@@ -147,12 +157,12 @@ public class LoginPermissionCacheRefresher {
         if (!apiResources.isEmpty()) {
             String[] resourceValues = apiResources.toArray(new String[0]);
             stringRedisTemplate.opsForSet().add(apiKey, resourceValues);
-            // 双写旧版 Key，保证 Gateway 滚动升级期间的旧实例仍可读取权限缓存。
-            stringRedisTemplate.opsForSet().add(legacyApiKey, resourceValues);
         }
         if (!buttonResources.isEmpty()) {
             stringRedisTemplate.opsForSet().add(buttonKey, buttonResources.toArray(new String[0]));
         }
+        // 最后发布上下文；业务服务在此之前拒绝恢复该范围的上下文。
+        stringRedisTemplate.opsForHash().putAll(contextKey, context);
         log.debug("Refreshed login permission cache, userId={}, tenantId={}, orgId={}",
                 userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
     }

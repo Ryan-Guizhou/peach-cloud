@@ -1,5 +1,7 @@
 package com.peach.satoken.support;
 
+import cn.dev33.satoken.stp.StpUtil;
+import com.peach.common.constant.SaTokenConstant;
 import com.peach.satoken.constant.SatokenConstant;
 import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
@@ -7,14 +9,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Indexed;
+import org.springframework.util.StringUtils;
 
 import java.util.Map;
 
 /**
- * 从 Redis Hash 加载用户上下文，保留缓存键约定并校验用户 ID 一致性。
- * 上下文包含用户ID、编码、姓名、租户、组织和语言等信息，
- * 缓存 Key 格式为 {@link SatokenConstant#USER_PROFILE_CACHE_PREFIX} + userId，使用 Hash 结构存储字段。
- * 缓存缺失或 userId 不匹配时返回 {@code null}。
+ * 从当前已认证令牌会话获取租户机构范围，再读取相同范围的缓存。
+ * 用户级基础资料缓存仅提供身份展示信息，不能确定租户、机构或权限范围。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,94 +30,87 @@ public class UserContextSupport {
     private final StringRedisTemplate redisTemplate;
 
     /**
-     * 根据用户ID查询并构建用户上下文对象。
-     *
-     * <p>从 Redis 中读取指定 Key 的 Hash 数据，校验 userId 是否一致，
-     * 若成功则封装为 {@link UserContext} 对象，否则返回 {@code null}。</p>
-     *
-     * @param userId 用户ID（不可为空，为空时直接返回 {@code null}）
-     * @return 用户上下文对象，若缓存不存在或数据无效则返回 {@code null}
+     * 恢复当前已认证用户的业务上下文。缺失会话、范围、版本或不匹配的缓存时拒绝恢复。
+     * @param userId 已认证用户业务 ID
+     * @return 与当前令牌一致的上下文；不可恢复时返回 null
      */
     public UserContext getUserContextByUserId(String userId) {
-        if (isBlank(userId)) {
-            log.warn("getUserContextByUserId called with empty/null userId, return null");
+        Object loginId = StpUtil.getLoginIdDefaultNull();
+        if (!StringUtils.hasText(userId) || loginId == null || !userId.equals(String.valueOf(loginId))) {
             return null;
         }
 
-        String key = SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId;
-        log.debug("Loading user context from redis, userId={}", userId);
-
-        Map<Object, Object> values = redisTemplate.opsForHash().entries(key);
-
-        if (values == null || values.isEmpty()) {
-            log.debug("User context cache miss, userId={}", userId);
+        String token = StpUtil.getTokenValue();
+        if (!StringUtils.hasText(token)) {
             return null;
         }
 
-        // 校验缓存中 userId 是否匹配，防止脏数据
-        String cachedUserId = value(values, SatokenConstant.USER_PROFILE_FIELD_USER_ID);
-        if (!userId.equals(cachedUserId)) {
-            log.warn("User ID mismatch in user context cache, expected={}, actual={}",
-                    userId, cachedUserId);
+        var session = StpUtil.getStpLogic().getTokenSessionByToken(token, false);
+        if (session == null) {
+            return null;
+        }
+
+        String tenantId = session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID);
+        String orgId = session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID);
+        String version = session.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION);
+        if (!StringUtils.hasText(tenantId) || !StringUtils.hasText(orgId) || !StringUtils.hasText(version)) {
+            return null;
+        }
+
+        long contextVersion;
+        try {
+            contextVersion = Long.parseLong(version);
+        } catch (NumberFormatException exception) {
+            log.warn("Invalid token context version, userId={}", userId);
+            return null;
+        }
+
+        if (contextVersion <= 0) {
+            return null;
+        }
+
+        String key = SatokenConstant.userContextCacheKey(userId, tenantId, orgId);
+        Map<Object, Object> scope = redisTemplate.opsForHash().entries(key);
+        if (scope == null || !userId.equals(scope.get(SatokenConstant.USER_PROFILE_FIELD_USER_ID))
+                || !tenantId.equals(scope.get(SatokenConstant.USER_PROFILE_FIELD_TENANT_ID))
+                || !orgId.equals(scope.get(SatokenConstant.USER_PROFILE_FIELD_ORG_ID))) {
+            log.warn("User context cache missing or mismatched, userId={}", userId);
+            return null;
+        }
+
+        Map<Object, Object> identity = redisTemplate.opsForHash()
+                .entries(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId);
+        if (identity == null || !userId.equals(identity.get(SatokenConstant.USER_PROFILE_FIELD_USER_ID))) {
+            return null;
+        }
+
+        String userCode = value(identity, SatokenConstant.USER_PROFILE_FIELD_USER_CODE);
+        if (!StringUtils.hasText(userCode)) {
             return null;
         }
 
         UserContext context = new UserContext();
         context.setUserId(userId);
-        context.setUserCode(value(values, SatokenConstant.USER_PROFILE_FIELD_USER_CODE));
-        context.setUserName(value(values, SatokenConstant.USER_PROFILE_FIELD_USER_NAME));
-        context.setTenantId(value(values, SatokenConstant.USER_PROFILE_FIELD_TENANT_ID));
-        context.setTenantName(value(values, SatokenConstant.USER_PROFILE_FIELD_TENANT_NAME));
-        context.setOrgId(value(values, SatokenConstant.USER_PROFILE_FIELD_ORG_ID));
-        context.setOrgCode(value(values, SatokenConstant.USER_PROFILE_FIELD_ORG_CODE));
-        context.setOrgName(value(values, SatokenConstant.USER_PROFILE_FIELD_ORG_NAME));
-        context.setLang(value(values, SatokenConstant.USER_PROFILE_FIELD_LANG));
-        context.setContextVersion(longValue(values, SatokenConstant.USER_PROFILE_FIELD_CONTEXT_VERSION));
-
-        log.debug("User context loaded successfully, userId: {}", userId);
+        context.setUserCode(userCode);
+        context.setUserName(value(identity, SatokenConstant.USER_PROFILE_FIELD_USER_NAME));
+        context.setTenantId(tenantId);
+        context.setTenantName(value(scope, SatokenConstant.USER_PROFILE_FIELD_TENANT_NAME));
+        context.setOrgId(orgId);
+        context.setOrgCode(value(scope, SatokenConstant.USER_PROFILE_FIELD_ORG_CODE));
+        context.setOrgName(value(scope, SatokenConstant.USER_PROFILE_FIELD_ORG_NAME));
+        context.setLang(value(identity, SatokenConstant.USER_PROFILE_FIELD_LANG));
+        context.setContextVersion(contextVersion);
         return context;
     }
 
     /**
-     * 从 Hash 中安全获取字符串值。
-     *
-     * @param values Redis Hash 结果集
-     * @param field  字段名
-     * @return 字段对应的字符串值，若不存在则返回 {@code null}
+     * 读取缓存字段的字符串值。
+     * @param values 缓存字段集合
+     * @param field 字段名
+     * @return 字段对应的值；不存在时返回 null
      */
     private String value(Map<Object, Object> values, String field) {
         Object value = values.get(field);
         return value == null ? null : String.valueOf(value);
-    }
-
-    /**
-     * 从 Hash 中安全获取 long 值。
-     *
-     * @param values Redis Hash 结果集
-     * @param field  字段名
-     * @return 字段对应的 long 值，若转换失败或不存在则返回 0L
-     */
-    private long longValue(Map<Object, Object> values, String field) {
-        String value = value(values, field);
-        if (isBlank(value)) {
-            return 0L;
-        }
-        try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            log.warn("Failed to parse long value for field '{}', value: '{}', return default 0L",
-                    field, value, e);
-            return 0L;
-        }
-    }
-
-    /**
-     * 判断字符串是否为空或仅包含空白字符。
-     *
-     * @param value 待判断字符串
-     * @return {@code true} 若为空或空白，否则 {@code false}
-     */
-    private boolean isBlank(String value) {
-        return value == null || value.isBlank();
     }
 }
