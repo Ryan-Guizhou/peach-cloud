@@ -291,10 +291,27 @@
         FROM PEACH_AUTH_FUNCTION
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
           AND ORG_ID = #{orgId,jdbcType=VARCHAR}
-          AND IS_DELETE = 0
-          AND PARTY_CODE IN
-        <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
-            #{item,jdbcType=VARCHAR}
-        </foreach>
+          AND COALESCE(IS_DELETE, 0) = 0
+          AND PARTY_TYPE = 'ROLE'
+          AND STATE IN ('ENABLE', 'ENABLED')
+          AND EXISTS (
+              SELECT 1
+              FROM PEACH_FUNCTION f
+              WHERE f.TENANT_ID = PEACH_AUTH_FUNCTION.TENANT_ID
+                AND f.FUNC_CODE = PEACH_AUTH_FUNCTION.FUNC_CODE
+                AND COALESCE(f.IS_DELETE, 0) = 0
+                AND COALESCE(f.IS_DISABLE, 0) = 0
+          )
+        <choose>
+            <when test="partyCodes != null and partyCodes.size() > 0">
+                AND PARTY_CODE IN
+                <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
+                    #{item,jdbcType=VARCHAR}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
     </select>
 </mapper>

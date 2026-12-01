@@ -53,6 +53,12 @@ public class LoginPermissionCacheRefresher {
 
     private final AuthPartyDao authPartyDao;
 
+    /**
+     * 刷新指定机构内拥有目标角色的用户权限缓存。
+     * @param tenantId 租户业务 ID
+     * @param orgId 机构业务 ID
+     * @param roleCode 角色编码
+     */
     public void refreshUsersByRole(String tenantId, String orgId, String roleCode) {
         if (StringUtil.isBlank(tenantId) || StringUtil.isBlank(orgId) || StringUtil.isBlank(roleCode)) {
             return;
@@ -70,6 +76,12 @@ public class LoginPermissionCacheRefresher {
         }
     }
 
+    /**
+     * 仅刷新用户在指定租户机构中的有效权限，不复用其他机构的绑定。
+     * @param tenantId 租户业务 ID
+     * @param orgId 机构业务 ID
+     * @param userCode 用户编码
+     */
     public void refreshUserByCode(String tenantId, String orgId, String userCode) {
         if (StringUtil.isBlank(tenantId) || StringUtil.isBlank(orgId) || StringUtil.isBlank(userCode)) {
             return;
@@ -81,7 +93,6 @@ public class LoginPermissionCacheRefresher {
             return;
         }
         UserVO userVO = users.get(0);
-        UserSensitiveFieldSupport.decryptUserFields(userVO);
         UserOrgVO currentUserOrg = resolveUserOrg(userVO.getUserId(), tenantId, orgId);
         if (currentUserOrg == null) {
             return;
@@ -96,6 +107,12 @@ public class LoginPermissionCacheRefresher {
         writeCache(userVO, currentUserOrg, snapshot);
     }
 
+    /**
+     * 将同一用户、机构和快照写入当前兼容缓存；调用方必须提供已验证的绑定。
+     * @param userVO 用户基础信息
+     * @param currentUserOrg 当前有效机构绑定
+     * @param snapshot 当前机构权限快照
+     */
     public void writeCache(UserVO userVO, UserOrgVO currentUserOrg,
                            LoginPermissionSnapshotVO snapshot) {
         String userId = userVO.getUserId();
@@ -140,16 +157,24 @@ public class LoginPermissionCacheRefresher {
                 userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
     }
 
+    /**
+     * 仅查找指定租户和机构的有效绑定，缺少目标绑定时禁止回退到其他机构。
+     * @param userId 用户业务 ID
+     * @param tenantId 目标租户
+     * @param orgId 目标机构
+     * @return 精确匹配的绑定；不存在时返回 null
+     */
     private UserOrgVO resolveUserOrg(String userId, String tenantId, String orgId) {
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserIdAndTenantId(userId, tenantId);
         if (CollectionUtils.isEmpty(userOrgList)) {
             return null;
         }
         for (UserOrgVO userOrgVO : userOrgList) {
-            if (userOrgVO != null && orgId.equals(userOrgVO.getOrgId())) {
+            if (userOrgVO != null && tenantId.equals(userOrgVO.getTenantId())
+                    && orgId.equals(userOrgVO.getOrgId())) {
                 return userOrgVO;
             }
         }
-        return userOrgList.get(0);
+        return null;
     }
 }

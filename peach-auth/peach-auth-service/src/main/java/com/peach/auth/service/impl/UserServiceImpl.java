@@ -24,6 +24,8 @@ import com.peach.auth.service.assembler.LoginPermissionAssembler;
 import com.peach.auth.service.support.LoginPermissionCacheRefresher;
 import com.peach.auth.service.support.LoginInitConfigSupport;
 import com.peach.auth.service.support.UserSensitiveFieldSupport;
+import com.peach.auth.service.support.TenantLoginAvailability;
+import com.peach.auth.service.support.RoleDefaultRouteSupport;
 import com.peach.auth.vo.LoginInitVO;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.auth.vo.LoginPermissionSnapshotVO;
@@ -60,7 +62,7 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements IUserService {
-    private final com.peach.auth.service.support.TenantLoginAvailability tenantLoginAvailability;
+    private final TenantLoginAvailability tenantLoginAvailability;
 
     private final UserDao userDao;
 
@@ -134,7 +136,6 @@ public class UserServiceImpl implements IUserService {
             return Response.fail("Username or password is incorrect");
         }
         loginLockService.clearOnSuccess(username);
-        UserSensitiveFieldSupport.decryptUserFields(userVO);
 
         String userId = userVO.getUserId();
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
@@ -180,7 +181,6 @@ public class UserServiceImpl implements IUserService {
         if (ObjectUtil.isNull(userVO)) {
             return Response.fail("The current user does not exist");
         }
-        UserSensitiveFieldSupport.decryptUserFields(userVO);
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserIdAndTenantId(userId, switchContextDTO.getTenantId());
         if (CollectionUtils.isEmpty(userOrgList)) {
             return Response.fail("The current user is not bound to the target tenant");
@@ -316,7 +316,7 @@ public class UserServiceImpl implements IUserService {
         loginInfo.setPermissionList(snapshot.getPermissionList());
         loginInfo.setPermissionSnapshot(snapshot);
         loginInfo.setToken(token);
-        loginInfo.setDefaultRoute(com.peach.auth.service.support.RoleDefaultRouteSupport.resolve(snapshot));
+        loginInfo.setDefaultRoute(RoleDefaultRouteSupport.resolve(snapshot));
         return loginInfo;
     }
 
@@ -334,7 +334,7 @@ public class UserServiceImpl implements IUserService {
     }
 
     /**
-     * 依次使用请求选择、用户默认机构、默认绑定和首个可用绑定确定登录上下文。
+     * 显式指定范围必须精确匹配；未指定时才使用默认机构、默认绑定和首个可用绑定。
      *
      * @param loginDTO 客户端请求选择的租户机构
      * @param userVO 包含默认机构的用户
@@ -342,11 +342,11 @@ public class UserServiceImpl implements IUserService {
      * @return 用于建立会话的机构绑定
      */
     private UserOrgVO resolveUserOrg(LoginDTO loginDTO, UserVO userVO, List<UserOrgVO> userOrgList) {
-        UserOrgVO matched = matchUserOrgByLoginSelection(loginDTO, userOrgList);
-        if (matched != null) {
-            return matched;
+        if (StringUtil.isNotBlank(loginDTO.getTenantId()) || StringUtil.isNotBlank(loginDTO.getOrgId())) {
+            return matchUserOrgByLoginSelection(loginDTO, userOrgList);
         }
-        matched = matchUserOrgByDefaultOrgId(userVO, userOrgList);
+
+        UserOrgVO matched = matchUserOrgByDefaultOrgId(userVO, userOrgList);
         if (matched != null) {
             return matched;
         }
@@ -369,6 +369,10 @@ public class UserServiceImpl implements IUserService {
             return null;
         }
         for (UserOrgVO userOrgVO : userOrgList) {
+            if (userOrgVO == null) {
+                continue;
+            }
+
             boolean tenantMatch = StringUtil.isBlank(loginDTO.getTenantId())
                     || loginDTO.getTenantId().equals(userOrgVO.getTenantId());
             boolean orgMatch = StringUtil.isBlank(loginDTO.getOrgId())

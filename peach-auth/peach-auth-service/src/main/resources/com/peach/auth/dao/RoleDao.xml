@@ -320,16 +320,15 @@
            AND r.org_id = p.org_id
            AND r.role_code = p.role_code
         <where>
-            (r.is_delete is null OR r.is_delete != 1)
-            AND (p.is_delete is null OR p.is_delete != 1)
-            <if test="tenantId != null and tenantId != ''">
-                AND r.tenant_id = #{tenantId,jdbcType=VARCHAR}
-            </if>
-            <if test="orgId != null and orgId != ''">
-                AND r.org_id = #{orgId,jdbcType=VARCHAR}
-            </if>
-            <if test="userCode != null and userCode != ''">
-                and p.party_code = #{userCode}
+            COALESCE(r.IS_DELETE, 0) = 0
+            AND COALESCE(p.IS_DELETE, 0) = 0
+            AND p.PARTY_TYPE = 'USER'
+            AND p.ROLE_TYPE = r.ROLE_TYPE
+            AND r.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+            AND r.ORG_ID = #{orgId,jdbcType=VARCHAR}
+            AND p.PARTY_CODE = #{userCode,jdbcType=VARCHAR}
+            <if test="tenantId == null or tenantId == '' or orgId == null or orgId == '' or userCode == null or userCode == ''">
+                AND 1 = 0
             </if>
         </where>
     </select>

@@ -300,10 +300,43 @@
         FROM PEACH_AUTH_RESOURCE
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
           AND ORG_ID = #{orgId,jdbcType=VARCHAR}
-          AND IS_DELETE = 0
-          AND PARTY_CODE IN
-        <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
-            #{item,jdbcType=VARCHAR}
-        </foreach>
+          AND COALESCE(IS_DELETE, 0) = 0
+          AND OP_TYPE IN ('API', 'BUTTON')
+          AND EXISTS (
+              SELECT 1
+              FROM PEACH_AUTH_FUNCTION af
+              INNER JOIN PEACH_FUNCTION f
+                  ON f.TENANT_ID = af.TENANT_ID
+                 AND f.FUNC_CODE = af.FUNC_CODE
+              WHERE af.TENANT_ID = PEACH_AUTH_RESOURCE.TENANT_ID
+                AND af.ORG_ID = PEACH_AUTH_RESOURCE.ORG_ID
+                AND af.PARTY_CODE = PEACH_AUTH_RESOURCE.PARTY_CODE
+                AND af.FUNC_CODE = PEACH_AUTH_RESOURCE.FUNC_CODE
+                AND af.PARTY_TYPE = 'ROLE'
+                AND af.STATE IN ('ENABLE', 'ENABLED')
+                AND COALESCE(af.IS_DELETE, 0) = 0
+                AND COALESCE(f.IS_DELETE, 0) = 0
+                AND COALESCE(f.IS_DISABLE, 0) = 0
+          )
+          AND EXISTS (
+              SELECT 1
+              FROM PEACH_RESOURCE r
+              WHERE r.TENANT_ID = PEACH_AUTH_RESOURCE.TENANT_ID
+                AND r.FUNC_CODE = PEACH_AUTH_RESOURCE.FUNC_CODE
+                AND r.RESOURCE_TYPE = PEACH_AUTH_RESOURCE.OP_TYPE
+                AND r.RESOURCE_CODE = PEACH_AUTH_RESOURCE.RESOURCE_CODE
+                AND COALESCE(r.IS_DELETE, 0) = 0
+          )
+        <choose>
+            <when test="partyCodes != null and partyCodes.size() > 0">
+                AND PARTY_CODE IN
+                <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
+                    #{item,jdbcType=VARCHAR}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
     </select>
 </mapper>

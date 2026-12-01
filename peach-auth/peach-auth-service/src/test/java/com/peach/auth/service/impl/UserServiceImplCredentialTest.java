@@ -6,15 +6,18 @@ import com.peach.auth.common.util.InstanceLazyLoader;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.dto.LoginDTO;
+import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.service.LoginLockService;
 import com.peach.auth.service.support.LoginInitConfigSupport;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.auth.vo.UserVO;
+import com.peach.auth.vo.UserOrgVO;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RedissonClient;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -52,7 +55,7 @@ class UserServiceImplCredentialTest {
         row.setPassword(Base64.getEncoder().encodeToString("matching-fixture".getBytes(StandardCharsets.UTF_8)));
         when(locks.checkLock(request.getUsername())).thenReturn(new LoginLockStatusVO());
         when(users.login(eq(request.getUsername()), anyString())).thenReturn(row);
-        when(orgs.selectByUserId(row.getUserId())).thenReturn(java.util.List.of());
+        when(orgs.selectByUserId(row.getUserId())).thenReturn(List.of());
 
         try (var loader = mockStatic(InstanceLazyLoader.class)) {
             loader.when(() -> InstanceLazyLoader.getInstance(RedissonClient.class))
@@ -69,12 +72,43 @@ class UserServiceImplCredentialTest {
         verify(orgs).selectByUserId(row.getUserId());
     }
 
+    @Test
+    void shouldRejectExplicitContextThatIsNotAmongUserBindings() {
+        var request = request();
+        request.setTenantId("requested-tenant");
+        request.setOrgId("requested-org");
+        var row = new UserVO();
+        row.setUserId("context-regression-id");
+        row.setPassword(Base64.getEncoder().encodeToString("context-fixture".getBytes(StandardCharsets.UTF_8)));
+        var binding = new UserOrgVO();
+        binding.setTenantId("other-tenant");
+        binding.setOrgId("other-org");
+        when(locks.checkLock(request.getUsername())).thenReturn(new LoginLockStatusVO());
+        when(users.login(eq(request.getUsername()), anyString())).thenReturn(row);
+        when(orgs.selectByUserId(row.getUserId())).thenReturn(List.of(binding));
+
+        try (var loader = mockStatic(InstanceLazyLoader.class)) {
+            loader.when(() -> InstanceLazyLoader.getInstance(RedissonClient.class))
+                    .thenReturn(mock(RedissonClient.class));
+
+            try (var rsa = mockStatic(RsaPasswordUtil.class);
+                 var sessions = mockStatic(StpUtil.class)) {
+                rsa.when(() -> RsaPasswordUtil.decrypt(request.getPassword())).thenReturn("context-fixture");
+                assertThat(service.login(request).getMsg()).contains("No matching tenant or organization");
+                sessions.verifyNoInteractions();
+            }
+        }
+
+        verify(locks).clearOnSuccess(request.getUsername());
+        verify(locks, never()).recordFailure(request.getUsername());
+    }
+
     /**
      * 自助注册尚未实现持久化时必须明确失败，不可返回虚假的注册成功。
      */
     @Test
     void shouldRejectUnavailableSelfRegistration() {
-        assertThat(service.register(new com.peach.auth.dto.RegisterDTO()).isSuccess()).isFalse();
+        assertThat(service.register(new RegisterDTO()).isSuccess()).isFalse();
         verifyNoInteractions(users, orgs, locks);
     }
 
