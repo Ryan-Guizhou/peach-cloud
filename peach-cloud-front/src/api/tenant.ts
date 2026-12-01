@@ -3,10 +3,26 @@ import type { ApiResponse } from '../types/auth'
 
 export type TenantStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED'
 
+export type OrganizationMode = 'NONE' | 'FLAT' | 'TREE'
+
+export interface TenantInitTask {
+  id: string
+  taskCode: string
+  taskName: string
+  taskSeq: number
+  status: string
+  retryCount?: number
+  maxRetry?: number
+  nextRetryTime?: string
+  endTime?: string
+  errorCode?: string
+}
+
 export interface TenantSave {
   tenantCode: string
   tenantName: string
   tenantType: string
+  orgMode?: OrganizationMode
   description?: string | null
   contactName?: string | null
   contactPhone?: string | null
@@ -17,6 +33,9 @@ export interface Tenant extends TenantSave {
   id: string
   tenantId: string
   status: TenantStatus
+  initStatus?: string
+  rootOrgId?: string
+  initTasks?: TenantInitTask[]
   version: number
   activatedTime?: string | null
   closedAt?: string | null

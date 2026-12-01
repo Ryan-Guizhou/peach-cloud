@@ -229,12 +229,22 @@ public class OrganizationServiceImpl implements IOrganizationService {
         Integer level = row.getOrgLevel();
         if (StringUtil.isBlank(rootId) || StringUtil.isBlank(path) || level == null
                 || level < 0 || level > MAX_LEVEL || path.length() > 1024
-                || !path.matches("(/[^/]{32})+/") || !path.startsWith("/" + rootId + "/")
+                || !path.matches("(/[0-9a-fA-F]{32})+/") || !path.startsWith("/" + rootId + "/")
                 || !path.endsWith("/" + row.getOrgId() + "/")) {
             return false;
         }
 
-        return path.length() == (level + 1) * 33 + 1;
+        if (path.length() != (level + 1) * 33 + 1) {
+            return false;
+        }
+
+        if (level == 0) {
+            return "ROOT".equals(row.getOrgType()) && rootId.equals(row.getOrgId())
+                    && StringUtil.isBlank(row.getParentOrgId());
+        }
+
+        return !"ROOT".equals(row.getOrgType()) && StringUtil.isNotBlank(row.getParentOrgId())
+                && path.endsWith("/" + row.getParentOrgId() + "/" + row.getOrgId() + "/");
     }
 
     /**

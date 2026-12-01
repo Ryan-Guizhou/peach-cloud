@@ -18,6 +18,20 @@ const mutating = ref(false)
 const editing = ref<Tenant>()
 const formRef = ref<FormInstance>()
 const form = reactive<TenantSave>(emptyForm())
+const progressOpen = ref(false)
+const progressTenant = ref<Tenant>()
+const progressLoading = ref(false)
+const progressError = ref('')
+let progressGeneration = 0
+const modeOptions = [{ value: 'NONE', label: '无业务机构' }, { value: 'FLAT', label: '平级机构' }, { value: 'TREE', label: '树形机构' }]
+const initLabels: Record<string, string> = { PENDING: '待执行', RUNNING: '执行中', SUCCESS: '已完成', FAILED: '失败', CANCELLED: '已取消' }
+const taskColumns = [
+  { title: '初始化步骤', dataIndex: 'taskName' },
+  { title: '状态', dataIndex: 'status', width: 100 },
+  { title: '失败次数', dataIndex: 'retryCount', width: 100 },
+  { title: '下次重试', dataIndex: 'nextRetryTime' },
+  { title: '错误码', dataIndex: 'errorCode' },
+]
 const statusLabels: Record<TenantStatus, string> = { PENDING: '待激活', ACTIVE: '已激活', SUSPENDED: '已暂停', CLOSED: '已关闭' }
 const statusOptions = Object.entries(statusLabels).map(([value, label]) => ({ value, label }))
 const typeOptions = [{ value: 'ENTERPRISE', label: '企业' }, { value: 'PERSONAL', label: '个人' }]
@@ -28,6 +42,8 @@ const columns = [
   { title: '租户名称', dataIndex: 'tenantName', width: 200, ellipsis: true },
   { title: '类型', dataIndex: 'tenantType', width: 110 },
   { title: '状态', dataIndex: 'status', width: 110 },
+  { title: '机构模式', dataIndex: 'orgMode', width: 130 },
+  { title: '开通状态', dataIndex: 'initStatus', width: 110 },
   { title: '联系人', dataIndex: 'contactName', width: 140, ellipsis: true },
   { title: '创建时间', dataIndex: 'createTime', width: 190 },
   { title: '操作', dataIndex: 'actions', width: 300, fixed: 'right' as const },
@@ -37,7 +53,7 @@ let detailGeneration = 0
 let disposed = false
 
 function emptyForm(): TenantSave {
-  return { tenantCode: '', tenantName: '', tenantType: 'ENTERPRISE', description: '', contactName: '', contactPhone: '', contactEmail: '' }
+  return { tenantCode: '', tenantName: '', tenantType: 'ENTERPRISE', orgMode: 'NONE', description: '', contactName: '', contactPhone: '', contactEmail: '' }
 }
 
 async function loadData() {
@@ -87,7 +103,7 @@ async function openEdit(row: Tenant) {
     const detail = await fetchTenant(row.id)
     if (disposed || generation !== detailGeneration) return
     editing.value = detail
-    Object.assign(form, { tenantCode: detail.tenantCode, tenantName: detail.tenantName, tenantType: detail.tenantType, description: detail.description ?? '', contactName: detail.contactName ?? '', contactPhone: detail.contactPhone ?? '', contactEmail: detail.contactEmail ?? '' })
+    Object.assign(form, { tenantCode: detail.tenantCode, tenantName: detail.tenantName, tenantType: detail.tenantType, orgMode: detail.orgMode, description: detail.description ?? '', contactName: detail.contactName ?? '', contactPhone: detail.contactPhone ?? '', contactEmail: detail.contactEmail ?? '' })
     formRef.value?.clearValidate()
     modalOpen.value = true
   } catch (error: unknown) {
@@ -114,7 +130,28 @@ async function save() {
   }
 }
 
+function canActivate(row: Tenant) {
+  return row.initStatus === 'SUCCESS' && Boolean(row.rootOrgId)
+}
+
+async function openProgress(row: Tenant) {
+  const generation = ++progressGeneration
+  progressOpen.value = true
+  progressTenant.value = row
+  progressLoading.value = true
+  progressError.value = ''
+  try {
+    const detail = await fetchTenant(row.id)
+    if (!disposed && generation === progressGeneration) progressTenant.value = detail
+  } catch (error: unknown) {
+    if (!disposed && generation === progressGeneration) progressError.value = error instanceof Error ? error.message : '加载开通进度失败'
+  } finally {
+    if (!disposed && generation === progressGeneration) progressLoading.value = false
+  }
+}
+
 async function mutate(row: Tenant, status?: TenantStatus) {
+  if (status === 'ACTIVE' && !canActivate(row)) return
   if (mutating.value || !hasPermission(status ? 'tenant:status' : 'tenant:delete')) return
   mutating.value = true
   try {
@@ -137,7 +174,7 @@ function paginate(page: { current?: number; pageSize?: number }) {
 }
 
 onMounted(() => { void loadData() })
-onBeforeUnmount(() => { disposed = true; detailGeneration++; controller?.abort() })
+onBeforeUnmount(() => { disposed = true; detailGeneration++; progressGeneration++; controller?.abort() })
 </script>
 
 <template>
@@ -166,12 +203,15 @@ onBeforeUnmount(() => { disposed = true; detailGeneration++; controller?.abort()
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'status'"><a-tag>{{ statusLabels[(record as Tenant).status] }}</a-tag></template>
           <template v-else-if="column.dataIndex === 'tenantType'">{{ typeOptions.find(option => option.value === record.tenantType)?.label ?? record.tenantType }}</template>
+          <template v-else-if="column.dataIndex === 'orgMode'">{{ modeOptions.find(option => option.value === record.orgMode)?.label ?? '未配置' }}</template>
+          <template v-else-if="column.dataIndex === 'initStatus'"><a-tag>{{ initLabels[record.initStatus] ?? '未登记' }}</a-tag></template>
           <template v-else-if="column.dataIndex === 'actions'">
             <a-space wrap>
+              <a-button v-if="hasPermission('tenant:view')" type="link" @click="openProgress(record as Tenant)">开通进度</a-button>
               <a-button v-if="hasPermission('tenant:update')" type="link" :disabled="detailLoading || mutating" @click="openEdit(record as Tenant)">编辑</a-button>
               <template v-if="hasPermission('tenant:status')">
-                <a-popconfirm v-for="status in transitions[(record as Tenant).status]" :key="status" :title="`确认${actionLabels[status]}租户「${record.tenantName}」？`" :description="status === 'CLOSED' ? '关闭后无法重新激活。' : undefined" :ok-text="actionLabels[status]" cancel-text="取消" :disabled="mutating" @confirm="mutate(record as Tenant, status)">
-                  <a-button type="link" :danger="status === 'CLOSED'" :disabled="mutating">{{ actionLabels[status] }}</a-button>
+                <a-popconfirm v-for="status in transitions[(record as Tenant).status]" :key="status" :title="`确认${actionLabels[status]}租户「${record.tenantName}」？`" :description="status === 'CLOSED' ? '关闭后无法重新激活。' : undefined" :ok-text="actionLabels[status]" cancel-text="取消" :disabled="mutating || (status === 'ACTIVE' && !canActivate(record as Tenant))" @confirm="mutate(record as Tenant, status)">
+                  <a-button type="link" :danger="status === 'CLOSED'" :disabled="mutating || (status === 'ACTIVE' && !canActivate(record as Tenant))">{{ actionLabels[status] }}</a-button>
                 </a-popconfirm>
               </template>
               <a-popconfirm v-if="hasPermission('tenant:delete') && ['PENDING', 'CLOSED'].includes(record.status)" :title="`确认删除租户「${record.tenantName}」？`" description="删除后将从租户列表移除。" ok-text="删除" cancel-text="取消" :disabled="mutating" @confirm="mutate(record as Tenant)">
@@ -183,16 +223,31 @@ onBeforeUnmount(() => { disposed = true; detailGeneration++; controller?.abort()
       </a-table>
     </a-card>
     <a-modal v-model:open="modalOpen" :title="editing ? '编辑租户' : '新增租户'" ok-text="保存" cancel-text="取消" :confirm-loading="saving" :closable="!saving" :mask-closable="!saving" :keyboard="!saving" :cancel-button-props="{ disabled: saving }" @ok="save">
-      <a-alert v-if="!editing" message="新租户保存后为待激活状态，请在列表中单独激活。" type="info" show-icon class="tenant-notice" />
+      <a-alert v-if="!editing" message="新租户保存后进入初始化，全部必要步骤完成后方可激活。" type="info" show-icon class="tenant-notice" />
       <a-form ref="formRef" :model="form" layout="vertical" :disabled="saving">
         <a-form-item label="租户编码" name="tenantCode" :rules="[{ required: true, whitespace: true, message: '请输入租户编码' }, { max: 128 }]"><a-input v-model:value="form.tenantCode" :maxlength="128" /></a-form-item>
         <a-form-item label="租户名称" name="tenantName" :rules="[{ required: true, whitespace: true, message: '请输入租户名称' }, { max: 128 }]"><a-input v-model:value="form.tenantName" :maxlength="128" /></a-form-item>
         <a-form-item label="租户类型" name="tenantType" :rules="[{ required: true, message: '请选择租户类型' }, { max: 32 }]"><a-select v-model:value="form.tenantType" :options="typeOptions" /></a-form-item>
+        <a-form-item label="机构模式" name="orgMode" :rules="[{ required: !editing, message: '请选择机构模式' }]"><a-select v-model:value="form.orgMode" :options="modeOptions" :disabled="Boolean(editing)" /></a-form-item>
         <a-form-item label="联系人" name="contactName" :rules="[{ max: 64 }]"><a-input v-model:value="form.contactName" :maxlength="64" /></a-form-item>
         <a-form-item label="联系电话" name="contactPhone" :rules="[{ max: 32 }]"><a-input v-model:value="form.contactPhone" :maxlength="32" /></a-form-item>
         <a-form-item label="联系邮箱" name="contactEmail" :rules="[{ type: 'email', message: '请输入有效邮箱地址' }, { max: 128 }]"><a-input v-model:value="form.contactEmail" :maxlength="128" /></a-form-item>
         <a-form-item label="描述" name="description" :rules="[{ max: 500 }]"><a-textarea v-model:value="form.description" :maxlength="500" :rows="3" show-count /></a-form-item>
       </a-form>
+    </a-modal>
+    <a-modal v-model:open="progressOpen" :title="`开通进度 · ${progressTenant?.tenantName ?? ''}`" :footer="null" width="900px" @cancel="progressGeneration++">
+      <a-space wrap class="tenant-notice">
+        <a-tag>{{ initLabels[progressTenant?.initStatus ?? ''] ?? '未登记' }}</a-tag>
+        <a-button :loading="progressLoading" :disabled="!progressTenant" @click="progressTenant && openProgress(progressTenant)">刷新进度</a-button>
+      </a-space>
+      <a-alert v-if="progressError" type="error" :message="progressError" show-icon class="tenant-notice" />
+      <a-table v-else :columns="taskColumns" :data-source="progressTenant?.initTasks ?? []" row-key="id" :pagination="false" :loading="progressLoading" size="small" :scroll="{ x: 'max-content' }">
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.dataIndex === 'status'"><a-tag>{{ initLabels[record.status] ?? record.status }}</a-tag></template>
+          <template v-else-if="column.dataIndex === 'retryCount'">{{ record.retryCount ?? 0 }} / {{ record.maxRetry ?? 0 }}</template>
+        </template>
+        <template #emptyText><a-empty description="未查询到初始化记录" /></template>
+      </a-table>
     </a-modal>
   </AdminLayout>
 </template>

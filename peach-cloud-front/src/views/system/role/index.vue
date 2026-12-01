@@ -252,8 +252,8 @@ onBeforeUnmount(() => { disposed = true; listRequest?.abort(); workspaceRequest?
       <a-form ref="roleFormRef" :model="roleForm" layout="vertical">
         <a-form-item label="角色编码"><a-input :value="roleForm.roleCode" disabled placeholder="保存后自动生成" /></a-form-item>
         <a-form-item label="角色名称" name="roleName" :rules="[{ required: true, whitespace: true, message: '请输入角色名称' }]"><a-input v-model:value="roleForm.roleName" :maxlength="64" /></a-form-item>
-        <a-form-item label="角色范围" name="roleScope"><a-input v-model:value="roleForm.roleScope" :maxlength="20" /></a-form-item>
-        <a-form-item label="角色类型" name="roleType"><a-input v-model:value="roleForm.roleType" :maxlength="20" /></a-form-item>
+        <a-form-item label="角色范围" name="roleScope"><a-input :value="roleForm.roleScope" disabled /></a-form-item>
+        <a-form-item label="角色类型" name="roleType"><a-input :value="roleForm.roleType" disabled /></a-form-item>
         <a-form-item label="描述" name="roleDesc"><a-textarea v-model:value="roleForm.roleDesc" :maxlength="64" /></a-form-item>
       </a-form>
     </a-modal>
