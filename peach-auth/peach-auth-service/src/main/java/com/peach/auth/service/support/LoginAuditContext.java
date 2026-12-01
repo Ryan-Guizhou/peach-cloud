@@ -98,6 +98,15 @@ public final class LoginAuditContext {
         }
     }
 
+    /** 记录邀请确认成功，不将其误记为业务会话登录成功。 */
+    public static void invitationAccepted() {
+        if (CURRENT.get() != null) {
+            CURRENT.get().setEventType("INVITATION_ACCEPTED");
+            CURRENT.get().setResult("SUCCESS");
+            CURRENT.get().setReasonCode("OK");
+        }
+    }
+
     /** 结束计时，不清理上下文；调用方必须在 finally 调用 clear。 */
     public static LoginLogDO finish() {
         LoginLogDO row = CURRENT.get();

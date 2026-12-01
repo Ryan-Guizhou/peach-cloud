@@ -7,6 +7,7 @@ import com.peach.auth.service.IRoleService;
 import com.peach.auth.service.LoginLockService;
 import com.peach.auth.service.assembler.LoginPermissionAssembler;
 import com.peach.auth.service.impl.UserServiceImpl;
+import com.peach.auth.service.impl.TenantOwnerInvitationService;
 import com.peach.auth.service.support.*;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.captcha.service.CaptchaService;
@@ -39,6 +40,7 @@ class LoginAuditAuthenticationTest {
     @Mock LoginPermissionCacheRefresher refresher;
     @Mock Environment environment;
     @Mock LoginTicketService loginTicketService;
+    @Mock TenantOwnerInvitationService ownerInvitationService;
     @InjectMocks UserServiceImpl service;
     LoginDTO request;
     @BeforeEach void begin() {

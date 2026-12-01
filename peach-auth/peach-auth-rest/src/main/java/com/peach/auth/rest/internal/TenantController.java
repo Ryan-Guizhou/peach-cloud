@@ -57,7 +57,7 @@ public class TenantController {
     @PostMapping("/add")
     @Operation(summary = "新增租户", description = "创建新租户，入参按新增分组校验")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
-            optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'新增租户,租户信息为:['+#p0+']'")
+            optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'新增租户'")
     public Response add(@Validated(TenantGroup.InsertGroup.class) @RequestBody TenantDTO input) {
         tenantService.add(input);
         return Response.success();

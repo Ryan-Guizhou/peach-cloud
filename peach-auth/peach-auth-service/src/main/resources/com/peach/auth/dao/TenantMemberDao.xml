@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.TenantMemberDao">
+    <sql id="readyOwnerInvitation">
+        FROM PEACH_TENANT_MEMBER m
+        JOIN PEACH_TENANT t ON t.TENANT_ID = m.TENANT_ID
+        JOIN PEACH_ORGANIZATION o ON o.ORG_ID = t.ROOT_ORG_ID AND o.TENANT_ID = t.TENANT_ID
+        JOIN PEACH_TENANT_INIT_TASK root_task
+          ON root_task.TENANT_ID = t.TENANT_ID AND root_task.TASK_CODE = 'AUTH_ROOT'
+        JOIN PEACH_TENANT_INIT_TASK role_task
+          ON role_task.TENANT_ID = t.TENANT_ID AND role_task.TASK_CODE = 'AUTH_ROLE'
+        JOIN PEACH_TENANT_INIT_TASK owner_task
+          ON owner_task.TENANT_ID = t.TENANT_ID AND owner_task.TASK_CODE = 'AUTH_OWNER'
+        WHERE m.USER_ID = #{userId,jdbcType=VARCHAR}
+          AND m.MEMBER_TYPE = 'OWNER'
+          AND m.STATUS = 'PENDING'
+          AND m.IS_DELETE = 0
+          AND t.DELETED = 0
+          AND t.STATUS = 'PENDING'
+          AND t.INIT_STATUS = 'RUNNING'
+          AND COALESCE(o.IS_DELETE, 0) = 0
+          AND o.ORG_TYPE = 'ROOT'
+          AND o.PARENT_ORG_ID IS NULL
+          AND o.ORG_LEVEL = 0
+          AND o.STATUS IN ('ENABLE', '1')
+          AND root_task.STATUS = 'SUCCESS' AND root_task.IS_DELETE = 0
+          AND role_task.STATUS = 'SUCCESS' AND role_task.IS_DELETE = 0
+          AND owner_task.STATUS = 'PENDING' AND owner_task.IS_DELETE = 0
+    </sql>
+
+    <sql id="invitationColumns">
+        m.MEMBER_ID AS memberId, m.VERSION AS version, t.TENANT_ID AS tenantId,
+        t.TENANT_NAME AS tenantName, o.ORG_ID AS orgId, o.ORG_NAME AS orgName
+    </sql>
+
+    <insert id="insertPendingOwner">
+        INSERT INTO PEACH_TENANT_MEMBER (
+            ID, MEMBER_ID, TENANT_ID, USER_ID,
+            MEMBER_TYPE, STATUS, VERSION, CREATED_TIME,
+            CREATOR_ID, IS_DELETE
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{memberId,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR},
+            'OWNER', 'PENDING', 0, #{now,jdbcType=VARCHAR},
+            #{actorId,jdbcType=VARCHAR}, 0
+        )
+    </insert>
+
+    <select id="selectReadyOwnerInvitations" resultType="com.peach.auth.vo.TenantOwnerInvitationVO">
+        SELECT <include refid="invitationColumns" />
+        <include refid="readyOwnerInvitation" />
+        ORDER BY m.CREATED_TIME, m.MEMBER_ID
+        LIMIT 100
+    </select>
+
+    <select id="selectReadyOwnerInvitation" resultType="com.peach.auth.vo.TenantOwnerInvitationVO">
+        SELECT <include refid="invitationColumns" />
+        <include refid="readyOwnerInvitation" />
+          AND m.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND m.MEMBER_ID = #{memberId,jdbcType=VARCHAR}
+          AND m.VERSION = #{version,jdbcType=BIGINT}
+    </select>
+
+    <update id="acceptOwner">
+        UPDATE PEACH_TENANT_MEMBER
+        SET STATUS = 'ENABLE',
+            JOIN_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND USER_ID = #{userId,jdbcType=VARCHAR}
+          AND MEMBER_ID = #{memberId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND MEMBER_TYPE = 'OWNER'
+          AND STATUS = 'PENDING'
+          AND IS_DELETE = 0
+    </update>
+</mapper>

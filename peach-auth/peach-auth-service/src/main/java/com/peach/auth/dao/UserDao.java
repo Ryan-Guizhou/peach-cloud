@@ -33,6 +33,22 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
     UserCredentialVO selectLoginCredential(@Param("username") String username, @Param("now") String now);
 
     /**
+     * 查找可接受租户邀请的现有本地账号；不读取密码字段。
+     * @param username 已存在的全局登录账号
+     * @param now 当前业务时间
+     * @return 有效账号业务ID，不存在时返回空
+     */
+    String selectInvitableUserId(@Param("username") String username, @Param("now") String now);
+
+    /**
+     * 在邀请确认事务中锁定账号，复核登录票据对应的密码摘要及账号版本。
+     * @param username 已认证账号
+     * @param now 当前业务时间
+     * @return 当前有效认证凭证
+     */
+    UserCredentialVO lockLoginCredential(@Param("username") String username, @Param("now") String now);
+
+    /**
      * 在已验证旧凭证后原子替换为安全哈希，防止覆盖并发修改的密码。
      * @param userId 用户业务 ID
      * @param previousPassword 已精确验证的历史凭证

@@ -23,6 +23,7 @@ export interface TenantSave {
   tenantName: string
   tenantType: string
   orgMode?: OrganizationMode
+  ownerUserCode?: string
   description?: string | null
   contactName?: string | null
   contactPhone?: string | null
@@ -62,7 +63,9 @@ export async function fetchTenant(id: string): Promise<Tenant> {
 }
 
 export async function saveTenant(payload: TenantSave, identity?: { id: string; version: number }): Promise<void> {
-  const { data } = await http.post<ApiResponse<void>>(`/auth/tenant/${identity ? 'update' : 'add'}`, { ...payload, ...identity })
+  const { ownerUserCode, ...details } = payload
+  const body = identity ? { ...details, ...identity } : { ...details, ownerUserCode: ownerUserCode?.trim() }
+  const { data } = await http.post<ApiResponse<void>>(`/auth/tenant/${identity ? 'update' : 'add'}`, body)
   unwrapApiResponse(data)
 }
 

@@ -38,4 +38,7 @@ public class SelectContextDTO implements Serializable {
     @Size(max = 64, message = "Organization ID is too long")
     @Schema(description = "机构业务ID")
     private String orgId;
+
+    @Schema(description = "明确接受票据绑定的管理员邀请；普通工作空间登录不填写或为false")
+    private Boolean acceptInvitation;
 }

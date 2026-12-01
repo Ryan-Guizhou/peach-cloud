@@ -1,5 +1,6 @@
 package com.peach.auth.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.ToString;
@@ -35,7 +36,22 @@ public class LoginContextSelectionVO {
         this.choices = List.copyOf(choices);
     }
 
-    /** 仅暴露空间选择所需的标识及显示名称。 */
-    public record Choice(String tenantId, String tenantName, String orgId, String orgName) {
+    /**
+     * 可用空间或待接受邀请，邀请标识与版本由服务端写入一次性票据。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/1 17:30
+     */
+    public record Choice(String tenantId, String tenantName, String orgId, String orgName,
+                         String invitationId, Long invitationVersion) {
+
+        public Choice(String tenantId, String tenantName, String orgId, String orgName) {
+            this(tenantId, tenantName, orgId, orgName, null, null);
+        }
+
+        @JsonIgnore
+        public boolean isInvitation() {
+            return invitationId != null && invitationVersion != null;
+        }
     }
 }

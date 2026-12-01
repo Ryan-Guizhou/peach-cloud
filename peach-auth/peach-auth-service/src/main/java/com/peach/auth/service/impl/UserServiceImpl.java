@@ -31,6 +31,7 @@ import com.peach.auth.service.support.TenantLoginAvailability;
 import com.peach.auth.service.support.RoleDefaultRouteSupport;
 import com.peach.auth.vo.LoginInitVO;
 import com.peach.auth.vo.LoginContextSelectionVO;
+import com.peach.auth.vo.OwnerInvitationAcceptedVO;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.auth.vo.LoginPermissionSnapshotVO;
 import com.peach.auth.vo.RoleVO;
@@ -59,6 +60,7 @@ import com.peach.satoken.context.SecurityContextHolder;
 import java.time.Instant;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -101,6 +103,8 @@ public class UserServiceImpl implements IUserService {
     private final Environment environment;
 
     private final LoginTicketService loginTicketService;
+
+    private final TenantOwnerInvitationService ownerInvitationService;
 
 
     @Override
@@ -187,22 +191,33 @@ public class UserServiceImpl implements IUserService {
 
         loginLockService.clearOnSuccess(username);
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
-        if (CollectionUtils.isEmpty(userOrgList)) {
+        List<LoginContextSelectionVO.Choice> invitations = ownerInvitationService.pendingChoices(userId);
+        if (CollectionUtils.isEmpty(userOrgList) && CollectionUtils.isEmpty(invitations)) {
             LoginAuditContext.reason("NO_MEMBERSHIP");
             return Response.fail("The current user is not bound to a tenant or organization");
         }
 
-        UserOrgVO currentUserOrg = resolveUserOrg(loginDTO, userVO, userOrgList);
-        if (currentUserOrg == null) {
+        UserOrgVO currentUserOrg = CollectionUtils.isEmpty(userOrgList)
+                ? null : resolveUserOrg(loginDTO, userVO, userOrgList);
+        if (!CollectionUtils.isEmpty(userOrgList) && currentUserOrg == null) {
             LoginAuditContext.reason("CONTEXT_UNAVAILABLE");
             return Response.fail("No matching tenant or organization was found");
         }
 
-        if (userOrgList.size() > 1) {
-            List<LoginContextSelectionVO.Choice> choices = userOrgList.stream()
-                    .map(binding -> new LoginContextSelectionVO.Choice(binding.getTenantId(),
-                            binding.getTenantName(), binding.getOrgId(), binding.getOrgName()))
-                    .distinct().toList();
+        // 邀请不能作为已激活业务空间进入；即使只有一条邀请也必须由账号本人明确确认。
+        if (!CollectionUtils.isEmpty(invitations) || (!CollectionUtils.isEmpty(userOrgList) && userOrgList.size() > 1)) {
+            List<LoginContextSelectionVO.Choice> choices = new ArrayList<>();
+            if (!CollectionUtils.isEmpty(userOrgList)) {
+                choices.addAll(userOrgList.stream()
+                        .map(binding -> new LoginContextSelectionVO.Choice(binding.getTenantId(),
+                                binding.getTenantName(), binding.getOrgId(), binding.getOrgName()))
+                        .distinct().toList());
+            }
+
+            if (!CollectionUtils.isEmpty(invitations)) {
+                choices.addAll(invitations);
+            }
+
             String ticket = loginTicketService.issue(userId, stored, authVersion, choices);
             LoginAuditContext.identity(userId, null, null);
             LoginAuditContext.reason("CONTEXT_REQUIRED");
@@ -224,11 +239,23 @@ public class UserServiceImpl implements IUserService {
     @Transactional(propagation = Propagation.NEVER)
     public Response selectContext(SelectContextDTO input) {
         var binding = loginTicketService.consume(input.getTicket());
-        if (binding == null || binding.authVersion() == null || binding.authVersion() < 0 || binding.choices() == null
-                || binding.choices().stream().noneMatch(choice -> input.getTenantId().equals(choice.tenantId())
-                        && input.getOrgId().equals(choice.orgId()))) {
+        if (binding == null || binding.authVersion() == null || binding.authVersion() < 0
+                || binding.choices() == null || StringUtil.isBlank(binding.credentialDigest())
+                || StringUtil.isBlank(binding.userId())) {
             LoginAuditContext.reason("INVALID_LOGIN_TICKET");
             return Response.fail("Login ticket is invalid or expired, sign in again");
+        }
+
+        boolean acceptInvitation = Boolean.TRUE.equals(input.getAcceptInvitation());
+        LoginContextSelectionVO.Choice chosen = binding.choices().stream()
+                .filter(Objects::nonNull)
+                .filter(choice -> Objects.equals(input.getTenantId(), choice.tenantId())
+                        && Objects.equals(input.getOrgId(), choice.orgId())
+                        && acceptInvitation == choice.isInvitation())
+                .findFirst().orElse(null);
+        if (chosen == null) {
+            LoginAuditContext.reason("INVALID_LOGIN_TICKET");
+            return Response.fail("Login ticket does not permit this action, sign in again");
         }
 
         UserVO user = userDao.selectById(binding.userId());
@@ -241,6 +268,22 @@ public class UserServiceImpl implements IUserService {
                 || loginLockService.checkLock(user.getUserCode()).isLocked()) {
             LoginAuditContext.reason("CREDENTIAL_CHANGED");
             return Response.fail("Credentials changed, sign in again");
+        }
+
+        if (chosen.isInvitation()) {
+            return distributedLockTemplate.call(ACCOUNT_SESSION_LOCK, user.getUserId(), () -> {
+                if (loginLockService.checkLock(user.getUserCode()).isLocked()) {
+                    LoginAuditContext.reason("ACCOUNT_LOCKED");
+                    return Response.fail("Account is locked, sign in again");
+                }
+
+                ownerInvitationService.accept(user.getUserId(), user.getUserCode(),
+                        binding.credentialDigest(), binding.authVersion(), chosen);
+                LoginAuditContext.account(user.getUserCode());
+                LoginAuditContext.identity(user.getUserId(), chosen.tenantId(), chosen.orgId());
+                LoginAuditContext.invitationAccepted();
+                return Response.success(new OwnerInvitationAcceptedVO(chosen.tenantId(), chosen.tenantName()));
+            });
         }
 
         List<UserOrgVO> bindings = userOrgDao.selectByUserId(user.getUserId());

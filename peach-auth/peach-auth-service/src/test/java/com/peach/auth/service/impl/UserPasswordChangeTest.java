@@ -55,7 +55,7 @@ class UserPasswordChangeTest {
 
     private final UserServiceImpl service = new UserServiceImpl(null, users, null, null, null,
             loginLocks, mock(LoginInitConfigSupport.class), null, versions, accountLock,
-            new MockEnvironment(), null);
+            new MockEnvironment(), null, mock(TenantOwnerInvitationService.class));
 
     private UserCredentialVO credential;
 

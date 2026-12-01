@@ -185,6 +185,18 @@
         </if>
     </sql>
 
+    <insert id="insertTenantOwner" parameterType="com.peach.auth.entity.AuthPartyDO">
+        INSERT INTO PEACH_AUTH_PARTY (
+            ID, TENANT_ID, ORG_ID, ROLE_CODE,
+            ROLE_TYPE, PARTY_CODE, PARTY_TYPE, SCOPE_TYPE,
+            SCOPE_REF, IS_DELETE, CREATED_TIME, CREATOR_ID
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{orgId,jdbcType=VARCHAR}, #{roleCode,jdbcType=VARCHAR},
+            'SYSTEM', #{partyCode,jdbcType=VARCHAR}, 'USER', 'TENANT',
+            #{tenantId,jdbcType=VARCHAR}, 0, #{createdTime,jdbcType=VARCHAR}, #{creatorId,jdbcType=VARCHAR}
+        )
+    </insert>
+
     <insert id="insert" parameterType="com.peach.auth.entity.AuthPartyDO">
         INSERT INTO PEACH_AUTH_PARTY (
             <include refid="allColumn" />

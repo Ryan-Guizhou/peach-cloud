@@ -22,11 +22,16 @@ const isInitializing = ref(true)
 const isSubmitting = ref(false)
 const initInfo = ref<LoginInitInfo | null>(null)
 const formError = ref('')
+const formNotice = ref('')
 const captchaVerification = ref('')
 const captchaPassed = ref(false)
 const contextSelection = ref<LoginContextSelection | null>(null)
 const selectedChoice = ref('')
 
+const selectedInvitation = computed(() => {
+  if (selectedChoice.value === '') return false
+  return Boolean(contextSelection.value?.choices[Number(selectedChoice.value)]?.invitationId)
+})
 const passwordLength = computed(() => loginPassword.value.length)
 const captchaRequired = computed(() => initInfo.value?.captchaRequired !== false)
 const captchaType = computed(() => initInfo.value?.captchaType ?? 'BLOCKPUZZLE')
@@ -89,6 +94,7 @@ const handleSubmit = async () => {
 
   isSubmitting.value = true
   formError.value = ''
+  formNotice.value = ''
   try {
     const encryptedPassword = await encryptLoginPassword(loginPassword.value, initInfo.value.publicKey)
     const loginInfo = await submitLogin({
@@ -131,9 +137,21 @@ async function handleContextSelection() {
   isSubmitting.value = true
   formError.value = ''
   try {
-    const info = await selectLoginContext({ ticket: selection.ticket, tenantId: choice.tenantId, orgId: choice.orgId })
+    const info = await selectLoginContext({
+      ticket: selection.ticket,
+      tenantId: choice.tenantId,
+      orgId: choice.orgId,
+      acceptInvitation: Boolean(choice.invitationId),
+    })
     contextSelection.value = null
-    await finishLogin(info)
+    selectedChoice.value = ''
+    if ('loginState' in info && info.loginState === 'INVITATION_ACCEPTED') {
+      captchaVerification.value = ''
+      captchaPassed.value = !captchaRequired.value
+      formNotice.value = `已接受「${info.tenantName || info.tenantId}」的管理员邀请。租户开通后可重新登录进入。`
+      return
+    }
+    await finishLogin(info as LoginInfo)
   } catch (error: unknown) {
     contextSelection.value = null
     selectedChoice.value = ''
@@ -175,8 +193,8 @@ onMounted(initializeLogin)
         <span>选择工作空间</span>
         <select v-model="selectedChoice" :disabled="isSubmitting">
           <option disabled value="">请选择租户及机构</option>
-          <option v-for="(choice, index) in contextSelection.choices" :key="choice.tenantId + ':' + choice.orgId" :value="String(index)">
-            {{ choice.tenantName || choice.tenantId }} / {{ choice.orgName || choice.orgId }}
+          <option v-for="(choice, index) in contextSelection.choices" :key="choice.tenantId + ':' + choice.orgId + ':' + (choice.invitationId || '')" :value="String(index)">
+            {{ choice.tenantName || choice.tenantId }}{{ choice.invitationId ? ' · 待接受管理员邀请' : ' / ' + (choice.orgName || choice.orgId) }}
           </option>
         </select>
       </label>
@@ -239,6 +257,9 @@ onMounted(initializeLogin)
         <RouterLink to="/forgot-password" class="forgot-link">忘记密码？</RouterLink>
       </div>
 
+      <p v-if="selectedInvitation" role="status">确认后将成为该租户的初始管理员；开通完成前不会建立业务会话。</p>
+      <p v-if="formNotice" role="status">{{ formNotice }}</p>
+
       <div v-if="formError" class="form-alert" role="alert">
         <span>{{ formError }}</span>
         <button v-if="!initInfo" type="button" @click="initializeLogin">重试初始化</button>
@@ -251,7 +272,7 @@ onMounted(initializeLogin)
         :aria-busy="isSubmitting"
       >
         <span v-if="isSubmitting" class="button-spinner" aria-hidden="true" />
-        {{ isSubmitting ? '正在验证数据身份' : contextSelection ? '进入工作空间' : '安全登录' }}
+        {{ isSubmitting ? '正在验证数据身份' : selectedInvitation ? '接受管理员邀请' : contextSelection ? '进入工作空间' : '安全登录' }}
       </button>
     </form>
   </AuthShell>

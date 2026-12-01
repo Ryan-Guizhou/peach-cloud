@@ -85,4 +85,12 @@ public interface TenantInitTaskDao {
      * @return 取消数量
      */
     int cancelUnfinished(@Param("tenantId") String tenantId, @Param("now") String now);
+
+    /**
+     * 已在租户锁内完成邀请确认、成员关系及角色分配后，原子标记管理员初始化成功。
+     * @param tenantId 真实租户业务ID
+     * @param now 确认时间
+     * @return 成功更新的记录数
+     */
+    int completeOwnerInvitation(@Param("tenantId") String tenantId, @Param("now") String now);
 }

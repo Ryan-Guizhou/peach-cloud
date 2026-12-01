@@ -5,6 +5,7 @@ import com.peach.auth.entity.TenantDO;
 import com.peach.auth.event.TenantUnavailableEvent;
 import com.peach.auth.service.impl.TenantServiceImpl;
 import com.peach.auth.service.impl.TenantInitializationService;
+import com.peach.auth.service.impl.TenantOwnerInvitationService;
 import com.peach.auth.vo.TenantVO;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -26,11 +27,13 @@ class TenantServiceImplTest {
     ApplicationEventPublisher events;
     TenantServiceImpl service;
     TenantInitializationService initialization;
+    TenantOwnerInvitationService ownerInvitations;
     @BeforeEach void setup() {
         dao = mock(TenantDao.class);
         events = mock(ApplicationEventPublisher.class);
         initialization = mock(TenantInitializationService.class);
-        service = new TenantServiceImpl(dao, events, initialization);
+        ownerInvitations = mock(TenantOwnerInvitationService.class);
+        service = new TenantServiceImpl(dao, events, initialization, ownerInvitations);
         UserContext actor = new UserContext();
         actor.setUserId("admin-id"); actor.setUserCode("admin-account"); actor.setTenantId("current");
         SecurityContextHolder.set(actor);
@@ -47,6 +50,7 @@ class TenantServiceImplTest {
     @Test void creationGeneratesStableIdentifiersAndServerAudit() {
         TenantDTO input = new TenantDTO(); input.setTenantCode("CODE"); input.setTenantName("Name"); input.setTenantType("ENTERPRISE");
         input.setId("client-id"); input.setVersion(999L);
+        input.setOwnerUserCode("owner-account");
         when(dao.insert(any())).thenReturn(1);
         service.add(input);
         ArgumentCaptor<TenantDO> saved = ArgumentCaptor.forClass(TenantDO.class);
@@ -56,6 +60,7 @@ class TenantServiceImplTest {
         assertNotEquals(value.getId(), value.getTenantId());
         assertEquals("PENDING", value.getStatus()); assertEquals(0L, value.getVersion());
         assertEquals("admin-account", value.getCreatorCode()); assertNull(value.getActivatedTime());
+        verify(ownerInvitations).registerOwner(eq(value.getTenantId()), eq("owner-account"), eq("admin-id"), eq(value.getCreateTime()));
     }
     @Test void activationTimestampIsPreservedAcrossSuspension() {
         TenantVO tenant = tenant("PENDING");

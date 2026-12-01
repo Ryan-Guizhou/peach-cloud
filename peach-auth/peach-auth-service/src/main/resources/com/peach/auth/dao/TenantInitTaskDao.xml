@@ -145,6 +145,19 @@
         ORDER BY TASK_SEQ, ID
     </select>
 
+    <update id="completeOwnerInvitation">
+        UPDATE PEACH_TENANT_INIT_TASK
+        SET STATUS = 'SUCCESS',
+            START_TIME = #{now,jdbcType=VARCHAR},
+            END_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = 'AUTH_OWNER'
+          AND STATUS = 'PENDING'
+          AND IS_DELETE = 0
+    </update>
+
     <update id="cancelUnfinished">
         UPDATE PEACH_TENANT_INIT_TASK
         SET STATUS = 'CANCELLED',

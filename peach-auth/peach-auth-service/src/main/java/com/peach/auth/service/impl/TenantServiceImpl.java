@@ -46,6 +46,8 @@ public class TenantServiceImpl implements ITenantService {
 
     private final TenantInitializationService initializationService;
 
+    private final TenantOwnerInvitationService ownerInvitationService;
+
     @Override
     public PageInfo<TenantVO> pageList(TenantQO query) {
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
@@ -85,6 +87,8 @@ public class TenantServiceImpl implements ITenantService {
         try {
             changed(tenantDao.insert(tenant));
             initializationService.register(tenant.getTenantId(), actor.getUserId(), tenant.getCreateTime());
+            ownerInvitationService.registerOwner(tenant.getTenantId(), input.getOwnerUserCode(),
+                    actor.getUserId(), tenant.getCreateTime());
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Tenant code already exists");
         }
@@ -93,6 +97,8 @@ public class TenantServiceImpl implements ITenantService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(TenantDTO input) {
+        ThrowUtil.throwIf(StringUtil.isNotBlank(input.getOwnerUserCode()),
+                () -> new BusinessException("Change administrator through the dedicated membership workflow"));
         TenantVO tenant = current(input.getId(), input.getVersion());
         ThrowUtil.throwIf(StringUtil.isNotBlank(input.getOrgMode()) && !Objects.equals(input.getOrgMode(), tenant.getOrgMode()),
                 () -> new BusinessException("Change organization mode through the dedicated migration workflow"));

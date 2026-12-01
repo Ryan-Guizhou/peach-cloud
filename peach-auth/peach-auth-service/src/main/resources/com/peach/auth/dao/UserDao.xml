@@ -482,6 +482,23 @@
         <include refid="activeLocalCredential" />
     </select>
 
+    <select id="selectInvitableUserId" resultType="string">
+        SELECT USER_ID
+        FROM PEACH_USER
+        WHERE USER_CODE = #{username,jdbcType=VARCHAR}
+          AND PASSWORD IS NOT NULL
+          AND PASSWORD != ''
+        <include refid="activeLocalCredential" />
+    </select>
+
+    <select id="lockLoginCredential" resultType="com.peach.auth.vo.UserCredentialVO">
+        SELECT USER_ID AS userId, PASSWORD AS password, AUTH_VERSION AS authVersion
+        FROM PEACH_USER
+        WHERE USER_CODE = #{username,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
+        FOR UPDATE
+    </select>
+
     <update id="upgradeCredential">
         UPDATE PEACH_USER
         SET PASSWORD = #{password,jdbcType=VARCHAR},

@@ -128,10 +128,18 @@ export interface LoginContextSelection {
   loginState: 'CONTEXT_REQUIRED'
   ticket: string
   expiresInSeconds: number
-  choices: Array<{ tenantId: string; tenantName?: string; orgId: string; orgName?: string }>
+  choices: Array<{ tenantId: string; tenantName?: string; orgId: string; orgName?: string; invitationId?: string; invitationVersion?: number }>
 }
 
 export type LoginResult = LoginInfo | LoginContextSelection
+
+export interface OwnerInvitationAccepted {
+  loginState: 'INVITATION_ACCEPTED'
+  tenantId: string
+  tenantName: string
+}
+
+export type ContextSelectionResult = LoginInfo | OwnerInvitationAccepted
 
 export interface AuthSession {
   token: string
