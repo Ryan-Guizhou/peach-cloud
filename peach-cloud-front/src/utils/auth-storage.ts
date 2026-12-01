@@ -97,7 +97,8 @@ export function readAuthSession(): AuthSession | null {
 }
 
 export function readAuthLoginInfo(): LoginInfo | null {
-  if (!readAuthSession()) {
+  const session = readAuthSession()
+  if (!session) {
     return null
   }
   const raw = window.localStorage.getItem(LOGIN_INFO_KEY) ?? window.sessionStorage.getItem(LOGIN_INFO_KEY)
@@ -111,7 +112,11 @@ export function readAuthLoginInfo(): LoginInfo | null {
       || !isRequiredString(value.userId)
       || !isRequiredString(value.userName)
       || !isRequiredString(value.tenantId)
-      || !isRequiredString(value.orgId)) {
+      || !isRequiredString(value.orgId)
+      || value.token !== session.token
+      || value.userId !== session.userId
+      || value.tenantId !== session.tenantId
+      || value.orgId !== session.orgId) {
       return null
     }
     return {

@@ -31,17 +31,15 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     ensureValidSession() {
       const session = readAuthSession()
-      if (!session) {
+      const loginInfo = readAuthLoginInfo()
+      if (!session || !loginInfo || loginInfo.token !== session.token) {
         this.session = null
         this.loginInfo = null
         clearAuthSession()
         return false
       }
       this.session = session
-      const loginInfo = readAuthLoginInfo()
-      if (loginInfo?.token === session.token) {
-        this.loginInfo = loginInfo
-      }
+      this.loginInfo = loginInfo
       return true
     },
     establishSession(loginInfo: LoginInfo, remember: boolean) {

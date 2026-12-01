@@ -2,7 +2,6 @@ package com.peach.auth.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
-import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.LoginInfo;
@@ -39,6 +38,7 @@ import com.peach.common.constant.SaTokenConstant;
 import com.peach.common.response.Response;
 import com.peach.common.util.Base64Util;
 import com.peach.common.util.StringUtil;
+import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -62,6 +62,10 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements IUserService {
+
+    /** 同一用户的上下文切换串行执行，防止同一个旧令牌重复产生新会话。 */
+    private static final String CONTEXT_SWITCH_LOCK = "AUTH_CONTEXT_SWITCH";
+
     private final TenantLoginAvailability tenantLoginAvailability;
 
     private final UserDao userDao;
@@ -79,6 +83,8 @@ public class UserServiceImpl implements IUserService {
     private final LoginPermissionAssembler loginPermissionAssembler;
 
     private final LoginPermissionCacheRefresher loginPermissionCacheRefresher;
+
+    private final DistributedLockTemplate distributedLockTemplate;
 
 
     @Override
@@ -150,72 +156,113 @@ public class UserServiceImpl implements IUserService {
             return Response.fail("No matching tenant or organization was found");
         }
 
-        StpUtil.login(userId, new SaLoginParameter().setIsConcurrent(true).setIsShare(false));
-        refreshTokenSessionContext(currentUserOrg);
-        if (!tenantLoginAvailability.isAvailable(userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId())) {
-            StpUtil.logout();
+        LoginInfo info = establishSession(userVO, currentUserOrg, userOrgList, null);
+        if (info == null) {
             LoginAuditContext.reason("TENANT_UNAVAILABLE");
             return Response.fail("The current tenant is disabled or the binding changed, sign in again");
         }
-        String token = StpUtil.getTokenValue();
+
         log.info("User login succeeded, userId={}, tenantId={}, orgId={}", userId,
                 currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
-
-        RoleQO roleQO = new RoleQO();
-        roleQO.setUserCode(userVO.getUserCode());
-        roleQO.setTenantId(currentUserOrg.getTenantId());
-        roleQO.setOrgId(currentUserOrg.getOrgId());
-        List<RoleVO> roleList = iRoleService.selectByUserCode(roleQO);
-        LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
-                currentUserOrg, roleList);
-        refreshLoginPermissionCache(userVO, currentUserOrg, snapshot);
-
-        LoginInfo loginInfo = buildLoginInfo(userVO, currentUserOrg, token, userOrgList, snapshot);
-        return Response.success(loginInfo);
+        return Response.success(info);
     }
 
     @Override
     public Response switchContext(SwitchContextDTO switchContextDTO) {
         String userId = StpUtil.getLoginIdAsString();
-        UserVO userVO = userDao.selectById(userId);
-        if (ObjectUtil.isNull(userVO)) {
-            return Response.fail("The current user does not exist");
+        String previousToken = StpUtil.getTokenValue();
+        if (StringUtil.isBlank(previousToken) || switchContextDTO == null
+                || StringUtil.isBlank(switchContextDTO.getTenantId()) || StringUtil.isBlank(switchContextDTO.getOrgId())) {
+            return Response.fail("A valid session and target context are required");
         }
-        List<UserOrgVO> userOrgList = userOrgDao.selectByUserIdAndTenantId(userId, switchContextDTO.getTenantId());
-        if (CollectionUtils.isEmpty(userOrgList)) {
-            return Response.fail("The current user is not bound to the target tenant");
-        }
-        UserOrgVO currentUserOrg = null;
-        for (UserOrgVO userOrgVO : userOrgList) {
-            if (userOrgVO != null && switchContextDTO.getOrgId().equals(userOrgVO.getOrgId())) {
-                currentUserOrg = userOrgVO;
-                break;
+
+        return distributedLockTemplate.call(CONTEXT_SWITCH_LOCK, userId, () -> {
+            // 等待锁期间旧令牌可能已被另一个切换请求撤销。
+            if (!userId.equals(StpUtil.getLoginIdDefaultNull())
+                    || !previousToken.equals(StpUtil.getTokenValue())) {
+                return Response.fail("The session has changed, sign in again");
             }
-        }
-        if (currentUserOrg == null) {
-            return Response.fail("The current user is not bound to the target organization");
+
+            UserVO userVO = userDao.selectById(userId);
+            if (userVO == null) {
+                return Response.fail("The current user does not exist");
+            }
+
+            List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
+            if (CollectionUtils.isEmpty(userOrgList)) {
+                return Response.fail("The current user is not bound to the target tenant");
+            }
+
+            UserOrgVO currentUserOrg = userOrgList.stream()
+                    .filter(binding -> binding != null
+                            && switchContextDTO.getTenantId().equals(binding.getTenantId())
+                            && switchContextDTO.getOrgId().equals(binding.getOrgId()))
+                    .findFirst().orElse(null);
+            if (currentUserOrg == null) {
+                return Response.fail("The current user is not bound to the target organization");
+            }
+
+            LoginInfo info = establishSession(userVO, currentUserOrg, userOrgList, previousToken);
+            if (info == null) {
+                return Response.fail("The current tenant is disabled or the binding changed, sign in again");
+            }
+
+            log.info("User context switched, userId={}, tenantId={}, orgId={}",
+                    userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+            return Response.success(info);
+        });
+    }
+
+    /**
+     * 先生成可信权限快照，再签发独立会话；上下文发布后复核绑定。
+     * 切换成功只撤销被替换令牌，失败时撤销新令牌而不退出其他设备。
+     * @param userVO 已认证用户
+     * @param currentUserOrg 已匹配的租户机构
+     * @param userOrgList 当前有效绑定
+     * @param previousToken 切换时的旧令牌，初次登录为空
+     * @return 已完成权限初始化的新会话；目标绑定失效时返回 null
+     */
+    private LoginInfo establishSession(UserVO userVO, UserOrgVO currentUserOrg,
+                                       List<UserOrgVO> userOrgList, String previousToken) {
+        String userId = userVO.getUserId();
+        String tenantId = currentUserOrg.getTenantId();
+        String orgId = currentUserOrg.getOrgId();
+        if (!tenantLoginAvailability.isAvailable(userId, tenantId, orgId)) {
+            return null;
         }
 
         RoleQO roleQO = new RoleQO();
         roleQO.setUserCode(userVO.getUserCode());
-        roleQO.setTenantId(currentUserOrg.getTenantId());
-        roleQO.setOrgId(currentUserOrg.getOrgId());
+        roleQO.setTenantId(tenantId);
+        roleQO.setOrgId(orgId);
         List<RoleVO> roleList = iRoleService.selectByUserCode(roleQO);
-        LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
-                currentUserOrg, roleList);
-        refreshLoginPermissionCache(userVO, currentUserOrg, snapshot);
-        refreshTokenSessionContext(currentUserOrg);
-        if (!tenantLoginAvailability.isAvailable(userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId())) {
-            StpUtil.logout();
-            return Response.fail("The current tenant is disabled or the binding changed, sign in again");
+        LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(currentUserOrg, roleList);
+        loginPermissionCacheRefresher.writeCache(userVO, currentUserOrg, snapshot);
+
+        StpUtil.login(userId, new SaLoginParameter().setIsConcurrent(true).setIsShare(false));
+        String token = StpUtil.getTokenValue();
+        try {
+            refreshTokenSessionContext(currentUserOrg);
+            if (!tenantLoginAvailability.isAvailable(userId, tenantId, orgId)) {
+                StpUtil.logoutByTokenValue(token);
+                return null;
+            }
+
+            LoginInfo info = buildLoginInfo(userVO, currentUserOrg, token, userOrgList, snapshot);
+            if (StringUtil.isNotBlank(previousToken)) {
+                StpUtil.logoutByTokenValue(previousToken);
+            }
+
+            return info;
+        } catch (RuntimeException exception) {
+            try {
+                StpUtil.logoutByTokenValue(token);
+            } catch (RuntimeException cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+
+            throw exception;
         }
-
-        log.info("User context switched, userId={}, tenantId={}, orgId={}",
-                userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
-
-        LoginInfo loginInfo = buildLoginInfo(userVO, currentUserOrg,
-                StpUtil.getTokenValue(), userOrgDao.selectByUserId(userId), snapshot);
-        return Response.success(loginInfo);
     }
 
     @Override
@@ -264,23 +311,15 @@ public class UserServiceImpl implements IUserService {
         return "The account is locked, try again in " + minutes + " minute(s)";
     }
 
-    private void refreshLoginPermissionCache(UserVO userVO, UserOrgVO currentUserOrg,
-                                             LoginPermissionSnapshotVO snapshot) {
-        loginPermissionCacheRefresher.writeCache(userVO, currentUserOrg, snapshot);
-    }
-
     /**
-     * 将当前租户和机构写入当前 Token 专属 Session。
-     *
-     * <p>Token Session 按登录凭证隔离，避免同一用户在不同设备切换租户时相互覆盖。</p>
-     *
+     * 将当前租户、机构及版本写入新令牌专属会话，版本最后写入。
      * @param currentUserOrg 当前租户机构
      */
     private void refreshTokenSessionContext(UserOrgVO currentUserOrg) {
         var tokenSession = StpUtil.getTokenSession();
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, currentUserOrg.getTenantId());
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, currentUserOrg.getOrgId());
-        tokenSession.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, System.currentTimeMillis());
+        tokenSession.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, String.valueOf(System.currentTimeMillis()));
     }
 
     /**

@@ -42,7 +42,7 @@ class UserServiceImplCredentialTest {
     private final UserOrgDao orgs = mock(UserOrgDao.class);
     private final LoginLockService locks = mock(LoginLockService.class);
     private final UserServiceImpl service = new UserServiceImpl(null, users, orgs, null, null,
-            locks, mock(LoginInitConfigSupport.class), null, null);
+            locks, mock(LoginInitConfigSupport.class), null, null, null);
 
     /**
      * 精确匹配的凭证继续检查机构绑定；无绑定仍拒绝创建会话，不误计为密码失败。

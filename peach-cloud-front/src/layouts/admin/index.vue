@@ -7,7 +7,7 @@ import { switchContext } from '../../api/admin'
 import { submitLogout } from '../../api/auth'
 import WebSocketNotifier from '../../components/admin/WebSocketNotifier.vue'
 import { buildMenuGroups } from '../../router/dynamic'
-import { clearDynamicRoutes, syncDynamicRoutes } from '../../router'
+import { clearDynamicRoutes } from '../../router'
 import { useAuthStore } from '../../stores/auth'
 import { useWebSocketStore } from '../../stores/websocket'
 import { isManualFeatureEnabled, openPeachManual } from '../../utils/manual'
@@ -45,7 +45,7 @@ async function handleMenuClick(path: string) {
 async function handleSwitchContext(value: unknown) {
   const orgKey = String(value ?? '')
   const option = userOrgOptions.value.find(item => item.value === orgKey)
-  if (!option || !authStore.session) {
+  if (!option || !authStore.session || isSwitching.value) {
     return
   }
   isSwitching.value = true
@@ -54,13 +54,14 @@ async function handleSwitchContext(value: unknown) {
       tenantId: option.tenantId,
       orgId: option.orgId,
     })
+    webSocketStore.disconnect()
+    clearDynamicRoutes()
     authStore.replaceLoginInfo(loginInfo)
-    syncDynamicRoutes()
-    message.success('已切换当前机构上下文')
-    await router.replace('/workspace')
+    // 重新加载应用，释放旧租户的页面、组件与临时业务状态。
+    window.location.replace(router.resolve('/workspace').href)
   } catch (error: unknown) {
     message.error(error instanceof Error ? error.message : '切换机构失败')
-    selectedOrgKey.value = `${authStore.session.tenantId}:${authStore.session.orgId}`
+    selectedOrgKey.value = `${authStore.session?.tenantId ?? ''}:${authStore.session?.orgId ?? ''}`
   } finally {
     isSwitching.value = false
   }

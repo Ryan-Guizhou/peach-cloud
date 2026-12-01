@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import com.peach.common.util.StringUtil;
+import com.peach.common.constant.SaTokenConstant;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -40,9 +41,9 @@ import org.springframework.validation.annotation.Validated;
 @Indexed
 @Validated
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/auth")
 @Tag(name = "LoginController", description = "用户登录")
-@RequiredArgsConstructor
 public class LoginController {
 
     private final IUserService userService;
@@ -93,18 +94,20 @@ public class LoginController {
             LoginAuditContext.account(actor.getUserCode());
             LoginAuditContext.identity(actor.getUserId(), actor.getTenantId(), actor.getOrgId());
         }
-        Object userId = StpUtil.getLoginId();
-        if (actor == null) {
-            var session = StpUtil.getTokenSession();
-            LoginAuditContext.identity(String.valueOf(userId),
-                    session.getString(com.peach.common.constant.SaTokenConstant.TOKEN_SESSION_TENANT_ID),
-                    session.getString(com.peach.common.constant.SaTokenConstant.TOKEN_SESSION_ORG_ID));
-        }
-        if (StringUtil.isNotBlank(userId)) {
-            StpUtil.logout(userId);
+        Object userId = StpUtil.getLoginIdDefaultNull();
+        if (userId != null) {
+            if (actor == null) {
+                var session = StpUtil.getTokenSession();
+                LoginAuditContext.identity(String.valueOf(userId),
+                        session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID),
+                        session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
+            }
+
+            // 只退出当前请求对应的令牌，不撤销同账号其他设备的会话。
+            StpUtil.logout();
             log.info("User logout succeeded, userId={}", userId);
         } else {
-            log.info("logout skipped, no active session");
+            log.info("Logout skipped, no active session");
         }
         Response success = Response.success();
         success.setMsg("Logout succeeded");
