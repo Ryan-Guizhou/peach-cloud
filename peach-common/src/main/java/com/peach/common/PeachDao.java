@@ -3,7 +3,7 @@ package com.peach.common;
 import java.util.List;
 
 /**
- * Peach数据访问。
+ * 通用数据访问接口，约定插入、更新、删除和查询方法。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -12,37 +12,51 @@ import java.util.List;
 public interface PeachDao<T,E> {
 
     /**
-     * 批量更新
+     * 按列表批量更新。
+     *
+     * @param list 待更新的数据
      */
     void batchUpdate(List<T> list);
 
     /**
-     * 插入
+     * 插入一条数据。
+     *
+     * @param t 待插入的实体
      */
     void insert(T t);
 
     /**
-     * 批量插入
+     * 按列表批量插入。
+     *
+     * @param list 待插入的数据
      */
     void batchInsert(List<T> list);
 
     /**
-     * 更新
+     * 按实体中的条件更新。
+     *
+     * @param t 更新内容
      */
     void update(T t);
 
     /**
-     * 根据ID根据数据
+     * 按主键更新一条数据。
+     *
+     * @param t 带主键的更新内容
      */
     void updateById(T t);
 
     /**
-     * 删除
+     * 按实体中的条件删除。
+     *
+     * @param t 删除条件
      */
     void del(T t);
 
-    /***
-     * 根据ID删除
+    /**
+     * 按主键删除一条数据。
+     *
+     * @param id 主键
      */
     void delById(String id);
 
@@ -53,22 +67,34 @@ public interface PeachDao<T,E> {
     void delByIds(List<String> ids);
 
     /**
-     * 查询数量
+     * 按条件统计数量。
+     *
+     * @param t 统计条件
+     * @return 匹配数量
      */
     int count(T t);
 
     /**
-     * 根据ID查询
+     * 按主键查询一条数据。
+     *
+     * @param id 主键
+     * @return 查询结果，不存在时由实现决定
      */
     E selectById(String id);
 
     /**
-     * 根据ID批量查询
+     * 按主键集合查询。
+     *
+     * @param ids 主键集合
+     * @return 查询结果
      */
     List<E> selectByIds(List<String> ids);
 
     /**
-     * 查询
+     * 按条件查询列表。
+     *
+     * @param t 查询条件
+     * @return 查询结果
      */
     List<E> select(T t);
 }

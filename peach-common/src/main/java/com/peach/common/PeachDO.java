@@ -23,19 +23,10 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Peach数据对象。
- * <p>
- * 该类主要用于承载所有数据库实体通用的审计字段和基础工具方法。
- * 所有 DO / Entity 实体可以继承该类，统一获得创建人、创建时间、更新人、更新时间等基础字段。
- * </p>
- * <p>
- * 注意：
- * <ul>
- * <li>该类不建议承担 DTO、VO 转换职责，DTO/DO/VO 转换建议交给 Converter / Assembler。</li>
- * <li>该类不建议包含具体业务默认值逻辑，业务默认值应由子类或业务层处理。</li>
- * <li>该类提供的反射方法主要用于通用框架能力，业务代码中应谨慎使用。</li>
- * </ul>
- * </p>
+ * 该类主要用于承载所有数据库实体通用的审计字段和基础工具方法。所有 DO / Entity
+ * 实体可以继承该类，统一获得创建人、创建时间、更新人、更新时间等基础字段。注意： 该类不建议承担 DTO、VO 转换职责，DTO/DO/VO
+ * 转换建议交给 Converter / Assembler。该类不建议包含具体业务默认值逻辑
+ * ，业务默认值应由子类或业务层处理。该类提供的反射方法主要用于通用框架能力，业务代码中应谨慎使用。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -52,8 +43,14 @@ public class PeachDO implements Serializable {
      */
     private static final Map<Class<?>, Field> ID_FIELD_CACHE = new ConcurrentHashMap<>();
 
+    /**
+     * 租户字段的 Java 属性名。
+     */
     private static final String TENANT_ID_FIELD = "tenantId";
 
+    /**
+     * 机构字段的 Java 属性名。
+     */
     private static final String ORG_ID_FIELD = "orgId";
 
     @Column(name = "CREATED_TIME")
@@ -115,7 +112,7 @@ public class PeachDO implements Serializable {
      * </ul>
      * 如果传入 keys，则只保留 keys 中指定的属性；如果未传入 keys，则保留所有非空属性。
      * </p>
-
+     *
      * @param keys 需要保留的属性名列表，不传则保留所有非空属性
      * @return 当前对象对应的属性 Map
      * @throws RuntimeException 当实体转换为 Map 失败时抛出
@@ -248,61 +245,29 @@ public class PeachDO implements Serializable {
         }
     }
 
-    /**
-     * 显式填充创建审计字段（创建时间和创建人 ID）。
-     *
-     * @param creatorId 创建人 ID
-     */
     public void fillCreateTime(String creatorId) {
         this.createdTime = getCurrentTime();
         this.creatorId = creatorId;
     }
 
-    /**
-     * 从当前审计上下文自动填充创建审计字段、租户及组织信息。
-     * <p>
-     * 说明：通过 {@link com.peach.common.audit.AuditContext} 读取当前用户、租户和组织信息。
-     * 若实体定义了 {@code tenantId} 或 {@code orgId} 可写属性，会自动进行填充和非空校验。
-     * </p>
-     *
-     * @throws IllegalStateException 当租户或组织信息在当前上下文中缺失时抛出
-     */
     public void fillCreateTime() {
         PeachAuditFiller.fillCreateFromContext(this);
     }
 
-    /**
-     * 从当前审计上下文自动填充创建审计字段，并显式指定租户及组织 ID。
-     *
-     * @param tenantId 租户 ID
-     * @param orgId    组织 ID
-     * @throws IllegalStateException 当租户或组织信息缺失时抛出
-     */
     public void fillCreateTime(String tenantId, String orgId) {
         fillCreateTime(AuditContext.currentUserId().orElse(null));
         fillTenantOrg(tenantId, orgId);
     }
 
-    /**
-     * 显式填充修改审计字段（修改时间和修改人 ID）。
-     *
-     * @param modifierId 修改人 ID
-     */
     public void fillModifyTime(String modifierId) {
         this.modifyTime = getCurrentTime();
         this.modifierId = modifierId;
     }
 
-    /**
-     * 从当前审计上下文自动填充修改审计字段（修改时间和修改人 ID）。
-     */
     public void fillModifyTime() {
         PeachAuditFiller.fillModifyFromContext(this);
     }
 
-    /**
-     * 从当前审计上下文自动填充租户 ID 和组织 ID（若实体存在对应可写属性）。
-     */
     public void fillCurrentTenantOrg() {
         setPropertyIfWritable(TENANT_ID_FIELD, AuditContext.currentTenantId().orElse(null));
         setPropertyIfWritable(ORG_ID_FIELD, AuditContext.currentOrgId().orElse(null));
@@ -321,31 +286,15 @@ public class PeachDO implements Serializable {
         requireTenantOrgIfPresent();
     }
 
-    /**
-     * 校验实体中的租户 ID 和组织 ID 属性（如果实体包含这些可写属性，则值不能为空）。
-     *
-     * @throws IllegalStateException 当对应的租户或组织 ID 属性值为 null 或空字符串时抛出
-     */
     public void requireTenantOrgIfPresent() {
         requirePropertyIfWritable(TENANT_ID_FIELD, "Current tenant context is missing");
         requirePropertyIfWritable(ORG_ID_FIELD, "Current organization context is missing");
     }
 
-    /**
-     * 获取当前系统时间字符串。
-     *
-     * @return 当前格式化后的时间字符串
-     */
     public static String getCurrentTime() {
         return DateUtil.nowTime();
     }
 
-    /**
-     * 校验日期字符串格式是否合法。
-     *
-     * @param dateStr 待校验的日期字符串
-     * @return 若合法则返回 {@code true}，否则返回 {@code false}
-     */
     public static boolean isValidDate(String dateStr) {
         return DateUtil.isValidDate(dateStr);
     }

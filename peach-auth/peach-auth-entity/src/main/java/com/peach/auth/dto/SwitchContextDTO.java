@@ -24,10 +24,10 @@ public class SwitchContextDTO implements Serializable {
 
 
     @Schema(description = "租户ID")
-    @NotBlank(message = "租户ID不能为空")
+    @NotBlank(message = "Tenant id must not be blank")
     private String tenantId;
 
     @Schema(description = "机构ID")
-    @NotBlank(message = "机构ID不能为空")
+    @NotBlank(message = "Organization id must not be blank")
     private String orgId;
 }

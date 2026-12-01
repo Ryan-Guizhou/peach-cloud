@@ -29,66 +29,45 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 自定义服务加载器。
- * <p>扩展标准 Java {@link ServiceLoader}，支持从标准路径（{@code META-INF/services/}）
- * 以及自定义类路径、外部配置文件中加载 SPI 服务实现。</p>
- *
- * <h3>特性：</h3>
- * <ul>
- *   <li><b>标准兼容：</b>优先从标准 {@code META-INF/services/} 加载。</li>
- *   <li><b>多路径支持：</b>支持指定多个自定义类路径（目录前缀或具体文件全路径）。</li>
- *   <li><b>重复类去重：</b>同一具体实现类在一次加载中仅实例化一次并保留加载顺序。</li>
- *   <li><b>性能优化：</b>采用基于服务类与类加载器的线程安全缓存策略，避免频繁扫描与重复反射实例化。</li>
- *   <li><b>异常隔离：</b>单个 SPI 配置文件语法错误或类实例化失败不中断其他可用服务的加载。</li>
- *   <li><b>安全反射：</b>规范处理构造器访问权限并自动校验接口/抽象类合法性。</li>
- * </ul>
+ * 自定义服务加载器。扩展标准 Java ServiceLoader，支持从标准路径（META-INF/services/）
+ * 以及自定义类路径、外部配置文件中加载 SPI 服务实现。特性： 标准兼容： 优先从标准 META-INF/services/ 加载。多路径支持：
+ * 支持指定多个自定义类路径（目录前缀或具体文件全路径）。重复类去重： 同一具体实现类在一次加载中仅实例化一次并保留加载顺序。性能优化：
+ * 采用基于服务类与类加载器的线程安全缓存策略，避免频繁扫描与重复反射实例化。异常隔离： 单个 SPI
+ * 配置文件语法错误或类实例化失败不中断其他可用服务的加载。安全反射： 规范处理构造器访问权限并自动校验接口/抽象类合法性。
  *
  * @Author Mr Shu
- * @Version 1.1.0
+ * @Version 1.0.0
  * @CreateTime 2025/12/9 15:44
  */
 @Slf4j
 public class CustomServiceLoader {
 
+    /**
+     * 服务加载缓存键，由服务类型、类加载器和自定义路径组成。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2025/12/9 15:44
+     */
     private record CacheKey(Class<?> serviceClass, ClassLoader classLoader, List<String> customPaths) {}
 
+    /**
+     * 按服务类型、类加载器和自定义路径缓存已加载实现。
+     */
     private static final Map<CacheKey, List<?>> SERVICE_CACHE = new ConcurrentHashMap<>();
 
     private CustomServiceLoader() {
         throw new IllegalStateException("Utility class");
     }
 
-    /**
-     * 从标准路径加载服务实现（默认使用当前线程上下文类加载器，启用缓存）。
-     *
-     * @param serviceClass 服务接口类，不能为 null
-     * @param <T>          服务类型
-     * @return 加载的服务实例不可变列表
-     */
     public static <T> List<T> load(Class<T> serviceClass) {
         return load(serviceClass, (String[]) null, null);
     }
 
-    /**
-     * 从标准路径加载服务实现，指定类加载器（启用缓存）。
-     *
-     * @param serviceClass 服务接口类，不能为 null
-     * @param classLoader  类加载器，若为 null 则使用线程上下文类加载器
-     * @param <T>          服务类型
-     * @return 加载的服务实例不可变列表
-     */
     public static <T> List<T> load(Class<T> serviceClass, ClassLoader classLoader) {
         return load(serviceClass, (String[]) null, classLoader);
     }
 
-    /**
-     * 从标准路径和自定义路径加载服务实现（使用默认上下文类加载器，启用缓存）。
-     *
-     * @param serviceClass 服务接口类，不能为 null
-     * @param customPaths  自定义路径数组，可为空
-     * @param <T>          服务类型
-     * @return 加载的服务实例不可变列表
-     */
     public static <T> List<T> load(Class<T> serviceClass, String... customPaths) {
         return load(serviceClass, customPaths, null);
     }
@@ -114,38 +93,16 @@ public class CustomServiceLoader {
         return (List<T>) SERVICE_CACHE.computeIfAbsent(cacheKey, key -> doLoad(serviceClass, pathList, loader));
     }
 
-    /**
-     * 获取第一个可用的服务实现。
-     *
-     * @param serviceClass 服务接口类
-     * @param <T>          服务类型
-     * @return 首个服务实现的 Optional 包装
-     */
     public static <T> Optional<T> findFirst(Class<T> serviceClass) {
         List<T> list = load(serviceClass);
         return list.isEmpty() ? Optional.empty() : Optional.of(list.getFirst());
     }
 
-    /**
-     * 获取第一个可用的服务实现，若无实现则返回缺省默认实例。
-     *
-     * @param serviceClass    服务接口类
-     * @param defaultProvider 默认实现实例
-     * @param <T>             服务类型
-     * @return 首个服务实例或默认实例
-     */
     public static <T> T loadFirst(Class<T> serviceClass, T defaultProvider) {
         List<T> list = load(serviceClass);
         return list.isEmpty() ? defaultProvider : list.getFirst();
     }
 
-    /**
-     * 清除指定服务接口的缓存并强制重新加载。
-     *
-     * @param serviceClass 服务接口类
-     * @param <T>          服务类型
-     * @return 重新加载后的服务实例不可变列表
-     */
     public static <T> List<T> reload(Class<T> serviceClass) {
         return reload(serviceClass, (String[]) null, null);
     }
@@ -167,9 +124,6 @@ public class CustomServiceLoader {
         return load(serviceClass, customPaths, classLoader);
     }
 
-    /**
-     * 清空所有 SPI 服务缓存。
-     */
     public static void clearCache() {
         SERVICE_CACHE.clear();
     }
@@ -386,13 +340,16 @@ public class CustomServiceLoader {
         return List.copyOf(providerMap.values());
     }
 
-    /**
-     * 简化版本：使用默认类加载器从外部文件加载服务实现。
-     */
     public static <T> List<T> loadFromFile(Class<T> serviceClass, File configFile) throws IOException {
         return loadFromFile(serviceClass, configFile, Thread.currentThread().getContextClassLoader());
     }
 
+    /**
+     * 去掉空白自定义路径并保持原有顺序。
+     *
+     * @param customPaths 自定义加载路径
+     * @return 处理结果
+     */
     private static List<String> normalizeCustomPaths(String[] customPaths) {
         if (customPaths == null || customPaths.length == 0) {
             return List.of();
@@ -406,6 +363,12 @@ public class CustomServiceLoader {
         return List.copyOf(list);
     }
 
+    /**
+     * 把资源地址转成可读名称，无法解析时返回地址原文。
+     *
+     * @param uri 资源地址
+     * @return 处理结果
+     */
     private static String safeResourceName(URI uri) {
         if (uri == null) {
             return PubCommonConst.UNKNOWN;

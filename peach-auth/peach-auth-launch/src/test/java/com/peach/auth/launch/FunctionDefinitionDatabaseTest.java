@@ -72,7 +72,7 @@ class FunctionDefinitionDatabaseTest {
                     FunctionDTO child = new FunctionDTO();
                     child.setFuncCode("F0002"); child.setFuncName("Child"); child.setParentFuncCode("F0001");
                     functions.add(child);
-                    var list = functions.list(new FunctionQO());
+                    var list = functions.pageList(new FunctionQO()).getList();
                     assertThat(list).hasSize(2);
                     var rootRow = list.stream().filter(row -> row.getFuncCode().equals("F0001")).findFirst().orElseThrow();
                     var childRow = list.stream().filter(row -> row.getFuncCode().equals("F0002")).findFirst().orElseThrow();
@@ -104,12 +104,12 @@ class FunctionDefinitionDatabaseTest {
                     button.setResourceId(saved.getResourceId()); button.setResourceName("Updated"); resources.update(button);
                     assertThat(resources.selectById(saved.getResourceId()).getResourceName()).isEqualTo("Updated");
                     query.setFuncCode("F0001"); query.setKeyword(null);
-                    assertThat(resources.list(query)).isEmpty();
+                    assertThat(resources.pageList(query).getList()).isEmpty();
                     resources.delById(saved.getResourceId());
                     child.setFuncId(childRow.getFuncId()); child.setParentFuncCode(""); functions.update(child);
                     assertThat(functions.selectById(childRow.getFuncId()).getParentFuncCode()).isEmpty();
                     functions.delById(rootRow.getFuncId()); functions.delById(childRow.getFuncId());
-                    assertThat(functions.list(new FunctionQO())).isEmpty();
+                    assertThat(functions.pageList(new FunctionQO()).getList()).isEmpty();
                 } finally { connection.rollback(); SecurityContextHolder.clear(); }
             }
         }

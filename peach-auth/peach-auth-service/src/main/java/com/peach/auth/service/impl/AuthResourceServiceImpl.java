@@ -52,11 +52,6 @@ public class AuthResourceServiceImpl implements IAuthResourceService {
     }
 
     @Override
-    public List<AuthResourceVO> list(AuthResourceQO authResourceQO) {
-        return authResourceDao.select(buildQuery(authResourceQO));
-    }
-
-    @Override
     @Transactional(rollbackFor = Exception.class)
     public void saveRoleResources(RoleResourceAuthDTO roleResourceAuthDTO) {
         AuthResourceDO deleteQuery = new AuthResourceDO();

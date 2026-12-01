@@ -1,7 +1,5 @@
 package com.peach.auth.service.impl;
 
-import com.peach.common.util.StringUtil;
-
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.TenantDao;
@@ -12,16 +10,21 @@ import com.peach.auth.qo.TenantQO;
 import com.peach.auth.service.ITenantService;
 import com.peach.auth.vo.TenantVO;
 import com.peach.common.exception.BusinessException;
+import com.peach.common.unique.UniqueIdFacade;
+import com.peach.common.util.ThrowUtil;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -31,9 +34,12 @@ import java.util.Set;
  * @Version 1.0.0
  * @CreateTime 2026/11/21 18:00
  */
+@Slf4j
+@Indexed
 @Service
 @RequiredArgsConstructor
 public class TenantServiceImpl implements ITenantService {
+
     private final TenantDao tenantDao;
     private final ApplicationEventPublisher events;
 
@@ -44,19 +50,15 @@ public class TenantServiceImpl implements ITenantService {
     }
 
     @Override
-    public List<TenantVO> list(TenantQO query) {
-        return tenantDao.selectByQO(query);
-    }
-
-    @Override
     public TenantVO selectById(String id) {
         TenantVO tenant = tenantDao.selectById(id);
-        if (tenant == null) throw new BusinessException("租户不存在或已删除");
+        ThrowUtil.throwIfNull(tenant,
+                () -> new BusinessException("Tenant does not exist or has been deleted"));
         return tenant;
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void add(TenantDTO input) {
         uniqueCode(input.getTenantCode(), null);
         TenantDO tenant = new TenantDO();
@@ -70,23 +72,31 @@ public class TenantServiceImpl implements ITenantService {
         tenant.setCreatorId(actor.getUserId());
         tenant.setCreatorCode(actor.getUserCode());
         tenant.setCreateTime(now());
-        try { tenantDao.insert(tenant); }
-        catch (DuplicateKeyException ex) { throw new BusinessException("租户编码已存在"); }
+
+        try {
+            tenantDao.insert(tenant);
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("Tenant code already exists");
+        }
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(TenantDTO input) {
         TenantVO tenant = current(input.getId(), input.getVersion());
         uniqueCode(input.getTenantCode(), tenant.getId());
         details(input, tenant);
         audit(tenant);
-        try { changed(tenantDao.updateDetails(tenant)); }
-        catch (DuplicateKeyException ex) { throw new BusinessException("租户编码已存在"); }
+
+        try {
+            changed(tenantDao.updateDetails(tenant));
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("Tenant code already exists");
+        }
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void status(String id, Long version, String status) {
         TenantVO tenant = current(id, version);
         String from = tenant.getStatus();
@@ -96,26 +106,41 @@ public class TenantServiceImpl implements ITenantService {
             case "SUSPENDED" -> Set.of("ACTIVE", "CLOSED").contains(status);
             default -> false;
         };
-        if (!allowed) throw new BusinessException("不允许的租户状态变更");
+        ThrowUtil.throwIf(!allowed,
+                () -> new BusinessException("Tenant status change is not allowed"));
+
         boolean unavailable = "SUSPENDED".equals(status) || "CLOSED".equals(status);
-        if (unavailable) protectCurrent(tenant);
+
+        if (unavailable) {
+            protectCurrent(tenant);
+        }
+
         tenant.setStatus(status);
-        if ("ACTIVE".equals(status) && tenant.getActivatedTime() == null) tenant.setActivatedTime(now());
+
+        if ("ACTIVE".equals(status) && tenant.getActivatedTime() == null) {
+            tenant.setActivatedTime(now());
+        }
+
         if ("CLOSED".equals(status)) {
             tenant.setClosedAt(now());
         }
+
         audit(tenant);
         changed(tenantDao.updateStatus(tenant));
-        if (unavailable) events.publishEvent(new TenantUnavailableEvent(tenant.getTenantId()));
+
+        if (unavailable) {
+            events.publishEvent(new TenantUnavailableEvent(tenant.getTenantId()));
+        }
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(String id, Long version) {
         TenantVO tenant = current(id, version);
         protectCurrent(tenant);
-        if (!Set.of("PENDING", "CLOSED").contains(tenant.getStatus()))
-            throw new BusinessException("仅待启用或已关闭租户允许删除");
+        ThrowUtil.throwIf(!Set.of("PENDING", "CLOSED").contains(tenant.getStatus()),
+                () -> new BusinessException("Only pending or closed tenants can be deleted"));
+
         audit(tenant);
         tenant.setDeleter(actor().getUserId());
         tenant.setDeleteTime(now());
@@ -124,31 +149,34 @@ public class TenantServiceImpl implements ITenantService {
     }
 
     private TenantVO current(String id, Long version) {
-        if (id == null || id.isBlank() || version == null || version < 0)
-            throw new BusinessException("租户ID和版本号不能为空");
+        ThrowUtil.throwIf(id == null || id.isBlank() || version == null || version < 0,
+                () -> new BusinessException("Tenant id and version must not be blank"));
         TenantVO tenant = selectById(id);
-        if (!Objects.equals(version, tenant.getVersion())) throw new BusinessException("数据已变更，请刷新后重试");
+        ThrowUtil.throwIf(!Objects.equals(version, tenant.getVersion()),
+                () -> new BusinessException("The record has changed, refresh and retry"));
         return tenant;
     }
 
     private void protectCurrent(TenantDO tenant) {
         UserContext user = actor();
-        if (Objects.equals(tenant.getTenantId(), user.getTenantId()))
-            throw new BusinessException("不能停用、关闭或删除当前登录租户");
+        ThrowUtil.throwIf(Objects.equals(tenant.getTenantId(), user.getTenantId()),
+                () -> new BusinessException("The current login tenant cannot be disabled, closed, or deleted"));
     }
 
     private void uniqueCode(String code, String id) {
-        if (tenantDao.countByCode(code, id) > 0) throw new BusinessException("租户编码已存在");
+        ThrowUtil.throwIf(tenantDao.countByCode(code, id) > 0,
+                () -> new BusinessException("Tenant code already exists"));
     }
 
     private static void changed(int count) {
-        if (count != 1) throw new BusinessException("数据已变更，请刷新后重试");
+        ThrowUtil.throwIf(count != 1,
+                () -> new BusinessException("The record has changed, refresh and retry"));
     }
 
     private static UserContext actor() {
         UserContext user = SecurityContextHolder.get();
-        if (user == null || user.getUserId() == null || user.getUserCode() == null)
-            throw new BusinessException("登录上下文缺失");
+        ThrowUtil.throwIf(user == null || user.getUserId() == null || user.getUserCode() == null,
+                () -> new BusinessException("Login context is missing"));
         return user;
     }
 
@@ -168,6 +196,12 @@ public class TenantServiceImpl implements ITenantService {
         tenant.setContactPhone(input.getContactPhone());
         tenant.setContactEmail(input.getContactEmail());
     }
-    private static String now() { return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")); }
-    private static String uuid() { return StringUtil.getUUID(); }
+
+    private static String now() {
+        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+
+    private static String uuid() {
+        return UniqueIdFacade.generateUuid();
+    }
 }

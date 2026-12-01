@@ -15,15 +15,12 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * 日期时间工具类（基于 JDK 21 / java.time 深度重构版）
- * <p>
- * 提供基于 {@link java.time} 线程安全 API 的格式化、解析、计算与比较功能，
- * 保持完全兼容原有方法，同时提升性能与扩展性。
- * </p>
+ * 日期时间工具类（基于 JDK 21 / java.time 深度重构版） 提供基于 java.time 线程安全 API
+ * 的格式化、解析、计算与比较功能， 保持完全兼容原有方法，同时提升性能与扩展性。
  *
- * @author Mr Shu
- * @version 2.2.0
- * @since 2024/10/10
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2024/10/10 0:00
  */
 public final class DateUtil {
 
@@ -35,128 +32,130 @@ public final class DateUtil {
 
     /* ==================================== 日期时间格式常量 ==================================== */
 
+    /**
+     * 日期格式，年-月-日。
+     */
     public static final String DATE_PATTERN = "yyyy-MM-dd";
+    /**
+     * 日期时间格式，精确到秒。
+     */
     public static final String TIME_PATTERN = "yyyy-MM-dd HH:mm:ss";
+    /**
+     * 仅时间格式，时:分:秒。
+     */
     public static final String TIME_ONLY_PATTERN = "HH:mm:ss";
+    /**
+     * 中文日期格式，带年月日。
+     */
     public static final String CN_DATE_PATTERN = "yyyy年MM月dd日";
+    /**
+     * 年月格式。
+     */
     public static final String MONTH_PATTERN = "yyyy-MM";
+    /**
+     * 紧凑时间戳格式，精确到毫秒。
+     */
     public static final String TIMESTAMP_PATTERN = "yyyyMMddHHmmssSSS";
+    /**
+     * 紧凑日期时间格式，精确到秒。
+     */
     public static final String DATE_PATTERN_COMPACT_DATETIME = "yyyyMMddHHmmss";
+    /**
+     * 紧凑日期格式，只有年月日数字。
+     */
     public static final String DATE_PATTERN_COMPACT_DATE = "yyyyMMdd";
 
     /* ==================================== 线程安全格式化器 ==================================== */
 
+    /**
+     * 按日期格式解析和格式化的线程安全格式化器。
+     */
     public static final DateTimeFormatter LOCAL_DATE_FORMATTER = DateTimeFormatter.ofPattern(DATE_PATTERN);
+    /**
+     * 按日期时间格式解析和格式化的线程安全格式化器。
+     */
     public static final DateTimeFormatter LOCAL_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(TIME_PATTERN);
+    /**
+     * 按仅时间格式解析和格式化的线程安全格式化器。
+     */
     public static final DateTimeFormatter TIME_ONLY_FORMATTER = DateTimeFormatter.ofPattern(TIME_ONLY_PATTERN);
+    /**
+     * 按中文日期格式解析和格式化的线程安全格式化器。
+     */
     public static final DateTimeFormatter CN_DATE_FORMATTER = DateTimeFormatter.ofPattern(CN_DATE_PATTERN);
+    /**
+     * 按年月格式解析和格式化的线程安全格式化器。
+     */
     public static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern(MONTH_PATTERN);
+    /**
+     * 按紧凑毫秒时间戳解析和格式化的线程安全格式化器。
+     */
     public static final DateTimeFormatter TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern(TIMESTAMP_PATTERN);
 
     // JDK 21 性能优化：静态预编译紧凑格式 Formatter，避免多次调用 ofPattern 重复创建
+    /**
+     * 按紧凑秒级时间解析和格式化的线程安全格式化器。
+     */
     public static final DateTimeFormatter COMPACT_DATETIME_FORMATTER = DateTimeFormatter.ofPattern(DATE_PATTERN_COMPACT_DATETIME);
 
     /* ==================================== 预编译正则表达式 ==================================== */
 
+    /**
+     * 匹配只包含时分或时分秒的文本。
+     */
     private static final Pattern PATTERN_TIME_ONLY = Pattern.compile("^\\d{2}\\s*:\\s*\\d{2}(\\s*:\\s*\\d{2})?$");
+
+    /**
+     * 匹配月和日之间夹着非数字的文本。
+     */
     private static final Pattern PATTERN_MONTH_DAY = Pattern.compile("^\\d{1,2}\\D+\\d{1,2}$");
+
+    /**
+     * 匹配一段连续的非数字字符。
+     */
     private static final Pattern PATTERN_NON_DIGIT = Pattern.compile("\\D+");
 
     /* ==================================== 基础获取与当前时间 ==================================== */
 
-    /**
-     * 获取当前标准格式时间字符串 (yyyy-MM-dd HH:mm:ss)
-     *
-     * @return 当前时间字符串
-     */
     public static String nowTime() {
         return LocalDateTime.now(Clock.systemDefaultZone()).format(LOCAL_DATE_TIME_FORMATTER);
     }
 
-    /**
-     * 获取当前标准格式日期字符串 (yyyy-MM-dd)
-     *
-     * @return 当前日期字符串
-     */
     public static String nowDate() {
         return LocalDate.now(Clock.systemDefaultZone()).format(LOCAL_DATE_FORMATTER);
     }
 
-    /**
-     * 获取当前日期字符串的别名方法 (yyyy-MM-dd)
-     *
-     * @return 当前日期字符串
-     */
     public static String getCurDate() {
         return nowDate();
     }
 
-    /**
-     * 获取当前年份
-     *
-     * @return 当前年份整数
-     */
     public static int getCurYear() {
         return LocalDate.now(Clock.systemDefaultZone()).getYear();
     }
 
-    /**
-     * 获取当前月份 (1-12)
-     *
-     * @return 当前月份整数
-     */
     public static int getCurMonth() {
         return LocalDate.now(Clock.systemDefaultZone()).getMonthValue();
     }
 
-    /**
-     * 获取带有毫秒的时间戳字符串 (yyyyMMddHHmmssSSS)
-     *
-     * @return 毫秒级时间戳字符串
-     */
     public static String getTimeStamp() {
         return LocalDateTime.now(Clock.systemDefaultZone()).format(TIMESTAMP_FORMATTER);
     }
 
     /* ==================================== 格式化 (Format) ==================================== */
 
-    /**
-     * 格式化 LocalDateTime 为标准时间字符串 (yyyy-MM-dd HH:mm:ss)
-     *
-     * @param dateTime 时间对象
-     * @return 格式化后的时间字符串
-     */
     public static String formatTime(LocalDateTime dateTime) {
         return dateTime == null ? "" : dateTime.format(LOCAL_DATE_TIME_FORMATTER);
     }
 
-    /**
-     * 解析时间字符串并重新格式化为标准时间格式 (yyyy-MM-dd HH:mm:ss)
-     *
-     * @param param 时间字符串
-     * @return 格式化后的时间字符串
-     */
     public static String formatTime(String param) {
         LocalDateTime dateTime = parseLocalDateTime(param);
         return dateTime == null ? "" : dateTime.format(LOCAL_DATE_TIME_FORMATTER);
     }
 
-    /**
-     * 格式化 LocalDate 为标准日期字符串 (yyyy-MM-dd)
-     *
-     * @param date 日期对象
-     * @return 格式化后的日期字符串
-     */
     public static String formatDate(LocalDate date) {
         return date == null ? "" : date.format(LOCAL_DATE_FORMATTER);
     }
 
-    /**
-     * 解析日期字符串并重新格式化为标准日期格式 (yyyy-MM-dd)
-     *
-     * @param param 日期字符串
-     * @return 格式化后的日期字符串
-     */
     public static String formatDate(String param) {
         LocalDate date = parseLocalDate(param);
         return date == null ? "" : date.format(LOCAL_DATE_FORMATTER);
@@ -177,32 +176,14 @@ public final class DateUtil {
         return LocalDate.of(year, month, day).format(LOCAL_DATE_FORMATTER);
     }
 
-    /**
-     * 格式化 LocalDate 为月份字符串 (yyyy-MM)
-     *
-     * @param date 日期对象
-     * @return 格式化后的月份字符串
-     */
     public static String formatMonth(LocalDate date) {
         return date == null ? "" : date.format(MONTH_FORMATTER);
     }
 
-    /**
-     * 格式化为中文日期格式 (yyyy年MM月dd日)
-     *
-     * @param date 日期对象
-     * @return 中文格式日期字符串
-     */
     public static String formatCnDate(LocalDate date) {
         return date == null ? "" : date.format(CN_DATE_FORMATTER);
     }
 
-    /**
-     * 解析日期字符串并格式化为中文日期格式 (yyyy年MM月dd日)
-     *
-     * @param param 日期字符串
-     * @return 中文格式日期字符串
-     */
     public static String formatCnDate(String param) {
         LocalDate date = parseLocalDate(param);
         return date == null ? "" : date.format(CN_DATE_FORMATTER);
@@ -247,23 +228,11 @@ public final class DateUtil {
 
     /* ==================================== 日期属性提取 ==================================== */
 
-    /**
-     * 获取日期中的月份字符串
-     *
-     * @param strDate 日期字符串
-     * @return 月份字符串 (1-12)
-     */
     public static String getMonth(String strDate) {
         LocalDate date = parseLocalDate(strDate);
         return date == null ? null : String.valueOf(date.getMonthValue());
     }
 
-    /**
-     * 获取日期中的年份字符串
-     *
-     * @param strDate 日期字符串
-     * @return 年份字符串
-     */
     public static String getYear(String strDate) {
         LocalDate date = parseLocalDate(strDate);
         return date == null ? null : String.valueOf(date.getYear());
@@ -298,11 +267,6 @@ public final class DateUtil {
         return (int) ChronoUnit.YEARS.between(birthDate, LocalDate.now(Clock.systemDefaultZone()));
     }
 
-    /**
-     * 获取上个月的月份字符串 (yyyy-MM)
-     *
-     * @return 上个月字符串
-     */
     public static String getLastMonth() {
         return YearMonth.now(Clock.systemDefaultZone()).minusMonths(1).format(MONTH_FORMATTER);
     }
@@ -334,25 +298,11 @@ public final class DateUtil {
         return c1.compareTo(c2);
     }
 
-    /**
-     * 获取指定年月的第一天 (yyyy-MM-01)
-     *
-     * @param year  年份字符串
-     * @param month 月份字符串
-     * @return 格式化后的第一天日期字符串
-     */
     public static String getFirstDayOfMonth(String year, String month) {
         YearMonth ym = YearMonth.of(Integer.parseInt(year), Integer.parseInt(month));
         return ym.atDay(1).format(LOCAL_DATE_FORMATTER);
     }
 
-    /**
-     * 获取指定年月的最后一天
-     *
-     * @param year  年份字符串
-     * @param month 月份字符串
-     * @return 格式化后的最后一天日期字符串
-     */
     public static String getLastDayOfMonth(String year, String month) {
         YearMonth ym = YearMonth.of(Integer.parseInt(year), Integer.parseInt(month));
         return ym.atEndOfMonth().format(LOCAL_DATE_FORMATTER);
@@ -373,24 +323,10 @@ public final class DateUtil {
     }
 
 
-    /**
-     * 为给定的 LocalDateTime 增加/减少天数
-     *
-     * @param dateTime 原时间
-     * @param days     增加的天数（可为负数）
-     * @return 计算后的 LocalDateTime
-     */
     public static LocalDateTime addDays(LocalDateTime dateTime, long days) {
         return dateTime == null ? null : dateTime.plusDays(days);
     }
 
-    /**
-     * 为给定的 LocalDateTime 增加/减少分钟数
-     *
-     * @param dateTime 原时间
-     * @param minutes  增加的分钟数（可为负数）
-     * @return 计算后的 LocalDateTime
-     */
     public static LocalDateTime addMinutes(LocalDateTime dateTime, long minutes) {
         return dateTime == null ? null : dateTime.plusMinutes(minutes);
     }
@@ -450,12 +386,6 @@ public final class DateUtil {
         }
     }
 
-    /**
-     * 转换紧凑格式日期时间 (yyyyMMddHHmmss) 为标准时间字符串 (yyyy-MM-dd HH:mm:ss)
-     *
-     * @param dateStr 紧凑日期时间字符串
-     * @return 标准时间字符串
-     */
     public static String convertCompactToDateTime(String dateStr) {
         LocalDateTime ldt = LocalDateTime.parse(dateStr, COMPACT_DATETIME_FORMATTER);
         return ldt.format(LOCAL_DATE_TIME_FORMATTER);
@@ -525,9 +455,6 @@ public final class DateUtil {
         throw new IllegalArgumentException("Invalid date format: " + dateStr);
     }
 
-    /**
-     * 兼容线程池场景的历史清理入口；java.time 格式化器无 ThreadLocal 状态，此方法为 no-op。
-     */
     public static void clearThreadLocalState() {
         // no-op after java.time migration
     }

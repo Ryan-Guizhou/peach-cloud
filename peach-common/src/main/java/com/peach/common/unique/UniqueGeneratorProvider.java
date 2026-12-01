@@ -1,10 +1,9 @@
 package com.peach.common.unique;
 
 /**
- * ID 生成器 SPI（Service Provider Interface）扩展提供者接口。
- *
- * <p>第三方或自定义模块可通过实现此接口并在 {@code META-INF/services/com.peach.common.unique.IdGeneratorProvider}
- * 中声明实现类，实现对自定义 ID 生成算法的无侵入式接入。</p>
+ * ID 生成器 SPI（Service Provider Interface）扩展提供者接口。第三方或自定义模块可通过实现此接口并在
+ * META-INF/services/com.peach.common.unique.IdGeneratorProvider
+ * 中声明实现类，实现对自定义 ID 生成算法的无侵入式接入。
  *
  * @Author Mr Shu
  * @Version 1.0.0

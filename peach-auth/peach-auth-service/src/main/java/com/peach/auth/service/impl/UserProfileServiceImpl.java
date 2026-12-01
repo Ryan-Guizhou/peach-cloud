@@ -53,11 +53,26 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class UserProfileServiceImpl implements IUserProfileService {
 
+    /**
+     * 头像文件允许的最大字节数，5MB。
+     */
     private static final long MAX_AVATAR_SIZE = 5L * 1024L * 1024L;
+    /**
+     * 保留的历史头像数量。
+     */
     private static final int MAX_AVATAR_HISTORY = 10;
+    /**
+     * 头像文件的业务类型。
+     */
     private static final String AVATAR_BIZ_TYPE = "USER_AVATAR";
+    /**
+     * 头像文件的业务标签。
+     */
     private static final String AVATAR_BIZ_TAG = "PROFILE_AVATAR";
 
+    /**
+     * 更新用户资料时使用的分布式锁名。
+     */
     private static final String USER_PROFILE_LOCK = "USER_PROFILE";
 
     private final UserDao userDao;
@@ -104,12 +119,12 @@ public class UserProfileServiceImpl implements IUserProfileService {
     public UserProfileVO updateCurrentProfile(UserProfileUpdateDTO updateDTO) {
         String userId = SecurityContextHolder.currentUserId();
         return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
-            String userName = normalizeRequired(updateDTO.getUserName(), "用户名称不能为空");
+            String userName = normalizeRequired(updateDTO.getUserName(), "User name must not be blank");
             String mobilePhone = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getMobilePhone()));
             String email = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getEmail()));
             int affected = userDao.updateProfileBasic(userId, userName, mobilePhone, email, DateUtil.nowTime(), userId);
             if (affected != 1) {
-                throw new IllegalStateException("个人资料更新失败");
+                throw new IllegalStateException("Profile update failed");
             }
             putProfileCacheField(userId, SatokenConstant.USER_PROFILE_FIELD_USER_NAME, Objects.requireNonNull(userName));
             return getCurrentProfile();
@@ -123,9 +138,9 @@ public class UserProfileServiceImpl implements IUserProfileService {
         String userId = SecurityContextHolder.currentUserId();
         FileUploadVO uploaded = requireData(fileFeignClient.upload(file, AVATAR_BIZ_TYPE, userId,
                 AVATAR_BIZ_TAG, file.getOriginalFilename(), file.getContentType(), "用户头像", null),
-                FileUploadVO.class, "头像上传失败");
+                FileUploadVO.class, "Avatar upload failed");
         if (StringUtil.isBlank(uploaded.getFileId())) {
-            throw new IllegalStateException("头像上传结果缺少文件ID");
+            throw new IllegalStateException("Avatar upload result is missing a file id");
         }
 
         try {
@@ -163,7 +178,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     @Transactional(rollbackFor = Exception.class)
     public AvatarHistoryVO selectAvatar(String avatarHistoryId) {
         if (StringUtil.isBlank(avatarHistoryId)) {
-            throw new IllegalArgumentException("头像历史ID不能为空");
+            throw new IllegalArgumentException("Avatar history id must not be blank");
         }
         String userId = SecurityContextHolder.currentUserId();
         return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
@@ -176,7 +191,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
                 }
             }
             if (selected == null) {
-                throw new IllegalArgumentException("头像历史不存在或不属于当前用户");
+                throw new IllegalArgumentException("Avatar history does not exist or does not belong to the current user");
             }
 
             List<AvatarHistoryVO> reordered = new ArrayList<>();
@@ -198,16 +213,16 @@ public class UserProfileServiceImpl implements IUserProfileService {
 
     private void validateAvatar(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("请选择头像图片");
+            throw new IllegalArgumentException("Choose an avatar image");
         }
         if (file.getSize() > MAX_AVATAR_SIZE) {
-            throw new IllegalArgumentException("头像文件不能超过5MB");
+            throw new IllegalArgumentException("Avatar file must not exceed 5MB");
         }
         String contentType = file.getContentType();
         boolean jpeg = "image/jpeg".equalsIgnoreCase(contentType);
         boolean png = "image/png".equalsIgnoreCase(contentType);
         if (!jpeg && !png) {
-            throw new IllegalArgumentException("头像仅支持 JPG 和 PNG 格式");
+            throw new IllegalArgumentException("Avatar must be a JPG or PNG file");
         }
         try (InputStream input = file.getInputStream()) {
             byte[] header = new byte[8];
@@ -218,10 +233,10 @@ public class UserProfileServiceImpl implements IUserProfileService {
                     && header[1] == 0x50 && header[2] == 0x4e && header[3] == 0x47
                     && header[4] == 0x0d && header[5] == 0x0a && header[6] == 0x1a && header[7] == 0x0a;
             if ((jpeg && !jpegHeader) || (png && !pngHeader)) {
-                throw new IllegalArgumentException("头像文件内容与图片格式不一致");
+                throw new IllegalArgumentException("Avatar content does not match the image format");
             }
         } catch (IOException exception) {
-            throw new IllegalArgumentException("无法读取头像文件", exception);
+            throw new IllegalArgumentException("Cannot read the avatar file", exception);
         }
     }
 
@@ -239,7 +254,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     private String resolveAvatarUrl(String fileId) {
         try {
             FileDownloadUrlVO result = requireData(fileFeignClient.getUrl(fileId),
-                    FileDownloadUrlVO.class, "头像地址获取失败");
+                    FileDownloadUrlVO.class, "Failed to get the avatar address");
             return result.getUrl();
         } catch (RuntimeException exception) {
             log.warn("Failed to resolve temporary avatar URL, fileId={}", fileId);
@@ -293,7 +308,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     private AvatarHistoryVO requireCurrent(List<AvatarHistoryVO> history) {
         AvatarHistoryVO current = findCurrent(history);
         if (current == null) {
-            throw new IllegalStateException("当前头像状态更新失败");
+            throw new IllegalStateException("Current avatar status update failed");
         }
         return current;
     }

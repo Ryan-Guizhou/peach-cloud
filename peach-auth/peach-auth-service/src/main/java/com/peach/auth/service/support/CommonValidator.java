@@ -73,7 +73,7 @@ public class CommonValidator {
                     Set<ConstraintViolation<Object>> violations = validator.validate(validObj, validationGroups);
                     return convertToMessage(violations);
                 })
-                .orElse(Set.of("校验对象不能为空"));
+                .orElse(Set.of("Validation target must not be null"));
     }
 
     public Set<ValidationException.ValidationDetail> getValidationErrors(Object target) {
@@ -93,7 +93,7 @@ public class CommonValidator {
                             .map(v -> new ValidationException.ValidationDetail(v.getPropertyPath().toString(), v.getMessage()))
                             .collect(Collectors.toUnmodifiableSet());
                 })
-                .orElse(Set.of(new ValidationException.ValidationDetail("", "校验对象不能为空")));
+                .orElse(Set.of(new ValidationException.ValidationDetail("", "Validation target must not be null")));
     }
 
     public boolean isValid(Object target) {

@@ -10,26 +10,26 @@ import java.util.function.Supplier;
 /**
  * 实例懒加载工具类。
  *
- * <p>以 {@link Class} 为 key 缓存单例实例，首次访问时通过 {@link Supplier} 或 Spring 容器创建，
- * 之后直接返回缓存实例，避免重复创建。适用于「创建成本较高、且全局只需一份」的实例。</p>
+ * 以 {@link Class} 为 key 缓存单例实例，首次访问时通过 {@link Supplier} 或 Spring 容器创建，
+ * 之后直接返回缓存实例，避免重复创建。适用于「创建成本较高、且全局只需一份」的实例。
  *
- * <p>线程安全：使用 {@link ConcurrentHashMap} 存储，并通过双重检查锁（DCL）保证同一 Class 只被创建一次。</p>
+ * 线程安全：使用 {@link ConcurrentHashMap} 存储，并通过双重检查锁（DCL）保证同一 Class 只被创建一次。
  *
- * <p>典型用法：</p>
- * <pre>{@code
+ * 典型用法：
+ * {@code
  * // 1. 从 Spring 容器获取（要求该类已注册为 Bean）
  * MyService service = InstanceLazyLoader.getInstance(MyService.class);
  *
  * // 2. 自定义创建逻辑
  * MyConfig config = InstanceLazyLoader.getInstance(MyConfig.class, () -> new MyConfig("default"));
- * }</pre>
+ * }
  *
- * <p>注意：</p>
- * <ul>
- *     <li>缓存一旦写入不会主动失效，若实例需动态替换，应提供额外的移除/刷新方法；</li>
- *     <li>若 {@code supplier} 返回 {@code null}，当前实现不会缓存 null（每次都会重新创建），调用方应保证非 null；</li>
- *     <li>创建过程中抛出的异常会被包装为 {@link RuntimeException} 向上抛出，便于定位具体类。</li>
- * </ul>
+ * 注意：
+ *
+ *     缓存一旦写入不会主动失效，若实例需动态替换，应提供额外的移除/刷新方法；
+ *     若 {@code supplier} 返回 {@code null}，当前实现不会缓存 null（每次都会重新创建），调用方应保证非 null；
+ *     创建过程中抛出的异常会被包装为 {@link RuntimeException} 向上抛出，便于定位具体类。
+ *
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -37,6 +37,9 @@ import java.util.function.Supplier;
  */
 public final class InstanceLazyLoader {
 
+    /**
+     * 按类型缓存的懒加载单例。
+     */
     private static final Map<Class<?>, Object> INSTANCE_MAP = new ConcurrentHashMap<>();
 
     private InstanceLazyLoader() {
@@ -74,7 +77,7 @@ public final class InstanceLazyLoader {
     /**
      * 获取指定类型的实例，不存在时从 Spring 容器获取对应 Bean 并缓存。
      *
-     * <p>要求 {@code clazz} 已注册为 Spring Bean，否则会抛出异常。</p>
+     * 要求 {@code clazz} 已注册为 Spring Bean，否则会抛出异常。
      *
      * @param clazz 实例类型（同时作为 Spring Bean 类型与缓存 key），不能为 null
      * @param <T>   实例类型

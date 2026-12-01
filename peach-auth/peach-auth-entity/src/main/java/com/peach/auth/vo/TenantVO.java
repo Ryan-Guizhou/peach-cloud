@@ -10,16 +10,18 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
+ * 租户查询返回视图，字段来自租户主表。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/21 17:14
  */
 @Data
-@EqualsAndHashCode(callSuper = true)
 @Schema(description = "租户返回视图")
+@EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class TenantVO extends TenantDO implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 7766548757472198111L;
+    private static final long serialVersionUID = 5928473610592847361L;
 }

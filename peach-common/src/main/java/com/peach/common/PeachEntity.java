@@ -11,7 +11,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.Map;
 
 /**
- * Peach实体。
+ * 可序列化的基础实体，提供按 Map 拷贝属性的能力。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,6 +29,12 @@ public class PeachEntity implements Serializable {
     @Schema(description = "分页大小")
     private Integer pageSize = 20;
 
+    /**
+     * 把 Map 中的属性复制到当前对象。
+     *
+     * @param source 属性来源
+     * @return 处理结果
+     */
     @SuppressWarnings("unchecked")
     public <T extends PeachEntity> T clone(Map<?, ?> source) {
         try {
@@ -39,6 +45,12 @@ public class PeachEntity implements Serializable {
         }
     }
 
+    /**
+     * 创建指定类型的实例，并把当前对象的属性复制过去。
+     *
+     * @param c 实体类型
+     * @return 处理结果
+     */
     public static <T extends PeachEntity> T create(Class<T> c) {
         try {
             return c.getDeclaredConstructor().newInstance();

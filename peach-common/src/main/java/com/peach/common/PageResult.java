@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 分页结果。
+ * 分页查询返回的总条数、置顶条数和当前页数据。
  *
  * @Author Mr Shu
  * @Version 1.0.0

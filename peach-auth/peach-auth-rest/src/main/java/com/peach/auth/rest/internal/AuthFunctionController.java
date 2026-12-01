@@ -45,12 +45,6 @@ public class AuthFunctionController {
         return Response.success(pageInfo);
     }
 
-    @PostMapping("/list")
-    @Operation(summary = "查询角色功能授权")
-    public Response list(@RequestBody AuthFunctionQO authFunctionQO) {
-        return Response.success(authFunctionService.list(authFunctionQO));
-    }
-
     @PostMapping("/saveRoleFunctions")
     @Operation(summary = "保存角色功能授权")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,

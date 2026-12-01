@@ -1,0 +1,27 @@
+rules:
+  - id: configuration.profile-and-nacos
+    severity: required
+    summary: 环境配置进入 Nacos，本地只选择 profile
+    requirement: |
+      launch 模块的 application.yml 只通过 spring.profiles.active=@project.profile@ 选择环境。dev、prod、docker 的差异放在对应的 application-*.yml。共享配置沿用已有的 optional:nacos:peach-*.yml 清单，服务私有配置使用 ${spring.application.name}。不把数据源密码、密钥和连接串写进将要提交的 yml。
+    good: |
+      spring:
+        profiles:
+          active: @project.profile@
+    bad: |
+      spring:
+        datasource:
+          password: root
+        profiles:
+          active: dev
+  - id: configuration.property-prefix
+    severity: required
+    summary: 新能力的配置前缀使用 peach
+    requirement: |
+      新 starter 的配置前缀为 peach.{name}。开关属性名为 enabled，缺省视为开启。嵌套属性使用稳定的英文名，并用 additional-spring-configuration-metadata.json 说明含义和默认值。
+    good: |
+      peach.rocket.enabled=true
+      peach.code.enabled=true
+    bad: |
+      rocketmq.peach.enabled=true
+      code.enabled=true

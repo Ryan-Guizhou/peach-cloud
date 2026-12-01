@@ -1,10 +1,10 @@
 package com.peach.auth.vo;
 
-import java.io.Serial;
-
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -14,10 +14,9 @@ import java.io.Serializable;
  * @Version 1.0.0
  * @CreateTime 2026/3/20 16:58
  */
-
-
 @Data
 @Schema(description = "头像历史视图")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class AvatarHistoryVO implements Serializable {
 
     @Serial

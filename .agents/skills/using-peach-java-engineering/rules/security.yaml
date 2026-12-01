@@ -1,0 +1,47 @@
+rules:
+  - id: security.mask-before-output
+    severity: required
+    summary: 日志和错误信息不输出密钥明文
+    requirement: |
+      密码、令牌、密钥、证件号、银行卡、手机号和邮箱在进入日志、异常消息或操作审计之前按 logging.masked-json 脱敏。沿实际转换链核实注解表达式、白名单和嵌套字段，不仅凭参数名字推断泄露；脱敏函数验证空值和短值。密钥来源按 security.key-source 审查。
+    good: |
+      log.warn("Login failed, username={}", username);
+    bad: |
+      log.warn("Login failed, password={}", password);
+  - id: security.tenant-boundary
+    severity: required
+    summary: 带租户和机构的数据限定当前上下文
+    requirement: |
+      数据属于租户或机构时，所有读取、写入、授权、替换集合和自定义入口都限定可信操作者上下文，不能只检查五个 CRUD 方法。范围可通过表字段或用户机构绑定间接确定。请求 DTO/QO 的 tenantId、orgId、目标用户和角色标识不是授权事实；服务端从当前已认证上下文取得范围，验证目标记录及关联对象属于允许范围。单主键操作也要验证范围。平台级管理和跨租户操作必须有明确的权限与范围契约，不机械追加当前机构条件。入口权限和行级数据范围分别核实。
+    good: |
+      roleQO.setTenantId(AdminScope.actor().getTenantId());
+      roleQO.setOrgId(AdminScope.actor().getOrgId());
+    bad: |
+      return roleDao.selectById(roleId);
+  - id: security.authentication-input
+    severity: required
+    summary: 认证判定必须使用本次请求的凭证
+    requirement: |
+      沿入口、解密或校验、凭证转换、账户查询和登录态创建逐段追踪数据流。最终认证结果必须依赖本次请求凭证的有效校验；只解密或判非空不是认证。不得使用固定字符串、测试凭证或忽略校验结果的分支代替真实校验。审查报告只写问题位置与数据流，不复制凭证值。
+    good: |
+      已确认请求凭证经过约定校验后，才调用登录态创建入口。
+    bad: |
+      解密请求密码后只检查非空，实际账户查询使用另一固定字符串。
+  - id: security.response-fields
+    severity: required
+    summary: 响应不能暴露密码和内部凭证
+    requirement: |
+      沿 SQL 投影、DO/VO 继承、对象拷贝、响应包装和序列化检查输出字段。密码及其可用于认证的存储值、私钥和内部凭证不可进入普通响应。专用登录响应的令牌和公钥按明确契约输出，不能因此允许列表或日志泄露。不能用 @Schema、@JsonInclude(NON_NULL) 或仅脱敏手机邮箱来证明密码不会返回；检查 JsonIgnore、WRITE_ONLY、安全投影或已执行的转换。
+    good: |
+      用户资料响应使用只包含允许公开字段的独立 VO。
+    bad: |
+      UserVO 直接继承包含可序列化 password 的 UserDO，并作为分页结果返回。
+  - id: security.key-source
+    severity: required
+    summary: 密钥加载链不回退到随构件发布的固定密钥
+    requirement: |
+      查证配置常量、加载器、classpath 资源和缺少配置的处理路径。生产密钥来源使用受控配置或环境，缺失时明确失败；演示或兼容路径必须有清晰隔离与迁移边界。禁止将固定密钥作为默认值或资源随生产构件发布。扫描资源只记录路径和用途，不读取或输出密钥内容；本条不授权直接删除旧密钥或改变旧密文兼容性。
+    good: |
+      缺少必要密钥配置时返回明确的配置错误，迁移旧密文另有已确认方案。
+    bad: |
+      配置和环境变量均未提供时静默读取 classpath 中的默认 key 文件。

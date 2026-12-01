@@ -3,7 +3,6 @@ import com.github.pagehelper.PageInfo;
 import com.peach.auth.dto.TenantDTO;
 import com.peach.auth.qo.TenantQO;
 import com.peach.auth.vo.TenantVO;
-import java.util.List;
 /**
  * 租户管理。
  * @Author Mr Shu
@@ -12,7 +11,6 @@ import java.util.List;
  */
 public interface ITenantService {
     PageInfo<TenantVO> pageList(TenantQO query);
-    List<TenantVO> list(TenantQO query);
     TenantVO selectById(String id);
     void add(TenantDTO input);
     void update(TenantDTO input);

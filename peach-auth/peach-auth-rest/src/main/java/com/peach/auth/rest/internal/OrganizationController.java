@@ -27,13 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.constraints.NotBlank;
 
 /**
- * 机构管理。
- * <p>提供机构的分页查询、单条查询、创建、删除和更新接口，仅处理机构自身数据，不负责租户切换逻辑。</p>
+ * 适配机构分页与维护请求，交由机构服务处理，不承载登录租户切换逻辑。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/7/8 14:10
-  */
+ */
 @Slf4j
 @Indexed
 @Validated
@@ -54,11 +53,16 @@ public class OrganizationController {
 
     @GetMapping("/selectById")
     @Operation(summary = "根据机构ID查询机构")
-    public Response selectById(@NotBlank(message = "机构ID不能为空") String orgId) {
+    public Response selectById(@NotBlank(message = "Organization id must not be blank") String orgId) {
         OrganizationVO organizationVO = organizationService.selectById(orgId);
         return Response.success(organizationVO);
     }
 
+    /**
+     * 将新增分组校验后的请求交给机构服务，记录操作目标并向统一异常处理器传播失败。
+     * @param organizationDTO 新增机构参数
+     * @return 服务正常返回后的响应
+     */
     @PostMapping("/add")
     @Operation(summary = "新增机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
@@ -69,16 +73,26 @@ public class OrganizationController {
         return Response.success();
     }
 
+    /**
+     * 将非空机构 ID 交给现有删除服务，并记录本次操作目标。
+     * @param orgId 目标机构 ID
+     * @return 服务正常返回后的响应
+     */
     @DeleteMapping("/delById")
     @Operation(summary = "根据机构ID删除机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除机构信息,机构ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "机构ID不能为空") String orgId) {
+    public Response delById(@NotBlank(message = "Organization id must not be blank") String orgId) {
         log.info("Deleting organization, orgId={}", orgId);
         organizationService.delById(orgId);
         return Response.success();
     }
 
+    /**
+     * 转交更新分组校验后的机构参数，服务失败时不返回成功响应。
+     * @param organizationDTO 待更新的机构参数
+     * @return 服务正常返回后的响应
+     */
     @PostMapping("/update")
     @Operation(summary = "更新机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,

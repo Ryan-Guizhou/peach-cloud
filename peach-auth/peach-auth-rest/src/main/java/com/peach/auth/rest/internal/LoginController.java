@@ -30,8 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * 用户登录。
- * <p>负责登录、注册和登出等认证入口，不承载业务域数据维护逻辑。</p>
+ * 提供登录、登出和验证码入口；尚未开放的账号变更明确返回失败，不声明写入成功。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -50,13 +49,18 @@ public class LoginController {
 
     private final CaptchaService captchaService;
 
+    /**
+     * 将登录结果写入本次审计上下文，只有业务认证成功才标记登录成功。
+     * @param loginDTO 已分组校验的登录请求
+     * @return 认证结果与允许返回的登录信息
+     */
     @Operation(summary = "用户登录")
     @PostMapping("/login")
     public Response login(@RequestBody @Validated(LoginGroup.Login.class) LoginDTO loginDTO) {
         LoginAuditContext.account(loginDTO.getUsername());
         Response response = userService.login(loginDTO);
         if (response.isSuccess()) {
-            response.setMsg("登录成功");
+            response.setMsg("Login succeeded");
             if (response.getData() instanceof LoginInfo info) {
                 LoginAuditContext.identity(info.getUserId(), info.getTenantId(), info.getOrgId());
             }
@@ -77,6 +81,10 @@ public class LoginController {
         return Response.success(RsaPasswordUtil.getPublicKeyBase64());
     }
 
+    /**
+     * 从可信上下文或令牌会话取得审计身份，退出当前登录并记录结果。
+     * @return 登出结果
+     */
     @PostMapping("/logout")
     @Operation(summary = "用户登出")
     public Response logout() {
@@ -94,12 +102,12 @@ public class LoginController {
         }
         if (StringUtil.isNotBlank(userId)) {
             StpUtil.logout(userId);
-            log.info("logout successed, userId is {}",userId);
-        }else {
+            log.info("User logout succeeded, userId={}", userId);
+        } else {
             log.info("logout skipped, no active session");
         }
         Response success = Response.success();
-        success.setMsg("登出成功");
+        success.setMsg("Logout succeeded");
         LoginAuditContext.success();
         return success;
     }
@@ -113,31 +121,31 @@ public class LoginController {
     @PostMapping("/forget")
     @Operation(summary = "用户忘记密码")
     public Response forget() {
-        return Response.success();
+        return Response.fail("Password recovery is not available");
     }
 
     @PostMapping("/reset")
     @Operation(summary = "用户重置密码")
     public Response reset() {
-        return Response.success();
+        return Response.fail("Password reset is not available");
     }
 
     @PostMapping("/changePassword")
     @Operation(summary = "用户修改密码")
     public Response changePassword() {
-        return Response.success();
+        return Response.fail("Password changes are not available");
     }
 
     @PostMapping("/changeInfo")
     @Operation(summary = "用户修改信息")
     public Response changeInfo() {
-        return Response.success();
+        return Response.fail("Account information changes are not available through this operation");
     }
 
     @PostMapping("/changeAvatar")
     @Operation(summary = "用户修改头像")
     public Response changeAvatar() {
-        return Response.success();
+        return Response.fail("Avatar changes are not available through this operation");
     }
 
     @PostMapping("/init")
@@ -146,6 +154,11 @@ public class LoginController {
         return Response.success(userService.initLogin());
     }
 
+    /**
+     * 未指定类型时使用滑块验证码，并交由已有验证码服务生成挑战。
+     * @param captchaVO 可选的验证码请求
+     * @return 验证码服务的挑战结果
+     */
     @PostMapping("/getCaptcha")
     @Operation(summary = "获取滑块验证码")
     public Response getCaptcha(@RequestBody(required = false) CaptchaVO captchaVO) {
@@ -156,21 +169,26 @@ public class LoginController {
         return captchaService.get(request);
     }
 
+    /**
+     * 校验必要客户端标识与验证码；仅服务明确成功时更新本次审计结果。
+     * @param captchaVO 验证码请求
+     * @return 验证码服务的校验结果或参数失败响应
+     */
     @PostMapping("/checkCaptcha")
     @Operation(summary = "校验滑块验证码")
     public Response checkCaptcha(@RequestBody CaptchaVO captchaVO) {
         if (captchaVO == null) {
-            return Response.fail("验证码参数不能为空");
+            return Response.fail("Captcha parameters must not be blank");
         }
         if (StringUtil.isBlank(captchaVO.getClientUid()) && StringUtil.isBlank(captchaVO.getBrowserInfo())) {
-            return Response.fail("clientUid 不能为空");
+            return Response.fail("Client uid must not be blank");
         }
         if (StringUtil.isBlank(captchaVO.getCaptchaType())) {
             captchaVO.setCaptchaType(CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode());
         }
         Response response = captchaService.check(captchaVO);
         if (response != null && response.isSuccess()) {
-            response.setMsg("滑块验证通过");
+            response.setMsg("Captcha verified");
             LoginAuditContext.success();
         }
         return response;

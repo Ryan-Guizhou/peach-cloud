@@ -5,8 +5,6 @@ import com.peach.auth.dto.RoleFunctionAuthDTO;
 import com.peach.auth.qo.AuthFunctionQO;
 import com.peach.auth.vo.AuthFunctionVO;
 
-import java.util.List;
-
 /**
  * IAuth功能服务类。
  *
@@ -17,8 +15,6 @@ import java.util.List;
 public interface IAuthFunctionService {
 
     PageInfo<AuthFunctionVO> pageList(AuthFunctionQO authFunctionQO);
-
-    List<AuthFunctionVO> list(AuthFunctionQO authFunctionQO);
 
     void saveRoleFunctions(RoleFunctionAuthDTO roleFunctionAuthDTO);
 }

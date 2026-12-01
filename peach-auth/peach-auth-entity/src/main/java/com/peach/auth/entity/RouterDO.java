@@ -74,6 +74,8 @@ public class RouterDO extends PeachDO implements Serializable {
     @Schema(description = "租户ID")
     private String tenantId;
 
-
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete;
 
 }

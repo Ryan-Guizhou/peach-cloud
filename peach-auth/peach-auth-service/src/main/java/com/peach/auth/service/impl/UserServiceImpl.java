@@ -1,18 +1,13 @@
 package com.peach.auth.service.impl;
 
-import java.nio.charset.StandardCharsets;
-import com.github.pagehelper.page.PageMethod;
-import com.peach.common.util.ThrowUtil;
-import lombok.RequiredArgsConstructor;
-
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.PageInfo;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.auth.common.RsaPasswordUtil;
-import com.peach.auth.common.SensitiveFieldCipher;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.dto.LoginDTO;
@@ -40,20 +35,21 @@ import com.peach.captcha.service.CaptchaService;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.constant.SaTokenConstant;
 import com.peach.common.response.Response;
+import com.peach.common.util.Base64Util;
 import com.peach.common.util.StringUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
-import java.util.Base64;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * 用户服务实现类。
- * <p>负责用户基础信息、登录态、权限结果以及机构信息的组装，不直接承载组织树维护逻辑。</p>
+ * 维护用户基础信息，并在登录或切换上下文时组装用户机构与权限快照。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -96,20 +92,6 @@ public class UserServiceImpl implements IUserService {
     }
 
     @Override
-    public List<UserVO> list(UserQO userQO) {
-        List<UserVO> users;
-        if (userQO != null && !CollectionUtils.isEmpty(userQO.getUserIdList())) {
-            users = userDao.selectByIds(userQO.getUserIdList());
-        } else {
-            users = userDao.select(buildUserDO(userQO));
-        }
-        if (users != null) {
-            users.forEach(UserSensitiveFieldSupport::decryptAndMaskUserFields);
-        }
-        return users;
-    }
-
-    @Override
     public Response login(LoginDTO loginDTO) {
         Response captchaResponse = verifyLoginCaptcha(loginDTO.getCaptchaVerification(), loginDTO.getClientUid());
         if (!captchaResponse.isSuccess()) {
@@ -129,18 +111,19 @@ public class UserServiceImpl implements IUserService {
         try {
             decryptPassword = RsaPasswordUtil.decrypt(password);
         } catch (Exception e) {
-            log.error("Failed to decrypt password: {}", e.getMessage(), e);
+            log.warn("Password decryption failed, errorType={}", e.getClass().getSimpleName());
             LoginAuditContext.reason("CREDENTIAL_DECRYPT_FAILED");
-            return Response.fail("密码解密失败");
+            return Response.fail("Password decryption failed");
         }
         if (StringUtil.isBlank(decryptPassword)) {
             LoginAuditContext.reason("CREDENTIAL_DECRYPT_FAILED");
-            return Response.fail("密码解密失败");
+            return Response.fail("Password decryption failed");
         }
 
-        String base64Password = "MTIzNDU2";
+        String base64Password = Base64Util.encodeToString(decryptPassword.getBytes(StandardCharsets.UTF_8));
         UserVO userVO = userDao.login(username, base64Password);
-        if (ObjectUtil.isNull(userVO)) {
+        // 数据库排序规则可能忽略大小写，存储的 Base64 凭证须精确匹配。
+        if (userVO == null || !base64Password.equals(userVO.getPassword())) {
             LoginAuditContext.reason("BAD_CREDENTIALS");
             log.warn("Username or password validation failed, username={}", username);
             LoginLockStatusVO failureStatus = loginLockService.recordFailure(username);
@@ -148,7 +131,7 @@ public class UserServiceImpl implements IUserService {
                 LoginAuditContext.reason("ACCOUNT_LOCKED");
                 return Response.fail(formatLockMessage(failureStatus));
             }
-            return Response.fail("用户名或密码错误");
+            return Response.fail("Username or password is incorrect");
         }
         loginLockService.clearOnSuccess(username);
         UserSensitiveFieldSupport.decryptUserFields(userVO);
@@ -157,13 +140,13 @@ public class UserServiceImpl implements IUserService {
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
         if (CollectionUtils.isEmpty(userOrgList)) {
             LoginAuditContext.reason("NO_MEMBERSHIP");
-            return Response.fail("当前用户未绑定租户或机构");
+            return Response.fail("The current user is not bound to a tenant or organization");
         }
 
         UserOrgVO currentUserOrg = resolveUserOrg(loginDTO, userVO, userOrgList);
         if (currentUserOrg == null) {
             LoginAuditContext.reason("CONTEXT_UNAVAILABLE");
-            return Response.fail("未找到匹配的租户或机构");
+            return Response.fail("No matching tenant or organization was found");
         }
 
         StpUtil.login(userId, new SaLoginParameter().setIsConcurrent(true).setIsShare(false));
@@ -171,7 +154,7 @@ public class UserServiceImpl implements IUserService {
         if (!tenantLoginAvailability.isAvailable(userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId())) {
             StpUtil.logout();
             LoginAuditContext.reason("TENANT_UNAVAILABLE");
-            return Response.fail("当前租户已停用或绑定已变更，请重新登录");
+            return Response.fail("The current tenant is disabled or the binding changed, sign in again");
         }
         String token = StpUtil.getTokenValue();
         log.info("User login succeeded, userId={}, tenantId={}, orgId={}", userId,
@@ -195,12 +178,12 @@ public class UserServiceImpl implements IUserService {
         String userId = StpUtil.getLoginIdAsString();
         UserVO userVO = userDao.selectById(userId);
         if (ObjectUtil.isNull(userVO)) {
-            return Response.fail("当前用户不存在");
+            return Response.fail("The current user does not exist");
         }
         UserSensitiveFieldSupport.decryptUserFields(userVO);
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserIdAndTenantId(userId, switchContextDTO.getTenantId());
         if (CollectionUtils.isEmpty(userOrgList)) {
-            return Response.fail("当前用户未绑定目标租户");
+            return Response.fail("The current user is not bound to the target tenant");
         }
         UserOrgVO currentUserOrg = null;
         for (UserOrgVO userOrgVO : userOrgList) {
@@ -210,7 +193,7 @@ public class UserServiceImpl implements IUserService {
             }
         }
         if (currentUserOrg == null) {
-            return Response.fail("当前用户未绑定目标机构");
+            return Response.fail("The current user is not bound to the target organization");
         }
 
         RoleQO roleQO = new RoleQO();
@@ -224,7 +207,7 @@ public class UserServiceImpl implements IUserService {
         refreshTokenSessionContext(currentUserOrg);
         if (!tenantLoginAvailability.isAvailable(userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId())) {
             StpUtil.logout();
-            return Response.fail("当前租户已停用或绑定已变更，请重新登录");
+            return Response.fail("The current tenant is disabled or the binding changed, sign in again");
         }
 
         log.info("User context switched, userId={}, tenantId={}, orgId={}",
@@ -240,12 +223,19 @@ public class UserServiceImpl implements IUserService {
         return loginInitConfigSupport.buildLoginInit(RsaPasswordUtil.getPublicKeyBase64());
     }
 
+    /**
+     * 按登录配置验证滑块回执，开启校验时拒绝缺失或无效的回执。
+     *
+     * @param captchaVerification 前端取得的滑块验证回执
+     * @param clientUid 验证回执关联的客户端标识
+     * @return 可继续登录时返回成功，否则返回验证失败原因
+     */
     private Response verifyLoginCaptcha(String captchaVerification, String clientUid) {
         if (!loginInitConfigSupport.isCaptchaRequired()) {
             return Response.success();
         }
         if (StringUtil.isBlank(captchaVerification)) {
-            return Response.fail("请先完成滑块验证");
+            return Response.fail("Complete the slider verification first");
         }
         CaptchaVO captchaVO = new CaptchaVO();
         captchaVO.setCaptchaType(loginInitConfigSupport.resolveCaptchaType());
@@ -255,23 +245,25 @@ public class UserServiceImpl implements IUserService {
         }
         Response response = captchaService.verification(captchaVO);
         if (response == null || !response.isSuccess()) {
-            return Response.fail("滑块验证未通过或已失效，请重新验证");
+            return Response.fail("Slider verification failed or expired, verify again");
         }
         return response;
     }
 
+    /**
+     * 根据锁定状态生成提示，临时锁定的等待时间向上取整至分钟。
+     *
+     * @param lockStatus 已锁定账户的状态
+     * @return 登录失败时返回给用户的锁定提示
+     */
     private String formatLockMessage(LoginLockStatusVO lockStatus) {
         if (lockStatus.isPermanent()) {
-            return "账号因密码错误次数过多已被永久锁定，请联系管理员";
+            return "The account is permanently locked after too many failed passwords, contact an administrator";
         }
         long minutes = Math.max(1L, (lockStatus.getRemainingLockSeconds() + 59) / 60);
-        return "账号已锁定，请 " + minutes + " 分钟后再试";
+        return "The account is locked, try again in " + minutes + " minute(s)";
     }
 
-    /**
-     * 将当前登录上下文和 BUTTON/API 资源授权写入网关共享读模型。
-     * <p>数据库授权关系仍是事实源；缓存仅用于请求期快速判断。</p>
-     */
     private void refreshLoginPermissionCache(UserVO userVO, UserOrgVO currentUserOrg,
                                              LoginPermissionSnapshotVO snapshot) {
         loginPermissionCacheRefresher.writeCache(userVO, currentUserOrg, snapshot);
@@ -291,6 +283,16 @@ public class UserServiceImpl implements IUserService {
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, System.currentTimeMillis());
     }
 
+    /**
+     * 用同一机构、令牌和权限快照组装登录及切换上下文的响应。
+     *
+     * @param userVO 已通过校验的用户
+     * @param currentUserOrg 当前令牌选择的租户机构
+     * @param token 当前会话令牌
+     * @param userOrgList 用户可选择的机构绑定
+     * @param snapshot 当前机构的权限快照
+     * @return 当前会话的登录信息
+     */
     private LoginInfo buildLoginInfo(UserVO userVO,
                                      UserOrgVO currentUserOrg,
                                      String token,
@@ -318,6 +320,12 @@ public class UserServiceImpl implements IUserService {
         return loginInfo;
     }
 
+    /**
+     * 将数据库密码修改状态转换为登录响应中的默认密码标志。
+     *
+     * @param isModify 数据库存储的密码修改标志
+     * @return 未修改时返回 1，已修改时返回 0，未知状态返回 null
+     */
     private Integer resolveIsDefaultPwd(Integer isModify) {
         if (isModify == null) {
             return null;
@@ -325,6 +333,14 @@ public class UserServiceImpl implements IUserService {
         return isModify == 0 ? 1 : 0;
     }
 
+    /**
+     * 依次使用请求选择、用户默认机构、默认绑定和首个可用绑定确定登录上下文。
+     *
+     * @param loginDTO 客户端请求选择的租户机构
+     * @param userVO 包含默认机构的用户
+     * @param userOrgList 非空的可用机构绑定
+     * @return 用于建立会话的机构绑定
+     */
     private UserOrgVO resolveUserOrg(LoginDTO loginDTO, UserVO userVO, List<UserOrgVO> userOrgList) {
         UserOrgVO matched = matchUserOrgByLoginSelection(loginDTO, userOrgList);
         if (matched != null) {
@@ -341,6 +357,13 @@ public class UserServiceImpl implements IUserService {
         return userOrgList.get(0);
     }
 
+    /**
+     * 在可用绑定中查找同时符合请求指定范围的首个机构。
+     *
+     * @param loginDTO 登录请求，缺省的租户或机构字段不参与匹配
+     * @param userOrgList 数据库返回的可用机构绑定
+     * @return 匹配的机构绑定，未指定范围或无匹配时返回 null
+     */
     private UserOrgVO matchUserOrgByLoginSelection(LoginDTO loginDTO, List<UserOrgVO> userOrgList) {
         if (StringUtil.isBlank(loginDTO.getTenantId()) && StringUtil.isBlank(loginDTO.getOrgId())) {
             return null;
@@ -357,6 +380,13 @@ public class UserServiceImpl implements IUserService {
         return null;
     }
 
+    /**
+     * 仅在当前可用绑定中查找用户配置的默认机构。
+     *
+     * @param userVO 包含默认机构标识的用户
+     * @param userOrgList 数据库返回的可用机构绑定
+     * @return 匹配的机构绑定，无匹配时返回 null
+     */
     private UserOrgVO matchUserOrgByDefaultOrgId(UserVO userVO, List<UserOrgVO> userOrgList) {
         if (StringUtil.isBlank(userVO.getDefaultOrgId())) {
             return null;
@@ -369,6 +399,12 @@ public class UserServiceImpl implements IUserService {
         return null;
     }
 
+    /**
+     * 查找用户机构关系中仍可用且标为默认的绑定。
+     *
+     * @param userOrgList 数据库返回的可用机构绑定
+     * @return 首个默认绑定，无默认绑定时返回 null
+     */
     private UserOrgVO matchDefaultUserOrg(List<UserOrgVO> userOrgList) {
         for (UserOrgVO userOrgVO : userOrgList) {
             if (userOrgVO.getIsDefault() != null && userOrgVO.getIsDefault() == 1) {
@@ -380,7 +416,7 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public Response register(RegisterDTO registerDTO) {
-        return Response.success();
+        return Response.fail("Self-registration is not available");
     }
 
     @Override
@@ -420,15 +456,4 @@ public class UserServiceImpl implements IUserService {
         userDao.updateById(userDO);
     }
 
-    private UserDO buildUserDO(UserQO userQO) {
-        UserDO userDO = new UserDO();
-        if (userQO == null) {
-            return userDO;
-        }
-        userDO.setUserId(userQO.getUserId());
-        userDO.setUserName(userQO.getUsername());
-        userDO.setMobilePhone(SensitiveFieldCipher.encrypt(userQO.getPhone()));
-        userDO.setDefaultOrgId(userQO.getDefaultOrgId());
-        return userDO;
-    }
 }

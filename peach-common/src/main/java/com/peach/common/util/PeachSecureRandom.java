@@ -15,12 +15,20 @@ import java.security.SecureRandom;
 @Slf4j
 public final class PeachSecureRandom {
 
+    /**
+     * 全局复用的强随机数实例。
+     */
     private static final SecureRandom INSTANCE = createInstance();
 
     private PeachSecureRandom() {
         throw new IllegalStateException("Utility class");
     }
 
+    /**
+     * 创建 SHA1PRNG 强随机数实例，供全局复用。
+     *
+     * @return 处理结果
+     */
     private static SecureRandom createInstance() {
         try {
             return SecureRandom.getInstanceStrong();
@@ -30,9 +38,6 @@ public final class PeachSecureRandom {
         }
     }
 
-    /**
-     * 返回共享 {@link SecureRandom} 实例。
-     */
     public static SecureRandom get() {
         return INSTANCE;
     }

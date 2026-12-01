@@ -1,0 +1,20 @@
+rules:
+  - id: logging.slf4j
+    severity: required
+    summary: 使用 Slf4j 占位符和英文消息
+    requirement: |
+      需要日志的类使用 @Slf4j，通过 log 输出。消息使用英文和 {} 占位符。异常对象作为最后一个参数传入。不使用字符串拼接，不写中文日志。
+    good: |
+      log.error("Role update failed, roleId={}", roleId, ex);
+    bad: |
+      log.error("更新角色失败, roleId=" + roleId + ", " + ex.getMessage());
+  - id: logging.masked-json
+    severity: required
+    summary: 对象先脱敏再输出 JSON
+    requirement: |
+      只输出完成诊断所需的字段，优先记录标识、数量和结果。对象不能直接交给日志，也不能依赖 toString。确需结构化对象日志时，先按白名单选择字段、脱敏，再通过已有序列化能力输出；嵌套对象和集合同样处理。沿调用链查证 DesensitizeUtil 和现有审计白名单的实际能力，不把尚未实现的 toLogJson(Object) 当成可调用 API，也不因一次日志审查自动新增公共工具。password、passwd、token、secret、credential、accessKey 必须完全遮蔽或省略；使用 maskSecret 等方法前验证短值也不会完整保留。mobile、phone、email、idCard、bankCard 使用当前可用且满足边界的专用方法。业务类不 new ObjectMapper，不引入 Hutool JSON 或 Fastjson。转换失败时只记录英文消息和异常类型。
+    good: |
+      log.info("Role created, roleId={}", roleId);
+    bad: |
+      log.info("Role created, role={}", roleDO);
+      log.info("Role created, role=" + JSONUtil.toJsonStr(roleDO));

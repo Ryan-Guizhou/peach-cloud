@@ -10,11 +10,8 @@ import com.peach.auth.qo.UserQO;
 import com.peach.auth.vo.UserVO;
 import com.peach.auth.vo.LoginInitVO;
 
-import java.util.List;
-
 /**
- * IUser服务类。
- * <p>提供用户分页、查询、登录、注册以及基础增删改能力。</p>
+ * 定义用户基础维护、认证与上下文切换契约；未开放的自助注册不得声明写入成功。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,14 +26,6 @@ public interface IUserService {
      * @return 分页结果
      */
     PageInfo<UserVO> pageList(UserQO userQO);
-
-    /**
-     * 查询用户列表。
-     *
-     * @param userQO 查询条件
-     * @return 用户列表
-     */
-    List<UserVO> list(UserQO userQO);
 
     /**
      * 用户登录。
@@ -62,7 +51,7 @@ public interface IUserService {
     LoginInitVO initLogin();
 
     /**
-     * 用户注册。
+     * 保留自助注册入口；能力未开放时返回失败，不创建用户。
      *
      * @param registerDTO 注册参数
      * @return 注册结果

@@ -8,19 +8,12 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * ID 生成器 SPI 注册与访问中心。
- *
- * <p>负责在类加载时通过 {@link CustomServiceLoader} 扫描并注册所有 {@link UniqueGeneratorProvider} 实现，
- * 同时支持在运行时动态注册或覆盖特定算法实现。</p>
- *
- * <p>算法默认选择与兜底规则：
- * <ol>
- *   <li>优先读取 JVM 系统属性 {@code peach.common.id.type}。</li>
- *   <li>其次读取操作系统环境变量 {@code PEACH_COMMON_ID_TYPE}。</li>
- *   <li>若未配置或配置的算法不存在，自动回退到默认算法 {@link UniqueGeneratorConst#DEFAULT_TYPE} ({@code uuid})。</li>
- *   <li>若默认算法亦不可用，安全回退到注册表中的任意可用生成器，确保基础能力不中断。</li>
- * </ol>
- * </p>
+ * ID 生成器 SPI 注册与访问中心。负责在类加载时通过 CustomServiceLoader 扫描并注册所有
+ * UniqueGeneratorProvider 实现， 同时支持在运行时动态注册或覆盖特定算法实现。算法默认选择与兜底规则： 优先读取 JVM
+ * 系统属性 peach.common.id.type。其次读取操作系统环境变量
+ * PEACH_COMMON_ID_TYPE。若未配置或配置的算法不存在，自动回退到默认算法
+ * UniqueGeneratorConst#DEFAULT_TYPE
+ * (uuid)。若默认算法亦不可用，安全回退到注册表中的任意可用生成器，确保基础能力不中断。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,6 +22,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 public final class UniqueGeneratorRegistry {
 
+    /**
+     * 已注册的发号算法提供者，键是算法标识。
+     */
     private static final Map<String, UniqueGeneratorProvider> PROVIDER_MAP = new ConcurrentHashMap<>();
 
     static {
@@ -112,15 +108,15 @@ public final class UniqueGeneratorRegistry {
         return provider.getGenerator();
     }
 
-    /**
-     * 当前已注册的所有生成器算法类型集合。
-     *
-     * @return 算法名称数组
-     */
     public static String[] getAvailableTypes() {
         return PROVIDER_MAP.keySet().toArray(new String[0]);
     }
 
+    /**
+     * 读取默认发号类型，没有配置时使用已注册的默认实现。
+     *
+     * @return 处理结果
+     */
     private static String resolveDefaultType() {
         String prop = System.getProperty(UniqueGeneratorConst.PROPERTY_DEFAULT_TYPE);
         if (StringUtil.isNotBlank(prop)) {

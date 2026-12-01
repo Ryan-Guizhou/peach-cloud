@@ -26,14 +26,6 @@ public interface IRoleService {
     PageInfo<RoleVO> pageList(RoleQO roleQO);
 
     /**
-     * 查询角色列表。
-     *
-     * @param roleQO 查询条件
-     * @return 角色列表
-     */
-    List<RoleVO> list(RoleQO roleQO);
-
-    /**
      * 根据ID查询角色。
      *
      * @param id 角色ID

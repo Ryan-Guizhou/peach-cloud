@@ -6,7 +6,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
- * Md5工具类。
+ * 计算字符串的 MD5 与 SHA-256 十六进制摘要。
  *
  * @Author Mr Shu
  * @Version 1.0.0

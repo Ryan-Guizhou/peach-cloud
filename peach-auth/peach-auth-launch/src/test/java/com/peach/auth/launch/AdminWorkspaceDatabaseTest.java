@@ -83,7 +83,7 @@ class AdminWorkspaceDatabaseTest {
                 var found = routes.pageList(query); assertEquals(1,found.getTotal()); route.setRouterId(found.getList().getFirst().getRouterId());
                 route.setRouterName("After"); routes.update(route); assertEquals("After",routes.selectById(route.getRouterId()).getRouterName());
                 assertEquals(1,routes.selectById(route.getRouterId()).getIsAuth()); assertEquals(0,routes.selectById(route.getRouterId()).getIsCache());
-                query.setRouterUrl("absent"); assertTrue(routes.list(query).isEmpty());
+                query.setRouterUrl("absent"); assertTrue(routes.pageList(query).getList().isEmpty());
                 var real = session.getMapper(RoleWorkspaceDao.class);
                 RoleWorkspaceDao workspaceDao = mock(RoleWorkspaceDao.class,delegatesTo(real));
                 doReturn(1).when(workspaceDao).hasPermission(any(),anyString());

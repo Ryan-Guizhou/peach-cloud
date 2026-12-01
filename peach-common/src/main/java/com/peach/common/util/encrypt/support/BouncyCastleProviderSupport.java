@@ -17,6 +17,9 @@ public final class BouncyCastleProviderSupport {
 
     private static final Logger log = LoggerFactory.getLogger(BouncyCastleProviderSupport.class);
 
+    /**
+     * BouncyCastle 安全提供者的名称。
+     */
     private static final String PROVIDER_NAME = BouncyCastleProvider.PROVIDER_NAME;
 
     private BouncyCastleProviderSupport() {

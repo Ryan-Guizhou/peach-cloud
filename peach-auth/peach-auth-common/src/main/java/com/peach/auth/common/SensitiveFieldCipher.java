@@ -17,16 +17,34 @@ import java.util.regex.Pattern;
  */
 public final class SensitiveFieldCipher {
 
+    /**
+     * 敏感字段使用的 AES 加密实现。
+     */
     private static final EncryptService AES = EncryptFactory.getEncrypt(EncryptConst.AES);
 
+    /**
+     * 匹配至少 32 位的十六进制密文。
+     */
     private static final Pattern HEX_CIPHER_PATTERN = Pattern.compile("^[0-9a-fA-F]{32,}$");
 
+    /**
+     * AES 分组对应的十六进制长度。
+     */
     private static final int AES_BLOCK_HEX_LENGTH = 32;
 
+    /**
+     * 匹配带版本前缀的 AES-GCM 十六进制密文。
+     */
     private static final Pattern VERSIONED_AES_CIPHER_PATTERN = Pattern.compile("^v1:AES-GCM:(?:[0-9a-fA-F]{2}){28,}$");
 
+    /**
+     * 匹配中国大陆手机号。
+     */
     private static final Pattern PHONE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
 
+    /**
+     * 匹配常见邮箱地址。
+     */
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}$");
 
     private SensitiveFieldCipher() {

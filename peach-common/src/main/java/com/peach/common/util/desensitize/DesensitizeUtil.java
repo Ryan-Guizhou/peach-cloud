@@ -14,24 +14,51 @@ import java.util.regex.Pattern;
  */
 public final class DesensitizeUtil {
 
+    /**
+     * 默认遮盖字符。
+     */
     private static final char DEFAULT_MASK = '*';
 
-    private static final String SECRET_PREFIX = "****";
+    /**
+     * 密钥或口令的固定遮盖文本，不保留原字符。
+     */
+    private static final String SECRET_MASK = "****";
 
+    /**
+     * 日志里用长度代替正文时的前缀。
+     */
     private static final String LOG_CONTENT_PREFIX = "[CONTENT_LENGTH:";
 
+    /**
+     * 短文本使用的三位遮盖。
+     */
     private static final String SHORT_MASK = "***";
 
+    /**
+     * 错误信息脱敏后保留的最大长度。
+     */
     private static final int DEFAULT_ERROR_MESSAGE_MAX_LENGTH = 1000;
 
+    /**
+     * 去掉非数字字符，只保留数字。
+     */
     private static final Pattern DIGITS_ONLY = Pattern.compile("\\D");
 
+    /**
+     * 匹配 IPv4 地址。
+     */
     private static final Pattern IPV4_PATTERN = Pattern.compile(
             "^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})$");
 
+    /**
+     * 匹配需要脱敏的敏感值。
+     */
     private static final Pattern SENSITIVE_VALUE_PATTERN = Pattern.compile(
             "(?i)(password|passwd|token|secret|access[_-]?key|secret[_-]?key|credential)(\\s*[:=]\\s*)[^,;\\s}\\]]+");
 
+    /**
+     * 匹配请求头里的 Bearer 令牌。
+     */
     private static final Pattern BEARER_PATTERN = Pattern.compile("(?i)Bearer\\s+[^,;\\s]+");
 
     private DesensitizeUtil() {
@@ -140,15 +167,10 @@ public final class DesensitizeUtil {
     }
 
     /**
-     * 密钥/密码脱敏，保留末尾最多 4 位。
+     * 密钥和密码完全遮蔽；空值与空白保持原值，任何非空秘密均不保留原字符。
      */
     public static String maskSecret(String secret) {
-        if (StringUtil.isBlank(secret)) {
-            return secret;
-        }
-        String trimmed = secret.trim();
-        int visible = Math.min(4, trimmed.length());
-        return SECRET_PREFIX + trimmed.substring(trimmed.length() - visible);
+        return StringUtil.isBlank(secret) ? secret : SECRET_MASK;
     }
 
     /**
@@ -177,14 +199,6 @@ public final class DesensitizeUtil {
         return trimmed.substring(0, secondDot) + ".*.*";
     }
 
-    /**
-     * 通用中间掩码。
-     *
-     * @param value      原始值
-     * @param prefixKeep 保留前缀长度
-     * @param suffixKeep 保留后缀长度
-     * @return 脱敏结果
-     */
     public static String maskMiddle(String value, int prefixKeep, int suffixKeep) {
         return maskMiddle(value, prefixKeep, suffixKeep, DEFAULT_MASK);
     }
@@ -307,9 +321,6 @@ public final class DesensitizeUtil {
         }
     }
 
-    /**
-     * 错误消息脱敏：清理换行、掩盖敏感键值和 Bearer Token，并按长度截断。
-     */
     public static String sanitizeErrorMessage(String message, int maxLength) {
         return sanitizeErrorMessage(message, maxLength, null);
     }
@@ -333,6 +344,13 @@ public final class DesensitizeUtil {
         return DIGITS_ONLY.matcher(value).replaceAll("");
     }
 
+    /**
+     * 把字符重复指定次数，次数小于等于 0 时返回空串。
+     *
+     * @param ch 重复的字符
+     * @param count 重复次数
+     * @return 处理结果
+     */
     private static String repeat(char ch, int count) {
         if (count <= 0) {
             return "";

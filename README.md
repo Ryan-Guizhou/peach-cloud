@@ -104,6 +104,8 @@ npm run build
 
 项目 Agent、Rule、Skill 和统一质量门禁约定见 [`AGENTS.md`](AGENTS.md)。
 
+每次修改后运行 `node scripts/verify-changes.mjs`。后端规范门禁阻断新增的确定性违规，并保留全仓历史问题与人工复核候选；实际整改文件还需严格检查。命令、CI 行为和本轮整改边界见 [后端质量门禁与整改记录](docs/reviews/backend-quality.md)。
+
 ## 首次数据库初始化
 
 七个 JDBC 应用通过共享 Flyway V1 完成全新空库的结构与系统数据初始化，包含统一业务编码及管理权限。首次初始化和已有开发库的处理边界见 [Peach Database](peach-database/README.md)。

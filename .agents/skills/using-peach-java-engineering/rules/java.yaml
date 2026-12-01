@@ -1,0 +1,111 @@
+rules:
+  - id: java.baseline
+    severity: required
+    summary: 使用 Java 21 和 jakarta
+    requirement: |
+      源码面向 Java 21。持久化、校验和 Servlet API 使用 jakarta，不使用 javax。框架调用符合当前 POM 锁定的版本。
+    good: |
+      import jakarta.persistence.Column;
+      import jakarta.validation.constraints.NotBlank;
+    bad: |
+      import javax.persistence.Column;
+      import javax.validation.constraints.NotBlank;
+  - id: java.injection
+    severity: required
+    summary: Spring Bean 使用构造器注入
+    requirement: |
+      交给 Spring 管理的类使用构造器注入，依赖字段为 private final。只有一个构造器时使用 @RequiredArgsConstructor。不使用字段注入。
+    good: |
+      @RequiredArgsConstructor
+      public class RoleServiceImpl implements IRoleService {
+          private final RoleDao roleDao;
+      }
+    bad: |
+      public class RoleServiceImpl implements IRoleService {
+          @Autowired
+          private RoleDao roleDao;
+      }
+  - id: java.annotation-order
+    severity: required
+    summary: 注解按源码长度从短到长排列
+    requirement: |
+      类、字段和方法上的注解都按整段注解源码的长度从短到长排列，参数也算进长度。长度相同的按注解名排序。新建和本次修改的声明按这个顺序写，不批量重排无关类。
+    good: |
+      @Slf4j
+      @Indexed
+      @Validated
+      @RestController
+      @RequiredArgsConstructor
+      @RequestMapping("/auth/role")
+      @Tag(name = "RoleController", description = "角色管理")
+    bad: |
+      @Tag(name = "RoleController", description = "角色管理")
+      @RequestMapping("/auth/role")
+      @RestController
+      @Slf4j
+  - id: java.serial-version
+    severity: required
+    summary: 前端交互实体实现序列化且 serialVersionUID 唯一
+    appliesTo:
+      - "**/*DO.java"
+      - "**/*DTO.java"
+      - "**/*QO.java"
+      - "**/*VO.java"
+    requirement: |
+      与前端交互的类型实现 java.io.Serializable，并声明 @Serial private static final long serialVersionUID。包括 Controller 的请求体、查询对象、响应体，以及会随这些对象返回前端的父类。DTO、QO、VO 都算。VO 继承的 DO 也要实现 Serializable，并拥有自己的 serialVersionUID。每个类的 serialVersionUID 在整个仓库中唯一。新建时生成新的 long，先搜索项目里是否已有相同取值。不使用 1L 或 0L，不复制另一个类的值。
+    good: |
+      public class RoleDTO implements Serializable {
+          @Serial
+          private static final long serialVersionUID = 7399713680052821739L;
+      }
+    bad: |
+      public class RoleDTO {
+          private static final long serialVersionUID = 1L;
+      }
+  - id: java.exception-and-id
+    severity: required
+    summary: 异常提示使用英文，主键使用 Peach UUID
+    requirement: |
+      BusinessException、参数异常和校验 message 使用英文。主键使用 com.peach.common.unique.UniqueIdFacade.generateUuid()。不使用 StringUtil.getUUID()、UUID.randomUUID()、Spring 工具类或 Hutool 生成主键。
+    good: |
+      throw new BusinessException("Role does not exist or is not accessible");
+      roleDO.setRoleId(UniqueIdFacade.generateUuid());
+    bad: |
+      throw new BusinessException("角色不存在或不可访问");
+      roleDO.setRoleId(UUID.randomUUID().toString());
+  - id: java.method-shape
+    severity: required
+    summary: 控制方法长度，按职责与复用价值抽取方法
+    requirement: |
+      方法体不超过 200 行，超过时按业务步骤拆分，不通过无意义转发隐藏复杂度。只在一处使用、仅做简单赋值、拼接或转发且不表达独立契约的短逻辑留在调用处；重复逻辑、具名业务判断、边界校验、资源生命周期和框架回调可合理提取，即使只有几行。清理前核实直接调用、方法引用、重载、反射/框架入口与测试，不能只按行数或调用次数删除方法。可可靠确定的结构违规由 CI 阻断；单次使用的短私有方法列为人工复核候选。
+      一行长到影响阅读时换行并保持缩进，不为了缩短一行提取方法。简单赋值和二选一优先三目；Optional 用于表达可选值，不为消除 if 包装普通流程。仅抛异常的守卫使用现有 ThrowUtil，复杂业务保留清晰的 if/switch。控制流大括号和空行见 java.blocks。
+    good: |
+      ThrowUtil.throwIf(current == null,
+              () -> new BusinessException("Role does not exist or is not accessible"));
+    bad: |
+      ThrowUtil.throwIf(current == null, () -> new BusinessException("Role does not exist or is not accessible"));
+  - id: java.blocks
+    severity: required
+    summary: 控制流必须写大括号，代码块和方法之间留空行
+    requirement: |
+      if、else、for、while、do、try、catch、finally 的代码体必须使用大括号。禁止把语句写在控制流同一行，例如 if (tenant == null) throw、for (...) statement、try { ... } catch { throw }。条件成立就抛异常时，使用 ThrowUtil.throwIf 或 throwIfNull，异常用 Supplier 延迟创建，并换行书写。if 或 for 里还有赋值、调用、return 或 continue 时，保留控制流并写上大括号。
+      方法与方法之间空一行。同一方法里，try、for、while，以及前面已有语句的 if 代码块，与前后语句之间空一行。连续的 throwIf 守卫属于同一段校验，可以挨在一起。不把多条语句挤在同一行，也不把方法签名和方法体写在同一行。
+    good: |
+      ThrowUtil.throwIfNull(tenant,
+              () -> new BusinessException("Login tenant context is missing"));
+
+      try {
+          roleDao.insert(roleDO);
+      } catch (DuplicateKeyException ex) {
+          throw new BusinessException("Role code already exists in the current organization");
+      }
+
+      for (String code : functions) {
+          ThrowUtil.throwIf(!available.containsKey(code),
+                  () -> new BusinessException("Function does not exist or is disabled"));
+      }
+    bad: |
+      if (tenant == null) throw new BusinessException("Login tenant context is missing");
+      try { roleDao.insert(roleDO); }
+      catch (DuplicateKeyException ex) { throw new BusinessException("Role code already exists"); }
+      for (String code : functions) if (!available.containsKey(code)) throw new BusinessException("Function does not exist");

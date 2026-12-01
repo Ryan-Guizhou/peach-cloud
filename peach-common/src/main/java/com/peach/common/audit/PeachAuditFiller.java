@@ -17,11 +17,6 @@ public final class PeachAuditFiller {
         throw new IllegalStateException("Utility class");
     }
 
-    /**
-     * 从当前审计上下文填充创建字段、租户及组织信息。
-     *
-     * @param entity 目标实体
-     */
     public static void fillCreateFromContext(PeachDO entity) {
         Objects.requireNonNull(entity, "entity must not be null");
         fillCreate(entity, AuditSnapshot.fromContext());
@@ -40,22 +35,11 @@ public final class PeachAuditFiller {
         entity.fillTenantOrg(snapshot.tenantId(), snapshot.orgId());
     }
 
-    /**
-     * 从当前审计上下文填充修改字段。
-     *
-     * @param entity 目标实体
-     */
     public static void fillModifyFromContext(PeachDO entity) {
         Objects.requireNonNull(entity, "entity must not be null");
         entity.fillModifyTime(AuditContext.currentUserId().orElse(null));
     }
 
-    /**
-     * 按指定操作人填充修改字段。
-     *
-     * @param entity     目标实体
-     * @param modifierId 修改人 ID
-     */
     public static void fillModify(PeachDO entity, String modifierId) {
         Objects.requireNonNull(entity, "entity must not be null");
         entity.fillModifyTime(modifierId);

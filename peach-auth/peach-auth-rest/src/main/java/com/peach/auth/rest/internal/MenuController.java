@@ -54,7 +54,7 @@ public class MenuController {
 
     @GetMapping("/selectById")
     @Operation(summary = "根据菜单ID查询菜单")
-    public Response selectById(@NotBlank(message = "菜单ID不能为空") String menuId) {
+    public Response selectById(@NotBlank(message = "Menu id must not be blank") String menuId) {
         MenuVO menuVO = menuService.selectById(menuId);
         return Response.success(menuVO);
     }
@@ -72,7 +72,7 @@ public class MenuController {
     @Operation(summary = "根据菜单ID删除菜单")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除菜单信息,菜单ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "菜单ID不能为空") String menuId) {
+    public Response delById(@NotBlank(message = "Menu id must not be blank") String menuId) {
         menuService.delById(menuId);
         return Response.success();
     }

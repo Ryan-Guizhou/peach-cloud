@@ -25,16 +25,16 @@ public class UserProfileUpdateDTO implements Serializable {
     private static final long serialVersionUID = -2319857262756514426L;
 
     @Schema(description = "用户名称")
-    @NotBlank(message = "用户名称不能为空")
-    @Size(max = 50, message = "用户名称长度不能超过50")
+    @NotBlank(message = "User name must not be blank")
+    @Size(max = 50, message = "User name must not exceed 50 characters")
     private String userName;
 
     @Schema(description = "手机号")
-    @Size(max = 20, message = "手机号长度不能超过20")
+    @Size(max = 20, message = "Mobile number must not exceed 20 characters")
     private String mobilePhone;
 
     @Schema(description = "邮箱")
-    @Email(message = "邮箱格式不正确")
-    @Size(max = 100, message = "邮箱长度不能超过100")
+    @Email(message = "Email format is invalid")
+    @Size(max = 100, message = "Email must not exceed 100 characters")
     private String email;
 }

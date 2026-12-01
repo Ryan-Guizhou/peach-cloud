@@ -24,11 +24,6 @@ public class AuthorizationLogRetentionJob implements JobHandler {
 
     private final LogRetentionJobSupport support;
 
-    /**
-     * 执行固定类型日志的过期数据清理。
-     * @param context 受管执行上下文，其参数不能改变删除范围
-     * @return 清理成功或失败结果
-     */
     @Override
     public JobResult execute(JobContext context) {
         return support.execute(LogRetentionType.AUTHORIZATION);

@@ -1,0 +1,47 @@
+rules:
+  - id: mybatis.fragments
+    severity: required
+    summary: 基础 SQL 复用固定片段
+    appliesTo:
+      - "**/*Dao.xml"
+    requirement: |
+      XML 提供 allColumn、allColumnAlias、allColumnValue、itemAllColumnValue、allColumnSet、itemAllColumnSet、updateSelectiveColumn、updateSelectiveValue、allColumnCond。item 前缀用于 foreach 中的 item。别名使用驼峰属性，jdbcType 与字段类型一致。新增查询继续 include 这些片段，不另抄列清单。
+    good: |
+      SELECT <include refid="allColumnAlias"/>
+      FROM PEACH_ROLE
+      WHERE COALESCE(IS_DELETE, 0) = 0
+      <include refid="allColumnCond"/>
+    bad: |
+      SELECT ROLE_ID as roleId, ROLE_NAME as roleName
+      FROM PEACH_ROLE
+      WHERE ROLE_NAME LIKE CONCAT('%', #{roleName}, '%')
+  - id: mybatis.update-empty-string
+    severity: required
+    summary: 更新时把空字符串写成空
+    appliesTo:
+      - "**/*Dao.xml"
+    requirement: |
+      更新语句里的字符串字段只判断 != null。空字符串要写入列，用来清空原值，不能再用 != '' 把空字符串跳过。数值字段仍然只判断 != null。查询条件可以保留 != ''。allColumnSet、itemAllColumnSet、updateSelectiveColumn、updateSelectiveValue 由 scripts/check-dao-xml.mjs 检查。
+    good: |
+      <if test="roleName != null">
+          ROLE_NAME = #{roleName,jdbcType=VARCHAR},
+      </if>
+    bad: |
+      <if test="roleName != null and roleName != ''">
+          ROLE_NAME = #{roleName,jdbcType=VARCHAR},
+      </if>
+  - id: mybatis.column-grid
+    severity: required
+    summary: 列清单保持每行四列的固定槽位
+    appliesTo:
+      - "**/*Dao.xml"
+    requirement: |
+      allColumn、allColumnAlias、allColumnValue、itemAllColumnValue 按字段顺序每行排满 4 个。行首缩进 8 个空格，后续三列的起点分别是第 58、108、158 列，槽宽 50。除整个片段的最后一项外，每一项都以逗号结尾。最后一行不足 4 个时，已有项仍落在原来的槽位，行尾不补空格。删除或新增字段后按剩余字段顺序重排，每行重新排满 4 个，不保留空槽，也不把槽宽收成单空格。条件片段和 SET 片段保持一个 if 一块，不使用这个四列网格。可执行定义见 scripts/dao-column-grid.mjs，样例见 examples/mybatis/column-grid.good.xml。Dao XML 里任意一行最多 4 个列项。单表 Dao 使用这四个片段，不用另一条挤在一行里的列清单。scripts/check-dao-xml.mjs 核对网格和行宽。
+    good: |
+      ROLE_ID,                                          TENANT_ID,                                        ORG_ID,                                           ROLE_CODE,
+      ROLE_NAME,                                        ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,
+      IS_DELETE
+    bad: |
+      ROLE_ID, TENANT_ID, ORG_ID, ROLE_CODE, ROLE_NAME,
+      ROLE_DESC,
+      ROLE_SCOPE, ROLE_TYPE, IS_DELETE

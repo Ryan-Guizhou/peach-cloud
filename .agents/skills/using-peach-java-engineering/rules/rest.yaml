@@ -1,0 +1,43 @@
+rules:
+  - id: rest.five-methods
+    severity: required
+    summary: 表 CRUD 控制器提供五个固定入口
+    appliesTo:
+      - "**/*Controller.java"
+    requirement: |
+      常规表 CRUD 控制器提供 pageList、selectById、add、delById、update，不新增通用 list。映射依次为 POST /pageList、GET /selectById、POST /add、DELETE /delById、POST /update。主键使用请求参数，不放进路径。登录、退出、切换上下文、个人资料、授权命令、健康检查等专用入口按实际契约审查，不添加无业务用途的 CRUD。审查已有接口时先检查调用方和兼容性，不按方法名直接删除接口。类上使用 @Slf4j、@Indexed、@Validated、@RestController、@RequiredArgsConstructor；没有日志或依赖的专用入口不为了凑注解增加成员。
+    good: |
+      @PostMapping("/pageList")
+      public Response pageList(@RequestBody RoleQO roleQO) {
+          return Response.success(roleService.pageList(roleQO));
+      }
+
+      @GetMapping("/selectById")
+      public Response selectById(@NotBlank(message = "Role id must not be blank") String roleId) {
+          return Response.success(roleService.selectById(roleId));
+      }
+    bad: |
+      @GetMapping("/list")
+      public Response list(@RequestBody RoleQO roleQO) {
+          return Response.success(roleService.list(roleQO));
+      }
+
+      @PostMapping("/save")
+      public Response save(@RequestBody RoleDTO roleDTO) {
+          return Response.success(roleService.add(roleDTO));
+      }
+  - id: rest.validation-and-response
+    severity: required
+    summary: 分组校验并返回 Response
+    requirement: |
+      新增请求体使用 @Validated(PeachGroup.InsertGroup.class)。更新请求体使用 @Validated(PeachGroup.UpdateGroup.class)。只写 @Valid 不能触发分组。QO 上有校验注解时，pageList 也要校验。主键参数使用带英文 message 的 @NotBlank。返回值使用 Response.success。增删改添加 @UserOperLog，模块编码使用该模块已有的 UserLogEnum.Module 常量。校验失败和业务异常的提示都使用英文。
+    good: |
+      public Response add(@Validated({PeachGroup.InsertGroup.class}) @RequestBody RoleDTO roleDTO) {
+          roleService.add(roleDTO);
+          return Response.success();
+      }
+    bad: |
+      public RoleDTO add(@Valid @RequestBody RoleDTO roleDTO) {
+          roleService.add(roleDTO);
+          return roleDTO;
+      }

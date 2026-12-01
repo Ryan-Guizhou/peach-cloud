@@ -12,19 +12,21 @@ import com.peach.auth.qo.ResourceQO;
 import com.peach.auth.service.IResouceService;
 import com.peach.auth.vo.ResourceVO;
 import com.peach.common.constant.PubCommonConst;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
+import com.peach.common.util.ThrowUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Objects;
 import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.entity.FunctionDO;
 import com.peach.auth.service.support.DefinitionScope;
 import com.peach.common.exception.BusinessException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -51,83 +53,77 @@ public class ResouceServceImpl implements IResouceService {
     }
 
     @Override
-    public List<ResourceVO> list(ResourceQO resourceQO) {
-        resourceQO.setTenantId(DefinitionScope.tenantId());
-        return resourceDao.selectByQO(resourceQO);
-    }
-
-    @Override
     public ResourceVO selectById(String id) {
         ResourceVO row = resourceDao.selectById(id);
-        if (row == null || Integer.valueOf(1).equals(row.getIsDelete())) {
-            throw new BusinessException("资源不存在");
-        }
+        ThrowUtil.throwIf(row == null || Integer.valueOf(1).equals(row.getIsDelete()),
+                () -> new BusinessException("Resource does not exist"));
         DefinitionScope.requireTenant(row.getTenantId());
         return row;
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void add(ResourceDTO resourceDTO) {
         ResourceDO resourceDO = new ResourceDO();
         BeanUtils.copyProperties(resourceDTO, resourceDO);
-        if (StringUtil.isBlank(resourceDO.getResourceId())) resourceDO.setResourceId(StringUtil.getUUID());
+        if (StringUtil.isBlank(resourceDO.getResourceId())) {
+            resourceDO.setResourceId(UniqueIdFacade.generateUuid());
+        }
         resourceDO.setTenantId(DefinitionScope.tenantId());
         resourceDO.fillCreateTime(null);
         resourceDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         lockFunction(resourceDO);
+
         try {
             resourceDao.insert(resourceDO);
-        }catch (DuplicateKeyException ex) {
-            throw new BusinessException("当前功能下资源编码或ID已存在");
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("Resource code or id already exists under the current function");
         }
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delById(String id) {
         ResourceVO row = selectById(id);
         lockFunction(row);
-        if (resourceDao.countReferences(row) > 0) {
-            throw new BusinessException("资源存在授权引用，请先解除授权");
-        }
+        ThrowUtil.throwIf(resourceDao.countReferences(row) > 0,
+                () -> new BusinessException("Resource still has grants, remove them first"));
+
         resourceDao.delById(id);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(ResourceDTO resourceDTO) {
         ResourceVO existing = selectById(resourceDTO.getResourceId());
         lockFunction(existing);
         ResourceDO change = new ResourceDO();
         BeanUtils.copyProperties(resourceDTO, change);
-        if (change.getFuncCode() != null && !Objects.equals(change.getFuncCode(), existing.getFuncCode())) {
-            throw new BusinessException("资源所属功能不可修改");
-        }
-        if (resourceDao.countReferences(existing) > 0
-                && ((change.getResourceCode() != null && !Objects.equals(change.getResourceCode(), existing.getResourceCode()))
-                || (change.getResourceType() != null && !Objects.equals(change.getResourceType(), existing.getResourceType())))) {
-            throw new BusinessException("已授权资源的编码和类型不可修改，请先解除授权");
-        }
+        ThrowUtil.throwIf(change.getFuncCode() != null && !Objects.equals(change.getFuncCode(), existing.getFuncCode()),
+                () -> new BusinessException("Resource function cannot be changed"));
+        ThrowUtil.throwIf(resourceDao.countReferences(existing) > 0
+                        && ((change.getResourceCode() != null && !Objects.equals(change.getResourceCode(), existing.getResourceCode()))
+                        || (change.getResourceType() != null && !Objects.equals(change.getResourceType(), existing.getResourceType()))),
+                () -> new BusinessException("Code and type of a granted resource cannot be changed until grants are removed"));
+
         change.setIsDelete(existing.getIsDelete());
         change.setTenantId(existing.getTenantId());
         change.fillModifyTime(null);
+
         try {
             resourceDao.updateById(change);
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException("当前功能下资源编码已存在");
+            throw new BusinessException("Resource code already exists under the current function");
         }
     }
 
     private void lockFunction(ResourceDO row) {
-        if (StringUtil.isBlank(row.getFuncCode())) {
-            throw new BusinessException("功能编码不能为空");
-        }
+        ThrowUtil.throwIf(StringUtil.isBlank(row.getFuncCode()),
+                () -> new BusinessException("Function code must not be blank"));
         FunctionDO query = new FunctionDO();
         query.setTenantId(row.getTenantId());
         query.setFuncCode(row.getFuncCode());
-        if (functionDao.lockByCode(query) == null){
-            throw new BusinessException("所属功能不存在或不可访问");
-        }
+        ThrowUtil.throwIfNull(functionDao.lockByCode(query),
+                () -> new BusinessException("Owning function does not exist or is not accessible"));
     }
 }

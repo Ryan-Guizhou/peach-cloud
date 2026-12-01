@@ -25,13 +25,13 @@ public class LoginDTO implements Serializable {
     private static final long serialVersionUID = -8673490179027899291L;
 
     @Schema(description = "用户名，可以是手机号、邮箱、账号")
-    @NotBlank(message = "用户名不能为空", groups = {LoginGroup.Login.class})
-    @Size(min = 5, max = 20, message = "用户名长度为5-20个字符")
+    @NotBlank(message = "Username must not be blank", groups = {LoginGroup.Login.class})
+    @Size(min = 5, max = 20, message = "Username length must be 5-20 characters")
     private String username;
 
     @Schema(description = "密码")
-    @NotBlank(message = "密码不能为空", groups = {LoginGroup.Login.class})
-    @Size(max = 1024, message = "密码密文长度不能超过1024个字符", groups = {LoginGroup.Login.class})
+    @NotBlank(message = "Password must not be blank", groups = {LoginGroup.Login.class})
+    @Size(max = 1024, message = "Password ciphertext must not exceed 1024 characters", groups = {LoginGroup.Login.class})
     private String password;
 
 
@@ -42,10 +42,10 @@ public class LoginDTO implements Serializable {
     private String orgId;
 
     @Schema(description = "滑块验证码二次校验凭证，启用验证码时须先通过 /auth/checkCaptcha 获取")
-    @Size(max = 2048, message = "验证码凭证长度不能超过2048个字符", groups = {LoginGroup.Login.class})
+    @Size(max = 2048, message = "Captcha credential must not exceed 2048 characters", groups = {LoginGroup.Login.class})
     private String captchaVerification;
 
     @Schema(description = "验证码客户端标识，与 getCaptcha/checkCaptcha 保持一致")
-    @Size(max = 128, message = "clientUid 长度不能超过128个字符", groups = {LoginGroup.Login.class})
+    @Size(max = 128, message = "Client uid must not exceed 128 characters", groups = {LoginGroup.Login.class})
     private String clientUid;
 }

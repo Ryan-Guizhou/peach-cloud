@@ -133,17 +133,37 @@ public class LoginPermissionAssembler {
             return List.of();
         }
         Map<String, MenuVO> result = new LinkedHashMap<>();
-        for (MenuVO menu : menus) { if (menu != null && StringUtil.isNotBlank(menu.getMenuId())) result.put(menu.getMenuId(), menu); }
+
+        for (MenuVO menu : menus) {
+            if (menu != null && StringUtil.isNotBlank(menu.getMenuId())) {
+                result.put(menu.getMenuId(), menu);
+            }
+        }
+
         Map<String, MenuVO> catalogs = new LinkedHashMap<>();
         List<MenuVO> available = menuDao.selectCatalogs(tenantId);
-        if (available != null) for (MenuVO catalog : available) catalogs.put(catalog.getMenuId(), catalog);
+
+        if (available != null) {
+            for (MenuVO catalog : available) {
+                catalogs.put(catalog.getMenuId(), catalog);
+            }
+        }
+
         for (MenuVO menu : menus) {
-            if (menu == null) continue;
+            if (menu == null) {
+                continue;
+            }
+
             String parent = menu.getParentMenuId();
             Set<String> visited = new LinkedHashSet<>();
+
             while (StringUtil.isNotBlank(parent) && visited.add(parent)) {
                 MenuVO catalog = catalogs.get(parent);
-                if (catalog == null) break;
+
+                if (catalog == null) {
+                    break;
+                }
+
                 result.putIfAbsent(parent, catalog);
                 parent = catalog.getParentMenuId();
             }

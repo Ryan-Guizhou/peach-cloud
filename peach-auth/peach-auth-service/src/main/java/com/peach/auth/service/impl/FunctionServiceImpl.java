@@ -13,18 +13,20 @@ import com.peach.auth.qo.FunctionQO;
 import com.peach.auth.service.IFunctionService;
 import com.peach.auth.vo.FunctionVO;
 import com.peach.common.constant.PubCommonConst;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
+import com.peach.common.util.ThrowUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.HashSet;
 import java.util.Set;
 import com.peach.auth.service.support.DefinitionScope;
 import com.peach.common.exception.BusinessException;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.dao.DuplicateKeyException;
 
@@ -52,63 +54,73 @@ public class FunctionServiceImpl implements IFunctionService {
     }
 
     @Override
-    public List<FunctionVO> list(FunctionQO functionQO) {
-        functionQO.setTenantId(DefinitionScope.tenantId());
-        return functionDao.selectByQO(functionQO);
-    }
-
-    @Override
     public FunctionVO selectById(String id) {
         FunctionVO row = functionDao.selectById(id);
-        if (row == null || Integer.valueOf(1).equals(row.getIsDelete())) throw new BusinessException("功能不存在");
+        ThrowUtil.throwIf(row == null || Integer.valueOf(1).equals(row.getIsDelete()),
+                () -> new BusinessException("Function does not exist"));
         DefinitionScope.requireTenant(row.getTenantId());
         return row;
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void add(FunctionDTO functionDTO) {
         FunctionDO functionDO = new FunctionDO();
         BeanUtils.copyProperties(functionDTO, functionDO);
-        functionDO.setFuncId(StringUtil.getUUID());
+        functionDO.setFuncId(UniqueIdFacade.generateUuid());
         functionDO.setTenantId(DefinitionScope.tenantId());
         functionDO.setFuncCode(null);
         validateParent(functionDO);
         functionDO.setFuncCode(codeGenerator.next(functionDO.getTenantId(), "FUNCTION"));
         functionDO.fillCreateTime(null);
         functionDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
-        if (functionDO.getIsMenu() == null) functionDO.setIsMenu(0);
-        if (functionDO.getIsAuthorize() == null) functionDO.setIsAuthorize(1);
-        if (functionDO.getIsDisable() == null) functionDO.setIsDisable(0);
-        try { functionDao.insert(functionDO); }
-        catch (DuplicateKeyException ex) { throw new BusinessException("功能编码或ID已存在"); }
+
+        if (functionDO.getIsMenu() == null) {
+            functionDO.setIsMenu(0);
+        }
+        if (functionDO.getIsAuthorize() == null) {
+            functionDO.setIsAuthorize(1);
+        }
+        if (functionDO.getIsDisable() == null) {
+            functionDO.setIsDisable(0);
+        }
+
+        try {
+            functionDao.insert(functionDO);
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("Function code or id already exists");
+        }
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delById(String id) {
         FunctionVO row = selectById(id);
-        if (functionDao.lockByCode(row) == null) throw new BusinessException("功能已删除，请刷新");
-        if (functionDao.countReferences(row) > 0) {
-            throw new BusinessException("功能存在下级、资源、菜单、路由或授权引用，请先解除关联");
-        }
+        ThrowUtil.throwIfNull(functionDao.lockByCode(row),
+                () -> new BusinessException("Function has been deleted, refresh and retry"));
+        ThrowUtil.throwIf(functionDao.countReferences(row) > 0,
+                () -> new BusinessException("Function still has children, resources, menus, routes, or grants"));
+
         functionDao.delById(id);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(FunctionDTO functionDTO) {
         FunctionVO existing = selectById(functionDTO.getFuncId());
-        if (functionDTO.getFuncCode() != null && !Objects.equals(existing.getFuncCode(), functionDTO.getFuncCode())) {
-            throw new BusinessException("功能编码创建后不可修改");
-        }
-        if (functionDao.lockByCode(existing) == null) throw new BusinessException("功能已删除，请刷新");
+        ThrowUtil.throwIf(functionDTO.getFuncCode() != null
+                        && !Objects.equals(existing.getFuncCode(), functionDTO.getFuncCode()),
+                () -> new BusinessException("Function code cannot be changed after creation"));
+        ThrowUtil.throwIfNull(functionDao.lockByCode(existing),
+                () -> new BusinessException("Function has been deleted, refresh and retry"));
         FunctionDO change = new FunctionDO();
         BeanUtils.copyProperties(functionDTO, change);
         change.setIsDelete(existing.getIsDelete());
         change.setTenantId(existing.getTenantId());
         change.setFuncCode(existing.getFuncCode());
-        if (change.getParentFuncCode() == null) change.setParentFuncCode(existing.getParentFuncCode());
+        if (change.getParentFuncCode() == null) {
+            change.setParentFuncCode(existing.getParentFuncCode());
+        }
         validateParent(change);
         change.fillModifyTime(null);
         functionDao.updateById(change);
@@ -119,12 +131,14 @@ public class FunctionServiceImpl implements IFunctionService {
         Set<String> visited = new HashSet<>();
         visited.add(row.getFuncCode());
         while (StringUtil.isNotBlank(parent)) {
-            if (!visited.add(parent)) throw new BusinessException("上级功能不能指向自身或下级，历史循环关系需先修复");
+            ThrowUtil.throwIf(!visited.add(parent),
+                    () -> new BusinessException("Parent function cannot point to itself or a descendant; fix existing cycles first"));
             FunctionDO query = new FunctionDO();
             query.setTenantId(row.getTenantId());
             query.setFuncCode(parent);
             FunctionVO ancestor = functionDao.lockByCode(query);
-            if (ancestor == null) throw new BusinessException("上级功能不存在");
+            ThrowUtil.throwIfNull(ancestor,
+                    () -> new BusinessException("Parent function does not exist"));
             parent = ancestor.getParentFuncCode();
         }
     }

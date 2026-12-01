@@ -1,0 +1,57 @@
+rules:
+  - id: architecture.module-split
+    severity: required
+    summary: 业务服务按固定模块拆分
+    appliesTo:
+      - "peach-*/pom.xml"
+    requirement: |
+      一个业务服务使用聚合 POM，子模块为 common、entity、service、rest、launch、external。DO、DTO、QO、VO 放 entity。Dao、XML、Service 放 service。业务 Controller 放 rest。只有 launch 模块包含启动类。peach-gateway 保持现状，继续使用 peach-gateway-core 和 peach-gateway-launch，不改造成这套业务分包。
+    good: |
+      peach-auth-common
+      peach-auth-entity
+      peach-auth-service
+      peach-auth-rest
+      peach-auth-launch
+      peach-auth-external
+    bad: |
+      peach-auth-web 里同时放 Controller、Service、Dao 和启动类
+      把 peach-gateway 拆成 entity、service、rest
+  - id: architecture.gateway-unchanged
+    severity: required
+    summary: gateway 保持现有模块
+    appliesTo:
+      - "peach-gateway/**"
+    requirement: |
+      peach-gateway 维持现有的 peach-gateway-core 与 peach-gateway-launch。不新增 common、entity、service、rest、external，也不把网关过滤器迁进业务服务的分包。
+    good: |
+      peach-gateway-core
+      peach-gateway-launch
+    bad: |
+      peach-gateway-entity
+      peach-gateway-rest
+      peach-gateway-service
+  - id: architecture.layer-duty
+    severity: required
+    summary: Controller、Service、Dao 只承担本层职责
+    requirement: |
+      Controller 做协议适配和参数校验。Service 做业务、事务和租户机构范围。Dao 与 XML 做持久化。Entity 只表达 DO、DTO、QO、VO 的模型职责。
+    good: |
+      public Response add(@Validated({PeachGroup.InsertGroup.class}) @RequestBody RoleDTO roleDTO) {
+          roleService.add(roleDTO);
+          return Response.success();
+      }
+    bad: |
+      public Response add(@RequestBody RoleDTO roleDTO) {
+          roleDao.insert(roleDTO);
+          return Response.success();
+      }
+  - id: architecture.depend-on-starter
+    severity: required
+    summary: 业务模块依赖 starter
+    requirement: |
+      业务模块依赖 Peach 的 starter。不直接依赖 autoconfigure，也不在业务代码里使用 RocketMQ、Redis、对象存储等厂商 SDK 的原生 API。
+    good: |
+      <artifactId>peach-rocket-starter</artifactId>
+    bad: |
+      <artifactId>peach-rocket-autoconfigure</artifactId>
+      <artifactId>rocketmq-client</artifactId>

@@ -5,12 +5,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 校验异常。
+ * 约束校验失败时携带字段错误。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 04 3月 2025 21:30
- * @Description 校验异常
+ * @CreateTime 2025/3/4 21:30
  */
 public class ValidationException extends RuntimeException{
 
@@ -27,6 +26,11 @@ public class ValidationException extends RuntimeException{
     }
 
 
+    /**
+     * 把约束违反转成字段错误，并用字段路径和提示作为异常消息。
+     *
+     * @param constraintViolations 约束违反集合
+     */
     public ValidationException(Set<? extends ConstraintViolation<?>> constraintViolations) {
         super(buildMessage(constraintViolations));
         this.fieldErrors = constraintViolations.stream()
@@ -43,6 +47,12 @@ public class ValidationException extends RuntimeException{
         this.fieldErrors = Set.of();
     }
 
+    /**
+     * 把约束违反拼成字段路径加提示的消息，没有违反时返回默认提示。
+     *
+     * @param violations 约束违反集合
+     * @return 处理结果
+     */
     private static String buildMessage(Set<? extends ConstraintViolation<?>> violations) {
         if (violations == null || violations.isEmpty()) {
             return "参数校验失败";
@@ -52,6 +62,13 @@ public class ValidationException extends RuntimeException{
                 .collect(Collectors.joining("; "));
     }
 
+    /**
+     * 单个字段的校验错误，包含字段路径和提示。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2025/3/4 21:30
+     */
     public static final class ValidationDetail {
 
         private final String field;

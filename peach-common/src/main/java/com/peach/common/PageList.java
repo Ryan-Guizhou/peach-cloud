@@ -6,7 +6,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * 分页列表。
+ * 带页码、页大小和总条数的列表结果。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -38,6 +38,12 @@ public class PageList<T> implements Serializable {
         return this;
     }
 
+    /**
+     * 按页码和页大小截取列表，并补上总条数。
+     *
+     * @param list 待分页的数据
+     * @return 处理结果
+     */
     public List<T> getPageList(List<T> list){
         if (list == null){
             return list;

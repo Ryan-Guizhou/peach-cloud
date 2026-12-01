@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * AuthLog实体。
+ * 授权变更日志，记录操作人、被授权用户和授权说明。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -19,9 +19,9 @@ import java.io.Serializable;
  */
 @Data
 @Entity
+@Schema(description = "授权日志")
 @Table(name = "PEACH_AUTH_LOG")
-@Schema(description = "AuthLog实体")
-public class AuthLogDO  implements Serializable {
+public class AuthLogDO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -2722983120034541958L;

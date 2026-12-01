@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.common.exception.BusinessException;
+import com.peach.common.util.ThrowUtil;
 
 import com.peach.log.dao.UserOperLogDao;
 import com.peach.log.entity.UserOperLogDO;
@@ -74,11 +75,19 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
         }
     }
 
+    /**
+     * 从可信登录上下文限定日志查询范围，客户端条件只用于范围内筛选。
+     * @param userOperLogQO 可选的操作类型、目标与结果筛选条件
+     * @return 包含当前租户机构的查询对象
+     */
     private UserOperLogDO buildQuery(UserOperLogQO userOperLogQO) {
         UserOperLogDO userOperLogDO = new UserOperLogDO();
         var actor = SecurityContextHolder.get();
-        if (actor == null || actor.getTenantId() == null || actor.getOrgId() == null) throw new BusinessException("登录上下文缺失");
-        userOperLogDO.setTenantId(actor.getTenantId()); userOperLogDO.setOrgId(actor.getOrgId());
+        ThrowUtil.throwIf(actor == null || actor.getTenantId() == null || actor.getOrgId() == null,
+                () -> new BusinessException("Login context is missing"));
+        userOperLogDO.setTenantId(actor.getTenantId());
+        userOperLogDO.setOrgId(actor.getOrgId());
+
         if (userOperLogQO == null) {
             return userOperLogDO;
         }
@@ -91,7 +100,15 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
         userOperLogDO.setRequestMethod(userOperLogQO.getRequestMethod());
         return userOperLogDO;
     }
+
+    /**
+     * 将待持久化的操作记录拷贝为独立 DO，供单条和批量写入复用。
+     * @param source 已生成白名单内容的操作记录
+     * @return 独立的持久化对象
+     */
     private static UserOperLogDO copy(UserOperLogVO source) {
-        UserOperLogDO result = new UserOperLogDO(); BeanUtils.copyProperties(source, result); return result;
+        UserOperLogDO result = new UserOperLogDO();
+        BeanUtils.copyProperties(source, result);
+        return result;
     }
 }

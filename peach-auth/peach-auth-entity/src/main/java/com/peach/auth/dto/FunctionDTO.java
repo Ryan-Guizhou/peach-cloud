@@ -15,52 +15,51 @@ import java.io.Serializable;
 
 
 /**
- * 功能DTO。
+ * 功能新增和更新入参，用于维护可授权的功能定义。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/9 16:45
- * @Description 功能DTO
  */
 @Data
-@Schema(description = "功能DTO")
+@Schema(description = "功能维护参数")
 public class FunctionDTO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -3702934397198638628L;
 
     @Schema(description = "功能ID")
-    @NotBlank(message = "功能ID不能为空", groups = {PeachGroup.UpdateGroup.class})
-    @Size(max = 32, message = "ID长度不能超过32", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = "Function id must not be blank", groups = {PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = "Id must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcId;
 
     @Schema(description = "功能编码")
-    @Size(max = 32, message = "功能编码长度不能超过32", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = "Function code must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcCode;
 
     @Schema(description = "父功能编码")
-    @Size(max = 32, message = "父功能编码长度不能超过32", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = "Parent function code must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String parentFuncCode;
 
     @Schema(description = "功能名称")
-    @NotBlank(message = "功能名称不能为空", groups = {PeachGroup.InsertGroup.class})
-    @Size(max = 32, message = "功能名称长度不能超过32", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = "Function name must not be blank", groups = {PeachGroup.InsertGroup.class})
+    @Size(max = 32, message = "Function name must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcName;
 
     @Schema(description = "功能描述")
-    @Size(max = 32, message = "功能描述长度不能超过32", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = "Function description must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcDesc;
 
     @Schema(description = "功能URL")
-    @Size(max = 128, message = "功能URL长度不能超过128", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 128, message = "Function URL must not exceed 128 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcUrl;
 
     @Schema(description = "功能序列")
-    @Size(max = 100, message = "功能序列长度不能超过100", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 100, message = "Function sequence must not exceed 100 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcSeq;
 
     @Schema(description = "功能类型")
-    @Size(max = 20, message = "功能类型长度不能超过20", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 20, message = "Function type must not exceed 20 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcType;
 
     @Schema(description = "是否菜单")

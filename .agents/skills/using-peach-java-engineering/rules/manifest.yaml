@@ -1,0 +1,23 @@
+version: 1
+files:
+  - architecture.yaml
+  - naming.yaml
+  - model.yaml
+  - java.yaml
+  - javadoc.yaml
+  - logging.yaml
+  - rest.yaml
+  - swagger.yaml
+  - service.yaml
+  - dao.yaml
+  - mybatis.yaml
+  - feign.yaml
+  - database.yaml
+  - spring.yaml
+  - starter.yaml
+  - maven.yaml
+  - configuration.yaml
+  - quality.yaml
+  - security.yaml
+  - testing.yaml
+  - format.yaml

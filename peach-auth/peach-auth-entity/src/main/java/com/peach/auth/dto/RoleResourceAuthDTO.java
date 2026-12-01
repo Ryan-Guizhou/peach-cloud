@@ -26,15 +26,15 @@ public class RoleResourceAuthDTO implements Serializable {
     private static final long serialVersionUID = -8983595099572971670L;
 
     @Schema(description = "租户ID")
-    @NotBlank(message = "租户ID不能为空")
+    @NotBlank(message = "Tenant id must not be blank")
     private String tenantId;
 
     @Schema(description = "机构ID")
-    @NotBlank(message = "机构ID不能为空")
+    @NotBlank(message = "Organization id must not be blank")
     private String orgId;
 
     @Schema(description = "角色编码")
-    @NotBlank(message = "角色编码不能为空")
+    @NotBlank(message = "Role code must not be blank")
     private String partyCode;
 
 
@@ -51,15 +51,15 @@ public class RoleResourceAuthDTO implements Serializable {
         private static final long serialVersionUID = 2315733189978535843L;
 
         @Schema(description = "功能编码")
-        @NotBlank(message = "功能编码不能为空")
+        @NotBlank(message = "Function code must not be blank")
         private String funcCode;
 
         @Schema(description = "操作类型，BUTTON/API")
-        @NotBlank(message = "操作类型不能为空")
+        @NotBlank(message = "Operation type must not be blank")
         private String opType;
 
         @Schema(description = "资源编码")
-        @NotBlank(message = "资源编码不能为空")
+        @NotBlank(message = "Resource code must not be blank")
         private String resourceCode;
 
         @Schema(description = "资源名称")

@@ -1,0 +1,74 @@
+rules:
+  - id: javadoc.type-header
+    severity: required
+    summary: 类型只有文件头注释
+    requirement: |
+      类、接口、枚举、记录和注解在声明上方写一段中文说明，随后只保留 @Author Mr Shu、@Version 1.0.0、@CreateTime。新建文件的时间用实际时间，格式 yyyy/M/d HH:mm。修改已有文件时保留原来的 @CreateTime。不写 @Description，不写 @author、@version、@since，不写 HTML，不写只翻译类型名的说明。DO、DTO、VO、QO 的实例字段不写 Javadoc，含义写在 @Schema；常量注释见 javadoc.constant。简单 getter、setter 不写重复说明。内部类型同样要有类型说明。scripts/check-java.mjs 扫描全部 Java，不限于 Dao、DO、DTO、Controller；统一门禁 scripts/check-code-quality.mjs 与 Git 基准比较，禁止增加人工豁免或历史快照压过新增违规。
+    good: |
+      /**
+       * 角色工作区命令；作用域由服务端确定，revision防止覆盖他人的授权变更。
+       * @Author Mr Shu
+       * @Version 1.0.0
+       * @CreateTime 2026/11/22 21:00
+       */
+    bad: |
+      /**
+       * 角色 DTO
+       * @author admin
+       * @since 1.0
+       * @Description 角色 DTO
+       */
+  - id: javadoc.interface-method
+    severity: required
+    summary: 接口方法的契约只写在接口上
+    requirement: |
+      接口方法一律写 Javadoc。首句说明用途、失败边界和会抛出的异常。每个入参写 @param，有返回值时写 @return。有明确异常类型时补 @throws。实现类的覆盖方法不复制这段注释。
+    good: |
+      /**
+       * 删除精确键；请求失败时抛出异常，不能将结果未知解释为未删除。
+       *
+       * @param key 由业务 KeyDefinition 和 KeyBuilder 生成的最终字符串键
+       * @return 实际删除返回 true，键不存在返回 false
+       */
+      boolean delete(Object key);
+    bad: |
+      /**
+       * 删除。
+       */
+      boolean delete(Object key);
+  - id: javadoc.local-method
+    severity: required
+    summary: 方法注释说明用途与契约，不机械按短方法删除有效说明
+    requirement: |
+      没有实现接口的方法，包括 private 方法，方法体超过两行时写中文 Javadoc。说明后直接写 @param 和 @return。会抛出的异常写在首句，有明确类型时再补 @throws。简单 getter、setter 和仅翻译名称的短方法不写重复注释；短方法承载安全、异常、兼容性或序列化契约时保留必要说明，不按两行阈值机械删除。检测器将短方法注释列为人工复核候选，不能据此自动删除说明或抽取方法。接口里的 default 方法也按接口方法写注释。工具类、异常和常量类不能因为没有 Dao XML 就跳过。
+    good: |
+      /**
+       * 读取最新已提交的租户状态及有效机构绑定，不复用登录前的事务快照。
+       * @param userId 用户 ID
+       * @param tenantId 租户业务 ID
+       * @param orgId 机构 ID
+       * @return 当前上下文是否仍允许登录
+       */
+    bad: |
+      /**
+       * 返回角色 ID。
+       */
+      private String roleId() {
+          return roleId;
+      }
+  - id: javadoc.constant
+    severity: required
+    summary: 常量保留一行中文注释
+    requirement: |
+      DO、DTO、VO、QO 的实例字段不写 Javadoc，字段含义写在 @Schema。常量类中的常量，以及其他类里的 static final 常量，在声明上方写一行中文 Javadoc，直接说明取值含义。serialVersionUID 和日志对象不写这段注释。
+    good: |
+      /**
+       * 逻辑是，数值 1。
+       */
+      public static final Integer LOGIC_TRUE = 1;
+    bad: |
+      /**
+       * 角色名称。
+       */
+      @Schema(description = "角色名称")
+      private String roleName;

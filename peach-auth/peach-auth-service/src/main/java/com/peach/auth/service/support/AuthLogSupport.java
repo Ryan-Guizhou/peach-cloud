@@ -23,6 +23,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AuthLogSupport {
 
+    /**
+     * 审计日志里缺失操作者信息时的占位值。
+     */
     private static final String UNKNOWN = "UNKNOWN";
 
     private final IAuthLogService authLogService;

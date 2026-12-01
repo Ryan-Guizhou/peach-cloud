@@ -26,8 +26,18 @@ jobs:
 
       - name: Verify repository governance
         env:
-          DOC_BASE: origin/main
+          DOC_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          QUALITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/verify-changes.mjs
+
+      - name: Upload backend quality findings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-code-quality
+          path: runtime/code-quality/report.json
+          if-no-files-found: warn
+          retention-days: 7
 
   maven-verify:
     name: Java 21 Maven verification

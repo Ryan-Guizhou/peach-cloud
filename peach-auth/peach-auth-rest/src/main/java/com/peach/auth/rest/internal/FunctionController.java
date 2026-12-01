@@ -52,15 +52,9 @@ public class FunctionController {
         return Response.success(pageInfo);
     }
 
-    @PostMapping("/list")
-    @Operation(summary = "查询完整功能定义列表")
-    public Response list(@RequestBody FunctionQO query) {
-        return Response.success(functionService.list(query));
-    }
-
     @GetMapping("/selectById")
     @Operation(summary = "根据功能ID查询功能")
-    public Response selectById(@NotBlank(message = "功能ID不能为空") String funcId) {
+    public Response selectById(@NotBlank(message = "Function id must not be blank") String funcId) {
         FunctionVO functionVO = functionService.selectById(funcId);
         return Response.success(functionVO);
     }
@@ -78,7 +72,7 @@ public class FunctionController {
     @Operation(summary = "根据功能ID删除功能")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除功能信息,功能ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "功能ID不能为空") String funcId) {
+    public Response delById(@NotBlank(message = "Function id must not be blank") String funcId) {
         functionService.delById(funcId);
         return Response.success();
     }

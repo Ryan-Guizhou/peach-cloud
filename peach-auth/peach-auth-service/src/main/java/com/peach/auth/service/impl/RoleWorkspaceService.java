@@ -1,26 +1,52 @@
 package com.peach.auth.service.impl;
 
-import com.peach.common.util.StringUtil;
-
-import com.peach.auth.dao.*;
+import com.peach.auth.dao.FunctionDao;
+import com.peach.auth.dao.ResourceDao;
+import com.peach.auth.dao.RoleDao;
+import com.peach.auth.dao.RoleWorkspaceDao;
 import com.peach.auth.dto.RoleWorkspaceDTO;
-import com.peach.auth.entity.*;
-import com.peach.auth.qo.*;
-import com.peach.auth.vo.*;
-import com.peach.auth.service.support.*;
+import com.peach.auth.entity.AuthFunctionDO;
+import com.peach.auth.entity.AuthPartyDO;
+import com.peach.auth.entity.AuthResourceDO;
+import com.peach.auth.entity.FunctionDO;
+import com.peach.auth.qo.FunctionQO;
+import com.peach.auth.qo.ResourceQO;
+import com.peach.auth.service.support.AdminScope;
+import com.peach.auth.service.support.AuthLogSupport;
+import com.peach.auth.service.support.LoginPermissionCacheRefresher;
+import com.peach.auth.service.support.UserSensitiveFieldSupport;
+import com.peach.auth.vo.AuthResourceVO;
+import com.peach.auth.vo.FunctionVO;
+import com.peach.auth.vo.ResourceVO;
+import com.peach.auth.vo.RoleCalibrationVO;
+import com.peach.auth.vo.RoleMembersVO;
+import com.peach.auth.vo.RoleVO;
+import com.peach.auth.vo.RoleWorkspaceVO;
+import com.peach.auth.vo.UserVO;
 import com.peach.common.exception.BusinessException;
+import com.peach.common.unique.UniqueIdFacade;
+import com.peach.common.util.StringUtil;
 import com.peach.common.util.ThrowUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -31,9 +57,11 @@ import java.util.stream.Collectors;
  * @CreateTime 2026/11/22 21:00
  */
 @Slf4j
+@Indexed
 @Service
 @RequiredArgsConstructor
 public class RoleWorkspaceService {
+
     private final RoleDao roleDao;
     private final RoleWorkspaceDao dao;
     private final FunctionDao functionDao;
@@ -42,96 +70,181 @@ public class RoleWorkspaceService {
     private final AuthLogSupport audit;
 
     /** 完整快照，不将界面筛选后的子集作为全量授权事实。 */
-    public RoleWorkspaceVO get(String id) { permission("role:view"); return snapshot(role(id)); }
+    public RoleWorkspaceVO get(String id) {
+        permission("role:view");
+        return snapshot(role(id));
+    }
+
+    /**
+     * 读取当前范围内的角色成员及修订号，避免旧成员列表覆盖后续授权变更。
+     * @param id 角色 ID
+     * @return 可选择用户、已绑定账号和成员修订号
+     */
     public RoleMembersVO members(String id) {
         permission("authorization:update");
         RoleVO role = role(id);
         RoleMembersVO result = new RoleMembersVO();
-        var users = dao.users(role);
+        List<UserVO> users = dao.users(role);
         users.forEach(UserSensitiveFieldSupport::decryptUserFields);
         result.setUsers(users);
         result.setUserCodes(dao.memberCodes(role));
         result.setRevision(memberRevision(role, result.getUserCodes()));
         return result;
     }
+
     /** 两类授权在同一事务更新；修订号不匹配时拒绝覆盖，缓存仅在提交后刷新。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveGrants(RoleWorkspaceDTO input) {
-        permission("authorization:update"); RoleVO role = locked(input.getRoleId());
-        Set<String> functions = required(input.getFuncCodes()); Set<String> resources = required(input.getResourceKeys());
+        permission("authorization:update");
+        RoleVO role = locked(input.getRoleId());
+        Set<String> functions = required(input.getFuncCodes());
+        Set<String> resources = required(input.getResourceKeys());
+
         for (String code : functions.stream().sorted().toList()) {
-            FunctionDO definition = new FunctionDO(); definition.setTenantId(role.getTenantId()); definition.setFuncCode(code);
+            FunctionDO definition = new FunctionDO();
+            definition.setTenantId(role.getTenantId());
+            definition.setFuncCode(code);
             functionDao.lockByCode(definition);
         }
-        RoleWorkspaceVO current = snapshot(role); revision(input.getRevision(), current.getRevision());
-        Map<String, FunctionVO> available = current.getFunctions().stream().filter(f -> !Integer.valueOf(1).equals(f.getIsDisable())).collect(Collectors.toMap(FunctionVO::getFuncCode, Function.identity(), (a,b) -> a));
+
+        RoleWorkspaceVO current = snapshot(role);
+        revision(input.getRevision(), current.getRevision());
+        Map<String, FunctionVO> available = current.getFunctions().stream()
+                .filter(item -> !Integer.valueOf(1).equals(item.getIsDisable()))
+                .collect(Collectors.toMap(FunctionVO::getFuncCode, Function.identity(), (left, right) -> left));
         Set<String> original = new HashSet<>(current.getFuncCodes());
-        for (String code : functions) if (!available.containsKey(code) && !original.contains(code)) throw new BusinessException("功能不存在或已禁用");
-        Map<String, ResourceVO> definitions = current.getResources().stream().collect(Collectors.toMap(r -> key(r.getFuncCode(),r.getResourceType(),r.getResourceCode()), Function.identity(), (a,b) -> a));
-        Map<String, AuthResourceVO> existing = current.getResourceGrants().stream().collect(Collectors.toMap(r -> key(r.getFuncCode(),r.getOpType(),r.getResourceCode()), Function.identity(), (a,b) -> a));
-        List<AuthResourceDO> granted = new ArrayList<>();
-        for (String resourceKey : resources) {
-            ResourceVO resource = definitions.get(resourceKey); AuthResourceVO previous = existing.get(resourceKey);
-            String funcCode = resource == null ? previous == null ? null : previous.getFuncCode() : resource.getFuncCode();
-            if (funcCode == null || !functions.contains(funcCode)) throw new BusinessException("资源必须属于当前选中的功能");
-            if (resource == null && previous == null) throw new BusinessException("资源不存在");
-            if (resource != null && !available.containsKey(funcCode) && previous == null) throw new BusinessException("不可为禁用功能新增资源授权");
-            AuthResourceDO row = new AuthResourceDO();
-            row.setResourceId(id()); row.setTenantId(role.getTenantId()); row.setOrgId(role.getOrgId()); row.setPartyCode(role.getRoleCode());
-            row.setFuncCode(funcCode); row.setOpType(resource == null ? previous.getOpType() : resource.getResourceType());
-            row.setResourceCode(resource == null ? previous.getResourceCode() : resource.getResourceCode()); row.setResourceName(resource == null ? previous.getResourceName() : resource.getResourceName());
-            row.fillCreateTime(AdminScope.actor().getUserId()); granted.add(row);
-        }
-        dao.deleteResources(role); dao.deleteFunctions(role);
+
         for (String code : functions) {
-            AuthFunctionDO row = new AuthFunctionDO(); row.setId(id()); row.setTenantId(role.getTenantId()); row.setOrgId(role.getOrgId()); row.setPartyCode(role.getRoleCode()); row.setFuncCode(code); row.fillCreateTime(AdminScope.actor().getUserId()); dao.insertFunction(row);
+            ThrowUtil.throwIf(!available.containsKey(code) && !original.contains(code),
+                    () -> new BusinessException("Function does not exist or is disabled"));
         }
-        for (AuthResourceDO row : granted) dao.insertResource(row);
-        if (role.getSkipUrl() != null && !role.getSkipUrl().isBlank() && dao.menus(role).stream().noneMatch(menu -> role.getSkipUrl().equals(menu.getMenuUrl()))) dao.updateDefault(role, "");
-        audit.recordRoleGrant(role.getTenantId(),role.getOrgId(),role.getRoleCode(),"角色工作区授权，功能数量："+functions.size()+"，资源数量："+resources.size());
-        afterCommit(() -> refresher.refreshUsersByRole(role.getTenantId(),role.getOrgId(),role.getRoleCode()));
+
+        Map<String, ResourceVO> definitions = current.getResources().stream()
+                .collect(Collectors.toMap(
+                        item -> key(item.getFuncCode(), item.getResourceType(), item.getResourceCode()),
+                        Function.identity(),
+                        (left, right) -> left));
+        Map<String, AuthResourceVO> existing = current.getResourceGrants().stream()
+                .collect(Collectors.toMap(
+                        item -> key(item.getFuncCode(), item.getOpType(), item.getResourceCode()),
+                        Function.identity(),
+                        (left, right) -> left));
+        List<AuthResourceDO> granted = new ArrayList<>();
+
+        for (String resourceKey : resources) {
+            ResourceVO resource = definitions.get(resourceKey);
+            AuthResourceVO previous = existing.get(resourceKey);
+            String funcCode = resource == null
+                    ? previous == null ? null : previous.getFuncCode()
+                    : resource.getFuncCode();
+            ThrowUtil.throwIf(funcCode == null || !functions.contains(funcCode),
+                    () -> new BusinessException("Resource must belong to a selected function"));
+            ThrowUtil.throwIf(resource == null && previous == null,
+                    () -> new BusinessException("Resource does not exist"));
+            ThrowUtil.throwIf(resource != null && !available.containsKey(funcCode) && previous == null,
+                    () -> new BusinessException("Cannot grant a resource on a disabled function"));
+
+            AuthResourceDO row = new AuthResourceDO();
+            row.setResourceId(UniqueIdFacade.generateUuid());
+            row.setTenantId(role.getTenantId());
+            row.setOrgId(role.getOrgId());
+            row.setPartyCode(role.getRoleCode());
+            row.setFuncCode(funcCode);
+            row.setOpType(resource == null ? previous.getOpType() : resource.getResourceType());
+            row.setResourceCode(resource == null ? previous.getResourceCode() : resource.getResourceCode());
+            row.setResourceName(resource == null ? previous.getResourceName() : resource.getResourceName());
+            row.fillCreateTime(AdminScope.actor().getUserId());
+            granted.add(row);
+        }
+
+        dao.deleteResources(role);
+        dao.deleteFunctions(role);
+
+        for (String code : functions) {
+            AuthFunctionDO row = new AuthFunctionDO();
+            row.setId(UniqueIdFacade.generateUuid());
+            row.setTenantId(role.getTenantId());
+            row.setOrgId(role.getOrgId());
+            row.setPartyCode(role.getRoleCode());
+            row.setFuncCode(code);
+            row.fillCreateTime(AdminScope.actor().getUserId());
+            dao.insertFunction(row);
+        }
+
+        for (AuthResourceDO row : granted) {
+            dao.insertResource(row);
+        }
+
+        if (role.getSkipUrl() != null
+                && !role.getSkipUrl().isBlank()
+                && dao.menus(role).stream().noneMatch(menu -> role.getSkipUrl().equals(menu.getMenuUrl()))) {
+            dao.updateDefault(role, "");
+        }
+
+        audit.recordRoleGrant(role.getTenantId(), role.getOrgId(), role.getRoleCode(),
+                "角色工作区授权，功能数量：" + functions.size() + "，资源数量：" + resources.size());
+        afterCommit(() -> refresher.refreshUsersByRole(role.getTenantId(), role.getOrgId(), role.getRoleCode()));
     }
+
     /** 只生成差异，不新增授权，不自动写库。 */
     public RoleCalibrationVO calibrate(RoleWorkspaceDTO input) {
-        permission("authorization:update"); RoleWorkspaceVO current = snapshot(role(input.getRoleId())); revision(input.getRevision(), current.getRevision());
-        Set<String> chosen = required(input.getFuncCodes()); Set<String> resources = required(input.getResourceKeys());
-        Set<String> active = current.getFunctions().stream().filter(f -> !Integer.valueOf(1).equals(f.getIsDisable())).map(FunctionVO::getFuncCode).collect(Collectors.toSet());
-        Set<String> allowed = current.getResources().stream().filter(r -> active.contains(r.getFuncCode()) && chosen.contains(r.getFuncCode())).map(r -> key(r.getFuncCode(),r.getResourceType(),r.getResourceCode())).collect(Collectors.toSet());
+        permission("authorization:update");
+        RoleWorkspaceVO current = snapshot(role(input.getRoleId()));
+        revision(input.getRevision(), current.getRevision());
+        Set<String> chosen = required(input.getFuncCodes());
+        Set<String> resources = required(input.getResourceKeys());
+        Set<String> active = current.getFunctions().stream()
+                .filter(item -> !Integer.valueOf(1).equals(item.getIsDisable()))
+                .map(FunctionVO::getFuncCode)
+                .collect(Collectors.toSet());
+        Set<String> allowed = current.getResources().stream()
+                .filter(item -> active.contains(item.getFuncCode()) && chosen.contains(item.getFuncCode()))
+                .map(item -> key(item.getFuncCode(), item.getResourceType(), item.getResourceCode()))
+                .collect(Collectors.toSet());
         RoleCalibrationVO result = new RoleCalibrationVO();
         result.setRemovedFuncCodes(chosen.stream().filter(code -> !active.contains(code)).sorted().toList());
         result.setRemovedResourceKeys(resources.stream().filter(code -> !allowed.contains(code)).sorted().toList());
         return result;
     }
+
     /** 仅替换本角色的成员，保留用户的其他角色；修订号防止旧成员列表覆盖新变更。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveMembers(RoleWorkspaceDTO input) {
-        permission("authorization:update"); RoleVO role = locked(input.getRoleId());
-        List<String> old = dao.memberCodes(role); revision(input.getRevision(), memberRevision(role, old));
+        permission("authorization:update");
+        RoleVO role = locked(input.getRoleId());
+        List<String> old = dao.memberCodes(role);
+        revision(input.getRevision(), memberRevision(role, old));
         Set<String> desired = required(input.getUserCodes());
         Set<String> allowed = dao.users(role).stream().map(UserVO::getUserCode).collect(Collectors.toSet());
         allowed.addAll(old);
-        ThrowUtil.throwIf(!allowed.containsAll(desired), new BusinessException("成员必须属于当前租户机构"));
+        ThrowUtil.throwIf(!allowed.containsAll(desired),
+                () -> new BusinessException("Members must belong to the current tenant organization"));
+
         dao.deleteMembers(role);
+
         for (String code : desired) {
             AuthPartyDO row = new AuthPartyDO();
-            row.setId(id());
+            row.setId(UniqueIdFacade.generateUuid());
             row.setTenantId(role.getTenantId());
             row.setOrgId(role.getOrgId());
             row.setRoleCode(role.getRoleCode());
-            row.setRoleType(StringUtil.nvl(role.getRoleType(),"CUSTOM"));
+            row.setRoleType(StringUtil.nvl(role.getRoleType(), "CUSTOM"));
             row.setPartyCode(code);
             row.fillCreateTime(AdminScope.actor().getUserId());
             dao.insertMember(row);
         }
+
         Set<String> affected = new HashSet<>(old);
         affected.addAll(desired);
-        audit.recordRoleGrant(role.getTenantId(), role.getOrgId(),role.getRoleCode(),"角色成员维护，用户数量："+desired.size());
+        audit.recordRoleGrant(role.getTenantId(), role.getOrgId(), role.getRoleCode(),
+                "角色成员维护，用户数量：" + desired.size());
         afterCommit(() -> {
             for (String code : affected) {
-                refresher.refreshUserByCode(role.getTenantId(),role.getOrgId(),code);
+                refresher.refreshUserByCode(role.getTenantId(), role.getOrgId(), code);
             }
         });
     }
+
     /** 默认菜单必须是该角色已保存授权中的可用菜单；空值恢复工作台。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveDefault(RoleWorkspaceDTO input) {
@@ -140,14 +253,22 @@ public class RoleWorkspaceService {
         RoleWorkspaceVO current = snapshot(role);
         revision(input.getRevision(), current.getRevision());
         String url = StringUtil.getStringValue(input.getSkipUrl());
-        if (!url.isBlank() && (!url.startsWith("/") || url.startsWith("//")
-                || current.getMenus().stream().noneMatch(m -> url.equals(m.getMenuUrl())))){
-            throw new BusinessException("默认菜单必须来自当前角色已授权的菜单");
-        }
-        dao.updateDefault(role,url);
+        ThrowUtil.throwIf(!url.isBlank()
+                        && (!url.startsWith("/")
+                        || url.startsWith("//")
+                        || current.getMenus().stream().noneMatch(menu -> url.equals(menu.getMenuUrl()))),
+                () -> new BusinessException("Default menu must come from menus granted to this role"));
+        dao.updateDefault(role, url);
     }
+
+    /**
+     * 按已验证范围的角色组装完整授权快照，并由稳定排序内容生成修订号。
+     * @param role 已验证范围的角色
+     * @return 功能、资源、菜单和修订号的完整快照
+     */
     private RoleWorkspaceVO snapshot(RoleVO role) {
-        var result = new RoleWorkspaceVO(); result.setRole(role);
+        RoleWorkspaceVO result = new RoleWorkspaceVO();
+        result.setRole(role);
         FunctionQO functions = new FunctionQO();
         functions.setTenantId(role.getTenantId());
         ResourceQO resources = new ResourceQO();
@@ -157,41 +278,112 @@ public class RoleWorkspaceService {
         result.setFuncCodes(dao.functions(role));
         result.setResourceGrants(dao.resources(role));
         result.setMenus(dao.menus(role));
-        result.setRevision(digest(part(result.getFuncCodes().stream().sorted().map(RoleWorkspaceService::part).collect(Collectors.joining()))+part(result.getResourceGrants().stream().map(r -> key(r.getFuncCode(),r.getOpType(),r.getResourceCode())).sorted().map(RoleWorkspaceService::part).collect(Collectors.joining()))+part(role.getSkipUrl())));
+        result.setRevision(digest(part(result.getFuncCodes().stream().sorted().map(RoleWorkspaceService::part).collect(Collectors.joining()))
+                + part(result.getResourceGrants().stream()
+                .map(item -> key(item.getFuncCode(), item.getOpType(), item.getResourceCode()))
+                .sorted()
+                .map(RoleWorkspaceService::part)
+                .collect(Collectors.joining()))
+                + part(role.getSkipUrl())));
         return result;
     }
+
+    /**
+     * 读取未删除且属于当前租户机构的角色，不可访问时统一抛业务异常。
+     * @param id 角色 ID
+     * @return 当前操作者可访问的角色
+     */
     private RoleVO role(String id) {
-        RoleVO row = roleDao.selectById(id); var actor = AdminScope.actor();
-        if (row == null || Integer.valueOf(1).equals(row.getIsDelete())
-                || !Objects.equals(row.getTenantId(),actor.getTenantId())
-                || !Objects.equals(row.getOrgId(),actor.getOrgId())) {
-            throw new BusinessException("角色不存在或不可访问");
-        }
+        RoleVO row = roleDao.selectById(id);
+        var actor = AdminScope.actor();
+        ThrowUtil.throwIf(row == null
+                        || Integer.valueOf(1).equals(row.getIsDelete())
+                        || !Objects.equals(row.getTenantId(), actor.getTenantId())
+                        || !Objects.equals(row.getOrgId(), actor.getOrgId()),
+                () -> new BusinessException("Role does not exist or is not accessible"));
         return row;
     }
+
+    /**
+     * 在当前事务中锁定允许访问的角色；不存在或范围不符时拒绝写入。
+     * @param id 角色 ID
+     * @return 已锁定的角色
+     */
     private RoleVO locked(String id) {
-        RoleVO row = dao.lockRole(id,AdminScope.actor());
-        ThrowUtil.throwIf(row == null , new BusinessException("角色不存在或不可访问"));
+        RoleVO row = dao.lockRole(id, AdminScope.actor());
+        ThrowUtil.throwIfNull(row,
+                () -> new BusinessException("Role does not exist or is not accessible"));
         return row;
     }
+
     private void permission(String value) {
-        ThrowUtil.throwIf(dao.hasPermission(AdminScope.actor(),value) == 0, new BusinessException("无角色维护权限"));
+        ThrowUtil.throwIf(dao.hasPermission(AdminScope.actor(), value) == 0,
+                () -> new BusinessException("No permission to maintain roles"));
     }
-    private static Set<String> required(List<String> values) { if (values == null) throw new BusinessException("缺少完整的授权或成员列表"); return new LinkedHashSet<>(values); }
-    private static void revision(String supplied,String actual) { if (!Objects.equals(supplied,actual)) throw new BusinessException("角色授权已变化，请刷新后重试"); }
-    private static String memberRevision(RoleVO role,List<String> users) { return digest(part(role.getRoleId())+users.stream().sorted().map(RoleWorkspaceService::part).collect(Collectors.joining())); }
+
+    /**
+     * 校验完整列表已提交并去重，保留空列表以表达显式清空授权或成员。
+     * @param values 本次提交的完整列表
+     * @return 保持输入顺序的去重集合
+     */
+    private static Set<String> required(List<String> values) {
+        ThrowUtil.throwIfNull(values,
+                () -> new BusinessException("A complete grant or member list is required"));
+        return new LinkedHashSet<>(values);
+    }
+
+    private static void revision(String supplied, String actual) {
+        ThrowUtil.throwIf(!Objects.equals(supplied, actual),
+                () -> new BusinessException("Role grants have changed, refresh and retry"));
+    }
+
+    private static String memberRevision(RoleVO role, List<String> users) {
+        return digest(part(role.getRoleId()) + users.stream().sorted().map(RoleWorkspaceService::part).collect(Collectors.joining()));
+    }
+
     /** 长度前缀身份编码，与前端一致，避免分隔符出现在资源编码时发生碰撞。 */
-    public static String key(String function,String type,String code) { return part(function)+part(type)+part(code); }
-    private static String part(String value) { String text = StringUtil.getStringValue(value); return text.length()+":"+text; }
-    private static String digest(String value) {
-        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
-        catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("SHA-256 unavailable",ex); }
+    public static String key(String function, String type, String code) {
+        return part(function) + part(type) + part(code);
     }
-    private static String id() { return StringUtil.getUUID(); }
+
+    private static String part(String value) {
+        String text = StringUtil.getStringValue(value);
+        return text.length() + ":" + text;
+    }
+
+    /**
+     * 对已规范编码的快照生成 SHA-256 修订号；算法不可用时明确失败。
+     * @param value 已稳定排序及长度编码的快照
+     * @return 十六进制修订号
+     */
+    private static String digest(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
+    }
+
+    /**
+     * 事务提交后刷新权限缓存；提交后刷新失败仅记录类型，非事务调用立即刷新。
+     * @param refresh 本次授权变更对应的缓存刷新操作
+     */
     private static void afterCommit(Runnable refresh) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override public void afterCommit() { try { refresh.run(); } catch (RuntimeException ex) { log.error("Role permission cache refresh failed after commit, errorType={}", ex.getClass().getSimpleName()); } }
-        });
-        else refresh.run();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    try {
+                        refresh.run();
+                    } catch (RuntimeException ex) {
+                        log.error("Role permission cache refresh failed after commit, errorType={}",
+                                ex.getClass().getSimpleName());
+                    }
+                }
+            });
+            return;
+        }
+        refresh.run();
     }
 }

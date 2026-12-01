@@ -2,27 +2,28 @@ package com.peach.auth.service.impl;
 
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
-import com.peach.auth.dao.RouterDao;
 import com.peach.auth.dao.FunctionDao;
+import com.peach.auth.dao.RouterDao;
 import com.peach.auth.dto.RouterDTO;
-import com.peach.auth.entity.RouterDO;
 import com.peach.auth.entity.FunctionDO;
+import com.peach.auth.entity.RouterDO;
 import com.peach.auth.qo.RouterQO;
 import com.peach.auth.service.IRouterService;
 import com.peach.auth.service.support.AdminScope;
 import com.peach.auth.vo.RouterVO;
+import com.peach.code.CodeGenerator;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.exception.BusinessException;
-import com.peach.code.CodeGenerator;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
 import com.peach.common.util.ThrowUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
-import org.springframework.dao.DuplicateKeyException;
-import java.util.List;
+
 import java.util.Objects;
 
 /**
@@ -38,9 +39,7 @@ import java.util.Objects;
 public class RouterServiceImpl implements IRouterService {
 
     private final RouterDao routerDao;
-
     private final FunctionDao functionDao;
-
     private final CodeGenerator codeGenerator;
 
     @Override
@@ -49,10 +48,6 @@ public class RouterServiceImpl implements IRouterService {
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> routerDao.selectByQO(query));
     }
-    @Override public List<RouterVO> list(RouterQO query) {
-        scope(query);
-        return routerDao.selectByQO(query);
-    }
 
     private void scope(RouterQO query) {
         query.setTenantId(AdminScope.actor().getTenantId());
@@ -60,70 +55,83 @@ public class RouterServiceImpl implements IRouterService {
 
     @Override
     public RouterVO selectById(String id) {
-        var row = routerDao.selectById(id);
-        if (row == null || !Objects.equals(row.getTenantId(), AdminScope.actor().getTenantId())) {
-            throw new BusinessException("路由不存在或不可访问");
-        }
+        RouterVO row = routerDao.selectById(id);
+        ThrowUtil.throwIf(row == null || !Objects.equals(row.getTenantId(), AdminScope.actor().getTenantId()),
+                () -> new BusinessException("Route does not exist or is not accessible"));
         return row;
     }
 
-    @Override public void add(RouterDTO input) {
-        RouterDO row = new RouterDO(); BeanUtils.copyProperties(input, row);
-        row.setRouterId(StringUtil.getUUID());
+    @Override
+    public void add(RouterDTO input) {
+        RouterDO row = new RouterDO();
+        BeanUtils.copyProperties(input, row);
+        row.setRouterId(UniqueIdFacade.generateUuid());
         row.setTenantId(AdminScope.actor().getTenantId());
         row.setIsAuth(row.getIsAuth() == null ? PubCommonConst.LOGIC_TRUE : row.getIsAuth());
         row.setIsCache(row.getIsCache() == null ? PubCommonConst.LOGIC_FLASE : row.getIsCache());
         row.setRouterLevel(row.getRouterLevel() == null ? 2 : row.getRouterLevel());
+        row.setIsDelete(PubCommonConst.LOGIC_FLASE);
         row.setRouterCode(codeGenerator.next(row.getTenantId(), "ROUTER"));
         row.fillCreateTime(AdminScope.actor().getUserId());
         validateFunction(row);
+
         try {
             routerDao.insert(row);
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException("路由编码或URL已存在");
+            throw new BusinessException("Route code or URL already exists");
         }
     }
-    @Override public void update(RouterDTO input) {
+
+    @Override
+    public void update(RouterDTO input) {
         RouterVO row = selectById(input.getRouterId());
-        if (input.getRouterCode() != null && !input.getRouterCode().equals(row.getRouterCode())) {
-            throw new BusinessException("路由编码创建后不可修改");
-        }
+        ThrowUtil.throwIf(input.getRouterCode() != null && !input.getRouterCode().equals(row.getRouterCode()),
+                () -> new BusinessException("Route code cannot be changed after creation"));
+
         BeanUtils.copyProperties(input, row, "isAuth", "isCache", "routerCode", "funcCode");
-        StringUtil.overrideIfNotNull(input.getFuncCode(),row::setFuncCode);
-        StringUtil.overrideIfNotNull(input.getIsAuth(),row::setIsAuth);
-        StringUtil.overrideIfNotNull(input.getIsCache(),row::setIsCache);
+        StringUtil.overrideIfNotNull(input.getFuncCode(), row::setFuncCode);
+        StringUtil.overrideIfNotNull(input.getIsAuth(), row::setIsAuth);
+        StringUtil.overrideIfNotNull(input.getIsCache(), row::setIsCache);
         row.setTenantId(AdminScope.actor().getTenantId());
         validateFunction(row);
         row.fillModifyTime(AdminScope.actor().getUserId());
         row.setIsAuth(input.getIsAuth());
         row.setIsCache(input.getIsCache());
+
         try {
             routerDao.updateById(row);
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException("路由编码或URL已存在");
+            throw new BusinessException("Route code or URL already exists");
         }
     }
-    @Override public void delById(String id) {
+
+    @Override
+    public void delById(String id) {
         selectById(id);
         routerDao.delById(id);
     }
 
-    @Override public boolean uniqueRouterCode(RouterDTO input) {
-        RouterDO query = new RouterDO(); query.setRouterId(input.getRouterId()); query.setRouterCode(input.getRouterCode());
+    @Override
+    public boolean uniqueRouterCode(RouterDTO input) {
+        RouterDO query = new RouterDO();
+        query.setRouterId(input.getRouterId());
+        query.setRouterCode(input.getRouterCode());
         query.setTenantId(AdminScope.actor().getTenantId());
         return routerDao.countByRouterCode(query) > 0;
     }
 
     private void validateFunction(RouterDO row) {
         if (row.getFuncCode() == null || row.getFuncCode().isBlank()) {
-            if (Integer.valueOf(1).equals(row.getIsAuth())) throw new BusinessException("需要授权的路由必须关联功能");
+            ThrowUtil.throwIf(Integer.valueOf(1).equals(row.getIsAuth()),
+                    () -> new BusinessException("An authorized route must reference a function"));
             return;
         }
+
         FunctionDO query = new FunctionDO();
         query.setTenantId(row.getTenantId());
         query.setFuncCode(row.getFuncCode());
         query.setIsDelete(0);
-        boolean isExist = functionDao.count(query) != 0;
-        ThrowUtil.throwIf(!isExist, new BusinessException("关联功能不存在"));
+        ThrowUtil.throwIf(functionDao.count(query) == 0,
+                () -> new BusinessException("Referenced function does not exist"));
     }
 }

@@ -26,8 +26,10 @@ public class FunctionQO extends PeachEntity implements Serializable {
 
     @Schema(description = "租户ID，由服务端登录上下文覆盖")
     private String tenantId;
+
     @Schema(description = "功能编码")
     private String funcCode;
+
     @Schema(description = "功能名称关键字")
     private String funcName;
 }

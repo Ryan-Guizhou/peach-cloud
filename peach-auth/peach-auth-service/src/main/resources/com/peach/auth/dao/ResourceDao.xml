@@ -33,31 +33,31 @@
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="funcCode != null and funcCode != ''">
+            <if test="funcCode != null">
                 FUNC_CODE = #{funcCode,jdbcType=VARCHAR},
             </if>
-            <if test="resourceType != null and resourceType != ''">
+            <if test="resourceType != null">
                 RESOURCE_TYPE = #{resourceType,jdbcType=VARCHAR},
             </if>
-            <if test="resourceCode != null and resourceCode != ''">
+            <if test="resourceCode != null">
                 RESOURCE_CODE = #{resourceCode,jdbcType=VARCHAR},
             </if>
-            <if test="resourceName != null and resourceName != ''">
+            <if test="resourceName != null">
                 RESOURCE_NAME = #{resourceName,jdbcType=VARCHAR},
             </if>
             <if test="isDelete != null">
                 IS_DELETE = #{isDelete,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -65,31 +65,31 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="funcCode != null and funcCode != ''">
+            <if test="funcCode != null">
                 FUNC_CODE,
             </if>
-            <if test="resourceType != null and resourceType != ''">
+            <if test="resourceType != null">
                 RESOURCE_TYPE,
             </if>
-            <if test="resourceCode != null and resourceCode != ''">
+            <if test="resourceCode != null">
                 RESOURCE_CODE,
             </if>
-            <if test="resourceName != null and resourceName != ''">
+            <if test="resourceName != null">
                 RESOURCE_NAME,
             </if>
             <if test="isDelete != null">
                 IS_DELETE,
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME,
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID,
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME,
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID,
             </if>
         </trim>
@@ -97,31 +97,31 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="funcCode != null and funcCode != ''">
+            <if test="funcCode != null">
                 #{funcCode,jdbcType=VARCHAR},
             </if>
-            <if test="resourceType != null and resourceType != ''">
+            <if test="resourceType != null">
                 #{resourceType,jdbcType=VARCHAR},
             </if>
-            <if test="resourceCode != null and resourceCode != ''">
+            <if test="resourceCode != null">
                 #{resourceCode,jdbcType=VARCHAR},
             </if>
-            <if test="resourceName != null and resourceName != ''">
+            <if test="resourceName != null">
                 #{resourceName,jdbcType=VARCHAR},
             </if>
             <if test="isDelete != null">
                 #{isDelete,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -182,34 +182,42 @@
         UPDATE PEACH_RESOURCE SET
             <include refid="allColumnSet" />
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_RESOURCE
+    <update id="delById" parameterType="string">
+        UPDATE PEACH_RESOURCE
+        SET IS_DELETE = 1
         WHERE RESOURCE_ID = #{value,jdbcType=VARCHAR}
-    </delete>
+          AND COALESCE(IS_DELETE, 0) = 0
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_RESOURCE
+    <update id="delByIds" parameterType="java.util.List">
+        UPDATE PEACH_RESOURCE
+        SET IS_DELETE = 1
         WHERE RESOURCE_ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+          AND COALESCE(IS_DELETE, 0) = 0
+    </update>
 
-    <delete id="del" parameterType="com.peach.auth.entity.ResourceDO">
-        DELETE FROM PEACH_RESOURCE
+    <update id="del" parameterType="com.peach.auth.entity.ResourceDO">
+        UPDATE PEACH_RESOURCE
+        SET IS_DELETE = 1
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
     <update id="updateById" parameterType="com.peach.auth.entity.ResourceDO">
         UPDATE PEACH_RESOURCE SET
             <include refid="allColumnSet" />
         WHERE RESOURCE_ID =  #{resourceId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.auth.vo.ResourceVO">
@@ -217,6 +225,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_RESOURCE
         WHERE RESOURCE_ID = #{value,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
     <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.auth.vo.ResourceVO">
@@ -227,6 +236,7 @@
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+          AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
     <select id="select" parameterType="com.peach.auth.entity.ResourceDO" resultType="com.peach.auth.vo.ResourceVO">
@@ -234,6 +244,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_RESOURCE
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -242,6 +253,7 @@
         SELECT COUNT(1)
         FROM PEACH_RESOURCE
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>

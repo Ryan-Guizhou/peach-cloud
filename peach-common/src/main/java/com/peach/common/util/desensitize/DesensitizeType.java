@@ -1,7 +1,7 @@
 package com.peach.common.util.desensitize;
 
 /**
- * 常用脱敏类型。
+ * 脱敏时按字段种类决定保留和遮盖的范围。
  *
  * @Author Mr Shu
  * @Version 1.0.0

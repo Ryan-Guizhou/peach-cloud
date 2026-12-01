@@ -12,11 +12,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 
 /**
- * AES/CBC/PKCS5Padding 实现。
- *
- * <p>密钥加载顺序见 {@link com.peach.common.util.encrypt.EncryptKeyResolver}，
- * 对应配置项为 {@link EncryptConst#AES_KEY_PROPERTY}、{@link EncryptConst#AES_KEY_ENV}
- * 与 {@link EncryptConst#AES_DEFAULT_KEY_FILE}。</p>
+ * 新密文使用 AES-GCM，解密同时兼容历史 AES-CBC 密文。密钥加载顺序见
+ * com.peach.common.util.encrypt.EncryptKeyResolver，对应配置项为
+ * EncryptConst#AES_KEY_PROPERTY、EncryptConst#AES_KEY_ENV 与
+ * EncryptConst#AES_DEFAULT_KEY_FILE。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -24,16 +23,34 @@ import java.security.GeneralSecurityException;
  */
 public class AesEncryptService extends AbstractCbcEncrypt {
 
+    /**
+     * AES 版本化密文里的算法名。
+     */
     private static final String PAYLOAD_ALGORITHM = "AES-GCM";
 
+    /**
+     * AES-GCM 的密码变换名。
+     */
     private static final String GCM_TRANSFORMATION = "AES/GCM/NoPadding";
 
+    /**
+     * AES-CBC 的密码变换名。
+     */
     private static final String CIPHER_TRANSFORMATION = "AES/CBC/PKCS5Padding";
 
+    /**
+     * AES-GCM 初始向量长度，单位字节。
+     */
     private static final int GCM_IV_LENGTH_BYTES = 12;
 
+    /**
+     * AES-GCM 认证标签长度，单位比特。
+     */
     private static final int GCM_TAG_LENGTH_BITS = 128;
 
+    /**
+     * 旧版 AES-CBC 使用的固定初始向量。
+     */
     private static final byte[] LEGACY_IV = "SHA1PRNG20250313".getBytes(StandardCharsets.UTF_8);
 
     public AesEncryptService(String algorithm) {

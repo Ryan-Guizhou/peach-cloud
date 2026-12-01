@@ -1,9 +1,7 @@
 package com.peach.common.unique;
 
 /**
- * ID 生成器全局常量与配置项定义。
- *
- * <p>包含支持的 ID 算法标识名称、JVM 启动参数键名、环境变量配置键名以及多级回退的默认值。</p>
+ * ID 生成器全局常量与配置项定义。包含支持的 ID 算法标识名称、JVM 启动参数键名、环境变量配置键名以及多级回退的默认值。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -31,50 +29,42 @@ public final class UniqueGeneratorConst {
     public static final String SNOWFLAKE = "snowflake";
 
     /**
-     * 全局默认 ID 生成算法的 JVM 系统属性配置键。
-     * <p>例如：{@code -Dpeach.common.id.type=nanoid}</p>
+     * 默认发号算法的系统属性名。
      */
     public static final String PROPERTY_DEFAULT_TYPE = "peach.common.id.type";
 
     /**
-     * 全局默认 ID 生成算法的操作系统环境变量配置键。
-     * <p>例如：{@code PEACH_COMMON_ID_TYPE=snowflake}</p>
+     * 默认发号算法的环境变量名。
      */
     public static final String ENV_DEFAULT_TYPE = "PEACH_COMMON_ID_TYPE";
 
     /**
-     * 雪花算法工作机器 ID（worker-id，取值范围 0~31）的 JVM 系统属性配置键。
-     * <p>例如：{@code -Dpeach.common.id.snowflake.worker-id=2}</p>
+     * 雪花算法工作机器编号的系统属性名。
      */
     public static final String PROPERTY_SNOWFLAKE_WORKER_ID = "peach.common.id.snowflake.worker-id";
 
     /**
-     * 雪花算法工作机器 ID（worker-id）的标准环境变量配置键。
-     * <p>例如：{@code PEACH_COMMON_ID_SNOWFLAKE_WORKER_ID=2}</p>
+     * 雪花算法工作机器编号的环境变量名。
      */
     public static final String ENV_SNOWFLAKE_WORKER_ID = "PEACH_COMMON_ID_SNOWFLAKE_WORKER_ID";
 
     /**
-     * 雪花算法工作机器 ID（worker-id）的简写环境变量配置键（兼容别名）。
-     * <p>例如：{@code PEACH_ID_WORKER_ID=2}</p>
+     * 雪花算法工作机器编号的短环境变量名。
      */
     public static final String ENV_SNOWFLAKE_WORKER_ID_SHORT = "PEACH_ID_WORKER_ID";
 
     /**
-     * 雪花算法数据中心 ID（datacenter-id，取值范围 0~31）的 JVM 系统属性配置键。
-     * <p>例如：{@code -Dpeach.common.id.snowflake.datacenter-id=1}</p>
+     * 雪花算法数据中心编号的系统属性名。
      */
     public static final String PROPERTY_SNOWFLAKE_DATACENTER_ID = "peach.common.id.snowflake.datacenter-id";
 
     /**
-     * 雪花算法数据中心 ID（datacenter-id）的标准环境变量配置键。
-     * <p>例如：{@code PEACH_COMMON_ID_SNOWFLAKE_DATACENTER_ID=1}</p>
+     * 雪花算法数据中心编号的环境变量名。
      */
     public static final String ENV_SNOWFLAKE_DATACENTER_ID = "PEACH_COMMON_ID_SNOWFLAKE_DATACENTER_ID";
 
     /**
-     * 雪花算法数据中心 ID（datacenter-id）的简写环境变量配置键（兼容别名）。
-     * <p>例如：{@code PEACH_ID_DATACENTER_ID=1}</p>
+     * 雪花算法数据中心编号的短环境变量名。
      */
     public static final String ENV_SNOWFLAKE_DATACENTER_ID_SHORT = "PEACH_ID_DATACENTER_ID";
 

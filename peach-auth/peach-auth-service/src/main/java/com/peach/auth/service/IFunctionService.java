@@ -5,8 +5,6 @@ import com.peach.auth.dto.FunctionDTO;
 import com.peach.auth.qo.FunctionQO;
 import com.peach.auth.vo.FunctionVO;
 
-import java.util.List;
-
 /**
  * IFunction服务类。
  * <p>提供功能分页、查询以及基础增删改能力。</p>
@@ -24,14 +22,6 @@ public interface IFunctionService {
      * @return 分页结果
      */
     PageInfo<FunctionVO> pageList(FunctionQO functionQO);
-
-    /**
-     * 查询功能列表。
-     *
-     * @param functionQO 查询条件
-     * @return 功能列表
-     */
-    List<FunctionVO> list(FunctionQO functionQO);
 
     /**
      * 根据ID查询功能。

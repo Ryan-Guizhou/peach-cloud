@@ -1,22 +1,479 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.TenantDao">
-    <sql id="columns">ID AS id, TENANT_ID AS tenantId, TENANT_CODE AS tenantCode, TENANT_NAME AS tenantName, TENANT_TYPE AS tenantType, STATUS AS status, DESCRIPTION AS description, CONTACT_NAME AS contactName, CONTACT_PHONE AS contactPhone, CONTACT_EMAIL AS contactEmail, ACTIVATED_TIME AS activatedTime, CLOSED_AT AS closedAt, VERSION AS version, DELETED AS deleted, CREATOR_ID AS creatorId, CREATOR_CODE AS creatorCode, CREATE_TIME AS createTime, MODIFIER_ID AS modifierId, MODIFIER_CODE AS modifierCode, MODIFY_TIME AS modifyTime, DELETER AS deleter, DELETE_TIME AS deleteTime</sql>
-    <select id="selectById" resultType="com.peach.auth.vo.TenantVO">SELECT <include refid="columns"/> FROM PEACH_TENANT WHERE DELETED = 0 AND ID = #{id}</select>
-    <select id="selectByTenantId" resultType="com.peach.auth.vo.TenantVO">SELECT <include refid="columns"/> FROM PEACH_TENANT WHERE DELETED = 0 AND TENANT_ID = #{tenantId}</select>
+    <sql id="allColumn">
+        ID,                                               TENANT_ID,                                        TENANT_CODE,                                      TENANT_NAME,
+        TENANT_TYPE,                                      STATUS,                                           DESCRIPTION,                                      CONTACT_NAME,
+        CONTACT_PHONE,                                    CONTACT_EMAIL,                                    ACTIVATED_TIME,                                   CLOSED_AT,
+        VERSION,                                          DELETED,                                          CREATOR_ID,                                       CREATOR_CODE,
+        CREATE_TIME,                                      MODIFIER_ID,                                      MODIFIER_CODE,                                    MODIFY_TIME,
+        DELETER,                                          DELETE_TIME
+    </sql>
+
+    <sql id="allColumnAlias">
+        ID as id,                                         TENANT_ID as tenantId,                            TENANT_CODE as tenantCode,                        TENANT_NAME as tenantName,
+        TENANT_TYPE as tenantType,                        STATUS as status,                                 DESCRIPTION as description,                       CONTACT_NAME as contactName,
+        CONTACT_PHONE as contactPhone,                    CONTACT_EMAIL as contactEmail,                    ACTIVATED_TIME as activatedTime,                  CLOSED_AT as closedAt,
+        VERSION as version,                               DELETED as deleted,                               CREATOR_ID as creatorId,                          CREATOR_CODE as creatorCode,
+        CREATE_TIME as createTime,                        MODIFIER_ID as modifierId,                        MODIFIER_CODE as modifierCode,                    MODIFY_TIME as modifyTime,
+        DELETER as deleter,                               DELETE_TIME as deleteTime
+    </sql>
+
+    <sql id="allColumnValue">
+        #{id,jdbcType=VARCHAR},                           #{tenantId,jdbcType=VARCHAR},                     #{tenantCode,jdbcType=VARCHAR},                   #{tenantName,jdbcType=VARCHAR},
+        #{tenantType,jdbcType=VARCHAR},                   #{status,jdbcType=VARCHAR},                       #{description,jdbcType=VARCHAR},                  #{contactName,jdbcType=VARCHAR},
+        #{contactPhone,jdbcType=VARCHAR},                 #{contactEmail,jdbcType=VARCHAR},                 #{activatedTime,jdbcType=VARCHAR},                #{closedAt,jdbcType=VARCHAR},
+        #{version,jdbcType=BIGINT},                       #{deleted,jdbcType=INTEGER},                      #{creatorId,jdbcType=VARCHAR},                    #{creatorCode,jdbcType=VARCHAR},
+        #{createTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR},                   #{modifierCode,jdbcType=VARCHAR},                 #{modifyTime,jdbcType=VARCHAR},
+        #{deleter,jdbcType=VARCHAR},                      #{deleteTime,jdbcType=VARCHAR}
+    </sql>
+
+    <sql id="itemAllColumnValue">
+        #{item.id,jdbcType=VARCHAR},                      #{item.tenantId,jdbcType=VARCHAR},                #{item.tenantCode,jdbcType=VARCHAR},              #{item.tenantName,jdbcType=VARCHAR},
+        #{item.tenantType,jdbcType=VARCHAR},              #{item.status,jdbcType=VARCHAR},                  #{item.description,jdbcType=VARCHAR},             #{item.contactName,jdbcType=VARCHAR},
+        #{item.contactPhone,jdbcType=VARCHAR},            #{item.contactEmail,jdbcType=VARCHAR},            #{item.activatedTime,jdbcType=VARCHAR},           #{item.closedAt,jdbcType=VARCHAR},
+        #{item.version,jdbcType=BIGINT},                  #{item.deleted,jdbcType=INTEGER},                 #{item.creatorId,jdbcType=VARCHAR},               #{item.creatorCode,jdbcType=VARCHAR},
+        #{item.createTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR},              #{item.modifierCode,jdbcType=VARCHAR},            #{item.modifyTime,jdbcType=VARCHAR},
+        #{item.deleter,jdbcType=VARCHAR},                 #{item.deleteTime,jdbcType=VARCHAR}
+    </sql>
+
+    <sql id="allColumnSet">
+        <trim suffixOverrides=",">
+            <if test="tenantId != null">
+                TENANT_ID = #{tenantId,jdbcType=VARCHAR},
+            </if>
+            <if test="tenantCode != null">
+                TENANT_CODE = #{tenantCode,jdbcType=VARCHAR},
+            </if>
+            <if test="tenantName != null">
+                TENANT_NAME = #{tenantName,jdbcType=VARCHAR},
+            </if>
+            <if test="tenantType != null">
+                TENANT_TYPE = #{tenantType,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                STATUS = #{status,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                DESCRIPTION = #{description,jdbcType=VARCHAR},
+            </if>
+            <if test="contactName != null">
+                CONTACT_NAME = #{contactName,jdbcType=VARCHAR},
+            </if>
+            <if test="contactPhone != null">
+                CONTACT_PHONE = #{contactPhone,jdbcType=VARCHAR},
+            </if>
+            <if test="contactEmail != null">
+                CONTACT_EMAIL = #{contactEmail,jdbcType=VARCHAR},
+            </if>
+            <if test="activatedTime != null">
+                ACTIVATED_TIME = #{activatedTime,jdbcType=VARCHAR},
+            </if>
+            <if test="closedAt != null">
+                CLOSED_AT = #{closedAt,jdbcType=VARCHAR},
+            </if>
+            <if test="version != null">
+                VERSION = #{version,jdbcType=BIGINT},
+            </if>
+            <if test="deleted != null">
+                DELETED = #{deleted,jdbcType=INTEGER},
+            </if>
+            <if test="creatorId != null">
+                CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="creatorCode != null">
+                CREATOR_CODE = #{creatorCode,jdbcType=VARCHAR},
+            </if>
+            <if test="createTime != null">
+                CREATE_TIME = #{createTime,jdbcType=VARCHAR},
+            </if>
+            <if test="modifierId != null">
+                MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            </if>
+            <if test="modifierCode != null">
+                MODIFIER_CODE = #{modifierCode,jdbcType=VARCHAR},
+            </if>
+            <if test="modifyTime != null">
+                MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="deleter != null">
+                DELETER = #{deleter,jdbcType=VARCHAR},
+            </if>
+            <if test="deleteTime != null">
+                DELETE_TIME = #{deleteTime,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="itemAllColumnSet">
+        <trim suffixOverrides=",">
+            <if test="item.tenantId != null">
+                TENANT_ID = #{item.tenantId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.tenantCode != null">
+                TENANT_CODE = #{item.tenantCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.tenantName != null">
+                TENANT_NAME = #{item.tenantName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.tenantType != null">
+                TENANT_TYPE = #{item.tenantType,jdbcType=VARCHAR},
+            </if>
+            <if test="item.status != null">
+                STATUS = #{item.status,jdbcType=VARCHAR},
+            </if>
+            <if test="item.description != null">
+                DESCRIPTION = #{item.description,jdbcType=VARCHAR},
+            </if>
+            <if test="item.contactName != null">
+                CONTACT_NAME = #{item.contactName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.contactPhone != null">
+                CONTACT_PHONE = #{item.contactPhone,jdbcType=VARCHAR},
+            </if>
+            <if test="item.contactEmail != null">
+                CONTACT_EMAIL = #{item.contactEmail,jdbcType=VARCHAR},
+            </if>
+            <if test="item.activatedTime != null">
+                ACTIVATED_TIME = #{item.activatedTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.closedAt != null">
+                CLOSED_AT = #{item.closedAt,jdbcType=VARCHAR},
+            </if>
+            <if test="item.version != null">
+                VERSION = #{item.version,jdbcType=BIGINT},
+            </if>
+            <if test="item.deleted != null">
+                DELETED = #{item.deleted,jdbcType=INTEGER},
+            </if>
+            <if test="item.creatorId != null">
+                CREATOR_ID = #{item.creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.creatorCode != null">
+                CREATOR_CODE = #{item.creatorCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.createTime != null">
+                CREATE_TIME = #{item.createTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifierId != null">
+                MODIFIER_ID = #{item.modifierId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifierCode != null">
+                MODIFIER_CODE = #{item.modifierCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifyTime != null">
+                MODIFY_TIME = #{item.modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.deleter != null">
+                DELETER = #{item.deleter,jdbcType=VARCHAR},
+            </if>
+            <if test="item.deleteTime != null">
+                DELETE_TIME = #{item.deleteTime,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="updateSelectiveColumn">
+        <trim suffixOverrides=",">
+            <if test="tenantId != null">
+                TENANT_ID,
+            </if>
+            <if test="tenantCode != null">
+                TENANT_CODE,
+            </if>
+            <if test="tenantName != null">
+                TENANT_NAME,
+            </if>
+            <if test="tenantType != null">
+                TENANT_TYPE,
+            </if>
+            <if test="status != null">
+                STATUS,
+            </if>
+            <if test="description != null">
+                DESCRIPTION,
+            </if>
+            <if test="contactName != null">
+                CONTACT_NAME,
+            </if>
+            <if test="contactPhone != null">
+                CONTACT_PHONE,
+            </if>
+            <if test="contactEmail != null">
+                CONTACT_EMAIL,
+            </if>
+            <if test="activatedTime != null">
+                ACTIVATED_TIME,
+            </if>
+            <if test="closedAt != null">
+                CLOSED_AT,
+            </if>
+            <if test="version != null">
+                VERSION,
+            </if>
+            <if test="deleted != null">
+                DELETED,
+            </if>
+            <if test="creatorId != null">
+                CREATOR_ID,
+            </if>
+            <if test="creatorCode != null">
+                CREATOR_CODE,
+            </if>
+            <if test="createTime != null">
+                CREATE_TIME,
+            </if>
+            <if test="modifierId != null">
+                MODIFIER_ID,
+            </if>
+            <if test="modifierCode != null">
+                MODIFIER_CODE,
+            </if>
+            <if test="modifyTime != null">
+                MODIFY_TIME,
+            </if>
+            <if test="deleter != null">
+                DELETER,
+            </if>
+            <if test="deleteTime != null">
+                DELETE_TIME
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="updateSelectiveValue">
+        <trim suffixOverrides=",">
+            <if test="tenantId != null">
+                #{tenantId,jdbcType=VARCHAR},
+            </if>
+            <if test="tenantCode != null">
+                #{tenantCode,jdbcType=VARCHAR},
+            </if>
+            <if test="tenantName != null">
+                #{tenantName,jdbcType=VARCHAR},
+            </if>
+            <if test="tenantType != null">
+                #{tenantType,jdbcType=VARCHAR},
+            </if>
+            <if test="status != null">
+                #{status,jdbcType=VARCHAR},
+            </if>
+            <if test="description != null">
+                #{description,jdbcType=VARCHAR},
+            </if>
+            <if test="contactName != null">
+                #{contactName,jdbcType=VARCHAR},
+            </if>
+            <if test="contactPhone != null">
+                #{contactPhone,jdbcType=VARCHAR},
+            </if>
+            <if test="contactEmail != null">
+                #{contactEmail,jdbcType=VARCHAR},
+            </if>
+            <if test="activatedTime != null">
+                #{activatedTime,jdbcType=VARCHAR},
+            </if>
+            <if test="closedAt != null">
+                #{closedAt,jdbcType=VARCHAR},
+            </if>
+            <if test="version != null">
+                #{version,jdbcType=BIGINT},
+            </if>
+            <if test="deleted != null">
+                #{deleted,jdbcType=INTEGER},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="creatorCode != null">
+                #{creatorCode,jdbcType=VARCHAR},
+            </if>
+            <if test="createTime != null">
+                #{createTime,jdbcType=VARCHAR},
+            </if>
+            <if test="modifierId != null">
+                #{modifierId,jdbcType=VARCHAR},
+            </if>
+            <if test="modifierCode != null">
+                #{modifierCode,jdbcType=VARCHAR},
+            </if>
+            <if test="modifyTime != null">
+                #{modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="deleter != null">
+                #{deleter,jdbcType=VARCHAR},
+            </if>
+            <if test="deleteTime != null">
+                #{deleteTime,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="allColumnCond">
+            <if test="id != null and id != ''">
+                AND ID = #{id,jdbcType=VARCHAR}
+            </if>
+            <if test="tenantId != null and tenantId != ''">
+                AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+            </if>
+            <if test="tenantCode != null and tenantCode != ''">
+                AND TENANT_CODE = #{tenantCode,jdbcType=VARCHAR}
+            </if>
+            <if test="tenantName != null and tenantName != ''">
+                AND TENANT_NAME = #{tenantName,jdbcType=VARCHAR}
+            </if>
+            <if test="tenantType != null and tenantType != ''">
+                AND TENANT_TYPE = #{tenantType,jdbcType=VARCHAR}
+            </if>
+            <if test="status != null and status != ''">
+                AND STATUS = #{status,jdbcType=VARCHAR}
+            </if>
+            <if test="description != null and description != ''">
+                AND DESCRIPTION = #{description,jdbcType=VARCHAR}
+            </if>
+            <if test="contactName != null and contactName != ''">
+                AND CONTACT_NAME = #{contactName,jdbcType=VARCHAR}
+            </if>
+            <if test="contactPhone != null and contactPhone != ''">
+                AND CONTACT_PHONE = #{contactPhone,jdbcType=VARCHAR}
+            </if>
+            <if test="contactEmail != null and contactEmail != ''">
+                AND CONTACT_EMAIL = #{contactEmail,jdbcType=VARCHAR}
+            </if>
+            <if test="activatedTime != null and activatedTime != ''">
+                AND ACTIVATED_TIME = #{activatedTime,jdbcType=VARCHAR}
+            </if>
+            <if test="closedAt != null and closedAt != ''">
+                AND CLOSED_AT = #{closedAt,jdbcType=VARCHAR}
+            </if>
+            <if test="version != null">
+                AND VERSION = #{version,jdbcType=BIGINT}
+            </if>
+            <if test="deleted != null">
+                AND DELETED = #{deleted,jdbcType=INTEGER}
+            </if>
+            <if test="creatorId != null and creatorId != ''">
+                AND CREATOR_ID = #{creatorId,jdbcType=VARCHAR}
+            </if>
+            <if test="creatorCode != null and creatorCode != ''">
+                AND CREATOR_CODE = #{creatorCode,jdbcType=VARCHAR}
+            </if>
+            <if test="createTime != null and createTime != ''">
+                AND CREATE_TIME = #{createTime,jdbcType=VARCHAR}
+            </if>
+            <if test="modifierId != null and modifierId != ''">
+                AND MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
+            </if>
+            <if test="modifierCode != null and modifierCode != ''">
+                AND MODIFIER_CODE = #{modifierCode,jdbcType=VARCHAR}
+            </if>
+            <if test="modifyTime != null and modifyTime != ''">
+                AND MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}
+            </if>
+            <if test="deleter != null and deleter != ''">
+                AND DELETER = #{deleter,jdbcType=VARCHAR}
+            </if>
+            <if test="deleteTime != null and deleteTime != ''">
+                AND DELETE_TIME = #{deleteTime,jdbcType=VARCHAR}
+            </if>
+    </sql>
+
+    <select id="selectById" resultType="com.peach.auth.vo.TenantVO">
+        SELECT
+            <include refid="allColumnAlias" />
+        FROM PEACH_TENANT
+        WHERE DELETED = 0
+          AND ID = #{id}
+    </select>
+
+    <select id="selectByTenantId" resultType="com.peach.auth.vo.TenantVO">
+        SELECT
+            <include refid="allColumnAlias" />
+        FROM PEACH_TENANT
+        WHERE DELETED = 0
+          AND TENANT_ID = #{tenantId}
+    </select>
+
     <select id="selectByQO" resultType="com.peach.auth.vo.TenantVO">
-        SELECT <include refid="columns"/> FROM PEACH_TENANT WHERE DELETED = 0
-        <if test="keyword != null and keyword != ''">AND (TENANT_CODE LIKE CONCAT('%', #{keyword}, '%') OR TENANT_NAME LIKE CONCAT('%', #{keyword}, '%'))</if>
-        <if test="status != null and status != ''">AND STATUS = #{status}</if>
-        <if test="tenantType != null and tenantType != ''">AND TENANT_TYPE = #{tenantType}</if>
+        SELECT
+            <include refid="allColumnAlias" />
+        FROM PEACH_TENANT
+        WHERE DELETED = 0
+        <if test="keyword != null and keyword != ''">
+            AND (
+                TENANT_CODE LIKE CONCAT('%', #{keyword}, '%')
+                OR TENANT_NAME LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        <if test="status != null and status != ''">
+            AND STATUS = #{status}
+        </if>
+        <if test="tenantType != null and tenantType != ''">
+            AND TENANT_TYPE = #{tenantType}
+        </if>
         ORDER BY CREATE_TIME DESC, ID DESC
     </select>
+
     <select id="countByCode" resultType="int">
-        SELECT COUNT(*) FROM PEACH_TENANT WHERE TENANT_CODE = #{code}
-        <if test="excludeId != null">AND ID != #{excludeId}</if>
+        SELECT COUNT(*)
+        FROM PEACH_TENANT
+        WHERE TENANT_CODE = #{code}
+        <if test="excludeId != null">
+            AND ID != #{excludeId}
+        </if>
     </select>
-    <insert id="insert">INSERT INTO PEACH_TENANT (ID, TENANT_ID, TENANT_CODE, TENANT_NAME, TENANT_TYPE, STATUS, DESCRIPTION, CONTACT_NAME, CONTACT_PHONE, CONTACT_EMAIL, ACTIVATED_TIME, CLOSED_AT, VERSION, DELETED, CREATOR_ID, CREATOR_CODE, CREATE_TIME, MODIFIER_ID, MODIFIER_CODE, MODIFY_TIME, DELETER, DELETE_TIME) VALUES (#{id}, #{tenantId}, #{tenantCode}, #{tenantName}, #{tenantType}, #{status}, #{description}, #{contactName}, #{contactPhone}, #{contactEmail}, #{activatedTime}, #{closedAt}, #{version}, #{deleted}, #{creatorId}, #{creatorCode}, #{createTime}, #{modifierId}, #{modifierCode}, #{modifyTime}, #{deleter}, #{deleteTime})</insert>
-    <update id="updateDetails">UPDATE PEACH_TENANT SET TENANT_CODE = #{tenantCode}, TENANT_NAME = #{tenantName}, TENANT_TYPE = #{tenantType}, DESCRIPTION = #{description}, CONTACT_NAME = #{contactName}, CONTACT_PHONE = #{contactPhone}, CONTACT_EMAIL = #{contactEmail}, MODIFIER_ID = #{modifierId}, MODIFIER_CODE = #{modifierCode}, MODIFY_TIME = #{modifyTime}, VERSION = VERSION + 1 WHERE ID = #{id} AND VERSION = #{version} AND DELETED = 0</update>
-    <update id="updateStatus">UPDATE PEACH_TENANT SET STATUS = #{status}, ACTIVATED_TIME = #{activatedTime}, CLOSED_AT = #{closedAt}, MODIFIER_ID = #{modifierId}, MODIFIER_CODE = #{modifierCode}, MODIFY_TIME = #{modifyTime}, VERSION = VERSION + 1 WHERE ID = #{id} AND VERSION = #{version} AND DELETED = 0</update>
-    <update id="logicalDelete">UPDATE PEACH_TENANT SET DELETED = 1, DELETER = #{deleter}, DELETE_TIME = #{deleteTime}, MODIFIER_ID = #{modifierId}, MODIFIER_CODE = #{modifierCode}, MODIFY_TIME = #{modifyTime}, VERSION = VERSION + 1 WHERE ID = #{id} AND VERSION = #{version} AND DELETED = 0</update>
+
+    <insert id="insert">
+        INSERT INTO PEACH_TENANT (
+            <include refid="allColumn" />
+        ) VALUES (
+            <include refid="allColumnValue" />
+        )
+    </insert>
+
+    <update id="updateDetails">
+        UPDATE PEACH_TENANT
+        SET TENANT_CODE = #{tenantCode},
+            TENANT_NAME = #{tenantName},
+            TENANT_TYPE = #{tenantType},
+            DESCRIPTION = #{description},
+            CONTACT_NAME = #{contactName},
+            CONTACT_PHONE = #{contactPhone},
+            CONTACT_EMAIL = #{contactEmail},
+            MODIFIER_ID = #{modifierId},
+            MODIFIER_CODE = #{modifierCode},
+            MODIFY_TIME = #{modifyTime},
+            VERSION = VERSION + 1
+        WHERE ID = #{id}
+          AND VERSION = #{version}
+          AND DELETED = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE PEACH_TENANT
+        SET STATUS = #{status},
+            ACTIVATED_TIME = #{activatedTime},
+            CLOSED_AT = #{closedAt},
+            MODIFIER_ID = #{modifierId},
+            MODIFIER_CODE = #{modifierCode},
+            MODIFY_TIME = #{modifyTime},
+            VERSION = VERSION + 1
+        WHERE ID = #{id}
+          AND VERSION = #{version}
+          AND DELETED = 0
+    </update>
+
+    <update id="logicalDelete">
+        UPDATE PEACH_TENANT
+        SET DELETED = 1,
+            DELETER = #{deleter},
+            DELETE_TIME = #{deleteTime},
+            MODIFIER_ID = #{modifierId},
+            MODIFIER_CODE = #{modifierCode},
+            MODIFY_TIME = #{modifyTime},
+            VERSION = VERSION + 1
+        WHERE ID = #{id}
+          AND VERSION = #{version}
+          AND DELETED = 0
+    </update>
 </mapper>

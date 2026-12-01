@@ -7,6 +7,7 @@ import com.peach.common.constant.SaTokenConstant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Indexed;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -17,6 +18,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * @Version 1.0.0
  * @CreateTime 2026/11/21 18:00
  */
+@Indexed
 @Component
 @RequiredArgsConstructor
 public class TenantSessionInvalidator {
@@ -31,10 +33,18 @@ public class TenantSessionInvalidator {
     public void onTenantUnavailable(TenantUnavailableEvent event) {
         for (String userId : userOrgDao.selectUserIdsByTenantId(event.tenantId())) {
             var tokens = StpUtil.getTokenValueListByLoginId(userId);
-            if (tokens == null) continue;
+
+            if (tokens == null) {
+                continue;
+            }
+
             for (String token : tokens) {
                 var session = StpUtil.getTokenSessionByToken(token);
-                if (session == null || !event.tenantId().equals(session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID))) continue;
+
+                if (session == null || !event.tenantId().equals(session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID))) {
+                    continue;
+                }
+
                 String orgId = session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID);
                 StpUtil.logoutByTokenValue(token);
                 redisTemplate.delete(SaTokenConstant.userApiResourceCacheKey(userId, event.tenantId(), orgId));

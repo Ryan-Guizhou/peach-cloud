@@ -5,8 +5,6 @@ import com.peach.auth.dto.OrganizationDTO;
 import com.peach.auth.qo.OrganizationQO;
 import com.peach.auth.vo.OrganizationVO;
 
-import java.util.List;
-
 /**
  * IOrganization服务类。
  * <p>提供机构的分页查询、单条查询和基础增删改能力。</p>
@@ -24,14 +22,6 @@ public interface IOrganizationService {
      * @return 机构分页结果
      */
     PageInfo<OrganizationVO> pageList(OrganizationQO organizationQO);
-
-    /**
-     * 查询机构列表。
-     *
-     * @param organizationQO 查询条件，支持按租户和机构条件过滤
-     * @return 机构列表
-     */
-    List<OrganizationVO> list(OrganizationQO organizationQO);
 
     /**
      * 根据机构ID查询机构详情。

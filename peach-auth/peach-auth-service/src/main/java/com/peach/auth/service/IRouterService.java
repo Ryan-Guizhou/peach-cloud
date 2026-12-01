@@ -5,8 +5,6 @@ import com.peach.auth.dto.RouterDTO;
 import com.peach.auth.qo.RouterQO;
 import com.peach.auth.vo.RouterVO;
 
-import java.util.List;
-
 /**
  * IRouter服务类。
  *
@@ -23,8 +21,6 @@ public interface IRouterService {
     void add(RouterDTO routerDTO);
 
     RouterVO selectById(String id);
-
-    List<RouterVO> list(RouterQO routerQO);
 
     PageInfo<RouterVO> pageList(RouterQO routerQO);
 

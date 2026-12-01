@@ -3,10 +3,6 @@ package com.peach.common.audit;
 /**
  * 一次审计操作所需的上下文快照。
  *
- * @param userId   操作用户 ID
- * @param tenantId 租户 ID
- * @param orgId    组织 ID
- *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/30 16:13

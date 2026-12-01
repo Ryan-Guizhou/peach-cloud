@@ -1,10 +1,10 @@
 package com.peach.auth.vo;
 
-import java.io.Serial;
-
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 
@@ -17,6 +17,7 @@ import java.util.List;
  */
 @Data
 @Schema(description = "个人中心资料")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class UserProfileVO implements Serializable {
 
     @Serial

@@ -10,26 +10,13 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 
 /**
- * 64 位雪花算法（Snowflake）分布式唯一 ID 生成器。
- *
- * <p>ID 二进制结构划分（共 64 位）：
- * <ul>
- *   <li>1 位符号位：恒为 0，保证生成的 ID 为正长整数。</li>
- *   <li>41 位时间戳：毫秒级时间差（当前时间 - 起始基准时间 {@link #START_TIMESTAMP}），支持约 69 年。</li>
- *   <li>5 位数据中心 ID：取值范围 0~31（最多支持 32 个数据中心）。</li>
- *   <li>5 位工作机器 ID：取值范围 0~31（最多支持每个数据中心 32 台机器节点）。</li>
- *   <li>12 位递增序列号：毫秒内自增，取值范围 0~4095（单节点单毫秒最大支持 4096 个并发 ID）。</li>
- * </ul>
- * </p>
- *
- * <p>时钟保护与兜底策略：
- * <ul>
- *   <li>毫秒内并发超限：自旋等待至下一毫秒生成。</li>
- *   <li>小幅时钟回拨（&le; 5ms）：线程主动休眠等待时钟追平后继续生成。</li>
- *   <li>大幅时钟回拨（&gt; 5ms）：拒绝生成并抛出 {@link IllegalStateException}，防止产生重复 ID。</li>
- *   <li>workerId / datacenterId 多级自动解析：系统属性 &rarr; 环境变量 &rarr; 本机 IP/MAC 哈希推导 &rarr; 最终默认兜底值。</li>
- * </ul>
- * </p>
+ * 64 位雪花算法（Snowflake）分布式唯一 ID 生成器。ID 二进制结构划分（共 64 位）： 1 位符号位：恒为 0，保证生成的 ID
+ * 为正长整数。41 位时间戳：毫秒级时间差（当前时间 - 起始基准时间 #START_TIMESTAMP），支持约 69 年。5 位数据中心
+ * ID：取值范围 0~31（最多支持 32 个数据中心）。5 位工作机器 ID：取值范围 0~31（最多支持每个数据中心 32 台机器节点）。12
+ * 位递增序列号：毫秒内自增，取值范围 0~4095（单节点单毫秒最大支持 4096 个并发 ID）。时钟保护与兜底策略：
+ * 毫秒内并发超限：自旋等待至下一毫秒生成。小幅时钟回拨（<= 5ms）：线程主动休眠等待时钟追平后继续生成。大幅时钟回拨（>
+ * 5ms）：拒绝生成并抛出 IllegalStateException，防止产生重复 ID。workerId / datacenterId
+ * 多级自动解析：系统属性 ， 环境变量 ， 本机 IP/MAC 哈希推导 ，最终默认兜底值。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -95,14 +82,13 @@ public class SnowflakeUniqueGenerator implements UniqueGenerator {
     private static final long MAX_BACKWARD_MS = 5L;
 
     private final long workerId;
+
     private final long datacenterId;
 
     private long sequence = 0L;
+
     private long lastTimestamp = -1L;
 
-    /**
-     * 无参构造器，按系统属性 &rarr; 环境变量 &rarr; 本机网络特征 &rarr; 默认值顺序自动推导 workerId 与 datacenterId。
-     */
     public SnowflakeUniqueGenerator() {
         this(resolveWorkerId(), resolveDatacenterId());
     }
@@ -126,22 +112,11 @@ public class SnowflakeUniqueGenerator implements UniqueGenerator {
         log.debug("Initialized SnowflakeIdGenerator with workerId={}, datacenterId={}", workerId, datacenterId);
     }
 
-    /**
-     * 生成下一个字符串形式的雪花 ID。
-     *
-     * @return 64 位整型的十进制数字字符串（通常为 19 位）
-     */
     @Override
     public String nextId() {
         return Long.toString(nextLongId());
     }
 
-    /**
-     * 生成下一个长整型数值雪花 ID。
-     *
-     * @return 64 位长整型唯一 ID
-     * @throws IllegalStateException 当发生不可恢复的时钟回拨或线程等待被中断时抛出
-     */
     @Override
     public synchronized long nextLongId() {
         long timestamp = timeGen();
@@ -186,24 +161,20 @@ public class SnowflakeUniqueGenerator implements UniqueGenerator {
         return UniqueGeneratorConst.SNOWFLAKE;
     }
 
-    /**
-     * 当前配置的机器 ID。
-     *
-     * @return workerId
-     */
     public long getWorkerId() {
         return workerId;
     }
 
-    /**
-     * 当前配置的数据中心 ID。
-     *
-     * @return datacenterId
-     */
     public long getDatacenterId() {
         return datacenterId;
     }
 
+    /**
+     * 自旋到下一毫秒，避免同一毫秒内序列号用尽。
+     *
+     * @param lastTimestamp 上一毫秒时间戳
+     * @return 处理结果
+     */
     private long tilNextMillis(long lastTimestamp) {
         long timestamp = timeGen();
         while (timestamp <= lastTimestamp) {
@@ -262,6 +233,11 @@ public class SnowflakeUniqueGenerator implements UniqueGenerator {
         return autoDetectDatacenterId();
     }
 
+    /**
+     * 按系统属性、环境变量和本机网卡推导工作机器编号。
+     *
+     * @return 处理结果
+     */
     private static long autoDetectWorkerId() {
         try {
             InetAddress ip = InetAddress.getLocalHost();
@@ -278,6 +254,14 @@ public class SnowflakeUniqueGenerator implements UniqueGenerator {
         }
     }
 
+    /**
+     * 解析配置中的机器或数据中心编号，超出范围时拒绝继续生成。
+     *
+     * @param rawValue 配置原文
+     * @param configKey 配置名
+     * @param maxValue 允许的最大值
+     * @return 处理结果
+     */
     private static long parseConfiguredId(String rawValue, String configKey, long maxValue) {
         try {
             long value = Long.parseLong(rawValue.trim());
@@ -290,6 +274,11 @@ public class SnowflakeUniqueGenerator implements UniqueGenerator {
         }
     }
 
+    /**
+     * 按系统属性、环境变量和本机网卡推导数据中心编号。
+     *
+     * @return 处理结果
+     */
     private static long autoDetectDatacenterId() {
         try {
             InetAddress ip = InetAddress.getLocalHost();
