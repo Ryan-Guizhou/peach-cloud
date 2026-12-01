@@ -7,7 +7,8 @@
         CONTACT_PHONE,                                    CONTACT_EMAIL,                                    ACTIVATED_TIME,                                   CLOSED_AT,
         VERSION,                                          DELETED,                                          CREATOR_ID,                                       CREATOR_CODE,
         CREATE_TIME,                                      MODIFIER_ID,                                      MODIFIER_CODE,                                    MODIFY_TIME,
-        DELETER,                                          DELETE_TIME
+        DELETER,                                          DELETE_TIME,                                      INIT_STATUS,                                      ORG_MODE,
+        ROOT_ORG_ID
     </sql>
 
     <sql id="allColumnAlias">
@@ -16,7 +17,8 @@
         CONTACT_PHONE as contactPhone,                    CONTACT_EMAIL as contactEmail,                    ACTIVATED_TIME as activatedTime,                  CLOSED_AT as closedAt,
         VERSION as version,                               DELETED as deleted,                               CREATOR_ID as creatorId,                          CREATOR_CODE as creatorCode,
         CREATE_TIME as createTime,                        MODIFIER_ID as modifierId,                        MODIFIER_CODE as modifierCode,                    MODIFY_TIME as modifyTime,
-        DELETER as deleter,                               DELETE_TIME as deleteTime
+        DELETER as deleter,                               DELETE_TIME as deleteTime,                        INIT_STATUS as initStatus,                        ORG_MODE as orgMode,
+        ROOT_ORG_ID as rootOrgId
     </sql>
 
     <sql id="allColumnValue">
@@ -25,7 +27,8 @@
         #{contactPhone,jdbcType=VARCHAR},                 #{contactEmail,jdbcType=VARCHAR},                 #{activatedTime,jdbcType=VARCHAR},                #{closedAt,jdbcType=VARCHAR},
         #{version,jdbcType=BIGINT},                       #{deleted,jdbcType=INTEGER},                      #{creatorId,jdbcType=VARCHAR},                    #{creatorCode,jdbcType=VARCHAR},
         #{createTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR},                   #{modifierCode,jdbcType=VARCHAR},                 #{modifyTime,jdbcType=VARCHAR},
-        #{deleter,jdbcType=VARCHAR},                      #{deleteTime,jdbcType=VARCHAR}
+        #{deleter,jdbcType=VARCHAR},                      #{deleteTime,jdbcType=VARCHAR},                   #{initStatus,jdbcType=VARCHAR},                   #{orgMode,jdbcType=VARCHAR},
+        #{rootOrgId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
@@ -34,7 +37,8 @@
         #{item.contactPhone,jdbcType=VARCHAR},            #{item.contactEmail,jdbcType=VARCHAR},            #{item.activatedTime,jdbcType=VARCHAR},           #{item.closedAt,jdbcType=VARCHAR},
         #{item.version,jdbcType=BIGINT},                  #{item.deleted,jdbcType=INTEGER},                 #{item.creatorId,jdbcType=VARCHAR},               #{item.creatorCode,jdbcType=VARCHAR},
         #{item.createTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR},              #{item.modifierCode,jdbcType=VARCHAR},            #{item.modifyTime,jdbcType=VARCHAR},
-        #{item.deleter,jdbcType=VARCHAR},                 #{item.deleteTime,jdbcType=VARCHAR}
+        #{item.deleter,jdbcType=VARCHAR},                 #{item.deleteTime,jdbcType=VARCHAR},              #{item.initStatus,jdbcType=VARCHAR},              #{item.orgMode,jdbcType=VARCHAR},
+        #{item.rootOrgId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="allColumnSet">
@@ -475,5 +479,35 @@
         WHERE ID = #{id}
           AND VERSION = #{version}
           AND DELETED = 0
+    </update>
+    <select id="lockByTenantId" resultType="com.peach.auth.vo.TenantVO">
+        SELECT <include refid="allColumnAlias" />
+        FROM PEACH_TENANT
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND DELETED = 0
+        FOR UPDATE
+    </select>
+
+    <update id="recordRoot">
+        UPDATE PEACH_TENANT
+        SET ROOT_ORG_ID = #{rootOrgId,jdbcType=VARCHAR},
+            INIT_STATUS = 'RUNNING',
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND STATUS = 'PENDING'
+          AND DELETED = 0
+          AND ROOT_ORG_ID IS NULL
+    </update>
+
+    <update id="markInitializationFailed">
+        UPDATE PEACH_TENANT
+        SET INIT_STATUS = 'FAILED',
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND STATUS = 'PENDING'
+          AND DELETED = 0
+          AND INIT_STATUS IN ('PENDING', 'RUNNING')
     </update>
 </mapper>

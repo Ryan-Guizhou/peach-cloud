@@ -51,6 +51,10 @@ public class TenantDTO implements Serializable {
     @Size(max = 32, message = "Tenant type must not exceed 32 characters")
     private String tenantType;
 
+    @Schema(description = "机构模式，仅创建时指定：NONE、FLAT、TREE")
+    @Size(max = 16, message = "Organization mode must not exceed 16 characters")
+    private String orgMode;
+
     @Schema(description = "租户说明")
     @Size(max = 500, message = "Description must not exceed 500 characters")
     private String description;

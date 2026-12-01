@@ -12,6 +12,7 @@ import com.peach.auth.vo.TenantVO;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.ThrowUtil;
+import com.peach.common.util.StringUtil;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,8 @@ public class TenantServiceImpl implements ITenantService {
     private final TenantDao tenantDao;
     private final ApplicationEventPublisher events;
 
+    private final TenantInitializationService initializationService;
+
     @Override
     public PageInfo<TenantVO> pageList(TenantQO query) {
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
@@ -66,6 +69,11 @@ public class TenantServiceImpl implements ITenantService {
         tenant.setId(uuid());
         tenant.setTenantId(uuid());
         tenant.setStatus("PENDING");
+        tenant.setInitStatus("PENDING");
+        String mode = StringUtil.isBlank(input.getOrgMode()) ? "NONE" : input.getOrgMode();
+        ThrowUtil.throwIf(!Set.of("NONE", "FLAT", "TREE").contains(mode),
+                () -> new BusinessException("Invalid organization mode"));
+        tenant.setOrgMode(mode);
         tenant.setDeleted(0);
         tenant.setVersion(0L);
         UserContext actor = actor();
@@ -74,7 +82,8 @@ public class TenantServiceImpl implements ITenantService {
         tenant.setCreateTime(now());
 
         try {
-            tenantDao.insert(tenant);
+            changed(tenantDao.insert(tenant));
+            initializationService.register(tenant.getTenantId(), actor.getUserId(), tenant.getCreateTime());
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Tenant code already exists");
         }
@@ -84,6 +93,8 @@ public class TenantServiceImpl implements ITenantService {
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(TenantDTO input) {
         TenantVO tenant = current(input.getId(), input.getVersion());
+        ThrowUtil.throwIf(StringUtil.isNotBlank(input.getOrgMode()) && !Objects.equals(input.getOrgMode(), tenant.getOrgMode()),
+                () -> new BusinessException("Change organization mode through the dedicated migration workflow"));
         uniqueCode(input.getTenantCode(), tenant.getId());
         details(input, tenant);
         audit(tenant);
@@ -109,6 +120,13 @@ public class TenantServiceImpl implements ITenantService {
         ThrowUtil.throwIf(!allowed,
                 () -> new BusinessException("Tenant status change is not allowed"));
 
+        if ("ACTIVE".equals(status)) {
+            ThrowUtil.throwIf(!"SUCCESS".equals(tenant.getInitStatus())
+                            || StringUtil.isBlank(tenant.getRootOrgId())
+                            || !initializationService.isComplete(tenant.getTenantId()),
+                    () -> new BusinessException("Tenant initialization or administrator activation is incomplete"));
+        }
+
         boolean unavailable = "SUSPENDED".equals(status) || "CLOSED".equals(status);
 
         if (unavailable) {
@@ -123,6 +141,7 @@ public class TenantServiceImpl implements ITenantService {
 
         if ("CLOSED".equals(status)) {
             tenant.setClosedAt(now());
+            initializationService.cancel(tenant.getTenantId());
         }
 
         audit(tenant);
@@ -145,13 +164,17 @@ public class TenantServiceImpl implements ITenantService {
         tenant.setDeleter(actor().getUserId());
         tenant.setDeleteTime(now());
         changed(tenantDao.logicalDelete(tenant));
+        initializationService.cancel(tenant.getTenantId());
         events.publishEvent(new TenantUnavailableEvent(tenant.getTenantId()));
     }
 
     private TenantVO current(String id, Long version) {
         ThrowUtil.throwIf(id == null || id.isBlank() || version == null || version < 0,
                 () -> new BusinessException("Tenant id and version must not be blank"));
-        TenantVO tenant = selectById(id);
+        TenantVO row = selectById(id);
+        TenantVO tenant = tenantDao.lockByTenantId(row.getTenantId());
+        ThrowUtil.throwIfNull(tenant,
+                () -> new BusinessException("Tenant does not exist or has been deleted"));
         ThrowUtil.throwIf(!Objects.equals(version, tenant.getVersion()),
                 () -> new BusinessException("The record has changed, refresh and retry"));
         return tenant;

@@ -40,6 +40,30 @@ public class OrganizationDO extends PeachDO implements Serializable {
     @Schema(description = "租户ID")
     private String tenantId;
 
+    @Column(name = "PARENT_ORG_ID")
+    @Schema(description = "父机构业务ID")
+    private String parentOrgId;
+
+    @Column(name = "ORG_TYPE")
+    @Schema(description = "机构类型")
+    private String orgType;
+
+    @Column(name = "ORG_PATH")
+    @Schema(description = "机构物化路径，未迁移历史记录为空")
+    private String orgPath;
+
+    @Column(name = "ORG_LEVEL")
+    @Schema(description = "机构层级，技术根为0")
+    private Integer orgLevel;
+
+    @Column(name = "MANAGER_USER_ID")
+    @Schema(description = "机构负责人业务ID")
+    private String managerUserId;
+
+    @Column(name = "VERSION")
+    @Schema(description = "乐观锁版本")
+    private Long version = 0L;
+
     @Column(name = "ORG_CODE")
     @Schema(description = "机构编码")
     private String orgCode;

@@ -57,6 +57,18 @@ public class TenantDO extends PeachDO implements Serializable {
     @Schema(description = "租户状态")
     private String status;
 
+    @Column(name = "INIT_STATUS")
+    @Schema(description = "初始化状态")
+    private String initStatus = "PENDING";
+
+    @Column(name = "ORG_MODE")
+    @Schema(description = "机构模式")
+    private String orgMode = "NONE";
+
+    @Column(name = "ROOT_ORG_ID")
+    @Schema(description = "技术根机构业务ID")
+    private String rootOrgId;
+
     @Column(name = "DESCRIPTION")
     @Schema(description = "备注")
     private String description;

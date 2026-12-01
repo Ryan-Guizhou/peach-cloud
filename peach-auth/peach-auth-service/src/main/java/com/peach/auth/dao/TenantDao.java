@@ -84,4 +84,28 @@ public interface TenantDao {
      * @return 影响行数
      */
     int logicalDelete(TenantDO tenant);
+    /**
+     * 锁定当前租户主记录，串行化初始化、机构变更及生命周期更新。
+     * @param tenantId 租户业务 ID
+     * @return 未删除租户或 null
+     */
+    TenantVO lockByTenantId(@Param("tenantId") String tenantId);
+
+    /**
+     * 在持有租户锁的事务内发布唯一技术根。
+     * @param tenantId 租户业务 ID
+     * @param rootOrgId 根机构业务 ID
+     * @param now 当前业务时间
+     * @return 影响行数
+     */
+    int recordRoot(@Param("tenantId") String tenantId, @Param("rootOrgId") String rootOrgId,
+                   @Param("now") String now);
+
+    /**
+     * 初始化步骤耗尽重试时更新租户初始化状态，不改变生命周期。
+     * @param tenantId 租户业务 ID
+     * @param now 当前业务时间
+     * @return 影响行数
+     */
+    int markInitializationFailed(@Param("tenantId") String tenantId, @Param("now") String now);
 }

@@ -24,6 +24,16 @@ peach:
   scheduler:
     executor:
       jobs:
+        tenantInitialization:
+          schedule-type: CRON
+          cron-expression: "0/30 * * * * ?"
+          time-zone: Asia/Shanghai
+          misfire-policy: SKIP
+          concurrency-policy: DISALLOW
+          timeout-ms: 60000
+          max-attempts: 1
+          retry-interval-seconds: 30
+          parameters-json: "{}"
         operationLogRetention:
           schedule-type: CRON
           cron-expression: "0 0 3 * * ?"

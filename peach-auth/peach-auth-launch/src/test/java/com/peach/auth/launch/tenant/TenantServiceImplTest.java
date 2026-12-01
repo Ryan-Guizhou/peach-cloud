@@ -4,6 +4,7 @@ import com.peach.auth.dto.TenantDTO;
 import com.peach.auth.entity.TenantDO;
 import com.peach.auth.event.TenantUnavailableEvent;
 import com.peach.auth.service.impl.TenantServiceImpl;
+import com.peach.auth.service.impl.TenantInitializationService;
 import com.peach.auth.vo.TenantVO;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -24,10 +25,12 @@ class TenantServiceImplTest {
     TenantDao dao;
     ApplicationEventPublisher events;
     TenantServiceImpl service;
+    TenantInitializationService initialization;
     @BeforeEach void setup() {
         dao = mock(TenantDao.class);
         events = mock(ApplicationEventPublisher.class);
-        service = new TenantServiceImpl(dao, events);
+        initialization = mock(TenantInitializationService.class);
+        service = new TenantServiceImpl(dao, events, initialization);
         UserContext actor = new UserContext();
         actor.setUserId("admin-id"); actor.setUserCode("admin-account"); actor.setTenantId("current");
         SecurityContextHolder.set(actor);
@@ -37,11 +40,14 @@ class TenantServiceImplTest {
         TenantVO tenant = new TenantVO();
         tenant.setId("id"); tenant.setTenantId("other"); tenant.setVersion(2L); tenant.setStatus(status);
         when(dao.selectById("id")).thenReturn(tenant);
+        when(dao.lockByTenantId("other")).thenReturn(tenant);
+        when(dao.lockByTenantId("current")).thenReturn(tenant);
         return tenant;
     }
     @Test void creationGeneratesStableIdentifiersAndServerAudit() {
         TenantDTO input = new TenantDTO(); input.setTenantCode("CODE"); input.setTenantName("Name"); input.setTenantType("ENTERPRISE");
         input.setId("client-id"); input.setVersion(999L);
+        when(dao.insert(any())).thenReturn(1);
         service.add(input);
         ArgumentCaptor<TenantDO> saved = ArgumentCaptor.forClass(TenantDO.class);
         verify(dao).insert(saved.capture());
@@ -52,7 +58,11 @@ class TenantServiceImplTest {
         assertEquals("admin-account", value.getCreatorCode()); assertNull(value.getActivatedTime());
     }
     @Test void activationTimestampIsPreservedAcrossSuspension() {
-        TenantVO tenant = tenant("PENDING"); when(dao.updateStatus(any())).thenReturn(1);
+        TenantVO tenant = tenant("PENDING");
+        tenant.setInitStatus("SUCCESS");
+        tenant.setRootOrgId("root");
+        when(initialization.isComplete("other")).thenReturn(true);
+        when(dao.updateStatus(any())).thenReturn(1);
         service.status("id", 2L, "ACTIVE");
         String first = tenant.getActivatedTime(); assertNotNull(first);
         service.status("id", 2L, "SUSPENDED");
@@ -60,6 +70,15 @@ class TenantServiceImplTest {
         assertEquals(first, tenant.getActivatedTime());
         verify(events).publishEvent(any(TenantUnavailableEvent.class));
     }
+    @Test
+    void shouldRejectActivationBeforeAllInitializationStepsSucceed() {
+        TenantVO tenant = tenant("PENDING");
+        tenant.setInitStatus("RUNNING");
+        tenant.setRootOrgId("root");
+        assertThrows(BusinessException.class, () -> service.status("id", 2L, "ACTIVE"));
+        verify(dao, never()).updateStatus(any());
+    }
+
     @Test void closedTenantIsTerminal() {
         tenant("CLOSED");
         assertThrows(BusinessException.class, () -> service.status("id", 2L, "ACTIVE"));
