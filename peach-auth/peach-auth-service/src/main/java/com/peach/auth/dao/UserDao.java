@@ -6,6 +6,7 @@ import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.auth.entity.UserDO;
 import com.peach.auth.qo.UserQO;
+import com.peach.satoken.context.UserContext;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Indexed;
 
@@ -47,12 +48,13 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
     /**
      * 查询当前租户、机构下有效的成员账号，不使用账号的默认租户作为授权依据。
      * @param query 用户筛选条件
-     * @param tenantId 当前登录租户
-     * @param orgId 当前登录机构
-     * @return 当前作用域可见用户
+     * @param actor 当前可信身份
+     * @param operation 服务端注册操作
+     * @param resourceCode 服务端固定 API 资源编码
+     * @return 当前作用域可见的成员安全投影
      */
-    List<UserVO> selectScopedByQO(@Param("query") UserQO query, @Param("tenantId") String tenantId,
-                                  @Param("orgId") String orgId);
+    List<UserVO> selectScopedByQO(@Param("query") UserQO query, @Param("actor") UserContext actor,
+                                  @Param("operation") String operation, @Param("resourceCode") String resourceCode);
 
     int updateProfileBasic(@Param("userId") String userId, @Param("userName") String userName,
                            @Param("mobilePhone") String mobilePhone, @Param("email") String email,

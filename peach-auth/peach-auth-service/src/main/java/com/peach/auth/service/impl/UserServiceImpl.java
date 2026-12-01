@@ -103,7 +103,7 @@ public class UserServiceImpl implements IUserService {
         ThrowUtil.throwIf(StringUtil.isNotBlank(userQO.getPhone()),
                 () -> new BusinessException("Phone search requires verified identity lookup"));
         PageInfo<UserVO> pageInfo = PageMethod.startPage(userQO.getPageNum(), userQO.getPageSize())
-                .doSelectPageInfo(() -> userDao.selectScopedByQO(userQO, actor.getTenantId(), actor.getOrgId()));
+                .doSelectPageInfo(() -> userDao.selectScopedByQO(userQO, actor, "LIST", "POST:/api/auth/user/pageList"));
         Optional.ofNullable(pageInfo).ifPresent(
                 page -> page
                         .getList()
@@ -553,7 +553,7 @@ public class UserServiceImpl implements IUserService {
                 () -> new BusinessException("User ID is required"));
         UserQO query = new UserQO();
         query.setUserId(id);
-        List<UserVO> users = userDao.selectScopedByQO(query, actor.getTenantId(), actor.getOrgId());
+        List<UserVO> users = userDao.selectScopedByQO(query, actor, "DETAIL", "GET:/api/auth/user/selectById");
         ThrowUtil.throwIf(CollectionUtils.isEmpty(users),
                 () -> new BusinessException("User not found in current organization"));
         UserVO user = users.get(0);

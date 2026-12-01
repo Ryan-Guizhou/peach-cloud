@@ -1,6 +1,11 @@
 package com.peach.auth.dao;
 
 import com.peach.auth.vo.UserVO;
+import com.peach.auth.qo.UserQO;
+import com.peach.satoken.context.UserContext;
+import org.junit.jupiter.api.Test;
+
+import java.util.Map;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.io.Resources;
 import org.apache.ibatis.session.Configuration;
@@ -17,6 +22,28 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @CreateTime 2026/12/1 13:45
  */
 class UserDaoMappingTest {
+
+    @Test
+    void memberDirectoryReadsOnlyWorkContactsOnTheSameRolePath() throws Exception {
+        var configuration = new Configuration();
+        String resource = "com/peach/auth/dao/UserDao.xml";
+        try (var input = Resources.getResourceAsStream(resource)) {
+            new XMLMapperBuilder(input, configuration, resource, configuration.getSqlFragments()).parse();
+        }
+
+        UserContext actor = new UserContext();
+        actor.setUserId("actor");
+        actor.setTenantId("tenant");
+        actor.setOrgId("organization");
+        var statement = configuration.getMappedStatement(UserDao.class.getName() + ".selectScopedByQO");
+        String sql = statement.getBoundSql(Map.of("query", new UserQO(), "actor", actor,
+                "operation", "LIST", "resourceCode", "POST:/api/auth/user/pageList")).getSql();
+
+        assertThat(sql).contains("FROM PEACH_TENANT_MEMBER tmv", "tmv.MOBILE_PHONE", "tmv.EMAIL",
+                "ds.ROLE_ID = r.ROLE_ID", "fa.ROLE_ID = r.ROLE_ID", "fd.RESOURCE_TYPE = 'FIELD'",
+                "target_org.ORG_ID = ?", "a.RESOURCE_CODE = ?");
+        assertThat(sql).doesNotContain("tu.MOBILE_PHONE", "tu.EMAIL", "tu.PASSWORD", "tu.IDENTITY_CODE", "tu.DEFAULT_ORG_ID");
+    }
 
     /**
      * 解析打包后的 Mapper，让 MyBatis 自己解析结果类型。
