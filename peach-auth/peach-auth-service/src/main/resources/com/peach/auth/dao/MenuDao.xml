@@ -517,4 +517,82 @@
         </choose>
         ORDER BY SORT_NO, MENU_SEQ, MENU_ID
     </select>
+
+    <select id="selectGlobalPage" resultType="com.peach.auth.vo.MenuVO">
+        SELECT <include refid="allColumnAlias"/>,
+               FUNC_ID as funcId, VERSION as version
+        FROM PEACH_MENU
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword}, MENU_NAME) &gt; 0 OR LOCATE(#{keyword}, MENU_CODE) &gt; 0)
+        </if>
+        <if test="funcId != null and funcId != ''">
+            AND FUNC_ID = #{funcId,jdbcType=VARCHAR}
+        </if>
+        <if test="scope != null and scope != ''">
+            AND EXISTS (
+                SELECT 1 FROM PEACH_FUNCTION f
+                WHERE f.FUNC_ID = PEACH_MENU.FUNC_ID AND f.TENANT_ID IS NULL
+                  AND COALESCE(f.IS_DELETE, 0) = 0 AND f.FUNC_SCOPE = #{scope,jdbcType=VARCHAR}
+            )
+        </if>
+        ORDER BY MENU_CODE, MENU_ID
+    </select>
+
+    <select id="selectGlobalById" resultType="com.peach.auth.vo.MenuVO">
+        SELECT <include refid="allColumnAlias"/>,
+               FUNC_ID as funcId, VERSION as version
+        FROM PEACH_MENU
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND MENU_ID = #{id,jdbcType=VARCHAR}
+    </select>
+
+    <select id="lockGlobalById" resultType="com.peach.auth.vo.MenuVO">
+        SELECT <include refid="allColumnAlias"/>,
+               FUNC_ID as funcId, VERSION as version
+        FROM PEACH_MENU
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND MENU_ID = #{id,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertGlobal" parameterType="com.peach.auth.entity.MenuDO">
+        INSERT INTO PEACH_MENU (
+            <include refid="allColumn"/>,
+            FUNC_ID, VERSION
+        ) VALUES (
+            <include refid="allColumnValue"/>,
+            #{funcId,jdbcType=VARCHAR}, 0
+        )
+    </insert>
+
+    <update id="updateGlobal" parameterType="com.peach.auth.entity.MenuDO">
+        UPDATE PEACH_MENU
+        SET MENU_NAME = #{menuName,jdbcType=VARCHAR},
+            PARENT_MENU_ID = #{parentMenuId,jdbcType=VARCHAR},
+            SORT_NO = #{sortNo,jdbcType=INTEGER},
+            IS_SHOW = #{isShow,jdbcType=INTEGER},
+            MENU_ICON = #{menuIcon,jdbcType=VARCHAR},
+            IS_DISABLE = #{isDisable,jdbcType=INTEGER},
+            IS_DELETE = #{isDelete,jdbcType=INTEGER},
+            MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE MENU_ID = #{menuId,jdbcType=VARCHAR}
+          AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND VERSION = #{version,jdbcType=BIGINT}
+    </update>
+
+    <select id="countGlobalChildren" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM PEACH_MENU
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND PARENT_MENU_ID = #{id,jdbcType=VARCHAR}
+    </select>
+
+    <select id="countGlobalRouteReferences" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM PEACH_MENU
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND IS_LEAF = 1 AND FUNC_ID = #{funcId,jdbcType=VARCHAR}
+          AND MENU_URL = #{url,jdbcType=VARCHAR}
+    </select>
 </mapper>
