@@ -27,11 +27,11 @@ class RoleWorkspaceSecurityTest {
         roles=mock(RoleDao.class);dao=mock(RoleWorkspaceDao.class);functions=mock(FunctionDao.class);resources=mock(ResourceDao.class);refresh=mock(LoginPermissionCacheRefresher.class);
         service=new RoleWorkspaceService(roles,dao,functions,resources,refresh,mock(AuthLogSupport.class));
         UserContext actor=new UserContext();actor.setTenantId("tenant");actor.setOrgId("org");actor.setUserId("user");SecurityContextHolder.set(actor);
-        role=new RoleVO();role.setRoleId("id");role.setRoleCode("ROLE");role.setTenantId("tenant");role.setOrgId("org");
+        role=new RoleVO();role.setRoleId("id");role.setRoleCode("ROLE");role.setTenantId("tenant");role.setOrgId("org");role.setRoleType("CUSTOM");role.setRoleScope("ORG");
     }
     @AfterEach void clear() { SecurityContextHolder.clear(); if(TransactionSynchronizationManager.isSynchronizationActive()) TransactionSynchronizationManager.clearSynchronization(); }
     void allow() {
-        when(dao.hasPermission(any(),anyString())).thenReturn(1);when(roles.selectById("id")).thenReturn(role);when(dao.lockRole(eq("id"),any())).thenReturn(role);
+        when(dao.lockTenantAuthority("tenant")).thenReturn("tenant");when(dao.hasPermission(any(),anyString())).thenReturn(1);when(roles.selectById("id")).thenReturn(role);when(dao.lockRole(eq("id"),any())).thenReturn(role);
         var f=new FunctionVO();f.setFuncCode("VALID");when(functions.selectByQO(any())).thenReturn(List.of(f));
         when(dao.entitledFunctionCodes("tenant")).thenReturn(List.of("VALID"));
     }
@@ -45,7 +45,7 @@ class RoleWorkspaceSecurityTest {
     }
     @Test void unknownNewFunctionCannotBeGrantedAndNoRowsAreDeleted() {
         allow();var current=service.get("id");RoleWorkspaceDTO command=new RoleWorkspaceDTO();command.setRoleId("id");command.setRevision(current.getRevision());command.setFuncCodes(List.of("OTHER_TENANT_FUNCTION"));command.setResourceKeys(List.of());
-        assertThrows(BusinessException.class,()->service.saveGrants(command));verify(dao,never()).deleteFunctions(any());verify(dao,never()).deleteResources(any());
+        assertThrows(BusinessException.class,()->service.saveGrants(command));verify(dao,never()).deleteFunction(any(),anyString());verify(dao,never()).deleteResource(any(),any());
     }
     @Test
     void shouldRejectFunctionOutsideTenantEntitlementBeforeWriting() {
@@ -58,8 +58,8 @@ class RoleWorkspaceSecurityTest {
         command.setFuncCodes(List.of("VALID"));
         command.setResourceKeys(List.of());
         assertThrows(BusinessException.class, () -> service.saveGrants(command));
-        verify(dao, never()).deleteFunctions(any());
-        verify(dao, never()).deleteResources(any());
+        verify(dao, never()).deleteFunction(any(), anyString());
+        verify(dao, never()).deleteResource(any(), any());
     }
 
     @Test void defaultMenuRejectsExternalAndUnassignedPages() {
@@ -71,11 +71,52 @@ class RoleWorkspaceSecurityTest {
         command.setSkipUrl("/allowed");service.saveDefault(command);verify(dao).updateDefault(role,"/allowed");
     }
     @Test void cacheRefreshWaitsForCommit() {
-        allow();var current=service.get("id");RoleWorkspaceDTO command=new RoleWorkspaceDTO();command.setRoleId("id");command.setRevision(current.getRevision());command.setFuncCodes(List.of("VALID"));command.setResourceKeys(List.of());
+        allow();when(dao.delegableFunctionCodes(any())).thenReturn(List.of("VALID"));var current=service.get("id");RoleWorkspaceDTO command=new RoleWorkspaceDTO();command.setRoleId("id");command.setRevision(current.getRevision());command.setFuncCodes(List.of("VALID"));command.setResourceKeys(List.of());
         TransactionSynchronizationManager.initSynchronization();service.saveGrants(command);verifyNoInteractions(refresh);
         TransactionSynchronizationManager.getSynchronizations().forEach(callback->callback.afterCommit());
         verify(refresh).refreshUsersByRole("tenant","org","ROLE");
     }
+    @Test
+    void buttonPermissionAndEntitlementDoNotAllowDelegation() {
+        allow();
+        var current = service.get("id");
+        RoleWorkspaceDTO command = new RoleWorkspaceDTO();
+        command.setRoleId("id");
+        command.setRevision(current.getRevision());
+        command.setFuncCodes(List.of("VALID"));
+        command.setResourceKeys(List.of());
+        assertThrows(BusinessException.class, () -> service.saveGrants(command));
+        verify(dao, never()).insertFunction(any());
+    }
+
+    @Test
+    void cannotIncreaseOwnRoleEvenWithDelegableFunction() {
+        allow();
+        when(dao.delegableFunctionCodes(any())).thenReturn(List.of("VALID"));
+        when(dao.actorAssigned(eq(role), eq("user"))).thenReturn(1);
+        RoleWorkspaceDTO command = new RoleWorkspaceDTO();
+        command.setRoleId("id");
+        command.setRevision(service.get("id").getRevision());
+        command.setFuncCodes(List.of("VALID"));
+        command.setResourceKeys(List.of());
+        assertThrows(BusinessException.class, () -> service.saveGrants(command));
+        verify(dao, never()).insertFunction(any());
+    }
+
+    @Test
+    void retainedGrantIsNotDeletedOrReinserted() {
+        allow();
+        when(dao.functions(role)).thenReturn(List.of("VALID"));
+        RoleWorkspaceDTO command = new RoleWorkspaceDTO();
+        command.setRoleId("id");
+        command.setRevision(service.get("id").getRevision());
+        command.setFuncCodes(List.of("VALID"));
+        command.setResourceKeys(List.of());
+        service.saveGrants(command);
+        verify(dao, never()).deleteFunction(any(), anyString());
+        verify(dao, never()).insertFunction(any());
+    }
+
     @Test void loginDefaultIsOnlyUsedForASingleRoleAndAnAuthorisedLocalPage() {
         var snapshot=new LoginPermissionSnapshotVO();var one=new RoleVO();one.setSkipUrl("/allowed");var menu=new MenuVO();menu.setMenuUrl("/allowed");var route=new RouterVO();route.setRouterUrl("/allowed");
         snapshot.setRoleList(List.of(one));snapshot.setMenuList(List.of(menu));snapshot.setRouterList(List.of(route));assertEquals("/allowed",RoleDefaultRouteSupport.resolve(snapshot));

@@ -46,6 +46,27 @@ public interface RoleWorkspaceDao {
     int hasTenantOrganizationPermission(@Param("actor") UserContext actor, @Param("permission") String permission,
                                         @Param("operation") String operation);
 
+    /** 锁定活跃租户授权写入范围，先于角色锁获取。 */
+    String lockTenantAuthority(@Param("tenantId") String tenantId);
+
+    /** 查询当前机构内具备显式转授许可的有效功能。 */
+    List<String> delegableFunctionCodes(@Param("actor") UserContext actor);
+
+    /** 功能及资源必须位于同一个有效且可转授的角色路径。 */
+    List<AuthResourceVO> delegableResources(@Param("actor") UserContext actor);
+
+    /** 区分当前有效授权与尚未删除但已停用的功能。 */
+    List<String> activeFunctionCodes(RoleDO role);
+
+    /** 查询当前用户是否已经被分配目标角色。 */
+    int actorAssigned(@Param("role") RoleDO role, @Param("userId") String userId);
+
+    /** 查找尚需专用比较逻辑的行级、字段级与扩大范围策略。 */
+    int countExtendedPolicies(RoleDO role);
+
+    /** 查找角色已有转授许可，防止普通成员分配间接扩大转授权。 */
+    int countDelegableRoleGrants(RoleDO role);
+
     /**
      * 锁定角色，串行化当前工作区写操作；不存在或不在当前范围时返回空。
      *
@@ -109,26 +130,14 @@ public interface RoleWorkspaceDao {
      */
     List<String> memberCodes(RoleDO role);
 
-    /**
-     * 逻辑删除该角色当前功能授权，随后由保留项恢复。
-     *
-     * @param role 已校验范围的角色
-     */
-    void deleteFunctions(RoleDO role);
+    /** 撤销单项功能，保留其余授权的状态及转授属性。 */
+    void deleteFunction(@Param("role") RoleDO role, @Param("funcCode") String funcCode);
 
-    /**
-     * 逻辑删除该角色当前资源授权，随后由保留项恢复。
-     *
-     * @param role 已校验范围的角色
-     */
-    void deleteResources(RoleDO role);
+    /** 撤销单项资源，清除已撤销项的转授许可。 */
+    void deleteResource(@Param("role") RoleDO role, @Param("grant") AuthResourceVO grant);
 
-    /**
-     * 逻辑删除该角色当前成员，随后由保留项恢复。
-     *
-     * @param role 已校验范围的角色
-     */
-    void deleteMembers(RoleDO role);
+    /** 撤销单个成员关系，不重建未变更的成员分配。 */
+    void deleteMember(@Param("role") RoleDO role, @Param("userCode") String userCode);
 
     /**
      * 插入或恢复一条功能授权。

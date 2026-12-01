@@ -98,6 +98,8 @@ public class RoleServiceImpl implements IRoleService {
         var role = workspaceDao.lockRole(id,AdminScope.actor());
         ThrowUtil.throwIf(role == null,
                 () -> new BusinessException("Role does not exist or is not accessible"));
+        ThrowUtil.throwIf(!"CUSTOM".equals(role.getRoleType()) || !"ORG".equals(role.getRoleScope()),
+                () -> new BusinessException("Built-in and extended-scope roles cannot be deleted by ordinary maintenance"));
         ThrowUtil.throwIf(workspaceDao.countReferences(role) > 0,
                 () -> new BusinessException("Role still has user, function, or resource grants"));
 

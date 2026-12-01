@@ -6,8 +6,7 @@
         AND ORG_ID = #{orgId}
     </sql>
 
-    <sql id="activePermissionPath">
-        SELECT COUNT(*)
+    <sql id="activeResourcePath">
         FROM PEACH_AUTH_RESOURCE a
         JOIN PEACH_AUTH_PARTY p
           ON p.TENANT_ID = a.TENANT_ID
@@ -35,8 +34,6 @@
         JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = a.TENANT_ID AND tr.RESOURCE_ID = d.RESOURCE_ID
         WHERE a.TENANT_ID = #{actor.tenantId}
           AND a.ORG_ID = #{actor.orgId}
-          AND a.OP_TYPE = 'BUTTON'
-          AND a.RESOURCE_CODE = #{permission}
           AND COALESCE(a.IS_DELETE, 0) = 0
           AND COALESCE(p.IS_DELETE, 0) = 0
           AND COALESCE(u.IS_DELETE, 0) = 0
@@ -67,12 +64,20 @@
     </sql>
 
     <select id="hasPermission" resultType="int">
-        <include refid="activePermissionPath" />
+        SELECT COUNT(*)
+        <include refid="activeResourcePath" />
+          AND a.OP_TYPE = 'BUTTON'
+          AND a.RESOURCE_CODE = #{permission}
     </select>
 
     <select id="hasTenantOrganizationPermission" resultType="int">
-        <include refid="activePermissionPath" />
+        SELECT COUNT(*)
+        <include refid="activeResourcePath" />
+          AND a.OP_TYPE = 'BUTTON'
+          AND a.RESOURCE_CODE = #{permission}
           AND r.ROLE_SCOPE = 'TENANT'
+          AND p.SCOPE_TYPE = 'TENANT'
+          AND p.SCOPE_REF = #{actor.tenantId}
           AND EXISTS (
               SELECT 1 FROM PEACH_ROLE_DATA_SCOPE ds
               WHERE ds.ROLE_ID = r.ROLE_ID
@@ -82,6 +87,133 @@
                 AND ds.STATUS = 'ENABLE'
                 AND ds.IS_DELETE = 0
           )
+    </select>
+
+
+    <select id="lockTenantAuthority" resultType="string">
+        SELECT TENANT_ID FROM PEACH_TENANT
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND STATUS = 'ACTIVE'
+          AND DELETED = 0
+        FOR UPDATE
+    </select>
+
+    <select id="delegableFunctionCodes" resultType="string">
+        SELECT DISTINCT af.FUNC_CODE
+        FROM PEACH_AUTH_FUNCTION af
+        JOIN PEACH_AUTH_PARTY p
+          ON p.TENANT_ID = af.TENANT_ID
+         AND p.ORG_ID = af.ORG_ID
+         AND p.ROLE_CODE = af.PARTY_CODE
+         AND p.PARTY_TYPE = 'USER'
+        JOIN PEACH_USER u
+          ON u.USER_CODE = p.PARTY_CODE
+         AND u.USER_ID = #{actor.userId}
+        JOIN PEACH_ROLE r
+          ON r.TENANT_ID = p.TENANT_ID
+         AND r.ORG_ID = p.ORG_ID
+         AND r.ROLE_CODE = p.ROLE_CODE
+         AND r.ROLE_TYPE = p.ROLE_TYPE
+        JOIN PEACH_USER_ORG uo ON uo.USER_ID = u.USER_ID AND uo.TENANT_ID = af.TENANT_ID AND uo.ORG_ID = af.ORG_ID
+        JOIN PEACH_TENANT_MEMBER tm ON tm.USER_ID = u.USER_ID AND tm.TENANT_ID = af.TENANT_ID
+        JOIN PEACH_TENANT t ON t.TENANT_ID = af.TENANT_ID
+        JOIN PEACH_ORGANIZATION o ON o.TENANT_ID = af.TENANT_ID AND o.ORG_ID = af.ORG_ID
+        JOIN PEACH_FUNCTION f ON f.TENANT_ID = af.TENANT_ID AND f.FUNC_CODE = af.FUNC_CODE
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = af.TENANT_ID AND tf.FUNC_ID = f.FUNC_ID
+        WHERE af.TENANT_ID = #{actor.tenantId}
+          AND af.ORG_ID = #{actor.orgId}
+          AND COALESCE(p.IS_DELETE, 0) = 0
+          AND COALESCE(u.IS_DELETE, 0) = 0
+          AND COALESCE(r.IS_DELETE, 0) = 0
+          AND COALESCE(uo.IS_DELETE, 0) = 0
+          AND uo.STATUS IN ('ENABLE', '1')
+          AND COALESCE(tm.IS_DELETE, 0) = 0
+          AND tm.STATUS = 'ENABLE'
+          AND t.DELETED = 0
+          AND t.STATUS = 'ACTIVE'
+          AND COALESCE(o.IS_DELETE, 0) = 0
+          AND o.STATUS IN ('ENABLE', '1')
+          AND u.STATUS IN ('ENABLE', '1')
+          AND af.PARTY_TYPE = 'ROLE'
+          AND af.STATE IN ('ENABLE', 'ENABLED')
+          AND COALESCE(af.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DISABLE, 0) = 0
+          AND tf.STATE = 'ENABLED'
+          AND COALESCE(tf.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND af.CAN_DELEGATE = 1
+          AND r.ROLE_SCOPE = 'ORG'
+          AND p.SCOPE_TYPE = 'ORG'
+          AND (p.SCOPE_REF IS NULL OR p.SCOPE_REF = #{actor.orgId})
+          AND NOT EXISTS (SELECT 1 FROM PEACH_ROLE_DATA_SCOPE ds WHERE ds.ROLE_ID = r.ROLE_ID AND ds.IS_DELETE = 0)
+          AND NOT EXISTS (SELECT 1 FROM PEACH_ROLE_FIELD_AUTH fa WHERE fa.ROLE_ID = r.ROLE_ID AND fa.IS_DELETE = 0)
+    </select>
+
+    <select id="delegableResources" resultType="com.peach.auth.vo.AuthResourceVO">
+        SELECT DISTINCT a.FUNC_CODE AS funcCode, a.OP_TYPE AS opType, a.RESOURCE_CODE AS resourceCode
+        <include refid="activeResourcePath" />
+          AND a.OP_TYPE IN ('API', 'BUTTON')
+          AND a.CAN_DELEGATE = 1
+          AND af.CAN_DELEGATE = 1
+          AND r.ROLE_SCOPE = 'ORG'
+          AND p.SCOPE_TYPE = 'ORG'
+          AND (p.SCOPE_REF IS NULL OR p.SCOPE_REF = #{actor.orgId})
+          AND NOT EXISTS (SELECT 1 FROM PEACH_ROLE_DATA_SCOPE ds WHERE ds.ROLE_ID = r.ROLE_ID AND ds.IS_DELETE = 0)
+          AND NOT EXISTS (SELECT 1 FROM PEACH_ROLE_FIELD_AUTH fa WHERE fa.ROLE_ID = r.ROLE_ID AND fa.IS_DELETE = 0)
+    </select>
+
+    <select id="activeFunctionCodes" resultType="string">
+        SELECT FUNC_CODE FROM PEACH_AUTH_FUNCTION
+        WHERE <include refid="scope"/>
+          AND PARTY_CODE = #{roleCode}
+          AND PARTY_TYPE = 'ROLE'
+          AND STATE IN ('ENABLE', 'ENABLED')
+          AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+
+    <select id="actorAssigned" resultType="int">
+        SELECT COUNT(*)
+        FROM PEACH_AUTH_PARTY p
+        JOIN PEACH_USER u ON u.USER_CODE = p.PARTY_CODE
+        WHERE p.TENANT_ID = #{role.tenantId}
+          AND p.ORG_ID = #{role.orgId}
+          AND p.ROLE_CODE = #{role.roleCode}
+          AND p.PARTY_TYPE = 'USER'
+          AND COALESCE(p.IS_DELETE, 0) = 0
+          AND u.USER_ID = #{userId,jdbcType=VARCHAR}
+    </select>
+
+    <select id="countExtendedPolicies" resultType="int">
+        SELECT (
+            SELECT COUNT(*) FROM PEACH_ROLE_DATA_SCOPE WHERE ROLE_ID = #{roleId} AND IS_DELETE = 0
+        ) + (
+            SELECT COUNT(*) FROM PEACH_ROLE_FIELD_AUTH WHERE ROLE_ID = #{roleId} AND IS_DELETE = 0
+        ) + (
+            SELECT COUNT(*) FROM PEACH_AUTH_PARTY
+            WHERE <include refid="scope"/>
+              AND ROLE_CODE = #{roleCode}
+              AND COALESCE(IS_DELETE, 0) = 0
+              AND (SCOPE_TYPE != 'ORG' OR (SCOPE_REF IS NOT NULL AND SCOPE_REF != ORG_ID))
+        )
+    </select>
+
+    <select id="countDelegableRoleGrants" resultType="int">
+        SELECT (
+            SELECT COUNT(*) FROM PEACH_AUTH_FUNCTION
+            WHERE <include refid="scope"/>
+              AND PARTY_CODE = #{roleCode}
+              AND PARTY_TYPE = 'ROLE'
+              AND CAN_DELEGATE = 1
+              AND COALESCE(IS_DELETE, 0) = 0
+        ) + (
+            SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE
+            WHERE <include refid="scope"/>
+              AND PARTY_CODE = #{roleCode}
+              AND CAN_DELEGATE = 1
+              AND COALESCE(IS_DELETE, 0) = 0
+        )
     </select>
 
     <select id="entitledFunctionCodes" resultType="string">
@@ -206,29 +338,37 @@
         ORDER BY PARTY_CODE
     </select>
 
-    <update id="deleteFunctions">
+    <update id="deleteFunction">
         UPDATE PEACH_AUTH_FUNCTION
-        SET IS_DELETE = 1
-        WHERE <include refid="scope"/>
-          AND PARTY_CODE = #{roleCode}
+        SET IS_DELETE = 1, CAN_DELEGATE = 0
+        WHERE TENANT_ID = #{role.tenantId}
+          AND ORG_ID = #{role.orgId}
+          AND PARTY_CODE = #{role.roleCode}
           AND PARTY_TYPE = 'ROLE'
+          AND FUNC_CODE = #{funcCode,jdbcType=VARCHAR}
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
-    <update id="deleteResources">
+    <update id="deleteResource">
         UPDATE PEACH_AUTH_RESOURCE
-        SET IS_DELETE = 1
-        WHERE <include refid="scope"/>
-          AND PARTY_CODE = #{roleCode}
+        SET IS_DELETE = 1, CAN_DELEGATE = 0
+        WHERE TENANT_ID = #{role.tenantId}
+          AND ORG_ID = #{role.orgId}
+          AND PARTY_CODE = #{role.roleCode}
+          AND FUNC_CODE &lt;=&gt; #{grant.funcCode,jdbcType=VARCHAR}
+          AND OP_TYPE &lt;=&gt; #{grant.opType,jdbcType=VARCHAR}
+          AND RESOURCE_CODE &lt;=&gt; #{grant.resourceCode,jdbcType=VARCHAR}
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
-    <update id="deleteMembers">
+    <update id="deleteMember">
         UPDATE PEACH_AUTH_PARTY
         SET IS_DELETE = 1
-        WHERE <include refid="scope"/>
-          AND ROLE_CODE = #{roleCode}
+        WHERE TENANT_ID = #{role.tenantId}
+          AND ORG_ID = #{role.orgId}
+          AND ROLE_CODE = #{role.roleCode}
           AND PARTY_TYPE = 'USER'
+          AND PARTY_CODE = #{userCode,jdbcType=VARCHAR}
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -245,6 +385,7 @@
         ON DUPLICATE KEY UPDATE
             IS_DELETE = 0,
             STATE = 'ENABLE',
+            CAN_DELEGATE = 0,
             MODIFY_TIME = #{createdTime},
             MODIFIER_ID = #{creatorId}
     </insert>
@@ -262,6 +403,7 @@
         ON DUPLICATE KEY UPDATE
             IS_DELETE = 0,
             OP_TYPE = #{opType},
+            CAN_DELEGATE = 0,
             RESOURCE_NAME = #{resourceName},
             MODIFY_TIME = #{createdTime},
             MODIFIER_ID = #{creatorId}
@@ -280,6 +422,8 @@
         ON DUPLICATE KEY UPDATE
             IS_DELETE = 0,
             ROLE_TYPE = #{roleType},
+            SCOPE_TYPE = 'ORG',
+            SCOPE_REF = #{orgId,jdbcType=VARCHAR},
             MODIFY_TIME = #{createdTime},
             MODIFIER_ID = #{creatorId}
     </insert>
@@ -303,6 +447,10 @@
             WHERE <include refid="scope"/>
               AND PARTY_CODE = #{roleCode}
               AND COALESCE(IS_DELETE, 0) = 0
+        ) + (
+            SELECT COUNT(*) FROM PEACH_ROLE_DATA_SCOPE WHERE ROLE_ID = #{roleId} AND IS_DELETE = 0
+        ) + (
+            SELECT COUNT(*) FROM PEACH_ROLE_FIELD_AUTH WHERE ROLE_ID = #{roleId} AND IS_DELETE = 0
         )
     </select>
 

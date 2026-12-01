@@ -105,6 +105,13 @@ class AdminWorkspaceDatabaseTest {
                 var real = session.getMapper(RoleWorkspaceDao.class);
                 RoleWorkspaceDao workspaceDao = mock(RoleWorkspaceDao.class,delegatesTo(real));
                 doReturn(1).when(workspaceDao).hasPermission(any(),anyString());
+                doAnswer(call -> call.getArgument(0)).when(workspaceDao).lockTenantAuthority(anyString());
+                doReturn(List.of("FIXTURE")).when(workspaceDao).delegableFunctionCodes(any());
+                AuthResourceVO delegable = new AuthResourceVO();
+                delegable.setFuncCode("FIXTURE");
+                delegable.setOpType("BUTTON");
+                delegable.setResourceCode("fixture:read");
+                doReturn(List.of(delegable)).when(workspaceDao).delegableResources(any());
                 var roles = new RoleServiceImpl(roleDao,(tenantId, type) -> "RL0001",workspaceDao);
                 RoleDTO create = new RoleDTO(); create.setRoleCode("FIXTURE_ROLE"); create.setRoleName("角色筛选样例"); create.setRoleType("CUSTOM"); roles.add(create);
                 RoleQO roleQuery = new RoleQO(); roleQuery.setKeyword("筛选"); var rolePage = roles.pageList(roleQuery); assertEquals(1,rolePage.getTotal());

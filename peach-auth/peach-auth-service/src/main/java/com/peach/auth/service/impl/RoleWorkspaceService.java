@@ -95,6 +95,7 @@ public class RoleWorkspaceService {
     /** 两类授权在同一事务更新；修订号不匹配时拒绝覆盖，缓存仅在提交后刷新。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveGrants(RoleWorkspaceDTO input) {
+        lockTenantAuthority();
         permission("authorization:update");
         RoleVO role = locked(input.getRoleId());
         Set<String> functions = required(input.getFuncCodes());
@@ -109,6 +110,31 @@ public class RoleWorkspaceService {
 
         RoleWorkspaceVO current = snapshot(role);
         revision(input.getRevision(), current.getRevision());
+        Set<String> existingFunctions = new HashSet<>(current.getFuncCodes());
+        Set<String> existingResources = current.getResourceGrants().stream()
+                .map(item -> key(item.getFuncCode(), item.getOpType(), item.getResourceCode()))
+                .collect(Collectors.toSet());
+
+        if (existingFunctions.equals(functions) && existingResources.equals(resources)) {
+            return;
+        }
+
+        requireOrdinaryRole(role);
+        Set<String> addedFunctions = new HashSet<>(functions);
+        addedFunctions.removeAll(existingFunctions);
+        Set<String> addedResources = new HashSet<>(resources);
+        addedResources.removeAll(existingResources);
+        Set<String> activeFunctions = new HashSet<>(dao.activeFunctionCodes(role));
+        Set<String> retainedFunctions = new HashSet<>(functions);
+        retainedFunctions.retainAll(existingFunctions);
+        ThrowUtil.throwIf(!activeFunctions.containsAll(retainedFunctions),
+                () -> new BusinessException("Disabled grants must not be implicitly re-enabled"));
+
+        if (!addedFunctions.isEmpty() || !addedResources.isEmpty()) {
+            requireDelegationTarget(role);
+            checkDelegation(addedFunctions, addedResources);
+        }
+
         Map<String, FunctionVO> available = current.getFunctions().stream()
                 .filter(item -> !Integer.valueOf(1).equals(item.getIsDisable()))
                 .collect(Collectors.toMap(FunctionVO::getFuncCode, Function.identity(), (left, right) -> left));
@@ -142,13 +168,24 @@ public class RoleWorkspaceService {
             row.setResourceCode(resource.getResourceCode());
             row.setResourceName(resource.getResourceName());
             row.fillCreateTime(AdminScope.actor().getUserId());
-            granted.add(row);
+            if (addedResources.contains(resourceKey)) {
+                granted.add(row);
+            }
         }
 
-        dao.deleteResources(role);
-        dao.deleteFunctions(role);
+        for (AuthResourceVO grant : current.getResourceGrants()) {
+            if (!resources.contains(key(grant.getFuncCode(), grant.getOpType(), grant.getResourceCode()))) {
+                dao.deleteResource(role, grant);
+            }
+        }
 
-        for (String code : functions) {
+        for (String code : existingFunctions) {
+            if (!functions.contains(code)) {
+                dao.deleteFunction(role, code);
+            }
+        }
+
+        for (String code : addedFunctions) {
             AuthFunctionDO row = new AuthFunctionDO();
             row.setId(UniqueIdFacade.generateUuid());
             row.setTenantId(role.getTenantId());
@@ -198,18 +235,48 @@ public class RoleWorkspaceService {
     /** 仅替换本角色的成员，保留用户的其他角色；修订号防止旧成员列表覆盖新变更。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveMembers(RoleWorkspaceDTO input) {
+        lockTenantAuthority();
         permission("authorization:update");
         RoleVO role = locked(input.getRoleId());
         List<String> old = dao.memberCodes(role);
         revision(input.getRevision(), memberRevision(role, old));
         Set<String> desired = required(input.getUserCodes());
-        Set<String> allowed = dao.users(role).stream().map(UserVO::getUserCode).collect(Collectors.toSet());
+        Set<String> existing = new HashSet<>(old);
+        if (existing.equals(desired)) {
+            return;
+        }
+
+        requireOrdinaryRole(role);
+        Set<String> added = new HashSet<>(desired);
+        added.removeAll(existing);
+        List<UserVO> eligibleUsers = dao.users(role);
+        Set<String> allowed = eligibleUsers.stream().map(UserVO::getUserCode).collect(Collectors.toSet());
         ThrowUtil.throwIf(!allowed.containsAll(desired),
                 () -> new BusinessException("Members must belong to the current tenant organization"));
 
-        dao.deleteMembers(role);
+        if (!added.isEmpty()) {
+            requireDelegationTarget(role);
+            ThrowUtil.throwIf(eligibleUsers.stream().anyMatch(user -> added.contains(user.getUserCode())
+                            && AdminScope.actor().getUserId().equals(user.getUserId())),
+                    () -> new BusinessException("Self-assignment is not allowed"));
+            ThrowUtil.throwIf(dao.countDelegableRoleGrants(role) > 0,
+                    () -> new BusinessException("Delegation authority requires a dedicated assignment workflow"));
+            Set<String> assignedFunctions = new HashSet<>(dao.functions(role));
+            ThrowUtil.throwIf(!new HashSet<>(dao.activeFunctionCodes(role)).containsAll(assignedFunctions),
+                    () -> new BusinessException("Role has inactive grants"));
+            Set<String> assignedResources = dao.resources(role).stream()
+                    .map(item -> key(item.getFuncCode(), item.getOpType(), item.getResourceCode()))
+                    .collect(Collectors.toSet());
+            checkDelegation(assignedFunctions, assignedResources);
+        }
 
-        for (String code : desired) {
+        for (String code : existing) {
+            if (!desired.contains(code)) {
+                dao.deleteMember(role, code);
+            }
+        }
+
+        for (String code : added) {
             AuthPartyDO row = new AuthPartyDO();
             row.setId(UniqueIdFacade.generateUuid());
             row.setTenantId(role.getTenantId());
@@ -306,6 +373,49 @@ public class RoleWorkspaceService {
         ThrowUtil.throwIfNull(row,
                 () -> new BusinessException("Role does not exist or is not accessible"));
         return row;
+    }
+
+    /**
+     * 当前兼容阶段仅维护普通机构角色；保护内置管理员及其他扩大范围分配。
+     * @param role 已锁定角色
+     */
+    private void requireOrdinaryRole(RoleVO role) {
+        ThrowUtil.throwIf(!"CUSTOM".equals(role.getRoleType()) || !"ORG".equals(role.getRoleScope()),
+                () -> new BusinessException("Built-in and extended-scope roles require a dedicated administration workflow"));
+    }
+
+    /**
+     * 禁止扩大自己的角色，也不把尚未完成策略比较的角色授权作为普通机构授权。
+     * @param role 已锁定目标角色
+     */
+    private void requireDelegationTarget(RoleVO role) {
+        ThrowUtil.throwIf(dao.actorAssigned(role, AdminScope.actor().getUserId()) > 0,
+                () -> new BusinessException("Increasing permissions of an assigned role is not allowed"));
+        ThrowUtil.throwIf(dao.countExtendedPolicies(role) > 0,
+                () -> new BusinessException("Extended data and field policies require explicit scope comparison"));
+    }
+
+    /**
+     * 对每项新增许可查询操作者同机构的显式转授权路径；开通和使用权限不能替代转授。
+     * @param functions 待增加的功能
+     * @param resources 待增加的资源
+     */
+    private void checkDelegation(Set<String> functions, Set<String> resources) {
+        var actor = AdminScope.actor();
+        ThrowUtil.throwIf(!functions.isEmpty() && !new HashSet<>(dao.delegableFunctionCodes(actor)).containsAll(functions),
+                () -> new BusinessException("Function delegation permission is missing"));
+        if (!resources.isEmpty()) {
+            Set<String> allowed = dao.delegableResources(actor).stream()
+                    .map(item -> key(item.getFuncCode(), item.getOpType(), item.getResourceCode()))
+                    .collect(Collectors.toSet());
+            ThrowUtil.throwIf(!allowed.containsAll(resources),
+                    () -> new BusinessException("Resource delegation permission is missing"));
+        }
+    }
+
+    private void lockTenantAuthority() {
+        ThrowUtil.throwIfNull(dao.lockTenantAuthority(AdminScope.actor().getTenantId()),
+                () -> new BusinessException("Current tenant is unavailable"));
     }
 
     private void permission(String value) {
