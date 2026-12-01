@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 租户查询返回视图，字段来自租户主表。
@@ -24,4 +25,7 @@ public class TenantVO extends TenantDO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 5928473610592847361L;
+
+    @Schema(description = "初始化步骤，仅租户详情返回")
+    private List<TenantInitTaskVO> initTasks;
 }

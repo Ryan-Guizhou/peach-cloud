@@ -6,7 +6,7 @@
         AND ORG_ID = #{orgId}
     </sql>
 
-    <select id="hasPermission" resultType="int">
+    <sql id="activePermissionPath">
         SELECT COUNT(*)
         FROM PEACH_AUTH_RESOURCE a
         JOIN PEACH_AUTH_PARTY p
@@ -64,6 +64,24 @@
           AND COALESCE(tr.IS_DELETE, 0) = 0
           AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
           AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+    </sql>
+
+    <select id="hasPermission" resultType="int">
+        <include refid="activePermissionPath" />
+    </select>
+
+    <select id="hasTenantOrganizationPermission" resultType="int">
+        <include refid="activePermissionPath" />
+          AND r.ROLE_SCOPE = 'TENANT'
+          AND EXISTS (
+              SELECT 1 FROM PEACH_ROLE_DATA_SCOPE ds
+              WHERE ds.ROLE_ID = r.ROLE_ID
+                AND ds.BUSINESS_CODE = 'ORGANIZATION'
+                AND ds.OPERATION_CODE = #{operation,jdbcType=VARCHAR}
+                AND ds.DATA_SCOPE = 'TENANT_ALL'
+                AND ds.STATUS = 'ENABLE'
+                AND ds.IS_DELETE = 0
+          )
     </select>
 
     <select id="entitledFunctionCodes" resultType="string">

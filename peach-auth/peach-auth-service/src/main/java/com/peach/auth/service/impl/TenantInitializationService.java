@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -60,6 +61,7 @@ public class TenantInitializationService {
      * @param actorId 创建人业务ID
      * @param now 当前业务时间
      */
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
     public void register(String tenantId, String actorId, String now) {
         for (int i = 0; i < STEPS.size(); i++) {
             Step step = STEPS.get(i);
@@ -166,9 +168,31 @@ public class TenantInitializationService {
      * @return 所有步骤是否成功
      */
     public boolean isComplete(String tenantId) {
-        List<TenantInitTaskVO> rows = taskDao.selectByTenantId(tenantId);
+        List<TenantInitTaskVO> rows = tasks(tenantId);
         return STEPS.stream().allMatch(step -> rows.stream().anyMatch(
                 row -> step.code().equals(row.getTaskCode()) && "SUCCESS".equals(row.getStatus())));
+    }
+
+    /**
+     * 查询当前租户初始化进度，服务端调用者负责授权。
+     * @param tenantId 已确认租户业务ID
+     * @return 初始化步骤
+     */
+    public List<TenantInitTaskVO> tasks(String tenantId) {
+        return taskDao.selectByTenantId(tenantId);
+    }
+
+    /**
+     * 租户更名时同步技术根，保证根不被普通机构维护入口独立修改。
+     * @param tenant 已锁定且修改后的租户
+     */
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public void renameRoot(TenantVO tenant) {
+        if (StringUtil.isNotBlank(tenant.getRootOrgId())) {
+            ThrowUtil.throwIf(organizationDao.renameRoot(tenant.getTenantId(), tenant.getRootOrgId(),
+                            tenant.getTenantName(), tenant.getModifierId(), tenant.getModifyTime()) != 1,
+                    () -> new BusinessException("Tenant root organization is inconsistent"));
+        }
     }
 
     /**

@@ -36,6 +36,17 @@ public interface RoleWorkspaceDao {
     int hasPermission(@Param("actor") UserContext actor, @Param("permission") String permission);
 
     /**
+     * 检查同一有效角色路径同时拥有机构管理能力、明确租户级角色范围和已启用的租户级数据策略。
+     * 旧机构角色不能只凭按钮权限自动升级成全租户管理。
+     * @param actor 当前可信身份
+     * @param permission 已注册的机构操作资源
+     * @param operation 固定机构业务操作编码
+     * @return 有效路径数量
+     */
+    int hasTenantOrganizationPermission(@Param("actor") UserContext actor, @Param("permission") String permission,
+                                        @Param("operation") String operation);
+
+    /**
      * 锁定角色，串行化当前工作区写操作；不存在或不在当前范围时返回空。
      *
      * @param id 角色 ID

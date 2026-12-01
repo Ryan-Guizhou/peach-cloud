@@ -57,6 +57,7 @@ public class TenantServiceImpl implements ITenantService {
         TenantVO tenant = tenantDao.selectById(id);
         ThrowUtil.throwIfNull(tenant,
                 () -> new BusinessException("Tenant does not exist or has been deleted"));
+        tenant.setInitTasks(initializationService.tasks(tenant.getTenantId()));
         return tenant;
     }
 
@@ -101,6 +102,7 @@ public class TenantServiceImpl implements ITenantService {
 
         try {
             changed(tenantDao.updateDetails(tenant));
+            initializationService.renameRoot(tenant);
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Tenant code already exists");
         }

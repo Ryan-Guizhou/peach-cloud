@@ -76,8 +76,12 @@ public class RoleServiceImpl implements IRoleService {
         roleDO.setOrgId(AdminScope.actor().getOrgId());
         roleDO.setRoleCode(codeGenerator.next(roleDO.getTenantId(), "ROLE"));
         roleDO.setSkipUrl("");
-        roleDO.setRoleScope(StringUtil.nvl(roleDO.getRoleScope(),"ORG"));
-        roleDO.setRoleType(StringUtil.nvl(roleDO.getRoleType(),"CUSTOM"));
+        ThrowUtil.throwIf(StringUtil.isNotBlank(roleDTO.getRoleScope()) && !"ORG".equals(roleDTO.getRoleScope()),
+                () -> new BusinessException("Use dedicated role assignment to change the authorization scope"));
+        ThrowUtil.throwIf(StringUtil.isNotBlank(roleDTO.getRoleType()) && !"CUSTOM".equals(roleDTO.getRoleType()),
+                () -> new BusinessException("Built-in roles can only be created by system initialization"));
+        roleDO.setRoleScope("ORG");
+        roleDO.setRoleType("CUSTOM");
         roleDO.setIsDelete(roleDO.getIsDelete() == null ? PubCommonConst.LOGIC_FLASE : roleDO.getIsDelete());
         roleDO.fillCreateTime(AdminScope.actor().getUserId());
 
@@ -111,8 +115,14 @@ public class RoleServiceImpl implements IRoleService {
         ThrowUtil.throwIf(input.getSkipUrl() != null && !Objects.equals(input.getSkipUrl(), current.getSkipUrl()),
                 () -> new BusinessException("Change the login menu through the default menu entry"));
 
+        ThrowUtil.throwIf((input.getRoleScope() != null && !Objects.equals(input.getRoleScope(), current.getRoleScope()))
+                        || (input.getRoleType() != null && !Objects.equals(input.getRoleType(), current.getRoleType())),
+                () -> new BusinessException("Role type and assignment scope cannot be changed by basic role maintenance"));
+
         RoleDO change = new RoleDO();
         BeanUtils.copyProperties(input,change);
+        change.setRoleScope(current.getRoleScope());
+        change.setRoleType(current.getRoleType());
         change.setRoleCode(current.getRoleCode());
         change.setTenantId(current.getTenantId());
         change.setOrgId(current.getOrgId());

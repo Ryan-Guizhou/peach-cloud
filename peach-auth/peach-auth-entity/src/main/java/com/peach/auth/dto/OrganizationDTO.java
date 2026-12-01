@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 
@@ -30,8 +32,16 @@ public class OrganizationDTO implements Serializable {
     private String orgId;
 
     @Schema(description = "租户ID")
-    @NotBlank(message = "Tenant id must not be blank", groups = {PeachGroup.InsertGroup.class})
     private String tenantId;
+
+    @Schema(description = "父机构业务ID，新增时为空表示技术根")
+    @Size(max = 32, message = "Parent organization ID must not exceed 32 characters")
+    private String parentOrgId;
+
+    @PositiveOrZero(message = "Version must be zero or positive")
+    @Schema(description = "更新时的乐观锁版本")
+    @NotNull(message = "Organization version is required", groups = PeachGroup.UpdateGroup.class)
+    private Long version;
 
     @Schema(description = "机构编码")
     @NotBlank(message = "Organization code must not be blank", groups = {PeachGroup.InsertGroup.class})
