@@ -35,6 +35,27 @@ public final class SaTokenConstant {
     /** 用户 API 资源授权 Redis Set key 前缀。 */
     public static final String USER_API_RESOURCE_CACHE_PREFIX = "peach:security:user:api-resources:";
 
+    /** 按用户、租户及机构隔离的上下文缓存 Key 前缀。 */
+    public static final String USER_CONTEXT_CACHE_PREFIX = "peach:security:user:context:";
+
+    /**
+     * 生成当前作用域的上下文缓存键。
+     * @param userId 用户业务 ID
+     * @param tenantId 租户业务 ID
+     * @param orgId 机构业务 ID
+     * @return 当前作用域缓存键
+     */
+    public static String userContextCacheKey(String userId, String tenantId, String orgId) {
+        return USER_CONTEXT_CACHE_PREFIX + userId + ":" + tenantId + ":" + orgId;
+    }
+
+    /**
+     * 生成当前作用域的 API 权限缓存键。
+     * @param userId 用户业务 ID
+     * @param tenantId 租户业务 ID
+     * @param orgId 机构业务 ID
+     * @return 当前作用域的 API 权限缓存键
+     */
     public static String userApiResourceCacheKey(String userId, String tenantId, String orgId) {
         return USER_API_RESOURCE_CACHE_PREFIX + userId + ":" + tenantId + ":" + orgId;
     }

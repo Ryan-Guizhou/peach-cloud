@@ -1,10 +1,13 @@
 package com.peach.gateway.core.filter;
 
+import com.peach.common.constant.SaTokenConstant;
 import com.peach.gateway.core.config.GatewaySaTokenProperties;
+import com.peach.gateway.core.security.GatewayTokenContext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -15,6 +18,7 @@ import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -69,6 +73,24 @@ class GatewayAuthorizationGlobalFilterTest {
 
         verify(chain).filter(exchange);
         assertThat(exchange.getResponse().getStatusCode()).isNull();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldRejectApiPermissionWhileScopeContextIsMissing() {
+        var redis = mock(ReactiveStringRedisTemplate.class);
+        ObjectProvider<ReactiveStringRedisTemplate> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(redis);
+        when(redis.hasKey(SaTokenConstant.userContextCacheKey("user", "tenant-a", "org-a")))
+                .thenReturn(Mono.just(false));
+        var filter = new GatewayAuthorizationGlobalFilter(new GatewaySaTokenProperties(), provider, null);
+
+        Mono<Boolean> allowed = ReflectionTestUtils.invokeMethod(filter, "checkApiPermissionForContext",
+                "user", new GatewayTokenContext("tenant-a", "org-a"), "GET:/api/orders", "GET", "/api/orders");
+
+        assertThat(allowed).isNotNull();
+        assertThat(allowed.block(Duration.ofSeconds(3))).isFalse();
+        verify(redis, never()).opsForSet();
     }
 
     /**

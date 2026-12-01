@@ -1,5 +1,7 @@
 package com.peach.satoken.constant;
 
+import com.peach.common.constant.SaTokenConstant;
+
 /**
  * Satoken常量。
  *
@@ -19,7 +21,7 @@ public final class SatokenConstant {
     public static final String USER_PROFILE_CACHE_PREFIX = "peach:security:user:profile:";
 
     /** 按用户、租户及机构隔离的上下文缓存 Key 前缀。 */
-    public static final String USER_CONTEXT_CACHE_PREFIX = "peach:security:user:context:";
+    public static final String USER_CONTEXT_CACHE_PREFIX = SaTokenConstant.USER_CONTEXT_CACHE_PREFIX;
 
     /** 按用户、租户及机构隔离的按钮授权缓存 Key 前缀。 */
     public static final String USER_BUTTON_RESOURCE_CACHE_PREFIX = "peach:security:user:button-resources:";
@@ -32,7 +34,7 @@ public final class SatokenConstant {
      * @return 当前作用域缓存键
      */
     public static String userContextCacheKey(String userId, String tenantId, String orgId) {
-        return USER_CONTEXT_CACHE_PREFIX + userId + ":" + tenantId + ":" + orgId;
+        return SaTokenConstant.userContextCacheKey(userId, tenantId, orgId);
     }
 
     /**

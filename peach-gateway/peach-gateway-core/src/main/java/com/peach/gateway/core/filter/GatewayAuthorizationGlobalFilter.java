@@ -154,15 +154,22 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
                                                         String resourceCode, String method, String path) {
         String key = SaTokenConstant.userApiResourceCacheKey(
                 loginId, context.tenantId(), context.orgId());
-        return redisTemplate.opsForSet()
-                .isMember(key, resourceCode)
+        String contextKey = SaTokenConstant.userContextCacheKey(
+                loginId, context.tenantId(), context.orgId());
+        // 上下文缓存最后发布；权限刷新尚未完成时不得使用残留的 API Set。
+        return redisTemplate.hasKey(contextKey)
                 .defaultIfEmpty(false)
-                .flatMap(exactMatched -> Boolean.TRUE.equals(exactMatched)
-                        ? Mono.just(true)
-                        : redisTemplate.opsForSet()
-                        .members(key)
-                        .any(candidate -> apiResourceMatches(candidate, method, path))
-                        .defaultIfEmpty(false));
+                .flatMap(ready -> Boolean.TRUE.equals(ready)
+                        ? redisTemplate.opsForSet()
+                        .isMember(key, resourceCode)
+                        .defaultIfEmpty(false)
+                        .flatMap(exactMatched -> Boolean.TRUE.equals(exactMatched)
+                                ? Mono.just(true)
+                                : redisTemplate.opsForSet()
+                                .members(key)
+                                .any(candidate -> apiResourceMatches(candidate, method, path))
+                                .defaultIfEmpty(false))
+                        : Mono.just(false));
     }
 
     /**

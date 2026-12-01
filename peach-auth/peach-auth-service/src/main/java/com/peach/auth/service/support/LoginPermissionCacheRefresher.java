@@ -96,8 +96,8 @@ public class LoginPermissionCacheRefresher {
         UserOrgVO currentUserOrg = resolveUserOrg(userVO.getUserId(), tenantId, orgId);
         if (currentUserOrg == null) {
             String userId = userVO.getUserId();
-            stringRedisTemplate.delete(SaTokenConstant.userApiResourceCacheKey(userId, tenantId, orgId));
             stringRedisTemplate.delete(SatokenConstant.userContextCacheKey(userId, tenantId, orgId));
+            stringRedisTemplate.delete(SaTokenConstant.userApiResourceCacheKey(userId, tenantId, orgId));
             stringRedisTemplate.delete(SatokenConstant.userButtonResourceCacheKey(userId, tenantId, orgId));
             return;
         }
@@ -127,9 +127,9 @@ public class LoginPermissionCacheRefresher {
         String contextKey = SatokenConstant.userContextCacheKey(userId, tenantId, orgId);
         String apiKey = SaTokenConstant.userApiResourceCacheKey(userId, tenantId, orgId);
         String buttonKey = SatokenConstant.userButtonResourceCacheKey(userId, tenantId, orgId);
+        stringRedisTemplate.delete(contextKey);
         stringRedisTemplate.delete(apiKey);
         stringRedisTemplate.delete(buttonKey);
-        stringRedisTemplate.delete(contextKey);
         // 清除旧用户级授权键，避免不同租户机构之间共享权限。
         stringRedisTemplate.delete(SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId);
         stringRedisTemplate.delete(SatokenConstant.USER_BUTTON_RESOURCE_CACHE_PREFIX + userId);

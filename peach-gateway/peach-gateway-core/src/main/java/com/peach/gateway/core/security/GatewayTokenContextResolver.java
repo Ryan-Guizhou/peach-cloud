@@ -59,20 +59,42 @@ public class GatewayTokenContextResolver {
      * 将 Sa-Token Session 转换为完整业务上下文。
      *
      * @param session Token Session
-     * @return 完整上下文；租户或机构信息缺失时返回空信号
+     * @return 完整上下文；租户、机构或有效上下文版本缺失时返回空信号
      */
     Mono<GatewayTokenContext> toContext(SaSession session) {
         return Mono.justOrEmpty(session)
                 .flatMap(value -> {
                     String tenantId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID));
                     String orgId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
-                    if (tenantId == null || orgId == null) {
+                    String version = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION));
+                    if (tenantId == null || orgId == null || !isValidVersion(version)) {
                         return Mono.empty();
                     }
                     return Mono.just(new GatewayTokenContext(tenantId, orgId));
                 });
     }
 
+    /**
+     * 判断会话是否具有有效的上下文版本。
+     * @param version 会话上下文版本
+     * @return 正整数版本返回 true
+     */
+    private boolean isValidVersion(String version) {
+        if (version == null) {
+            return false;
+        }
+        try {
+            return Long.parseLong(version) > 0;
+        } catch (NumberFormatException exception) {
+            return false;
+        }
+    }
+
+    /**
+     * 规范化上下文字段。
+     * @param value 会话字段
+     * @return 去除首尾空格的非空值
+     */
     private String normalize(String value) {
         if (value == null || value.isBlank()) {
             return null;

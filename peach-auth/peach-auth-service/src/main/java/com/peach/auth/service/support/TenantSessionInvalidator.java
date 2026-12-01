@@ -47,9 +47,9 @@ public class TenantSessionInvalidator {
                 }
 
                 String orgId = session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID);
+                redisTemplate.delete(SatokenConstant.userContextCacheKey(userId, event.tenantId(), orgId));
                 StpUtil.logoutByTokenValue(token);
                 redisTemplate.delete(SaTokenConstant.userApiResourceCacheKey(userId, event.tenantId(), orgId));
-                redisTemplate.delete(SatokenConstant.userContextCacheKey(userId, event.tenantId(), orgId));
                 redisTemplate.delete(SatokenConstant.userButtonResourceCacheKey(userId, event.tenantId(), orgId));
             }
         }

@@ -43,13 +43,27 @@ class GatewayTokenContextResolverTest {
         SaSession session = new SaSession("token-session-complete");
         session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
         session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
+        session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
 
         assertThat(resolver.toContext(session).block())
                 .isEqualTo(new GatewayTokenContext("tenant-a", "org-a"));
     }
 
     @Test
-void shouldResolveTenantFromIndependentDeviceTokensAndReflectTenantSwitches() {
+    void shouldRejectMissingOrInvalidContextVersion() {
+        SaSession session = new SaSession("token-session-invalid-version");
+        session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
+        session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
+
+        assertThat(resolver.toContext(session).blockOptional()).isEmpty();
+        session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "0");
+        assertThat(resolver.toContext(session).blockOptional()).isEmpty();
+        session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "invalid");
+        assertThat(resolver.toContext(session).blockOptional()).isEmpty();
+    }
+
+    @Test
+    void shouldResolveTenantFromIndependentDeviceTokensAndReflectTenantSwitches() {
         String loginId = "token-context-" + UUID.randomUUID();
         String tokenA = loginWithTenantContext(loginId, "device-a", "tenant-a", "org-a");
         String tokenB = loginWithTenantContext(loginId, "device-b", "tenant-b", "org-b");
@@ -71,7 +85,7 @@ void shouldResolveTenantFromIndependentDeviceTokensAndReflectTenantSwitches() {
         }
     }
     @Test
-void shouldNotResolveTenantWhenCurrentTokenSessionContextIsCleared() {
+    void shouldNotResolveTenantWhenCurrentTokenSessionContextIsCleared() {
         String loginId = "token-context-clear-" + UUID.randomUUID();
         String token = loginWithTenantContext(loginId, "device-a", "tenant-a", "org-a");
 
@@ -93,6 +107,8 @@ void shouldNotResolveTenantWhenCurrentTokenSessionContextIsCleared() {
         first.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
         second.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-b");
         second.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-b");
+        first.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
+        second.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "2");
 
         assertThat(resolver.toContext(first).block().tenantId()).isEqualTo("tenant-a");
         assertThat(resolver.toContext(second).block().tenantId()).isEqualTo("tenant-b");
@@ -144,6 +160,7 @@ void shouldNotResolveTenantWhenCurrentTokenSessionContextIsCleared() {
     private void setTenantContext(SaSession session, String tenantId, String orgId) {
         session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, tenantId);
         session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, orgId);
+        session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
     }
 
     private GatewayTokenContext resolveCurrentToken(String token) {
