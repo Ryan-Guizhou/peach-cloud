@@ -124,7 +124,7 @@ public class PlatformMemberService {
                     protectedRoute("platformCatalog", "全局目录", "/platform-catalog", "system/platform-catalog")));
             info.setPermissionList(List.of("tenant:view", "tenant:add", "tenant:update", "tenant:status", "tenant:delete",
                     "platformMember:view", "platformMember:appoint", "platformMember:status",
-                    "platformCatalog:view", "platformCatalog:write"));
+                    "platformCatalog:view", "platformCatalog:write", "tenantCapability:view", "tenantCapability:write"));
             info.setResourceList(List.of());
             info.setDefaultRoute("/workspace");
             info.setToken(token);

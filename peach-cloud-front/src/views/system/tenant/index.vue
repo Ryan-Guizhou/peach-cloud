@@ -2,6 +2,7 @@
 import { onMounted, onBeforeUnmount, reactive, ref } from 'vue'
 import { message, type FormInstance } from 'ant-design-vue'
 import AdminLayout from '../../../layouts/admin/index.vue'
+import TenantCapabilities from './TenantCapabilities.vue'
 import { usePermission } from '../../../composables/usePermission'
 import { fetchTenants, fetchTenant, saveTenant, changeTenantStatus, deleteTenant, type Tenant, type TenantQuery, type TenantSave, type TenantStatus } from '../../../api/tenant'
 
@@ -18,6 +19,8 @@ const mutating = ref(false)
 const editing = ref<Tenant>()
 const formRef = ref<FormInstance>()
 const form = reactive<TenantSave>(emptyForm())
+const capabilityOpen = ref(false)
+const capabilityTenant = ref<Tenant>()
 const progressOpen = ref(false)
 const progressTenant = ref<Tenant>()
 const progressLoading = ref(false)
@@ -130,6 +133,12 @@ async function save() {
   }
 }
 
+function openCapabilities(row: Tenant) {
+  if (!hasPermission('tenantCapability:view')) return
+  capabilityTenant.value = row
+  capabilityOpen.value = true
+}
+
 function canActivate(row: Tenant) {
   return row.initStatus === 'SUCCESS' && Boolean(row.rootOrgId)
 }
@@ -208,6 +217,7 @@ onBeforeUnmount(() => { disposed = true; detailGeneration++; progressGeneration+
           <template v-else-if="column.dataIndex === 'actions'">
             <a-space wrap>
               <a-button v-if="hasPermission('tenant:view')" type="link" @click="openProgress(record as Tenant)">开通进度</a-button>
+              <a-button v-if="hasPermission('tenantCapability:view')" type="link" @click="openCapabilities(record as Tenant)">能力配置</a-button>
               <a-button v-if="hasPermission('tenant:update')" type="link" :disabled="detailLoading || mutating" @click="openEdit(record as Tenant)">编辑</a-button>
               <template v-if="hasPermission('tenant:status')">
                 <a-popconfirm v-if="record.status === 'PENDING' && record.initStatus === 'FAILED'" title="重新执行失败的初始化步骤？已完成的步骤不会重复执行。" ok-text="重试" cancel-text="取消" :disabled="mutating" @confirm="mutate(record as Tenant, 'PENDING')">
@@ -241,6 +251,7 @@ onBeforeUnmount(() => { disposed = true; detailGeneration++; progressGeneration+
         <a-form-item label="描述" name="description" :rules="[{ max: 500 }]"><a-textarea v-model:value="form.description" :maxlength="500" :rows="3" show-count /></a-form-item>
       </a-form>
     </a-modal>
+    <TenantCapabilities v-if="capabilityOpen && capabilityTenant" v-model:open="capabilityOpen" :tenant="capabilityTenant" />
     <a-modal v-model:open="progressOpen" :title="`开通进度 · ${progressTenant?.tenantName ?? ''}`" :footer="null" width="900px" @cancel="progressGeneration++">
       <a-space wrap class="tenant-notice">
         <a-tag>{{ initLabels[progressTenant?.initStatus ?? ''] ?? '未登记' }}</a-tag>

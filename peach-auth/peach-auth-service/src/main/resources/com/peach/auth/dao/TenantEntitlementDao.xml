@@ -65,4 +65,142 @@
           AND (START_TIME IS NULL OR START_TIME &lt;= #{now,jdbcType=VARCHAR})
           AND (END_TIME IS NULL OR END_TIME &gt; #{now,jdbcType=VARCHAR})
     </select>
+
+    <select id="selectFunctionCapabilities" resultType="com.peach.auth.vo.TenantCapabilityVO">
+        SELECT
+        d.FUNC_ID as definitionId,                        d.FUNC_CODE as definitionCode,                    d.FUNC_NAME as definitionName,                    d.PARENT_FUNC_ID as parentDefinitionId,
+        d.FUNC_SCOPE as definitionScope,                  d.IS_GRANTABLE as isGrantable,                    d.IS_REQUIRED as isRequired,                      d.IS_DISABLE as isDisable,
+        d.IS_DELETE as isDelete,                          d.TENANT_ID as definitionTenantId,                g.ID as entitlementId,                            g.STATE as state,
+        g.VERSION as version,                             g.GRANT_SOURCE as grantSource,                    g.START_TIME as startTime,                        g.END_TIME as endTime,
+        g.GRANT_TIME as grantTime,                        g.IS_DELETE as entitlementDeleted
+        FROM PEACH_FUNCTION d
+        LEFT JOIN PEACH_TENANT_FUNCTION g
+          ON g.FUNC_ID = d.FUNC_ID AND g.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+        WHERE ((d.TENANT_ID IS NULL AND COALESCE(d.IS_DELETE, 0) = 0 AND d.FUNC_SCOPE IN ('TENANT', 'SHARED'))
+            OR (g.ID IS NOT NULL AND (d.TENANT_ID IS NULL OR d.TENANT_ID = #{tenantId,jdbcType=VARCHAR})))
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword,jdbcType=VARCHAR}, d.FUNC_CODE) &gt; 0
+              OR LOCATE(#{keyword,jdbcType=VARCHAR}, d.FUNC_NAME) &gt; 0)
+        </if>
+        ORDER BY d.FUNC_CODE, d.FUNC_ID
+    </select>
+
+    <select id="lockFunctionEntitlement" resultType="com.peach.auth.vo.TenantCapabilityVO">
+        SELECT ID as entitlementId, STATE as state, VERSION as version, IS_DELETE as entitlementDeleted,
+               START_TIME as startTime, END_TIME as endTime
+        FROM PEACH_TENANT_FUNCTION
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND FUNC_ID = #{definitionId,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertManualFunction">
+        INSERT INTO PEACH_TENANT_FUNCTION (
+            ID, TENANT_ID, FUNC_ID, STATE,
+            GRANT_SOURCE, GRANT_TIME, GRANT_USER_ID, CREATED_TIME,
+            CREATOR_ID, VERSION, IS_DELETE
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{definitionId,jdbcType=VARCHAR}, 'ENABLED',
+            'MANUAL', #{now,jdbcType=VARCHAR}, #{actorId,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR},
+            #{actorId,jdbcType=VARCHAR}, 0, 0
+        )
+    </insert>
+
+    <update id="updateFunctionEntitlement">
+        UPDATE PEACH_TENANT_FUNCTION
+        SET STATE = #{state,jdbcType=VARCHAR},
+            <if test="state == 'ENABLED'">
+                GRANT_SOURCE = 'MANUAL',
+                GRANT_USER_ID = #{actorId,jdbcType=VARCHAR},
+                GRANT_TIME = #{now,jdbcType=VARCHAR},
+                START_TIME = NULL,
+                END_TIME = NULL,
+            </if>
+            VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND FUNC_ID = #{definitionId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND IS_DELETE = 0
+    </update>
+
+    <select id="selectResourceCapabilities" resultType="com.peach.auth.vo.TenantCapabilityVO">
+        SELECT
+        d.RESOURCE_ID as definitionId,                    d.RESOURCE_CODE as definitionCode,                d.RESOURCE_NAME as definitionName,                d.FUNC_ID as parentDefinitionId,
+        d.RESOURCE_SCOPE as definitionScope,              d.RESOURCE_TYPE as resourceType,                  d.IS_PRIVILEGED as isPrivileged,                  d.IS_GRANTABLE as isGrantable,
+        d.IS_REQUIRED as isRequired,                      d.IS_DISABLE as isDisable,                        d.IS_DELETE as isDelete,                          d.TENANT_ID as definitionTenantId,
+        g.ID as entitlementId,                            g.STATE as state,                                 g.VERSION as version,                             g.GRANT_SOURCE as grantSource,
+        g.START_TIME as startTime,                        g.END_TIME as endTime,                            g.GRANT_TIME as grantTime,                        g.IS_DELETE as entitlementDeleted
+        FROM PEACH_RESOURCE d
+        LEFT JOIN PEACH_TENANT_RESOURCE g
+          ON g.RESOURCE_ID = d.RESOURCE_ID AND g.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+        WHERE ((d.TENANT_ID IS NULL AND COALESCE(d.IS_DELETE, 0) = 0 AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED'))
+            OR (g.ID IS NOT NULL AND (d.TENANT_ID IS NULL OR d.TENANT_ID = #{tenantId,jdbcType=VARCHAR})))
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword,jdbcType=VARCHAR}, d.RESOURCE_CODE) &gt; 0
+              OR LOCATE(#{keyword,jdbcType=VARCHAR}, d.RESOURCE_NAME) &gt; 0)
+        </if>
+        ORDER BY d.RESOURCE_CODE, d.RESOURCE_ID
+    </select>
+
+    <select id="lockResourceEntitlement" resultType="com.peach.auth.vo.TenantCapabilityVO">
+        SELECT ID as entitlementId, STATE as state, VERSION as version, IS_DELETE as entitlementDeleted,
+               START_TIME as startTime, END_TIME as endTime
+        FROM PEACH_TENANT_RESOURCE
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND RESOURCE_ID = #{definitionId,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertManualResource">
+        INSERT INTO PEACH_TENANT_RESOURCE (
+            ID, TENANT_ID, RESOURCE_ID, STATE,
+            GRANT_SOURCE, GRANT_TIME, GRANT_USER_ID, CREATED_TIME,
+            CREATOR_ID, VERSION, IS_DELETE
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{definitionId,jdbcType=VARCHAR}, 'ENABLED',
+            'MANUAL', #{now,jdbcType=VARCHAR}, #{actorId,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR},
+            #{actorId,jdbcType=VARCHAR}, 0, 0
+        )
+    </insert>
+
+    <update id="updateResourceEntitlement">
+        UPDATE PEACH_TENANT_RESOURCE
+        SET STATE = #{state,jdbcType=VARCHAR},
+            <if test="state == 'ENABLED'">
+                GRANT_SOURCE = 'MANUAL',
+                GRANT_USER_ID = #{actorId,jdbcType=VARCHAR},
+                GRANT_TIME = #{now,jdbcType=VARCHAR},
+                START_TIME = NULL,
+                END_TIME = NULL,
+            </if>
+            VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND RESOURCE_ID = #{definitionId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND IS_DELETE = 0
+    </update>
+
+    <select id="countEnabledDependents" resultType="int">
+        SELECT (
+            SELECT COUNT(*)
+            FROM PEACH_TENANT_FUNCTION tf
+            JOIN PEACH_FUNCTION f ON f.FUNC_ID = tf.FUNC_ID
+            WHERE tf.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+              AND f.PARENT_FUNC_ID = #{definitionId,jdbcType=VARCHAR}
+              AND f.TENANT_ID IS NULL
+              AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+        ) + (
+            SELECT COUNT(*)
+            FROM PEACH_TENANT_RESOURCE tr
+            JOIN PEACH_RESOURCE r ON r.RESOURCE_ID = tr.RESOURCE_ID
+            WHERE tr.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+              AND r.FUNC_ID = #{definitionId,jdbcType=VARCHAR}
+              AND r.TENANT_ID IS NULL
+              AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
+        )
+    </select>
 </mapper>

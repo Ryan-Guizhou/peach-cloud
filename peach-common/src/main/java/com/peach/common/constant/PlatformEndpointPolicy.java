@@ -19,6 +19,8 @@ public final class PlatformEndpointPolicy {
             "POST:/auth/platform/tenant/add",
             "POST:/auth/platform/tenant/update",
             "POST:/auth/platform/tenant/status",
+            "POST:/auth/platform/tenant/capability/pageList",
+            "POST:/auth/platform/tenant/capability/status",
             "DELETE:/auth/platform/tenant/delete",
             "POST:/auth/platform/member/pageList",
             "POST:/auth/platform/member/appoint",

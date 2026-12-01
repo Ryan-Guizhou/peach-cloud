@@ -333,6 +333,14 @@
             AND COALESCE(p.IS_DELETE, 0) = 0
             AND p.PARTY_TYPE = 'USER'
             AND p.ROLE_TYPE = r.ROLE_TYPE
+            AND p.STATUS = 'ENABLE'
+            AND r.STATUS = 'ENABLE'
+            AND (p.ROLE_ID IS NULL OR p.ROLE_ID = r.ROLE_ID)
+            AND (p.USER_ID IS NULL OR EXISTS (
+                SELECT 1 FROM PEACH_USER u
+                WHERE u.USER_ID = p.USER_ID AND u.USER_CODE = p.PARTY_CODE
+                  AND COALESCE(u.IS_DELETE, 0) = 0
+            ))
             AND r.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
             AND r.ORG_ID = #{orgId,jdbcType=VARCHAR}
             AND p.PARTY_CODE = #{userCode,jdbcType=VARCHAR}
@@ -352,8 +360,19 @@
         <if test="keyword != null and keyword != ''">AND (LOCATE(#{keyword}, ROLE_CODE) &gt; 0 OR LOCATE(#{keyword}, ROLE_NAME) &gt; 0)</if>
         ORDER BY ROLE_CODE, ROLE_ID
     </select>
+    <insert id="insertReservedRole" parameterType="com.peach.auth.entity.RoleDO">
+        INSERT INTO PEACH_ROLE (
+            <include refid="allColumn" />,
+            ROLE_KEY, STATUS, VERSION
+        ) VALUES (
+            <include refid="allColumnValue" />,
+            #{roleKey,jdbcType=VARCHAR}, 'ENABLE', 0
+        )
+    </insert>
+
     <select id="selectReservedRole" resultType="com.peach.auth.vo.RoleVO">
-        SELECT <include refid="allColumnAlias" />
+        SELECT <include refid="allColumnAlias" />,
+               ROLE_KEY as roleKey, STATUS as status, VERSION as version
         FROM PEACH_ROLE
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
           AND ORG_ID = #{orgId,jdbcType=VARCHAR}

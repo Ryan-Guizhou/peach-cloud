@@ -119,6 +119,8 @@ public class TenantOwnerInvitationService {
                 () -> new BusinessException("Administrator invitation changed, sign in again"));
         var role = roleDao.selectReservedRole(choice.tenantId(), choice.orgId(), "TENANT_ADMIN");
         ThrowUtil.throwIf(role == null || !"SYSTEM".equals(role.getRoleType())
+                        || !"ENABLE".equals(role.getStatus())
+                        || (role.getRoleKey() != null && !"TENANT_ADMIN".equals(role.getRoleKey()))
                         || !"TENANT".equals(role.getRoleScope()) || Integer.valueOf(1).equals(role.getIsDelete()),
                 () -> new BusinessException("Tenant administrator role is unavailable"));
 
@@ -143,6 +145,8 @@ public class TenantOwnerInvitationService {
         assignment.setTenantId(choice.tenantId());
         assignment.setOrgId(choice.orgId());
         assignment.setRoleCode(role.getRoleCode());
+        assignment.setRoleId(role.getRoleId());
+        assignment.setUserId(userId);
         assignment.setPartyCode(userCode);
         assignment.setRoleType("SYSTEM");
         assignment.setPartyType("USER");

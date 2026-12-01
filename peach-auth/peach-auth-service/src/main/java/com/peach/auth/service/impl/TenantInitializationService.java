@@ -200,6 +200,8 @@ public class TenantInitializationService {
         if (existing != null) {
             ThrowUtil.throwIf(!"SYSTEM".equals(existing.getRoleType())
                             || !scope.equals(existing.getRoleScope())
+                            || !"ENABLE".equals(existing.getStatus())
+                            || (existing.getRoleKey() != null && !roleCode.equals(existing.getRoleKey()))
                             || Integer.valueOf(1).equals(existing.getIsDelete()),
                     () -> new BusinessException("Reserved tenant role is inconsistent"));
             return;
@@ -210,13 +212,15 @@ public class TenantInitializationService {
         role.setTenantId(tenant.getTenantId());
         role.setOrgId(rootOrgId);
         role.setRoleCode(roleCode);
+        role.setRoleKey(roleCode);
         role.setRoleName(roleName);
         role.setRoleScope(scope);
         role.setRoleType("SYSTEM");
         role.setSkipUrl("");
         role.setIsDelete(0);
         role.fillCreateTime(tenant.getCreatorId());
-        roleDao.insert(role);
+        ThrowUtil.throwIf(roleDao.insertReservedRole(role) != 1,
+                () -> new BusinessException("Unable to initialize reserved tenant role"));
     }
 
     /**

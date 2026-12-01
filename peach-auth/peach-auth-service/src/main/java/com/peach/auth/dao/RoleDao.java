@@ -26,6 +26,13 @@ public interface RoleDao extends PeachDao<RoleDO, RoleVO> {
     List<RoleVO> selectByQO(RoleQO roleQO);
 
     /**
+     * 新建租户的保留角色，显式写入稳定系统角色键。
+     * @param role 已校验归属的系统角色
+     * @return 影响行数
+     */
+    int insertReservedRole(RoleDO role);
+
+    /**
      * 查询租户技术根上的保留角色编码，包括已删除记录以识别唯一键冲突。
      * @param tenantId 真实租户业务ID
      * @param orgId 已核验的技术根机构ID

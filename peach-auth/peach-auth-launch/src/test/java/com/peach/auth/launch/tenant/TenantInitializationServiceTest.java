@@ -121,12 +121,15 @@ class TenantInitializationServiceTest {
         when(taskDao.claimStep(eq(task), anyString(), anyString(), anyString())).thenReturn(1);
         when(taskDao.completeStep(eq(task), anyString(), anyString())).thenReturn(1);
 
+        when(roleDao.insertReservedRole(any())).thenReturn(1);
         service.initializeStep(task);
 
         ArgumentCaptor<RoleDO> roles = ArgumentCaptor.forClass(RoleDO.class);
-        verify(roleDao, times(2)).insert(roles.capture());
+        verify(roleDao, times(2)).insertReservedRole(roles.capture());
         assertEquals(List.of("TENANT_ADMIN", "TENANT_USER"),
                 roles.getAllValues().stream().map(RoleDO::getRoleCode).toList());
+        assertEquals(List.of("TENANT_ADMIN", "TENANT_USER"),
+                roles.getAllValues().stream().map(RoleDO::getRoleKey).toList());
         assertEquals("TENANT", roles.getAllValues().get(0).getRoleScope());
         assertEquals("SYSTEM", roles.getAllValues().get(0).getRoleType());
         verify(taskDao).completeStep(eq(task), anyString(), anyString());
