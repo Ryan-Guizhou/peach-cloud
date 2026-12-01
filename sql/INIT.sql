@@ -1,5 +1,5 @@
 -- First release system seed. Generated exclusively from an isolated empty database.
--- Existing default-account credential contract is preserved; change it before exposing this development installation.
+-- Isolated development fixture only. The existing demo password is stored as a salted hash; do not expose this account in production.
 SET NAMES utf8mb4 ;
 
 
@@ -1073,7 +1073,7 @@ INSERT INTO `PEACH_TENANT` (`ID`,`TENANT_ID`,`TENANT_CODE`,`TENANT_NAME`,`TENANT
 ('0a8e3d5f7c4b4e3a9d2c1b0f8e6a5c4d','0a8e3d5f7c4b4e3a9d2c1b0f8e6a5c4d','DEFAULT','默认租户','ENTERPRISE','ACTIVE',NULL,NULL,NULL,NULL,'2026-04-05 00:00:00',NULL,0,0,'3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e',NULL,'2026-04-05 00:00:00','3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e',NULL,'2026-04-05 00:00:00',NULL,NULL);
 
 INSERT INTO `PEACH_USER` (`USER_ID`,`USER_CODE`,`PASSWORD`,`USER_NAME`,`IDENTITY_CODE`,`INVLIDATE`,`AUTH_MODE`,`STATUS`,`UNLOCK_TIME`,`MENU_STYLE`,`MENU_ROLE`,`LASTEST_LOGIN`,`ERROR_COUNT`,`START_DATE`,`END_DATE`,`MOBILE_PHONE`,`EMAIL`,`TENANT_ID`,`DEFAULT_ORG_ID`,`CREATED_TIME`,`CREATOR_ID`,`MODIFY_TIME`,`MODIFIER_ID`,`IS_DELETE`,`IS_MODIFY`,`PASSWD_MODIFY_TIME`) VALUES
-('3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e','admin','MTIzNDU2','系统管理员',NULL,NULL,'PASSWORD','1',NULL,'LEFT','RL0001',NULL,NULL,'2026-01-01','2099-12-31','13800000001','admin@peach.com','0a8e3d5f7c4b4e3a9d2c1b0f8e6a5c4d','1b9f4e6a8d3c4f2b9a7e5d1c0b8f6a4e','2026-04-05 00:00:00','3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e','2026-04-05 00:00:00','3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e',0,1,NULL);
+('3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e','admin','pbkdf2-sha256$600000$DwO/kEnfnQkAmG12yma6NQ==$xWmDIhv8OZCVpMdpwSUWLHJBljYbhS9mWV2hZMngXq8=','系统管理员',NULL,NULL,'PASSWORD','1',NULL,'LEFT','RL0001',NULL,NULL,'2026-01-01','2099-12-31','13800000001','admin@peach.com','0a8e3d5f7c4b4e3a9d2c1b0f8e6a5c4d','1b9f4e6a8d3c4f2b9a7e5d1c0b8f6a4e','2026-04-05 00:00:00','3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e','2026-04-05 00:00:00','3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e',0,1,NULL);
 
 INSERT INTO `PEACH_USER_ORG` (`ID`,`USER_ID`,`TENANT_ID`,`ORG_ID`,`IS_DEFAULT`,`STATUS`,`CREATED_TIME`,`CREATOR_ID`,`MODIFY_TIME`,`MODIFIER_ID`,`IS_DELETE`) VALUES
 ('4e6a8d3c1b9f4e2a8c5d7f0b6a3e9c1d','3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e','0a8e3d5f7c4b4e3a9d2c1b0f8e6a5c4d','1b9f4e6a8d3c4f2b9a7e5d1c0b8f6a4e',1,'ENABLE','2026-04-05 00:00:00','3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e','2026-04-05 00:00:00','3d7f6a5c8e4b4d1a9c2e0f7b6a5d3c8e',0),

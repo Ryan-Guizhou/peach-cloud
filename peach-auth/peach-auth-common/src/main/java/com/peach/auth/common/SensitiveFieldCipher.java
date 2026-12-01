@@ -73,7 +73,7 @@ public final class SensitiveFieldCipher {
     }
 
     /**
-     * 加密敏感字段；已加密或空值原样返回。
+     * 加密敏感字段。写入入口仅接受明文，不允许外部传入存储密文。
      *
      * @param plainText 明文
      * @return 十六进制密文
@@ -84,7 +84,7 @@ public final class SensitiveFieldCipher {
         }
         String normalized = StringUtil.trim(plainText);
         if (isEncrypted(normalized)) {
-            return normalized;
+            throw new IllegalArgumentException("Stored ciphertext is not a valid field input");
         }
         try {
             return AES.encrypt(normalized);
@@ -94,19 +94,22 @@ public final class SensitiveFieldCipher {
     }
 
     /**
-     * 解密敏感字段；历史明文或解密失败时原样返回，兼容存量数据。
+     * 解密已识别的存储密文；未知格式或解密失败时返回安全空值。
      *
      * @param cipherText 密文或历史明文
-     * @return 解密后的明文，或原值
+     * @return 解密后的明文；不可解密时返回 null
      */
     public static String decrypt(String cipherText) {
-        if (StringUtil.isBlank(cipherText) || !isEncrypted(cipherText)) {
-            return cipherText;
+        if (StringUtil.isBlank(cipherText)) {
+            return null;
+        }
+        if (!isEncrypted(cipherText)) {
+            return null;
         }
         try {
             return AES.decrypt(StringUtil.trim(cipherText));
-        } catch (GeneralSecurityException exception) {
-            return cipherText;
+        } catch (GeneralSecurityException | RuntimeException exception) {
+            return null;
         }
     }
 

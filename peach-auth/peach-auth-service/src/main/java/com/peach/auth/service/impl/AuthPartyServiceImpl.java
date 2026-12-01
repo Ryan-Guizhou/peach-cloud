@@ -1,25 +1,21 @@
 package com.peach.auth.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.dao.AuthPartyDao;
 import com.peach.auth.dto.UserRoleAuthDTO;
 import com.peach.auth.entity.AuthPartyDO;
 import com.peach.auth.qo.AuthPartyQO;
 import com.peach.auth.service.IAuthPartyService;
-import com.peach.auth.service.support.AuthLogSupport;
-import com.peach.auth.service.support.LoginPermissionCacheRefresher;
 import com.peach.auth.vo.AuthPartyVO;
-import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.constant.PubCommonConst;
-import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
+import com.peach.auth.dao.RoleWorkspaceDao;
+import com.peach.auth.service.support.AdminScope;
+import com.peach.common.exception.BusinessException;
+import com.peach.common.util.ThrowUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -37,9 +33,7 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
 
     private final AuthPartyDao authPartyDao;
 
-    private final AuthLogSupport authLogSupport;
-
-    private final LoginPermissionCacheRefresher loginPermissionCacheRefresher;
+    private final RoleWorkspaceDao workspaceDao;
 
     @Override
     public List<AuthPartyVO> listUserRoles(AuthPartyQO authPartyQO) {
@@ -50,58 +44,23 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void saveUserRoles(UserRoleAuthDTO userRoleAuthDTO) {
-        AuthPartyDO deleteQuery = new AuthPartyDO();
-        deleteQuery.setTenantId(userRoleAuthDTO.getTenantId());
-        deleteQuery.setOrgId(userRoleAuthDTO.getOrgId());
-        deleteQuery.setPartyCode(userRoleAuthDTO.getUserCode());
-        deleteQuery.setPartyType("USER");
-        authPartyDao.del(deleteQuery);
-
-        List<AuthPartyDO> bindings = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(userRoleAuthDTO.getRoleCodeList())) {
-            for (String roleCode : userRoleAuthDTO.getRoleCodeList()) {
-                if (StringUtil.isBlank(roleCode)) {
-                    continue;
-                }
-                AuthPartyDO authPartyDO = new AuthPartyDO();
-                authPartyDO.setId(UniqueIdFacade.nextId());
-                authPartyDO.setTenantId(userRoleAuthDTO.getTenantId());
-                authPartyDO.setOrgId(userRoleAuthDTO.getOrgId());
-                authPartyDO.setRoleCode(StringUtil.trim(roleCode));
-                authPartyDO.setRoleType("CUSTOM");
-                authPartyDO.setPartyCode(userRoleAuthDTO.getUserCode().trim());
-                authPartyDO.setPartyType("USER");
-                authPartyDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
-                authPartyDO.fillCreateTime(currentOperator());
-                bindings.add(authPartyDO);
-            }
-        }
-        if (!bindings.isEmpty()) {
-            authPartyDao.batchInsert(bindings);
-        }
-
-        authLogSupport.recordUserRoleGrant(
-                userRoleAuthDTO.getTenantId(),
-                userRoleAuthDTO.getOrgId(),
-                userRoleAuthDTO.getUserCode(),
-                "用户角色绑定，用户账号：" + userRoleAuthDTO.getUserCode()
-                        + "，角色数量：" + bindings.size());
-
-        loginPermissionCacheRefresher.refreshUserByCode(
-                userRoleAuthDTO.getTenantId(),
-                userRoleAuthDTO.getOrgId(),
-                userRoleAuthDTO.getUserCode());
+        AdminScope.actor();
+        throw new BusinessException("Use the atomic role workspace to maintain grants and members");
     }
 
     private AuthPartyDO buildQuery(AuthPartyQO authPartyQO) {
+        var actor = AdminScope.actor();
+        ThrowUtil.throwIf(workspaceDao.hasPermission(actor, "role:view") == 0
+                        && workspaceDao.hasPermission(actor, "authorization:update") == 0,
+                () -> new BusinessException("No permission to view role grants"));
         AuthPartyDO authPartyDO = new AuthPartyDO();
+        authPartyDO.setTenantId(actor.getTenantId());
+        authPartyDO.setOrgId(actor.getOrgId());
+        authPartyDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         if (authPartyQO == null) {
             return authPartyDO;
         }
-        authPartyDO.setTenantId(authPartyQO.getTenantId());
-        authPartyDO.setOrgId(authPartyQO.getOrgId());
         authPartyDO.setPartyCode(authPartyQO.getPartyCode());
         authPartyDO.setPartyType(authPartyQO.getPartyType());
         authPartyDO.setRoleCode(authPartyQO.getRoleCode());
@@ -109,12 +68,4 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
         return authPartyDO;
     }
 
-    private String currentOperator() {
-        try {
-            String userId = StpUtil.getLoginIdAsString();
-            return StringUtil.nvl(userId);
-        } catch (RuntimeException exception) {
-            return null;
-        }
-    }
 }
