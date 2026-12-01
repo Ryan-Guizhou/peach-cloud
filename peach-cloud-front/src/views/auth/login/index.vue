@@ -96,12 +96,12 @@ const handleSubmit = async () => {
       password: encryptedPassword,
       captchaVerification: captchaRequired.value ? captchaVerification.value : undefined,
     })
-    if ('loginState' in loginInfo && loginInfo.loginState === 'CONTEXT_REQUIRED') {
+    if ('loginState' in loginInfo) {
       contextSelection.value = loginInfo
       selectedChoice.value = ''
       return
     }
-    await finishLogin(loginInfo as LoginInfo)
+    await finishLogin(loginInfo)
   } catch (error: unknown) {
     formError.value = error instanceof Error ? error.message : '登录失败，请稍后重试'
     captchaVerification.value = ''

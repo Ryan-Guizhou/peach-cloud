@@ -148,7 +148,7 @@ public class UserServiceImpl implements IUserService {
                 environment.getProperty("peach.auth.legacy-password-upgrade-until"), Instant.now());
         if (!PasswordCredentialSupport.matches(decryptPassword, stored, legacyAllowed)) {
             LoginAuditContext.reason("BAD_CREDENTIALS");
-            log.warn("Username or password validation failed, username={}", username);
+            log.warn("Username or password validation failed");
             LoginLockStatusVO failureStatus = loginLockService.recordFailure(username);
             if (failureStatus.isLocked()) {
                 LoginAuditContext.reason("ACCOUNT_LOCKED");

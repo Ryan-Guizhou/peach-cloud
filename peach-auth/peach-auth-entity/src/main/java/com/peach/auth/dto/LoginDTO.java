@@ -5,6 +5,7 @@ import java.io.Serial;
 import com.peach.auth.group.LoginGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import lombok.ToString;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -32,6 +33,7 @@ public class LoginDTO implements Serializable {
     @Schema(description = "密码")
     @NotBlank(message = "Password must not be blank", groups = {LoginGroup.Login.class})
     @Size(max = 1024, message = "Password ciphertext must not exceed 1024 characters", groups = {LoginGroup.Login.class})
+    @ToString.Exclude
     private String password;
 
 
@@ -43,6 +45,7 @@ public class LoginDTO implements Serializable {
 
     @Schema(description = "滑块验证码二次校验凭证，启用验证码时须先通过 /auth/checkCaptcha 获取")
     @Size(max = 2048, message = "Captcha credential must not exceed 2048 characters", groups = {LoginGroup.Login.class})
+    @ToString.Exclude
     private String captchaVerification;
 
     @Schema(description = "验证码客户端标识，与 getCaptcha/checkCaptcha 保持一致")
