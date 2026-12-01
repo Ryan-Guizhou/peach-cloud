@@ -117,11 +117,14 @@ public class PlatformMemberService {
             role.setAuthDomain("PLATFORM");
             info.setRoleList(List.of(role));
             info.setMenuList(List.of(protectedMenu("platformTenant", "租户管理", "/tenant", 1),
-                    protectedMenu("platformMember", "平台成员", "/platform-members", 2)));
+                    protectedMenu("platformMember", "平台成员", "/platform-members", 2),
+                    protectedMenu("platformCatalog", "全局目录", "/platform-catalog", 3)));
             info.setRouterList(List.of(protectedRoute("platformTenant", "租户管理", "/tenant", "system/tenant"),
-                    protectedRoute("platformMember", "平台成员", "/platform-members", "system/platform-member")));
+                    protectedRoute("platformMember", "平台成员", "/platform-members", "system/platform-member"),
+                    protectedRoute("platformCatalog", "全局目录", "/platform-catalog", "system/platform-catalog")));
             info.setPermissionList(List.of("tenant:view", "tenant:add", "tenant:update", "tenant:status", "tenant:delete",
-                    "platformMember:view", "platformMember:appoint", "platformMember:status"));
+                    "platformMember:view", "platformMember:appoint", "platformMember:status",
+                    "platformCatalog:view", "platformCatalog:write"));
             info.setResourceList(List.of());
             info.setDefaultRoute("/workspace");
             info.setToken(token);

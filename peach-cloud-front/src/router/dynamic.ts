@@ -36,6 +36,7 @@ export const fallbackAdminRoutes: AdminRouteConfig[] = [
   { path: '/user', name: 'user-manage', componentPath: 'system/user', meta: { title: '用户管理', menuCode: 'user', permissionCode: 'user:view' } },
   { path: '/tenant', name: 'tenant-manage', componentPath: 'system/tenant', meta: { title: '租户管理', menuCode: 'tenant', permissionCode: 'tenant:view' } },
   { path: '/platform-members', name: 'platform-members', componentPath: 'system/platform-member', meta: { title: '平台成员', menuCode: 'platformMember', permissionCode: 'platformMember:view' } },
+  { path: '/platform-catalog', name: 'platform-catalog', componentPath: 'system/platform-catalog', meta: { title: '全局目录', menuCode: 'platformCatalog', permissionCode: 'platformCatalog:view' } },
   { path: '/role', name: 'role-manage', componentPath: 'system/role', meta: { title: '角色管理', menuCode: 'role', permissionCode: 'role:view' } },
   { path: '/menu', name: 'menu-manage', componentPath: 'system/menu', meta: { title: '菜单管理', menuCode: 'menu', permissionCode: 'menu:view' } },
   { path: '/router', name: 'router-manage', componentPath: 'system/router', meta: { title: '路由管理', menuCode: 'router', permissionCode: 'router:view' } },
