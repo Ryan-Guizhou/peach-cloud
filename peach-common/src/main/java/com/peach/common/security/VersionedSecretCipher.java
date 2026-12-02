@@ -24,14 +24,23 @@ import java.util.Locale;
  */
 public final class VersionedSecretCipher {
 
+    /** 每次加密生成独立随机 nonce 的随机源。 */
     private static final SecureRandom RANDOM = new SecureRandom();
 
+    /** 旧密文维护窗口的截止时间格式。 */
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private VersionedSecretCipher() {
         throw new IllegalStateException("Utility class");
     }
 
+    /**
+     * 使用当前密钥版本及独立随机 nonce 加密明文，不接受已有密文作为输入。
+     * @param plain 待加密明文
+     * @return 带版本标识的密文，空白值原样返回
+     * @throws IllegalArgumentException 输入已带有密文版本前缀
+     * @throws IllegalStateException 密钥不可用或加密失败
+     */
     public static String encrypt(String plain) {
         if (plain == null || plain.isBlank()) {
             return plain;
@@ -58,6 +67,12 @@ public final class VersionedSecretCipher {
         }
     }
 
+    /**
+     * 验证并解密带版本密文，仅在显式维护窗口内接受可识别的旧密文。
+     * @param stored 存储的密文
+     * @return 解密后的明文，空白值返回 null
+     * @throws IllegalStateException 密钥不可用、密文认证失败或旧格式未获准读取
+     */
     public static String decrypt(String stored) {
         if (stored == null || stored.isBlank()) {
             return null;
@@ -98,6 +113,10 @@ public final class VersionedSecretCipher {
         }
     }
 
+    /**
+     * 校验当前密钥可用，并清理本次读取的密钥字节。
+     * @throws IllegalStateException 密钥未配置或格式无效
+     */
     public static void requireConfigured() {
         byte[] key = key(activeId());
         Arrays.fill(key, (byte) 0);
@@ -107,6 +126,11 @@ public final class VersionedSecretCipher {
         return ("PeachCloud:secret:v2:" + keyId).getBytes(StandardCharsets.UTF_8);
     }
 
+    /**
+     * 读取当前加密密钥版本，校验标识仅包含允许的字符。
+     * @return 当前密钥版本标识
+     * @throws IllegalStateException 密钥版本标识无效
+     */
     private static String activeId() {
         String value = configured("peach.common.encrypt.aes.key-id", "PEACH_COMMON_ENCRYPT_AES_KEY_ID");
         String result = value == null ? "primary" : value;
@@ -116,6 +140,12 @@ public final class VersionedSecretCipher {
         return result;
     }
 
+    /**
+     * 按密文中的版本读取并校验对应 AES 密钥，不回退到其他版本。
+     * @param keyId 密钥版本标识
+     * @return 由调用方负责清理的密钥字节
+     * @throws IllegalStateException 引用的密钥不可用或长度无效
+     */
     private static byte[] key(String keyId) {
         if (keyId.equals(activeId())) {
             return EncryptKeyResolver.resolve(EncryptKeyProfile.AES);
@@ -134,6 +164,12 @@ public final class VersionedSecretCipher {
         return key;
     }
 
+    /**
+     * 优先读取显式系统属性，再读取环境变量，忽略空白配置。
+     * @param property 系统属性名
+     * @param variable 环境变量名
+     * @return 配置值，未设置时返回 null
+     */
     private static String configured(String property, String variable) {
         String value = System.getProperty(property);
         if (value == null || value.isBlank()) {

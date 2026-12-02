@@ -12,6 +12,11 @@ public final class InternalEndpointPolicy {
         throw new IllegalStateException("Utility class");
     }
 
+    /**
+     * 判断请求是否属于仅接受服务身份的入口，不将历史文件业务路径视为内部服务授权。
+     * @param path 原始请求路径
+     * @return 是否需要服务身份校验
+     */
     public static boolean requiresServiceIdentity(String path) {
         if (path == null) {
             return false;

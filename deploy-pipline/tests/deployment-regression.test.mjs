@@ -173,7 +173,7 @@ test('MySQL initialization tracks completion and verifies the expected schema in
   assert.doesNotMatch(script, /existing schema detected[\s\S]*skipping baseline initialization/i);
 });
 
-test('MySQL critical seed checks match the tenant and organization baseline', () => {
+test('MySQL critical seed checks match the SaaS platform catalogue', () => {
   const script = read('scripts/init/init-mysql.sh');
   const schema = read('init/mysql/schema/ALL_TABLE_CREATE.sql');
   const tables = new Set([...schema.matchAll(/^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?([A-Z0-9_]+)/gmi)]
@@ -184,14 +184,41 @@ test('MySQL critical seed checks match the tenant and organization baseline', ()
   assert.equal(checks.length, 2);
   assert.equal(checks[0], checks[1], 'Readiness and post-recovery verification must agree');
   for (const query of checks) {
-    assert.match(query, /FROM PEACH_TENANT WHERE TENANT_CODE = 'DEFAULT'/);
-    assert.match(query, /FROM PEACH_ORGANIZATION O\s+JOIN PEACH_TENANT T ON T\.TENANT_ID = O\.TENANT_ID\s+WHERE T\.TENANT_CODE = 'DEFAULT' AND O\.ORG_CODE = 'DEFAULT'/);
-    assert.match(query, /FROM PEACH_USER WHERE USER_CODE = 'admin'/);
+    assert.match(query, /FROM PEACH_FUNCTION WHERE FUNC_CODE = 'F0001' AND TENANT_ID IS NULL/);
+    assert.match(query, /FROM PEACH_ROLE WHERE ROLE_KEY = 'PLATFORM_SUPER_ADMIN' AND TENANT_ID IS NULL/);
+    assert.match(query, /FROM PEACH_AUTH_REVISION WHERE DOMAIN_KEY = 'GLOBAL'/);
+    assert.match(query, /FROM PEACH_VALUE_SET\s+WHERE VALUE_SET_CODE = 'AUTH_LOGIN_CONFIG' AND DOMAIN_KEY = 'PLATFORM' AND SCOPE_REF = 'PLATFORM'/);
+    assert.doesNotMatch(query, /\b(?:PEACH_TENANT|PEACH_ORGANIZATION|PEACH_USER)\b/);
     assert.doesNotMatch(query, /\bPEACH_APPLICATION\b/i);
     for (const [, table] of query.matchAll(/\b(?:FROM|JOIN)\s+([A-Z0-9_]+)/gi)) {
       assert.ok(tables.has(table.toUpperCase()), 'Seed check references missing baseline table: ' + table);
     }
   }
+});
+
+test('MySQL catalogue seed includes required columns from the actual schema', () => {
+  const schema = read('init/mysql/schema/ALL_TABLE_CREATE.sql');
+  const seed = read('init/mysql/data/INIT.sql');
+  const tables = new Map([...schema.matchAll(/^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?([A-Z0-9_]+)`?\s*\(([\s\S]*?)\n\)[^;]*;/gmi)]
+    .map(([, table, columns]) => [table, columns]));
+  const inserts = [...seed.matchAll(/^INSERT INTO `([A-Z0-9_]+)` \((.+)\) VALUES$/gm)];
+  assert.ok(inserts.length > 0);
+  for (const [, table, columnList] of inserts) {
+    assert.ok(tables.has(table), 'Seed references missing table: ' + table);
+    const columns = new Set([...columnList.matchAll(/`([A-Z0-9_]+)`/g)].map(([, name]) => name));
+    const definitions = [...tables.get(table).matchAll(/^\s*`([A-Z0-9_]+)`\s+(.+)$/gm)];
+    for (const [, column, definition] of definitions) {
+      const attributes = definition.split(/\bCOMMENT\b/i)[0];
+      if (/\bNOT NULL\b/i.test(attributes) && !/\b(?:DEFAULT|GENERATED|AUTO_INCREMENT)\b/i.test(attributes)) {
+        assert.ok(columns.has(column), table + '.' + column + ' is required by the schema');
+      }
+    }
+    for (const column of columns) {
+      assert.ok(definitions.some(([, name]) => name === column), table + '.' + column + ' is not in the schema');
+    }
+  }
+  assert.match(seed, /^INSERT INTO `PEACH_ROUTER` .*`MODULE_CODE`,`ROUTER_LEVEL`.* VALUES$/m);
+  assert.doesNotMatch(seed, /^INSERT INTO `(?:PEACH_TENANT|PEACH_ORGANIZATION|PEACH_USER)`/m);
 });
 
 test('secret-bearing generated files are private and removed on every exit path', () => {

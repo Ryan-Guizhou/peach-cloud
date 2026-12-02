@@ -85,6 +85,12 @@ public final class PlatformEndpointPolicy {
                 || servicePath(path).startsWith("/auth/userOperLog/"));
     }
 
+    /**
+     * 判断请求是否为两域均可访问的本人账号操作，不授予客户业务数据权限。
+     * @param method 请求方法
+     * @param path 请求路径
+     * @return 是否为本人账号操作
+     */
     public static boolean isAccountOperation(String method, String path) {
         return method != null && path != null && (ACCOUNT.contains(method + ":" + servicePath(path))
                 || ("POST".equals(method) && servicePath(path).matches("/auth/profile/avatar/[A-Za-z0-9_-]{1,64}/select")));

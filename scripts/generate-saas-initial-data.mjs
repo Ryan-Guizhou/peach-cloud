@@ -97,7 +97,8 @@ let ordinal = 0;
 for (const row of routes) {
   add('PEACH_ROUTER', { ROUTER_ID: id(`router:${row.ROUTER_CODE}`), ROUTER_CODE: row.ROUTER_CODE, ROUTER_NAME: row.ROUTER_NAME,
     ROUTER_URL: row.ROUTER_URL, FUNC_ID: id(`function:${row.FUNC_CODE}`), FUNC_CODE: row.FUNC_CODE, FILE_PATH: row.FILE_PATH,
-    TENANT_ID: null, IS_AUTH: 1, IS_CACHE: 0, IS_DISABLE: 0, IS_DELETE: 0, VERSION: 0, CREATED_TIME: now });
+    TENANT_ID: null, IS_AUTH: 1, IS_CACHE: 0, IS_DISABLE: 0, IS_DELETE: 0, VERSION: 0, CREATED_TIME: now,
+    MODULE_CODE: row.FUNC_CODE === 'F0002' ? 'system' : row.FILE_PATH.split('/')[0], ROUTER_LEVEL: 2 });
   const menu = source.PEACH_MENU.find(item => item.FUNC_CODE === row.FUNC_CODE);
   add('PEACH_MENU', { MENU_ID: id(`menu:${row.FUNC_CODE}`), MENU_CODE: menu?.MENU_CODE ?? `M${row.FUNC_CODE.slice(1)}`,
     MENU_NAME: row.ROUTER_NAME, MENU_URL: row.ROUTER_URL, PARENT_MENU_ID: null, FUNC_ID: id(`function:${row.FUNC_CODE}`),

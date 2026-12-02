@@ -20,7 +20,22 @@ public final class ServiceRequestSignature {
         throw new IllegalStateException("Utility class");
     }
 
-    /** 生成固定字段顺序的 HMAC-SHA256 签名，不接受换行分隔符注入。 */
+    /**
+     * 生成固定字段顺序的 HMAC-SHA256 签名，不接受换行分隔符注入。
+     * @param key Base64 编码的服务签名密钥
+     * @param caller 调用服务
+     * @param audience 目标服务
+     * @param action 调用用途
+     * @param tenantId 目标租户
+     * @param method 请求方法
+     * @param path 请求路径
+     * @param timestamp 请求时间
+     * @param nonce 请求随机数
+     * @param body 请求正文
+     * @return URL 安全 Base64 签名
+     * @throws IllegalArgumentException 签名输入或密钥无效
+     * @throws IllegalStateException 签名算法不可用
+     */
     public static String sign(String key, String caller, String audience, String action, String tenantId,
                               String method, String path, String timestamp, String nonce, byte[] body) {
         try {
@@ -44,7 +59,12 @@ public final class ServiceRequestSignature {
         }
     }
 
-    /** 常量时间核对签名，不输出实际签名。 */
+    /**
+     * 常量时间核对签名，不输出实际签名。
+     * @param expected 预期签名
+     * @param actual 请求携带的签名
+     * @return 是否匹配
+     */
     public static boolean matches(String expected, String actual) {
         return actual != null && actual.length() == expected.length()
                 && MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII), actual.getBytes(StandardCharsets.US_ASCII));
