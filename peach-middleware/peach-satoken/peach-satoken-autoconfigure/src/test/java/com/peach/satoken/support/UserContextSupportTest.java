@@ -15,6 +15,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -25,6 +27,12 @@ import static org.mockito.Mockito.when;
  */
 class UserContextSupportTest {
 
+    /** 全局授权修订测试值。 */
+    private static final String GLOBAL_REVISION = "1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    /** 租户授权修订测试值。 */
+    private static final String TENANT_REVISION = "2:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
     /**
      * 验证独立令牌各自恢复作用域，不依赖最近登录的用户资料。
      */
@@ -34,6 +42,7 @@ class UserContextSupportTest {
         ValueOperations<String, String> values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
         when(values.get(SaTokenConstant.userAuthVersionKey("user"))).thenReturn("0");
+        stubRevisions(values, "tenant-a", "tenant-b");
         HashOperations<String, Object, Object> hashes = mock(HashOperations.class);
         when(redis.opsForHash()).thenReturn(hashes);
         when(hashes.entries(SatokenConstant.USER_PROFILE_CACHE_PREFIX + "user")).thenReturn(Map.of(
@@ -41,10 +50,6 @@ class UserContextSupportTest {
                 SatokenConstant.USER_PROFILE_FIELD_USER_CODE, "user-code",
                 SatokenConstant.USER_PROFILE_FIELD_TENANT_ID, "tenant-b",
                 SatokenConstant.USER_PROFILE_FIELD_ORG_ID, "org-b"));
-        when(hashes.entries(SatokenConstant.userContextCacheKey("user", "tenant-a", "org-a")))
-                .thenReturn(scope("tenant-a", "org-a"));
-        when(hashes.entries(SatokenConstant.userContextCacheKey("user", "tenant-b", "org-b")))
-                .thenReturn(scope("tenant-b", "org-b"));
         var logic = mock(StpLogic.class);
         var first = session("tenant-a", "org-a", "101");
         var second = session("tenant-b", "org-b", "202");
@@ -58,6 +63,8 @@ class UserContextSupportTest {
             stp.when(StpUtil::getTokenValue).thenReturn("token-a", "token-b");
             var contextA = support.getUserContextByUserId("user");
             var contextB = support.getUserContextByUserId("user");
+            assertThat(contextA).isNotNull();
+            assertThat(contextB).isNotNull();
             assertThat(contextA.getTenantId()).isEqualTo("tenant-a");
             assertThat(contextA.getOrgId()).isEqualTo("org-a");
             assertThat(contextA.getContextVersion()).isEqualTo(101);
@@ -68,26 +75,33 @@ class UserContextSupportTest {
     }
 
     /**
-     * 验证缺少指定作用域缓存时拒绝恢复，不回退到用户资料。
+     * 验证缺少令牌独立作用域快照时拒绝恢复，不回退到用户资料。
      */
     @Test
-    void shouldRejectMissingScopedCacheWithoutFallingBackToUserProfile() {
+    void shouldRejectMissingScopedSnapshotWithoutFallingBackToUserProfile() {
         var redis = mock(StringRedisTemplate.class);
         ValueOperations<String, String> values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
         when(values.get(SaTokenConstant.userAuthVersionKey("user"))).thenReturn("0");
+        stubRevisions(values, "tenant-a");
         HashOperations<String, Object, Object> hashes = mock(HashOperations.class);
         when(redis.opsForHash()).thenReturn(hashes);
-        when(hashes.entries(SatokenConstant.userContextCacheKey("user", "tenant-a", "org-a")))
-                .thenReturn(Map.of());
+        when(hashes.entries(SatokenConstant.USER_PROFILE_CACHE_PREFIX + "user"))
+                .thenReturn(Map.of(SatokenConstant.USER_PROFILE_FIELD_USER_ID, "user",
+                        SatokenConstant.USER_PROFILE_FIELD_USER_CODE, "user-code",
+                        SatokenConstant.USER_PROFILE_FIELD_TENANT_ID, "tenant-a",
+                        SatokenConstant.USER_PROFILE_FIELD_ORG_ID, "org-a"));
         var logic = mock(StpLogic.class);
-        when(logic.getTokenSessionByToken("token-a", false)).thenReturn(session("tenant-a", "org-a", "101"));
+        var tokenSession = session("tenant-a", "org-a", "101");
+        when(tokenSession.get(SaTokenConstant.TOKEN_SESSION_CONTEXT_SNAPSHOT)).thenReturn(null);
+        when(logic.getTokenSessionByToken("token-a", false)).thenReturn(tokenSession);
 
         try (var stp = mockStatic(StpUtil.class)) {
             stp.when(StpUtil::getLoginIdDefaultNull).thenReturn("user");
             stp.when(StpUtil::getStpLogic).thenReturn(logic);
             stp.when(StpUtil::getTokenValue).thenReturn("token-a");
             assertThat(new UserContextSupport(redis).getUserContextByUserId("user")).isNull();
+            verify(redis, never()).opsForHash();
         }
     }
 
@@ -101,8 +115,10 @@ class UserContextSupportTest {
         when(redis.opsForValue()).thenReturn(values);
         when(values.get(SaTokenConstant.userAuthVersionKey("user")))
                 .thenReturn("BLOCKED:0", "1", null);
+        stubRevisions(values, "tenant-a");
         var logic = mock(StpLogic.class);
-        when(logic.getTokenSessionByToken("token-a", false)).thenReturn(session("tenant-a", "org-a", "101"));
+        var tokenSession = session("tenant-a", "org-a", "101");
+        when(logic.getTokenSessionByToken("token-a", false)).thenReturn(tokenSession);
         var support = new UserContextSupport(redis);
 
         try (var stp = mockStatic(StpUtil.class)) {
@@ -111,7 +127,7 @@ class UserContextSupportTest {
             stp.when(StpUtil::getTokenValue).thenReturn("token-a");
             for (int index = 0; index < 3; index++) {
                 assertThat(support.getUserContextByUserId("user")).isNull();
-            }
+            verify(redis, never()).opsForHash();
         }
     }
 
@@ -124,11 +140,32 @@ class UserContextSupportTest {
      */
     private SaSession session(String tenantId, String orgId, String version) {
         var session = mock(SaSession.class);
+        when(session.getString(SaTokenConstant.TOKEN_SESSION_SNAPSHOT_READY)).thenReturn("READY");
+        when(session.getString(SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL)).thenReturn(Long.toString(Long.MAX_VALUE));
+        when(session.getString(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN)).thenReturn("TENANT");
+        when(session.getString(SaTokenConstant.TOKEN_SESSION_GLOBAL_REVISION)).thenReturn(GLOBAL_REVISION);
+        when(session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_REVISION)).thenReturn(TENANT_REVISION);
+        when(session.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_ID)).thenReturn("member-" + tenantId);
+        when(session.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_VERSION)).thenReturn("0");
+        var snapshot = scope(tenantId, orgId);
+        when(session.get(SaTokenConstant.TOKEN_SESSION_CONTEXT_SNAPSHOT)).thenReturn(snapshot);
         when(session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID)).thenReturn(tenantId);
         when(session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID)).thenReturn(orgId);
         when(session.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION)).thenReturn(version);
         when(session.getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION)).thenReturn("0");
         return session;
+    }
+
+    /**
+     * 模拟全局及指定租户已就绪的授权修订。
+     * @param values Redis 值操作
+     * @param tenantIds 租户标识集合
+     */
+    private void stubRevisions(ValueOperations<String, String> values, String... tenantIds) {
+        when(values.get(SaTokenConstant.AUTH_REVISION_PREFIX + "GLOBAL")).thenReturn(GLOBAL_REVISION);
+        for (String tenantId : tenantIds) {
+            when(values.get(SaTokenConstant.AUTH_REVISION_PREFIX + "TENANT:" + tenantId)).thenReturn(TENANT_REVISION);
+        }
     }
 
     /**

@@ -10,6 +10,7 @@ import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,6 +24,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class GatewayTokenContextResolverTest {
 
+    /** 模拟有效的全局授权修订。 */
+    private static final String GLOBAL_REVISION = "1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    /** 模拟有效的租户授权修订。 */
+    private static final String TENANT_REVISION = "2:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+    /** 避免测试期间快照自然到期。 */
+    private static final String VALID_UNTIL = Long.toString(Long.MAX_VALUE);
+
     private final GatewayTokenContextResolver resolver = new GatewayTokenContextResolver();
 
     @Test
@@ -31,23 +41,20 @@ class GatewayTokenContextResolverTest {
     }
 
     @Test
-    void shouldReturnEmptyWhenOrganizationContextIsMissing() {
+    void shouldReturnTenantContextWithoutOrganizationWhenSnapshotIsReady() {
         SaSession session = new SaSession("token-session-missing-org");
-        session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
+        setTenantContext(session, "tenant-a", "");
 
-        assertThat(resolver.toContext(session).blockOptional()).isEmpty();
+        assertThat(resolver.toContext(session).block()).isEqualTo(expectedContext("tenant-a", null));
     }
 
     @Test
     void shouldResolveTenantAndOrganizationFromTokenSession() {
         SaSession session = new SaSession("token-session-complete");
-        session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
-        session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
-        session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
-        session.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "0");
+        setTenantContext(session, "tenant-a", "org-a");
 
         assertThat(resolver.toContext(session).block())
-                .isEqualTo(new GatewayTokenContext("tenant-a", "org-a", "0"));
+                .isEqualTo(expectedContext("tenant-a", "org-a"));
     }
 
     /**
@@ -56,8 +63,8 @@ class GatewayTokenContextResolverTest {
     @Test
     void shouldRejectMissingOrInvalidContextVersion() {
         SaSession session = new SaSession("token-session-invalid-version");
-        session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
-        session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
+        setTenantContext(session, "tenant-a", "org-a");
+        session.delete(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION);
 
         assertThat(resolver.toContext(session).blockOptional()).isEmpty();
         session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "0");
@@ -72,9 +79,8 @@ class GatewayTokenContextResolverTest {
     @Test
     void shouldRejectMissingOrBlockedAccountVersion() {
         SaSession session = new SaSession("token-session-missing-account-version");
-        session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
-        session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
-        session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
+        setTenantContext(session, "tenant-a", "org-a");
+        session.delete(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION);
 
         assertThat(resolver.toContext(session).blockOptional()).isEmpty();
         session.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "BLOCKED:0");
@@ -92,16 +98,16 @@ class GatewayTokenContextResolverTest {
 
         try {
             assertThat(resolveCurrentToken(tokenA))
-                    .isEqualTo(new GatewayTokenContext("tenant-a", "org-a", "0"));
+                    .isEqualTo(expectedContext("tenant-a", "org-a"));
             assertThat(resolveCurrentToken(tokenB))
-                    .isEqualTo(new GatewayTokenContext("tenant-b", "org-b", "0"));
+                    .isEqualTo(expectedContext("tenant-b", "org-b"));
 
             updateCurrentTokenContext(tokenB, "tenant-c", "org-c");
 
             assertThat(resolveCurrentToken(tokenB))
-                    .isEqualTo(new GatewayTokenContext("tenant-c", "org-c", "0"));
+                    .isEqualTo(expectedContext("tenant-c", "org-c"));
             assertThat(resolveCurrentToken(tokenA))
-                    .isEqualTo(new GatewayTokenContext("tenant-a", "org-a", "0"));
+                    .isEqualTo(expectedContext("tenant-a", "org-a"));
         } finally {
             logoutLoginId(loginId);
         }
@@ -128,14 +134,9 @@ class GatewayTokenContextResolverTest {
     void shouldKeepTenantContextIsolatedBetweenTokenSessions() {
         SaSession first = new SaSession("token-session-device-a");
         SaSession second = new SaSession("token-session-device-b");
-        first.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-a");
-        first.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-a");
-        second.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, "tenant-b");
-        second.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, "org-b");
-        first.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
-        first.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "0");
+        setTenantContext(first, "tenant-a", "org-a");
+        setTenantContext(second, "tenant-b", "org-b");
         second.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "2");
-        second.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "0");
 
         assertThat(resolver.toContext(first).block().tenantId()).isEqualTo("tenant-a");
         assertThat(resolver.toContext(second).block().tenantId()).isEqualTo("tenant-b");
@@ -195,6 +196,23 @@ class GatewayTokenContextResolverTest {
         session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, orgId);
         session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, "1");
         session.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, "0");
+        session.set(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN, "TENANT");
+        session.set(SaTokenConstant.TOKEN_SESSION_GLOBAL_REVISION, GLOBAL_REVISION);
+        session.set(SaTokenConstant.TOKEN_SESSION_TENANT_REVISION, TENANT_REVISION);
+        session.set(SaTokenConstant.TOKEN_SESSION_SNAPSHOT_READY, "READY");
+        session.set(SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL, VALID_UNTIL);
+        session.set(SaTokenConstant.TOKEN_SESSION_API_PERMISSIONS, List.of());
+    }
+
+    /**
+     * 构造与已就绪快照对应的完整网关上下文。
+     * @param tenantId 租户标识
+     * @param orgId 机构标识，NONE 模式允许为空
+     * @return 预期网关上下文
+     */
+    private GatewayTokenContext expectedContext(String tenantId, String orgId) {
+        return new GatewayTokenContext(tenantId, orgId, "0", "TENANT", null, null,
+                GLOBAL_REVISION, TENANT_REVISION, List.of(), VALID_UNTIL, "READY");
     }
 
     private GatewayTokenContext resolveCurrentToken(String token) {
