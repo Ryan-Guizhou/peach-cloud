@@ -30,6 +30,9 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class FileRecordDO extends PeachDO implements Serializable {
 
+    @Schema(description = "业务所有者，独立于创建人")
+    private String ownerId;
+
     @Serial
     private static final long serialVersionUID = -6089582482751673964L;
 

@@ -18,7 +18,7 @@
         VERSION as version,                               DELETED as deleted,                               CREATOR_ID as creatorId,                          CREATOR_CODE as creatorCode,
         CREATE_TIME as createTime,                        MODIFIER_ID as modifierId,                        MODIFIER_CODE as modifierCode,                    MODIFY_TIME as modifyTime,
         DELETER as deleter,                               DELETE_TIME as deleteTime,                        INIT_STATUS as initStatus,                        ORG_MODE as orgMode,
-        ROOT_ORG_ID as rootOrgId
+        ROOT_ORG_ID as rootOrgId, AUTH_VERSION as authVersion
     </sql>
 
     <sql id="allColumnValue">
@@ -403,6 +403,14 @@
             <include refid="allColumnAlias" />
         FROM PEACH_TENANT
         WHERE DELETED = 0
+        <if test="managedTenantIds != null">
+            <choose>
+                <when test="managedTenantIds.size() > 0">
+                    AND TENANT_ID IN <foreach collection="managedTenantIds" item="managed" open="(" separator="," close=")">#{managed,jdbcType=VARCHAR}</foreach>
+                </when>
+                <otherwise>AND 1 = 0</otherwise>
+            </choose>
+        </if>
         <if test="keyword != null and keyword != ''">
             AND (
                 TENANT_CODE LIKE CONCAT('%', #{keyword}, '%')
@@ -523,5 +531,83 @@
           AND STATUS = 'PENDING'
           AND INIT_STATUS = 'FAILED'
           AND DELETED = 0
+    </update>
+    <update id="activateInitialized">
+        UPDATE PEACH_TENANT
+        SET STATUS = 'ACTIVE', INIT_STATUS = 'SUCCESS', ACTIVATED_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND DELETED = 0
+          AND STATUS = 'PENDING' AND INIT_STATUS = 'RUNNING' AND ROOT_ORG_ID IS NOT NULL
+    </update>
+
+    <select id="countReadyAdministrators" resultType="int">
+        SELECT COUNT(DISTINCT tm.USER_ID)
+        FROM PEACH_TENANT_MEMBER tm
+        JOIN PEACH_USER u ON u.USER_ID = tm.USER_ID
+        JOIN PEACH_AUTH_PARTY a ON a.TENANT_ID = tm.TENANT_ID AND a.USER_ID = tm.USER_ID
+        JOIN PEACH_ROLE r ON r.ROLE_ID = a.ROLE_ID AND r.TENANT_ID = tm.TENANT_ID
+        WHERE tm.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND tm.STATUS = 'ENABLE' AND tm.MEMBER_TYPE = 'OWNER' AND tm.IS_DELETE = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+          AND (u.START_DATE IS NULL OR u.START_DATE = '' OR u.START_DATE &lt;= #{now,jdbcType=VARCHAR})
+          AND (u.END_DATE IS NULL OR u.END_DATE = '' OR u.END_DATE &gt; #{now,jdbcType=VARCHAR})
+          AND (u.INVLIDATE IS NULL OR u.INVLIDATE = '' OR u.INVLIDATE &gt; #{now,jdbcType=VARCHAR})
+          AND r.ROLE_KEY = 'TENANT_ADMIN' AND r.AUTH_DOMAIN = 'TENANT'
+          AND r.ROLE_TYPE = 'SYSTEM' AND r.STATUS = 'ENABLE' AND COALESCE(r.IS_DELETE, 0) = 0
+          AND a.AUTH_DOMAIN = 'TENANT' AND a.SCOPE_TYPE = 'TENANT' AND a.SCOPE_REF = tm.TENANT_ID
+          AND a.STATUS = 'ENABLE' AND COALESCE(a.IS_DELETE, 0) = 0
+    </select>
+
+    <insert id="initializeRoleCode">
+        INSERT INTO PEACH_CODE_RULE (CODE_NAMESPACE, TENANT_ID, ORG_ID, CODE_TYPE, CODE_PREFIX,
+            MAX_CODE_WIDTH, CURRENT_VALUE, STATUS, CREATED_TIME)
+        VALUES (CONCAT('TENANT:', #{tenantId,jdbcType=VARCHAR}), #{tenantId,jdbcType=VARCHAR}, NULL,
+            'ROLE', 'RL', 4, 0, 'ENABLE', #{now,jdbcType=VARCHAR})
+        ON DUPLICATE KEY UPDATE CODE_NAMESPACE = CODE_NAMESPACE
+    </insert>
+
+    <select id="countReadyRoleCode" resultType="int">
+        SELECT COUNT(*) FROM PEACH_CODE_RULE
+        WHERE CODE_NAMESPACE = CONCAT('TENANT:', #{tenantId,jdbcType=VARCHAR})
+          AND TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND CODE_TYPE = 'ROLE'
+          AND CODE_PREFIX = 'RL' AND MAX_CODE_WIDTH BETWEEN 1 AND 18
+          AND CURRENT_VALUE &gt;= 0 AND STATUS = 'ENABLE'
+    </select>
+
+    <select id="selectEnabledModules" resultType="string">
+        SELECT DISTINCT SUBSTRING_INDEX(SUBSTRING_INDEX(r.RESOURCE_CODE, '/', 3), '/', -1)
+        FROM PEACH_TENANT_RESOURCE tr JOIN PEACH_RESOURCE r ON r.RESOURCE_ID = tr.RESOURCE_ID
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = tr.TENANT_ID AND tf.FUNC_ID = r.FUNC_ID
+        WHERE tr.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
+          AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; #{now,jdbcType=VARCHAR})
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; #{now,jdbcType=VARCHAR})
+          AND r.TENANT_ID IS NULL AND COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(r.IS_DISABLE, 0) = 0
+          AND r.RESOURCE_TYPE = 'API' AND r.RESOURCE_CODE REGEXP '^[A-Z]+:/api/[a-z][a-z-]*/'
+    </select>
+    <select id="countModeConflicts" resultType="int">
+        SELECT (SELECT COUNT(*) FROM PEACH_ORGANIZATION
+            WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+              AND ORG_TYPE != 'ROOT' AND (#{mode,jdbcType=VARCHAR} = 'NONE' OR ORG_LEVEL &gt; 1))
+          + (SELECT COUNT(*) FROM PEACH_AUTH_PARTY
+            WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND AUTH_DOMAIN = 'TENANT'
+              AND COALESCE(IS_DELETE, 0) = 0 AND STATUS = 'ENABLE'
+              AND #{mode,jdbcType=VARCHAR} = 'NONE' AND SCOPE_TYPE IN ('ORG', 'ORG_SUBTREE'))
+          + (SELECT COUNT(*) FROM PEACH_USER_ORG
+            WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+              AND STATUS IN ('ENABLE', '1') AND #{mode,jdbcType=VARCHAR} = 'NONE')
+          + (SELECT COUNT(*) FROM PEACH_ROLE_DATA_SCOPE ds JOIN PEACH_ROLE r ON r.ROLE_ID = ds.ROLE_ID
+            WHERE r.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND r.AUTH_DOMAIN = 'TENANT'
+              AND COALESCE(r.IS_DELETE, 0) = 0 AND ds.IS_DELETE = 0 AND ds.STATUS = 'ENABLE'
+              AND #{mode,jdbcType=VARCHAR} = 'NONE'
+              AND (ds.DATA_SCOPE IN ('ORG', 'ORG_AND_CHILDREN') OR ds.POLICY_CODE = 'ORG_SET'))
+    </select>
+    <update id="changeOrganizationMode">
+        UPDATE PEACH_TENANT SET ORG_MODE = #{mode,jdbcType=VARCHAR}, VERSION = VERSION + 1,
+            MODIFIER_ID = #{actorId,jdbcType=VARCHAR}, MODIFY_TIME = #{now,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND VERSION = #{version,jdbcType=BIGINT}
+          AND STATUS = 'ACTIVE' AND DELETED = 0
     </update>
 </mapper>

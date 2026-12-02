@@ -7,7 +7,8 @@
         BIZ_TAG,                                          FILE_NAME,                                        DISPLAY_NAME,                                     CONTENT_TYPE,
         FILE_SIZE,                                        FILE_EXT,                                         FILE_STATUS,                                      DELETE_TIME,
         EXPIRE_DELETE_TIME,                               REMARK,                                           IS_DELETE,                                        CREATED_TIME,
-        CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
+        CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID,
+        OWNER_ID
     </sql>
 
     <sql id="allColumnAlias">
@@ -15,7 +16,8 @@
         BIZ_TAG as bizTag,                                FILE_NAME as fileName,                            DISPLAY_NAME as displayName,                      CONTENT_TYPE as contentType,
         FILE_SIZE as fileSize,                            FILE_EXT as fileExt,                              FILE_STATUS as fileStatus,                        DELETE_TIME as deleteTime,
         EXPIRE_DELETE_TIME as expireDeleteTime,           REMARK as remark,                                 IS_DELETE as isDelete,                            CREATED_TIME as createdTime,
-        CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId,
+        OWNER_ID as ownerId
     </sql>
 
     <sql id="allColumnValue">
@@ -24,7 +26,8 @@
         #{bizTag,jdbcType=VARCHAR},                       #{fileName,jdbcType=VARCHAR},                     #{displayName,jdbcType=VARCHAR},                  #{contentType,jdbcType=VARCHAR},
         #{fileSize,jdbcType=BIGINT},                      #{fileExt,jdbcType=VARCHAR},                      #{fileStatus,jdbcType=VARCHAR},                   #{deleteTime,jdbcType=VARCHAR},
         #{expireDeleteTime,jdbcType=VARCHAR},             #{remark,jdbcType=VARCHAR},                       #{isDelete,jdbcType=INTEGER},                     #{createdTime,jdbcType=VARCHAR},
-        #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR},
+        #{ownerId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
@@ -32,7 +35,8 @@
         #{item.bizTag,jdbcType=VARCHAR},                  #{item.fileName,jdbcType=VARCHAR},                #{item.displayName,jdbcType=VARCHAR},             #{item.contentType,jdbcType=VARCHAR},
         #{item.fileSize,jdbcType=BIGINT},                 #{item.fileExt,jdbcType=VARCHAR},                 #{item.fileStatus,jdbcType=VARCHAR},              #{item.deleteTime,jdbcType=VARCHAR},
         #{item.expireDeleteTime,jdbcType=VARCHAR},        #{item.remark,jdbcType=VARCHAR},                  #{item.isDelete,jdbcType=INTEGER},                #{item.createdTime,jdbcType=VARCHAR},
-        #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR},
+        #{item.ownerId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="allColumnSet">
@@ -253,7 +257,7 @@
 
     <select id="selectByQO" parameterType="com.peach.fileservice.qo.FileQueryQO" resultType="com.peach.fileservice.vo.FileRecordVO">
         SELECT
-            r.FILE_ID as fileId, r.OBJECT_ID as objectId, r.TENANT_ID as tenantId, r.ORG_ID as orgId,
+            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId, r.TENANT_ID as tenantId, r.ORG_ID as orgId,
             r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
             r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
             r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
@@ -261,7 +265,8 @@
             r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
             o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
         FROM PEACH_FILE_RECORD r
-        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND o.TENANT_ID = r.TENANT_ID
+        LEFT JOIN PEACH_ORGANIZATION fo ON fo.ORG_ID = r.ORG_ID AND fo.TENANT_ID = r.TENANT_ID
         <where>
             <if test="tenantId != null and tenantId != ''">
                 AND r.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
@@ -289,18 +294,22 @@
     </select>
 
     <select id="selectDetailByFileId" resultType="com.peach.fileservice.vo.FileRecordVO">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId"/>
         SELECT
-            r.FILE_ID as fileId, r.OBJECT_ID as objectId, r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
+            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId, r.TENANT_ID as tenantId, r.ORG_ID as orgId, r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
             r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
             r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
             r.EXPIRE_DELETE_TIME as expireDeleteTime, r.REMARK as remark, r.IS_DELETE as isDelete, r.CREATED_TIME as createdTime,
             r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
             o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
         FROM PEACH_FILE_RECORD r
-        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND o.TENANT_ID = r.TENANT_ID
+        LEFT JOIN PEACH_ORGANIZATION fo ON fo.ORG_ID = r.ORG_ID AND fo.TENANT_ID = r.TENANT_ID
         WHERE r.FILE_ID = #{fileId,jdbcType=VARCHAR}
+          AND r.TENANT_ID = #{trustedTenantId}
         LIMIT 1
-    </select>
+            FOR UPDATE
+</select>
 
     <select id="countActiveByObjectId" resultType="java.lang.Integer">
         SELECT COUNT(1)
@@ -311,6 +320,7 @@
     </select>
 
     <update id="logicalDelete">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId"/>
         UPDATE PEACH_FILE_RECORD
         SET FILE_STATUS = #{fileStatus,jdbcType=VARCHAR},
             DELETE_TIME = #{deleteTime,jdbcType=VARCHAR},
@@ -319,9 +329,11 @@
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
         WHERE FILE_ID = #{fileId,jdbcType=VARCHAR}
+          AND TENANT_ID = #{trustedTenantId}
     </update>
 
     <update id="restoreByFileId">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId"/>
         UPDATE PEACH_FILE_RECORD
         SET FILE_STATUS = #{fileStatus,jdbcType=VARCHAR},
             DELETE_TIME = NULL,
@@ -330,21 +342,94 @@
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
         WHERE FILE_ID = #{fileId,jdbcType=VARCHAR}
+          AND TENANT_ID = #{trustedTenantId}
     </update>
 
     <select id="selectExpiredDeletedRecords" resultType="com.peach.fileservice.vo.FileRecordVO">
         SELECT
-            r.FILE_ID as fileId, r.OBJECT_ID as objectId, r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
+            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId, r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
             r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
             r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
             r.EXPIRE_DELETE_TIME as expireDeleteTime, r.REMARK as remark, r.IS_DELETE as isDelete, r.CREATED_TIME as createdTime,
             r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
             o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
         FROM PEACH_FILE_RECORD r
-        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND o.TENANT_ID = r.TENANT_ID
+        LEFT JOIN PEACH_ORGANIZATION fo ON fo.ORG_ID = r.ORG_ID AND fo.TENANT_ID = r.TENANT_ID
         WHERE r.IS_DELETE = 1
           AND r.EXPIRE_DELETE_TIME IS NOT NULL
           AND r.EXPIRE_DELETE_TIME &lt;= #{nowTime,jdbcType=VARCHAR}
         ORDER BY r.EXPIRE_DELETE_TIME ASC
+    </select>
+    <sql id="authorizedScope">
+        AND (1 = 0
+        <foreach collection="auth.paths" item="p">
+            OR (r.TENANT_ID = #{p.tenantId}
+                <choose>
+                    <when test="p.scopeType == 'TENANT'">AND #{p.scopeRef} = r.TENANT_ID</when>
+                    <when test="p.scopeType == 'ORG'">AND r.ORG_ID = #{p.scopeRef}</when>
+                    <when test="p.scopeType == 'ORG_SUBTREE'">AND fo.ORG_PATH LIKE CONCAT(#{p.anchorPath}, '%')</when>
+                    <otherwise>AND 1 = 0</otherwise>
+                </choose>
+                <choose>
+                    <when test="p.dataScope == 'TENANT_ALL'">AND 1 = 1</when>
+                    <when test="p.dataScope == 'SELF'">AND r.OWNER_ID = #{p.userId}</when>
+                    <when test="p.dataScope == 'ORG'">
+                        <choose><when test="p.scopeType == 'TENANT'">AND r.ORG_ID = #{p.workOrgId}</when>
+                        <otherwise>AND r.ORG_ID = #{p.scopeRef}</otherwise></choose>
+                    </when>
+                    <when test="p.dataScope == 'ORG_AND_CHILDREN'">
+                        <choose><when test="p.scopeType == 'TENANT'">AND fo.ORG_PATH LIKE CONCAT(#{p.workOrgPath}, '%')</when>
+                        <otherwise>AND fo.ORG_PATH LIKE CONCAT(#{p.anchorPath}, '%')</otherwise></choose>
+                    </when>
+                    <when test="p.dataScope == 'CUSTOM' and p.policyCode == 'ORG_SET' and p.policyReferences != null and !p.policyReferences.isEmpty()">
+                        AND r.ORG_ID IN <foreach collection="p.policyReferences" item="org" open="(" close=")" separator=",">#{org}</foreach>
+                    </when>
+                    <otherwise>AND 1 = 0</otherwise>
+                </choose>
+            )
+        </foreach>)
+    </sql>
+    <select id="selectAuthorized" resultType="com.peach.fileservice.vo.FileRecordVO">
+        SELECT
+            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId, r.TENANT_ID as tenantId, r.ORG_ID as orgId,
+            r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
+            r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
+            r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
+            r.EXPIRE_DELETE_TIME as expireDeleteTime, r.REMARK as remark, r.IS_DELETE as isDelete, r.CREATED_TIME as createdTime,
+            r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
+            o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
+        FROM PEACH_FILE_RECORD r
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND o.TENANT_ID = r.TENANT_ID
+        LEFT JOIN PEACH_ORGANIZATION fo ON fo.ORG_ID = r.ORG_ID AND fo.TENANT_ID = r.TENANT_ID
+        <where>
+            <include refid="authorizedScope" />
+            <if test="q.tenantId != null and q.tenantId != ''">
+                AND r.TENANT_ID = #{q.tenantId,jdbcType=VARCHAR}
+            </if>
+            <if test="q.orgId != null and q.orgId != ''">
+                AND r.ORG_ID = #{q.orgId,jdbcType=VARCHAR}
+            </if>
+            <if test="q.bizType != null and q.bizType != ''">
+                AND r.BIZ_TYPE = #{q.bizType,jdbcType=VARCHAR}
+            </if>
+            <if test="q.bizId != null and q.bizId != ''">
+                AND r.BIZ_ID = #{q.bizId,jdbcType=VARCHAR}
+            </if>
+            <if test="q.bizTag != null and q.bizTag != ''">
+                AND r.BIZ_TAG = #{q.bizTag,jdbcType=VARCHAR}
+            </if>
+            <if test="q.fileStatus != null and q.fileStatus != ''">
+                AND r.FILE_STATUS = #{q.fileStatus,jdbcType=VARCHAR}
+            </if>
+            <if test="q.isDelete != null">
+                AND r.IS_DELETE = #{q.isDelete,jdbcType=INTEGER}
+            </if>
+        </where>
+        ORDER BY r.CREATED_TIME DESC
+    </select>
+    <select id="organizationPath" resultType="java.lang.String">
+        SELECT ORG_PATH FROM PEACH_ORGANIZATION
+        WHERE TENANT_ID = #{tenantId} AND ORG_ID = #{orgId} AND IS_DELETE = 0 AND STATUS IN ('ENABLE','1')
     </select>
 </mapper>

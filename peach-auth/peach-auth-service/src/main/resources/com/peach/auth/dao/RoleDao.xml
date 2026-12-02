@@ -12,7 +12,9 @@
         ROLE_ID as roleId,                                TENANT_ID as tenantId,                            ORG_ID as orgId,                                  ROLE_CODE as roleCode,
         ROLE_NAME as roleName,                            ROLE_DESC as roleDesc,                            ROLE_SCOPE as roleScope,                          ROLE_TYPE as roleType,
         IS_DELETE as isDelete,                            SKIP_URL as skipUrl,                              CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId,
+        ROLE_KEY as roleKey, STATUS as status, VERSION as version, AUTH_DOMAIN as authDomain, DOMAIN_KEY as domainKey,
+        START_TIME as startTime, END_TIME as endTime
     </sql>
 
     <sql id="allColumnValue">
@@ -315,45 +317,38 @@
         </where>
     </select>
 
-    <select id="selectByUser" resultType="com.peach.auth.vo.RoleVO" parameterType="com.peach.auth.qo.RoleQO">
-        SELECT
-            r.role_code as roleCode,
-            r.role_name as roleName,
-            r.role_id as roleId,
-            p.party_code as userCode,
-            r.tenant_id as tenantId,
-            r.org_id as orgId,
-            r.SKIP_URL as skipUrl
-        FROM PEACH_ROLE r INNER JOIN PEACH_AUTH_PARTY p
-            ON r.tenant_id = p.tenant_id
-           AND r.org_id = p.org_id
-           AND r.role_code = p.role_code
-        <where>
-            COALESCE(r.IS_DELETE, 0) = 0
-            AND COALESCE(p.IS_DELETE, 0) = 0
-            AND p.PARTY_TYPE = 'USER'
-            AND p.ROLE_TYPE = r.ROLE_TYPE
-            AND p.STATUS = 'ENABLE'
-            AND r.STATUS = 'ENABLE'
-            AND (p.ROLE_ID IS NULL OR p.ROLE_ID = r.ROLE_ID)
-            AND (p.USER_ID IS NULL OR EXISTS (
-                SELECT 1 FROM PEACH_USER u
-                WHERE u.USER_ID = p.USER_ID AND u.USER_CODE = p.PARTY_CODE
-                  AND COALESCE(u.IS_DELETE, 0) = 0
-            ))
-            AND r.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
-            AND r.ORG_ID = #{orgId,jdbcType=VARCHAR}
-            AND p.PARTY_CODE = #{userCode,jdbcType=VARCHAR}
-            <if test="tenantId == null or tenantId == '' or orgId == null or orgId == '' or userCode == null or userCode == ''">
-                AND 1 = 0
-            </if>
-        </where>
+    <select id="selectByUser" resultType="com.peach.auth.vo.RoleVO">
+        SELECT DISTINCT r.ROLE_ID as roleId, r.ROLE_CODE as roleCode, r.ROLE_NAME as roleName,
+               r.ROLE_KEY as roleKey, r.ROLE_TYPE as roleType, r.ROLE_SCOPE as roleScope,
+               r.AUTH_DOMAIN as authDomain, r.DOMAIN_KEY as domainKey, r.STATUS as status, r.VERSION as version,
+               r.TENANT_ID as tenantId, r.ORG_ID as orgId, r.SKIP_URL as skipUrl
+        FROM PEACH_ROLE r JOIN PEACH_AUTH_PARTY p ON p.ROLE_ID = r.ROLE_ID AND p.TENANT_ID = r.TENANT_ID
+        JOIN PEACH_USER u ON u.USER_ID = p.USER_ID AND u.USER_CODE = #{userCode}
+        JOIN PEACH_TENANT_MEMBER m ON m.TENANT_ID = r.TENANT_ID AND m.USER_ID = u.USER_ID
+        JOIN PEACH_TENANT t ON t.TENANT_ID = r.TENANT_ID
+        LEFT JOIN PEACH_ORGANIZATION anchor ON anchor.TENANT_ID = r.TENANT_ID AND anchor.ORG_ID = p.SCOPE_REF
+          AND anchor.STATUS IN ('ENABLE', '1') AND COALESCE(anchor.IS_DELETE, 0) = 0
+        WHERE r.TENANT_ID = #{tenantId} AND r.STATUS = 'ENABLE' AND COALESCE(r.IS_DELETE, 0) = 0
+          AND p.STATUS = 'ENABLE' AND p.PARTY_TYPE = 'USER' AND p.AUTH_DOMAIN = 'TENANT' AND COALESCE(p.IS_DELETE, 0) = 0
+          AND m.STATUS = 'ENABLE' AND COALESCE(m.IS_DELETE, 0) = 0 AND COALESCE(u.IS_DELETE, 0) = 0
+          AND u.STATUS IN ('ENABLE', '1') AND t.STATUS = 'ACTIVE' AND t.INIT_STATUS = 'SUCCESS' AND t.DELETED = 0
+          AND (r.START_TIME IS NULL OR r.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (r.END_TIME IS NULL OR r.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (p.START_TIME IS NULL OR p.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (p.END_TIME IS NULL OR p.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND ((p.SCOPE_TYPE = 'TENANT' AND p.SCOPE_REF = r.TENANT_ID)
+            OR (t.ORG_MODE != 'NONE' AND p.SCOPE_TYPE IN ('ORG', 'ORG_SUBTREE') AND anchor.ORG_ID IS NOT NULL
+                AND (#{orgId} IS NULL OR p.SCOPE_REF = #{orgId} OR (p.SCOPE_TYPE = 'ORG_SUBTREE' AND EXISTS (
+                    SELECT 1 FROM PEACH_ORGANIZATION work_org WHERE work_org.ORG_ID = #{orgId}
+                      AND work_org.TENANT_ID = r.TENANT_ID AND work_org.ORG_PATH LIKE CONCAT(anchor.ORG_PATH, '%')
+                      AND work_org.STATUS IN ('ENABLE', '1') AND COALESCE(work_org.IS_DELETE, 0) = 0)))))
     </select>
 
 
     <select id="selectByQO" resultType="com.peach.auth.vo.RoleVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_ROLE
-        WHERE TENANT_ID = #{tenantId} AND ORG_ID = #{orgId} AND COALESCE(IS_DELETE,0) = 0
+        WHERE TENANT_ID = #{tenantId} AND COALESCE(IS_DELETE,0) = 0
+        <if test="orgId != null and orgId != ''">AND ORG_ID = #{orgId}</if>
         <if test="roleId != null and roleId != ''">AND ROLE_ID = #{roleId}</if>
         <if test="roleCode != null and roleCode != ''">AND LOCATE(#{roleCode}, ROLE_CODE) &gt; 0</if>
         <if test="roleName != null and roleName != ''">AND LOCATE(#{roleName}, ROLE_NAME) &gt; 0</if>

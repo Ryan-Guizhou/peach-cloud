@@ -8,6 +8,7 @@ import { deleteById } from '../../../api/admin'
 import { fetchRoles, fetchWorkspace, fetchMembers, saveRole, postWorkspace, previewCalibration, type RoleRecord, type RoleWorkspace, type RoleMembers, type Calibration, type GrantCommand } from '../../../api/role-workspace'
 import { buildFunctionTree, type FunctionNode } from '../function/tree'
 import { resourceKey, grantKey, mergeVisibleChecks } from './state'
+import RolePolicies from './RolePolicies.vue'
 
 type PageChange = { current?: number; pageSize?: number }
 type MemberChange = { target: { checked: boolean } }
@@ -151,7 +152,7 @@ function applyCalibration() {
 async function editRole(row?: RoleRecord) {
   if (!hasPermission(row ? 'role:update' : 'role:add')) return
   Object.keys(roleForm).forEach(key => delete roleForm[key])
-  Object.assign(roleForm, row ?? { roleCode: '', roleName: '', roleType: 'CUSTOM', roleScope: 'ORG', roleDesc: '' })
+  Object.assign(roleForm, row ?? { roleCode: '', roleName: '', roleType: 'CUSTOM', roleScope: 'TENANT', roleDesc: '' })
   editingOpen.value = true; roleFormRef.value?.clearValidate()
 }
 async function saveRoleForm() {
@@ -222,7 +223,7 @@ onBeforeUnmount(() => { disposed = true; listRequest?.abort(); workspaceRequest?
         <a-table class="role-table" :columns="roleColumns" :data-source="roles" row-key="roleId" :loading="listLoading" size="small" bordered :row-selection="{ type: 'radio', selectedRowKeys: selectedRoleId ? [selectedRoleId] : [], onChange: (keys: (string | number)[]) => { if (!saving) selectRole(String(keys[0])) }, getCheckboxProps: () => ({ disabled: saving }) }" :pagination="{ current: query.pageNum, pageSize: query.pageSize, total, size: 'small', showSizeChanger: false }" @change="(page: PageChange) => { query.pageNum = page.current ?? 1; loadRoles() }">
           <template #emptyText><a-empty :description="listError ? '角色加载失败，请重试' : '没有匹配的角色'" /></template>
           <template #bodyCell="{ column, record }">
-            <template v-if="column.dataIndex === 'roleName'"><span :title="record.roleCode">{{ record.roleName }}</span><small class="role-code">{{ record.roleCode }}</small></template>
+            <template v-if="column.dataIndex === 'roleName'"><span :title="record.roleCode">{{ record.roleName }}</span><small class="role-code">{{ record.roleCode }}</small><a-typography-text :copyable="{ text: record.roleId }">{{ record.roleId }}</a-typography-text></template>
             <a-space v-else-if="column.dataIndex === 'actions'" :size="0" wrap>
               <a-button v-if="hasPermission('role:update')" type="link" size="small" :disabled="saving" @click="editRole(record)">编辑</a-button>
               <a-button v-if="canAuthorize" type="link" size="small" :disabled="saving" @click="openMembers(record)">用户</a-button>
@@ -248,11 +249,12 @@ onBeforeUnmount(() => { disposed = true; listRequest?.abort(); workspaceRequest?
         </a-table>
       </a-card>
     </div>
+    <RolePolicies v-if="workspace && canAuthorize" :key="selectedRoleId" :role-id="selectedRoleId" />
     <a-modal v-model:open="editingOpen" :title="roleForm.roleId ? '编辑角色' : '新增角色'" :confirm-loading="saving" :mask-closable="false" :closable="!saving" :cancel-button-props="{ disabled: saving }" @ok="saveRoleForm">
       <a-form ref="roleFormRef" :model="roleForm" layout="vertical">
         <a-form-item label="角色编码"><a-input :value="roleForm.roleCode" disabled placeholder="保存后自动生成" /></a-form-item>
         <a-form-item label="角色名称" name="roleName" :rules="[{ required: true, whitespace: true, message: '请输入角色名称' }]"><a-input v-model:value="roleForm.roleName" :maxlength="64" /></a-form-item>
-        <a-form-item label="角色范围" name="roleScope"><a-input :value="roleForm.roleScope" disabled /></a-form-item>
+        <a-form-item label="角色范围" name="roleScope"><a-select v-model:value="roleForm.roleScope" :disabled="!!roleForm.roleId" :options="['TENANT', 'ORG', 'ORG_SUBTREE'].map(value => ({ value, label: value }))" /></a-form-item>
         <a-form-item label="角色类型" name="roleType"><a-input :value="roleForm.roleType" disabled /></a-form-item>
         <a-form-item label="描述" name="roleDesc"><a-textarea v-model:value="roleForm.roleDesc" :maxlength="64" /></a-form-item>
       </a-form>

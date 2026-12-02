@@ -38,3 +38,10 @@ export async function changeTenantCapability(tenantId: string, kind: CapabilityK
   })
   unwrapApiResponse(data, '能力变更失败')
 }
+
+export async function changeSensitiveTenantCapability(tenantId: string, definition: TenantCapability, state: CapabilityState, reasonCode: string, endTime: string) {
+  const { data } = await http.post<ApiResponse<void>>('/auth/platform/tenant/capability/sensitive', {
+    tenantId, kind: 'RESOURCE', definitionId: definition.definitionId, version: definition.version, state, reasonCode, endTime,
+  })
+  unwrapApiResponse(data, '敏感能力开通变更失败')
+}

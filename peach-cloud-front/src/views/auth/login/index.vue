@@ -15,6 +15,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const loginUsername = ref('')
 const loginPassword = ref('')
+const loginType = ref<'USER_CODE' | 'EMAIL' | 'MOBILE_PHONE'>('USER_CODE')
 const isEmailFocused = ref(false)
 const showPassword = ref(false)
 const remember = ref(true)
@@ -98,6 +99,7 @@ const handleSubmit = async () => {
   try {
     const encryptedPassword = await encryptLoginPassword(loginPassword.value, initInfo.value.publicKey)
     const loginInfo = await submitLogin({
+      loginType: loginType.value,
       username: loginUsername.value.trim(),
       password: encryptedPassword,
       captchaVerification: captchaRequired.value ? captchaVerification.value : undefined,
@@ -197,6 +199,14 @@ onMounted(initializeLogin)
           <option v-for="(choice, index) in contextSelection.choices" :key="(choice.authDomain ?? 'TENANT') + ':' + (choice.tenantId ?? '') + ':' + (choice.orgId ?? '') + ':' + (choice.invitationId || '')" :value="String(index)">
             {{ choice.authDomain === 'PLATFORM' ? '平台治理' : (choice.tenantName || choice.tenantId) + (choice.invitationId ? ' · 待接受管理员邀请' : ' / ' + (choice.orgName || choice.orgId)) }}
           </option>
+        </select>
+      </label>
+      <label v-if="!contextSelection" class="field">
+        <span>登录标识类型</span>
+        <select v-model="loginType" :disabled="isSubmitting">
+          <option value="USER_CODE">账号</option>
+          <option value="EMAIL">已验证邮箱</option>
+          <option value="MOBILE_PHONE">已验证手机号</option>
         </select>
       </label>
       <label v-if="!contextSelection" class="field">

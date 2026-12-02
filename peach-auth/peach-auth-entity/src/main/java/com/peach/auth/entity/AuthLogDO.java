@@ -71,5 +71,29 @@ public class AuthLogDO implements Serializable {
     @Schema(description = "操作时间")
     private String operatTime;
 
+    @Column(name = "ACTOR_DOMAIN")
+    @Schema(description = "操作人权限域")
+    private String actorDomain;
+
+    @Column(name = "TARGET_TENANT_ID")
+    @Schema(description = "目标真实租户")
+    private String targetTenantId;
+
+    @Column(name = "ACTION_CODE")
+    @Schema(description = "注册安全动作")
+    private String actionCode;
+
+    @Column(name = "FIELD_CODES")
+    @Schema(description = "字段编码，不含值")
+    private String fieldCodes;
+
+    @Column(name = "REASON_CODE")
+    @Schema(description = "受控理由或工单编码")
+    private String reasonCode;
+
+    @Column(name = "RESULT_CODE")
+    @Schema(description = "安全结果")
+    private String resultCode;
+
 
 }

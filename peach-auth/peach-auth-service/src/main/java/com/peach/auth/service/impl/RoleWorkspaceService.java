@@ -9,11 +9,10 @@ import com.peach.auth.entity.AuthFunctionDO;
 import com.peach.auth.entity.AuthPartyDO;
 import com.peach.auth.entity.AuthResourceDO;
 import com.peach.auth.entity.FunctionDO;
-import com.peach.auth.qo.FunctionQO;
-import com.peach.auth.qo.ResourceQO;
 import com.peach.auth.service.support.AdminScope;
 import com.peach.auth.service.support.AuthLogSupport;
 import com.peach.auth.service.support.LoginPermissionCacheRefresher;
+import com.peach.auth.service.support.AuthorizationChangeService;
 import com.peach.auth.service.support.UserSensitiveFieldSupport;
 import com.peach.auth.vo.AuthResourceVO;
 import com.peach.auth.vo.FunctionVO;
@@ -68,6 +67,7 @@ public class RoleWorkspaceService {
     private final ResourceDao resourceDao;
     private final LoginPermissionCacheRefresher refresher;
     private final AuthLogSupport audit;
+    private final AuthorizationChangeService authorizationChanges;
 
     /** 完整快照，不将界面筛选后的子集作为全量授权事实。 */
     public RoleWorkspaceVO get(String id) {
@@ -163,6 +163,9 @@ public class RoleWorkspaceService {
             row.setTenantId(role.getTenantId());
             row.setOrgId(role.getOrgId());
             row.setPartyCode(role.getRoleCode());
+            row.setRoleId(role.getRoleId());
+            row.setFuncId(resource.getFuncId());
+            row.setDefinitionResourceId(resource.getResourceId());
             row.setFuncCode(funcCode);
             row.setOpType(resource.getResourceType());
             row.setResourceCode(resource.getResourceCode());
@@ -191,6 +194,8 @@ public class RoleWorkspaceService {
             row.setTenantId(role.getTenantId());
             row.setOrgId(role.getOrgId());
             row.setPartyCode(role.getRoleCode());
+            row.setRoleId(role.getRoleId());
+            row.setFuncId(available.get(code).getFuncId());
             row.setFuncCode(code);
             row.fillCreateTime(AdminScope.actor().getUserId());
             dao.insertFunction(row);
@@ -208,7 +213,6 @@ public class RoleWorkspaceService {
 
         audit.recordRoleGrant(role.getTenantId(), role.getOrgId(), role.getRoleCode(),
                 "角色工作区授权，功能数量：" + functions.size() + "，资源数量：" + resources.size());
-        afterCommit(() -> refresher.refreshUsersByRole(role.getTenantId(), role.getOrgId(), role.getRoleCode()));
     }
 
     /** 只生成差异，不新增授权，不自动写库。 */
@@ -282,6 +286,7 @@ public class RoleWorkspaceService {
             row.setTenantId(role.getTenantId());
             row.setOrgId(role.getOrgId());
             row.setRoleCode(role.getRoleCode());
+            row.setRoleId(role.getRoleId());
             row.setRoleType(StringUtil.nvl(role.getRoleType(), "CUSTOM"));
             row.setPartyCode(code);
             row.fillCreateTime(AdminScope.actor().getUserId());
@@ -292,11 +297,6 @@ public class RoleWorkspaceService {
         affected.addAll(desired);
         audit.recordRoleGrant(role.getTenantId(), role.getOrgId(), role.getRoleCode(),
                 "角色成员维护，用户数量：" + desired.size());
-        afterCommit(() -> {
-            for (String code : affected) {
-                refresher.refreshUserByCode(role.getTenantId(), role.getOrgId(), code);
-            }
-        });
     }
 
     /** 默认菜单必须是该角色已保存授权中的可用菜单；空值恢复工作台。 */
@@ -323,20 +323,11 @@ public class RoleWorkspaceService {
     private RoleWorkspaceVO snapshot(RoleVO role) {
         RoleWorkspaceVO result = new RoleWorkspaceVO();
         result.setRole(role);
-        FunctionQO functions = new FunctionQO();
-        functions.setTenantId(role.getTenantId());
-        ResourceQO resources = new ResourceQO();
-        resources.setTenantId(role.getTenantId());
-        Set<String> entitledFunctions = new HashSet<>(dao.entitledFunctionCodes(role.getTenantId()));
-        Set<String> entitledResources = new HashSet<>(dao.entitledResourceIds(role.getTenantId()));
-        List<FunctionVO> visibleFunctions = new ArrayList<>(functionDao.selectByQO(functions).stream()
-                .filter(item -> entitledFunctions.contains(item.getFuncCode())).toList());
-        List<ResourceVO> visibleResources = new ArrayList<>(resourceDao.selectByQO(resources).stream()
-                .filter(item -> entitledResources.contains(item.getResourceId())
-                        && entitledFunctions.contains(item.getFuncCode())).toList());
+        List<FunctionVO> visibleFunctions = new ArrayList<>(dao.availableFunctions(role.getTenantId()));
+        List<ResourceVO> visibleResources = new ArrayList<>(dao.availableResources(role.getTenantId()));
         var visibleMenus = new ArrayList<>(dao.menus(role));
         if ("SYSTEM".equals(role.getRoleType()) && "TENANT".equals(role.getRoleScope())
-                && "TENANT_ADMIN".equals(role.getRoleCode())) {
+                && "TENANT_ADMIN".equals(role.getRoleKey())) {
             // 稳定定义仅在受保护的系统角色只读工作区展示，不进入普通角色的编码授权入口。
             visibleFunctions.addAll(dao.selectStableFunctions(role));
             visibleResources.addAll(dao.selectStableResources(role));
@@ -369,7 +360,7 @@ public class RoleWorkspaceService {
         ThrowUtil.throwIf(row == null
                         || Integer.valueOf(1).equals(row.getIsDelete())
                         || !Objects.equals(row.getTenantId(), actor.getTenantId())
-                        || !Objects.equals(row.getOrgId(), actor.getOrgId()),
+                        || (dao.hasTenantAdmin(actor) == 0 && !Objects.equals(row.getOrgId(), actor.getOrgId())),
                 () -> new BusinessException("Role does not exist or is not accessible"));
         return row;
     }
@@ -391,7 +382,8 @@ public class RoleWorkspaceService {
      * @param role 已锁定角色
      */
     private void requireOrdinaryRole(RoleVO role) {
-        ThrowUtil.throwIf(!"CUSTOM".equals(role.getRoleType()) || !"ORG".equals(role.getRoleScope()),
+        ThrowUtil.throwIf(!"CUSTOM".equals(role.getRoleType())
+                        || !Set.of("TENANT", "ORG", "ORG_SUBTREE").contains(role.getRoleScope()),
                 () -> new BusinessException("Built-in and extended-scope roles require a dedicated administration workflow"));
     }
 
@@ -402,8 +394,10 @@ public class RoleWorkspaceService {
     private void requireDelegationTarget(RoleVO role) {
         ThrowUtil.throwIf(dao.actorAssigned(role, AdminScope.actor().getUserId()) > 0,
                 () -> new BusinessException("Increasing permissions of an assigned role is not allowed"));
-        ThrowUtil.throwIf(dao.countExtendedPolicies(role) > 0,
-                () -> new BusinessException("Extended data and field policies require explicit scope comparison"));
+        ThrowUtil.throwIf(dao.hasTenantAdmin(AdminScope.actor()) == 0
+                        && (!"ORG".equals(role.getRoleScope()) || dao.countExtendedPolicies(role) > 0
+                        || !Objects.equals(role.getOrgId(), AdminScope.actor().getOrgId())),
+                () -> new BusinessException("Extended policies require tenant-wide delegation authority"));
     }
 
     /**
@@ -425,6 +419,7 @@ public class RoleWorkspaceService {
     }
 
     private void lockTenantAuthority() {
+        authorizationChanges.beginTenantChange(AdminScope.actor().getTenantId());
         ThrowUtil.throwIfNull(dao.lockTenantAuthority(AdminScope.actor().getTenantId()),
                 () -> new BusinessException("Current tenant is unavailable"));
     }

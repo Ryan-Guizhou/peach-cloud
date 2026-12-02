@@ -27,8 +27,11 @@ public class LoginDTO implements Serializable {
 
     @Schema(description = "全局登录账号；联系方式登录仅在验证索引能力启用后开放")
     @NotBlank(message = "Username must not be blank", groups = {LoginGroup.Login.class})
-    @Size(min = 1, max = 32, message = "Username length must be 1-32 characters", groups = {LoginGroup.Login.class})
+    @Size(min = 1, max = 254, message = "Identifier length must be 1-254 characters", groups = {LoginGroup.Login.class})
     private String username;
+
+    @Schema(description = "登录标识类型：USER_CODE、EMAIL、MOBILE_PHONE")
+    private String loginType;
 
     @Schema(description = "密码")
     @NotBlank(message = "Password must not be blank", groups = {LoginGroup.Login.class})

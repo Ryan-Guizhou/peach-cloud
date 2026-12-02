@@ -10,6 +10,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.peach.message.common.MessageConst;
 import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dto.WebSocketMessageDTO;
+import com.peach.common.constant.SaTokenConstant;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -75,7 +76,14 @@ public class MessageWebSocketHandler implements WebSocketHandler {
     }
 
     private Mono<Void> doHandle(WebSocketSession session, String userId, String token) {
-        sessionManager.register(userId, session);
+        var identity = StpUtil.getTokenSessionByToken(token);
+        String tenantId = identity == null ? null : identity.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID);
+        if (tenantId == null || !"TENANT".equals(identity.getString(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN))) {
+            return session.close(CLOSE_TOKEN_INVALID);
+        }
+        String scope = "TENANT:" + tenantId + ":";
+        session.getAttributes().put("peachToken", token);
+        sessionManager.register(scope + userId, session);
         Flux<WebSocketMessage> pingFlux = Flux.interval(Duration.ofSeconds(PING_INTERVAL_SECONDS))
                 .map(tick -> session.pingMessage(bufferFactory -> bufferFactory.wrap(new byte[0])));
         Flux<WebSocketMessage> textFlux = sessionManager.outbound(session.getId())
@@ -84,7 +92,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
         Mono<Void> receive = session.receive()
                 .doOnNext(message -> {
                     if (WebSocketMessage.Type.TEXT.equals(message.getType())) {
-                        handleInboundText(session.getId(), userId, message.getPayloadAsText());
+                        handleInboundText(session.getId(), userId, scope, message.getPayloadAsText());
                     }
                 })
                 .then();
@@ -100,7 +108,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                         .onErrorResume(SaTokenException.class, e -> forceLogout(session, e)))
                 .then();
         return Mono.firstWithSignal(send, receive, tokenGuard)
-                .doFinally(signal -> sessionManager.remove(userId, session.getId()))
+                .doFinally(signal -> sessionManager.remove(scope + userId, session.getId()))
                 .onErrorResume(e -> e instanceof TokenExpiredException || e instanceof SaTokenException,
                         e -> Mono.empty());
     }
@@ -116,7 +124,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                 .then(Mono.error(cause));
     }
 
-    private void handleInboundText(String sessionId, String userId, String payload) {
+    private void handleInboundText(String sessionId, String userId, String scope, String payload) {
         if (StringUtils.isBlank(payload)) {
             return;
         }
@@ -130,7 +138,8 @@ public class MessageWebSocketHandler implements WebSocketHandler {
             if (StringUtils.isBlank(action) || channels == null || channels.isEmpty()) {
                 return;
             }
-            Set<String> allowed = filterAllowedChannels(userId, channels);
+            Set<String> allowed = filterAllowedChannels(userId, channels).stream()
+                    .map(channel -> scope + channel).collect(java.util.stream.Collectors.toSet());
             if (allowed.isEmpty()) {
                 return;
             }

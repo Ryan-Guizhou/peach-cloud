@@ -1,6 +1,7 @@
 package com.peach.auth.service.impl;
 
 import com.peach.auth.dao.OrganizationDao;
+import com.peach.auth.service.support.TenantModuleReadiness;
 import com.peach.auth.dao.RoleDao;
 import com.peach.auth.dao.TenantDao;
 import com.peach.auth.dao.TenantInitTaskDao;
@@ -24,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 持久化租户初始化步骤；本地根机构、内置角色与任务成功记录原子提交。
@@ -61,6 +64,10 @@ public class TenantInitializationService {
     private final RoleDao roleDao;
 
     private final TenantEntitlementInitializationService entitlementInitializationService;
+
+    private final TenantSettingInitializationService settingInitializationService;
+
+    private final List<TenantModuleReadiness> moduleReadiness;
 
     /**
      * 在调用者的租户创建事务中持久化步骤，任何插入失败使整个创建回滚。
@@ -118,11 +125,61 @@ public class TenantInitializationService {
             case "AUTH_ROOT" -> createRoot(tenant, now);
             case "AUTH_ROLE" -> createBuiltinRoles(tenant);
             case "ENTITLEMENT" -> entitlementInitializationService.initialize(tenant, now);
+            case "SETTING" -> settingInitializationService.initialize(tenant.getTenantId());
+            case "CODE_RULE" -> initializeCode(tenant, now);
+            case "MODULE_CHECK" -> checkModules(tenant, now);
+            case "ACTIVATE" -> activate(tenant, now);
             default -> throw new BusinessException("Tenant initialization handler is unavailable");
         }
 
         ThrowUtil.throwIf(taskDao.completeStep(task, owner, DateUtil.nowTime()) != 1,
                 () -> new BusinessException("Tenant initialization completion changed"));
+    }
+
+    /** 初始化只新增缺失的发号规则，已有禁用或错误规则不会被静默覆盖。 */
+    private void initializeCode(TenantVO tenant, String now) {
+        tenantDao.initializeRoleCode(tenant.getTenantId(), now);
+        ThrowUtil.throwIf(tenantDao.countReadyRoleCode(tenant.getTenantId()) != 1,
+                () -> new BusinessException("Tenant role code rule is inconsistent"));
+    }
+
+    /** 所有已开通模块均须有实际检查器，未知模块拒绝激活。 */
+    private void checkModules(TenantVO tenant, String now) {
+        settingInitializationService.check(tenant.getTenantId());
+        Map<String, TenantModuleReadiness> checks = new HashMap<>();
+        for (TenantModuleReadiness readiness : moduleReadiness) {
+            for (String module : readiness.modules()) {
+                ThrowUtil.throwIf(checks.putIfAbsent(module, readiness) != null,
+                        () -> new BusinessException("Tenant module readiness registration is ambiguous"));
+            }
+        }
+
+        for (String module : tenantDao.selectEnabledModules(tenant.getTenantId(), now)) {
+            if ("auth".equals(module)) {
+                ThrowUtil.throwIf(tenantDao.countReadyAdministrators(tenant.getTenantId(), now) == 0,
+                        () -> new BusinessException("Tenant administrator is unavailable"));
+            } else {
+                TenantModuleReadiness check = checks.get(module);
+                ThrowUtil.throwIfNull(check, () -> new BusinessException("Enabled module has no readiness provider"));
+                check.check(tenant.getTenantId());
+            }
+        }
+    }
+
+    /** 业务事实和七项前置任务均成功后，与ACTIVATE任务完成同事务启用租户。 */
+    private void activate(TenantVO tenant, String now) {
+        List<TenantInitTaskVO> rows = tasks(tenant.getTenantId());
+        ThrowUtil.throwIf(!STEPS.stream().filter(step -> !"ACTIVATE".equals(step.code())).allMatch(step ->
+                        rows.stream().anyMatch(row -> step.code().equals(row.getTaskCode()) && "SUCCESS".equals(row.getStatus()))),
+                () -> new BusinessException("Tenant initialization prerequisites are incomplete"));
+        requireRoot(tenant);
+        ThrowUtil.throwIf(tenantDao.countReadyAdministrators(tenant.getTenantId(), now) == 0
+                        || tenantDao.countReadyRoleCode(tenant.getTenantId()) != 1,
+                () -> new BusinessException("Tenant administrator or code configuration is unavailable"));
+        entitlementInitializationService.initialize(tenant, now);
+        checkModules(tenant, now);
+        ThrowUtil.throwIf(tenantDao.activateInitialized(tenant.getTenantId(), now) != 1,
+                () -> new BusinessException("Tenant activation state changed"));
     }
 
     /**
@@ -179,7 +236,7 @@ public class TenantInitializationService {
     private void createBuiltinRoles(TenantVO tenant) {
         OrganizationVO root = requireRoot(tenant);
         createBuiltinRole(tenant, root.getOrgId(), "TENANT_ADMIN", "租户管理员", "TENANT");
-        createBuiltinRole(tenant, root.getOrgId(), "TENANT_USER", "普通用户", "ORG");
+        createBuiltinRole(tenant, root.getOrgId(), "TENANT_USER", "普通用户", "TENANT");
 
         if (!"NONE".equals(tenant.getOrgMode())) {
             createBuiltinRole(tenant, root.getOrgId(), "ORG_ADMIN", "机构管理员", "ORG");

@@ -21,7 +21,7 @@ public final class AdminScope {
         UserContext actor = SecurityContextHolder.get();
         ThrowUtil.throwIf(actor == null
                         || actor.getTenantId() == null
-                        || actor.getOrgId() == null
+                        || !"TENANT".equals(actor.getAuthDomain())
                         || actor.getUserId() == null,
                 () -> new BusinessException("Login context is missing"));
         return actor;

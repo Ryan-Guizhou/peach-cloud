@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Indexed;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.peach.auth.common.SensitiveFieldCipher;
 import com.peach.auth.service.support.UserSensitiveFieldSupport;
 import com.peach.auth.dao.UserAvatarHistoryDao;
 import com.peach.auth.dao.UserDao;
@@ -65,15 +64,6 @@ public class UserProfileServiceImpl implements IUserProfileService {
      */
     private static final int MAX_AVATAR_HISTORY = 10;
     /**
-     * 头像文件的业务类型。
-     */
-    private static final String AVATAR_BIZ_TYPE = "USER_AVATAR";
-    /**
-     * 头像文件的业务标签。
-     */
-    private static final String AVATAR_BIZ_TAG = "PROFILE_AVATAR";
-
-    /**
      * 更新用户资料时使用的分布式锁名。
      */
     private static final String USER_PROFILE_LOCK = "USER_PROFILE";
@@ -92,6 +82,8 @@ public class UserProfileServiceImpl implements IUserProfileService {
 
     private final PlatformTransactionManager transactionManager;
 
+    private final AvatarCleanupService avatarCleanupService;
+
     @Override
     public UserProfileVO getCurrentProfile() {
         String userId = requireCurrentUserId();
@@ -100,7 +92,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
             throw new IllegalStateException("Current user does not exist");
         }
 
-        UserSensitiveFieldSupport.decryptUserFields(user);
+        UserSensitiveFieldSupport.decryptAndMaskUserFields(user);
         List<AvatarHistoryVO> history = loadAvatarHistory(userId);
 
         UserProfileVO profile = new UserProfileVO();
@@ -122,9 +114,10 @@ public class UserProfileServiceImpl implements IUserProfileService {
         String userId = requireCurrentUserId();
         return inProfileTransaction(userId, () -> {
             String userName = normalizeRequired(updateDTO.getUserName(), "User name must not be blank");
-            String mobilePhone = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getMobilePhone()));
-            String email = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getEmail()));
-            int affected = userDao.updateProfileBasic(userId, userName, mobilePhone, email, DateUtil.nowTime(), userId);
+            if (StringUtil.isNotBlank(updateDTO.getMobilePhone()) || StringUtil.isNotBlank(updateDTO.getEmail())) {
+                throw new IllegalArgumentException("Use the verified contact workflow to change account contacts");
+            }
+            int affected = userDao.updateProfileBasic(userId, userName, null, null, DateUtil.nowTime(), userId);
             if (affected != 1) {
                 throw new IllegalStateException("Profile update failed");
             }
@@ -137,15 +130,13 @@ public class UserProfileServiceImpl implements IUserProfileService {
     public AvatarHistoryVO uploadAvatar(MultipartFile file) {
         String userId = requireCurrentUserId();
         validateAvatar(file);
+        FileUploadVO uploaded = requireData(fileFeignClient.uploadIdentityAvatar(file),
+                FileUploadVO.class, "Avatar upload failed");
+        if (StringUtil.isBlank(uploaded.getFileId())) {
+            throw new IllegalStateException("Avatar upload result is missing a file id");
+        }
+        avatarCleanupService.register(userId, uploaded.getFileId());
         return inProfileTransaction(userId, () -> {
-            FileUploadVO uploaded = requireData(fileFeignClient.upload(file, AVATAR_BIZ_TYPE, userId,
-                    AVATAR_BIZ_TAG, file.getOriginalFilename(), file.getContentType(), "用户头像", null),
-                    FileUploadVO.class, "Avatar upload failed");
-            if (StringUtil.isBlank(uploaded.getFileId())) {
-                throw new IllegalStateException("Avatar upload result is missing a file id");
-            }
-
-            cleanupUploadOnRollback(uploaded.getFileId());
             List<AvatarHistoryVO> existing = userAvatarHistoryDao.selectActiveByUserId(userId);
             String now = DateUtil.nowTime();
             for (int index = 0; index < existing.size(); index++) {
@@ -258,23 +249,6 @@ public class UserProfileServiceImpl implements IUserProfileService {
     }
 
     /**
-     * 确认本地事务回滚后补偿本次新上传文件；提交结果未知时保留文件等待核查。
-     * @param fileId 本次新文件业务ID
-     */
-    private void cleanupUploadOnRollback(String fileId) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == STATUS_ROLLED_BACK) {
-                    safeDeleteFile(fileId);
-                } else if (status == STATUS_UNKNOWN) {
-                    log.warn("Avatar transaction outcome is unknown, fileId={}", fileId);
-                }
-            }
-        });
-    }
-
-    /**
      * 提交后更新全局资料缓存，缓存不可用时不将已提交的数据库操作误报为回滚。
      * @param userId 已认证用户业务ID
      * @param userName 已提交的用户名称
@@ -344,7 +318,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
      */
     private String resolveAvatarUrl(String fileId) {
         try {
-            FileDownloadUrlVO result = requireData(fileFeignClient.getUrl(fileId),
+            FileDownloadUrlVO result = requireData(fileFeignClient.getIdentityAvatarUrl(fileId),
                     FileDownloadUrlVO.class, "Failed to get the avatar address");
             return result.getUrl();
         } catch (RuntimeException exception) {
@@ -369,21 +343,8 @@ public class UserProfileServiceImpl implements IUserProfileService {
         }
 
         List<String> fileIds = overflow.stream().map(AvatarHistoryVO::getFileId).distinct().toList();
-        afterCommit(() -> fileIds.forEach(this::safeDeleteFile));
-    }
-
-    /**
-     * 尝试清理指定文件，失败仅记录业务标识以便后续核查。
-     * @param fileId 文件业务ID
-     */
-    private void safeDeleteFile(String fileId) {
-        try {
-            Response response = fileFeignClient.delete(fileId);
-            if (response == null || !response.isSuccess()) {
-                log.warn("Avatar file cleanup was not successful, fileId={}", fileId);
-            }
-        } catch (RuntimeException exception) {
-            log.warn("Avatar file cleanup failed, fileId={}", fileId);
+        for (String fileId : fileIds) {
+            avatarCleanupService.register(userId, fileId);
         }
     }
 

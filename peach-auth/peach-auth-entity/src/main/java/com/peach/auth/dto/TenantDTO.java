@@ -60,6 +60,11 @@ public class TenantDTO implements Serializable {
     @Size(max = 32, message = "Administrator account is too long")
     private String ownerUserCode;
 
+    @Schema(description = "新管理员账号的激活邮箱；已有账号不覆盖原联系方式")
+    @Email(message = "Owner email is invalid")
+    @Size(max = 128, message = "Owner email is too long")
+    private String ownerEmail;
+
     @Schema(description = "租户说明")
     @Size(max = 500, message = "Description must not exceed 500 characters")
     private String description;

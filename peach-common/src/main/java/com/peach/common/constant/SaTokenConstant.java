@@ -54,6 +54,33 @@ public final class SaTokenConstant {
     /** 当前 Token Session 的上下文版本。 */
     public static final String TOKEN_SESSION_CONTEXT_VERSION = "peach:context:version";
 
+    /** 会话绑定的全局目录世代。 */
+    public static final String TOKEN_SESSION_GLOBAL_REVISION = "peach:context:globalRevision";
+
+    /** 会话绑定的租户授权世代。 */
+    public static final String TOKEN_SESSION_TENANT_REVISION = "peach:context:tenantRevision";
+
+    /** 持久授权恢复日志的 Redis 读模型。 */
+    public static final String AUTH_REVISION_PREFIX = "peach:security:revision:";
+
+    /** 当前令牌独立的不可变 API 权限快照。 */
+    public static final String TOKEN_SESSION_API_PERMISSIONS = "peach:snapshot:api";
+
+    /** 当前令牌独立的按钮权限快照。 */
+    public static final String TOKEN_SESSION_BUTTON_PERMISSIONS = "peach:snapshot:buttons";
+
+    /** 快照全部就绪后才写入 READY。 */
+    public static final String TOKEN_SESSION_SNAPSHOT_READY = "peach:snapshot:ready";
+
+    /** 快照及相关授权的最早到期时间，毫秒时间戳。 */
+    public static final String TOKEN_SESSION_AUTH_VALID_UNTIL = "peach:snapshot:validUntil";
+
+    /** 当前令牌绑定的安全上下文快照，不包括秘密。 */
+    public static final String TOKEN_SESSION_CONTEXT_SNAPSHOT = "peach:snapshot:context";
+
+    /** 当前 Token 的菜单、路由和角色安全投影。 */
+    public static final String TOKEN_SESSION_NAVIGATION_SNAPSHOT = "peach:snapshot:navigation";
+
     /** 当前令牌关联的持久账号授权版本。 */
     public static final String TOKEN_SESSION_USER_AUTH_VERSION = "peach:context:userAuthVersion";
 

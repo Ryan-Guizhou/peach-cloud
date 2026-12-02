@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.fileservice.dao.IdentityFileDao">
+    <insert id="insert">
+        INSERT INTO PEACH_IDENTITY_FILE (ID, USER_ID, STORAGE_PROVIDER, BUCKET_NAME, OBJECT_KEY, FILE_NAME, FILE_SIZE, CREATED_TIME, CREATOR_ID)
+        VALUES (#{id}, #{userId}, #{provider}, #{bucket}, #{objectKey}, #{fileName}, #{size}, #{now}, #{userId})
+    </insert>
+
+    <select id="selectOwned" resultType="java.util.HashMap">
+        SELECT ID as id, USER_ID as userId, STORAGE_PROVIDER as provider, BUCKET_NAME as bucket, OBJECT_KEY as objectKey
+        FROM PEACH_IDENTITY_FILE WHERE ID = #{id} AND USER_ID = #{userId} AND IS_DELETE = 0
+    </select>
+
+    <update id="deleteOwned">
+        UPDATE PEACH_IDENTITY_FILE SET IS_DELETE = 1, MODIFY_TIME = #{now}, MODIFIER_ID = #{userId}
+        WHERE ID = #{id} AND USER_ID = #{userId} AND IS_DELETE = 0
+    </update>
+</mapper>

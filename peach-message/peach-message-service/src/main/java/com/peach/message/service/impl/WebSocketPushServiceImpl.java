@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import com.alibaba.fastjson.JSON;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.message.common.MessageConst;
+import com.peach.satoken.context.SecurityContextHolder;
+import com.peach.common.exception.BusinessException;
 import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dto.WebSocketMessageDTO;
 import com.peach.message.service.IWebSocketPushService;
@@ -36,6 +38,12 @@ public class WebSocketPushServiceImpl implements IWebSocketPushService {
         if (message == null) {
             return;
         }
+        var actor = SecurityContextHolder.get();
+        if (actor == null || actor.getAuthDomain() == null) {
+            throw new BusinessException("A verified message domain is required");
+        }
+        message.setAuthDomain(actor.getAuthDomain());
+        message.setTenantId(actor.getTenantId());
         if (message.getTraceId() == null) {
             message.setTraceId(UniqueIdFacade.nextId());
         }

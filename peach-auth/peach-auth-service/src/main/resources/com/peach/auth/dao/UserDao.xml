@@ -524,6 +524,21 @@
         <include refid="activeLocalCredential" />
     </update>
 
+    <update id="recoverCredential">
+        UPDATE PEACH_USER
+        SET PASSWORD = #{password,jdbcType=VARCHAR}, AUTH_VERSION = AUTH_VERSION + 1,
+            IS_MODIFY = 1, INVLIDATE = NULL, ERROR_COUNT = '0', UNLOCK_TIME = NULL,
+            PASSWD_MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND AUTH_VERSION = #{previousVersion,jdbcType=BIGINT}
+          AND AUTH_VERSION &lt; 9223372036854775807 AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
+          AND STATUS IN ('ENABLE', '1') AND COALESCE(IS_DELETE, 0) = 0
+          AND (AUTH_MODE IS NULL OR AUTH_MODE = '' OR AUTH_MODE = 'LOCAL')
+          AND EMAIL_VERIFIED = 1
+          AND (START_DATE IS NULL OR START_DATE = '' OR START_DATE &lt;= #{now,jdbcType=VARCHAR})
+          AND (END_DATE IS NULL OR END_DATE = '' OR END_DATE &gt; #{now,jdbcType=VARCHAR})
+    </update>
+
     <update id="advanceAuthVersion">
         UPDATE PEACH_USER
         SET AUTH_VERSION = AUTH_VERSION + 1,
@@ -565,82 +580,7 @@
         </where>
     </select>
 
-    <sql id="memberReadPath">
-        FROM PEACH_AUTH_RESOURCE a
-        JOIN PEACH_AUTH_PARTY p
-          ON p.TENANT_ID = a.TENANT_ID
-         AND p.ORG_ID = a.ORG_ID
-         AND p.ROLE_CODE = a.PARTY_CODE
-         AND p.PARTY_TYPE = 'USER'
-        JOIN PEACH_USER u
-          ON u.USER_CODE = p.PARTY_CODE
-         AND u.USER_ID = #{actor.userId}
-        JOIN PEACH_ROLE r
-          ON r.TENANT_ID = p.TENANT_ID
-         AND r.ORG_ID = p.ORG_ID
-         AND r.ROLE_CODE = p.ROLE_CODE
-         AND r.ROLE_TYPE = p.ROLE_TYPE
-        JOIN PEACH_USER_ORG uo ON uo.USER_ID = u.USER_ID AND uo.TENANT_ID = a.TENANT_ID AND uo.ORG_ID = a.ORG_ID
-        JOIN PEACH_TENANT_MEMBER tm ON tm.USER_ID = u.USER_ID AND tm.TENANT_ID = a.TENANT_ID
-        JOIN PEACH_TENANT t ON t.TENANT_ID = a.TENANT_ID
-        JOIN PEACH_ORGANIZATION o ON o.TENANT_ID = a.TENANT_ID AND o.ORG_ID = a.ORG_ID
-        JOIN PEACH_AUTH_FUNCTION af ON af.TENANT_ID = a.TENANT_ID AND af.ORG_ID = a.ORG_ID
-          AND af.PARTY_CODE = a.PARTY_CODE AND af.FUNC_CODE = a.FUNC_CODE
-        JOIN PEACH_FUNCTION f ON f.TENANT_ID = a.TENANT_ID AND f.FUNC_CODE = a.FUNC_CODE
-        JOIN PEACH_RESOURCE d ON d.TENANT_ID = a.TENANT_ID AND d.FUNC_CODE = a.FUNC_CODE
-          AND d.RESOURCE_TYPE = a.OP_TYPE AND d.RESOURCE_CODE = a.RESOURCE_CODE
-        JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = a.TENANT_ID AND tf.FUNC_ID = f.FUNC_ID
-        JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = a.TENANT_ID AND tr.RESOURCE_ID = d.RESOURCE_ID
-        WHERE a.TENANT_ID = #{actor.tenantId}
-          AND a.ORG_ID = #{actor.orgId}
-          AND COALESCE(a.IS_DELETE, 0) = 0
-          AND COALESCE(p.IS_DELETE, 0) = 0
-          AND COALESCE(u.IS_DELETE, 0) = 0
-          AND COALESCE(r.IS_DELETE, 0) = 0
-          AND COALESCE(uo.IS_DELETE, 0) = 0
-          AND uo.STATUS IN ('ENABLE', '1')
-          AND COALESCE(tm.IS_DELETE, 0) = 0
-          AND tm.STATUS = 'ENABLE'
-          AND t.DELETED = 0
-          AND t.STATUS = 'ACTIVE'
-          AND COALESCE(o.IS_DELETE, 0) = 0
-          AND o.STATUS IN ('ENABLE', '1')
-          AND u.STATUS IN ('ENABLE', '1')
-          AND af.PARTY_TYPE = 'ROLE'
-          AND af.STATE IN ('ENABLE', 'ENABLED')
-          AND COALESCE(af.IS_DELETE, 0) = 0
-          AND COALESCE(f.IS_DELETE, 0) = 0
-          AND COALESCE(f.IS_DISABLE, 0) = 0
-          AND COALESCE(d.IS_DELETE, 0) = 0
-          AND tf.STATE = 'ENABLED'
-          AND COALESCE(tf.IS_DELETE, 0) = 0
-          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
-          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
-          AND tr.STATE = 'ENABLED'
-          AND COALESCE(tr.IS_DELETE, 0) = 0
-          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
-          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
-          AND a.OP_TYPE = 'API'
-          AND a.RESOURCE_CODE = #{resourceCode,jdbcType=VARCHAR}
-          AND (
-              (r.ROLE_SCOPE = 'ORG' AND p.SCOPE_TYPE = 'ORG'
-                AND (p.SCOPE_REF IS NULL OR p.SCOPE_REF = #{actor.orgId,jdbcType=VARCHAR}))
-              OR (r.ROLE_SCOPE = 'TENANT' AND p.SCOPE_TYPE = 'TENANT'
-                AND p.SCOPE_REF = #{actor.tenantId,jdbcType=VARCHAR})
-          )
-          AND EXISTS (
-              SELECT 1 FROM PEACH_ROLE_DATA_SCOPE ds
-              WHERE ds.ROLE_ID = r.ROLE_ID
-                AND ds.BUSINESS_CODE = 'TENANT_MEMBER'
-                AND ds.OPERATION_CODE = #{operation,jdbcType=VARCHAR}
-                AND ds.STATUS = 'ENABLE'
-                AND ds.IS_DELETE = 0
-                AND (ds.DATA_SCOPE IN ('ORG', 'ORG_AND_CHILDREN', 'TENANT_ALL')
-                     OR (ds.DATA_SCOPE = 'SELF' AND tu.USER_ID = #{actor.userId,jdbcType=VARCHAR}))
-          )
-    </sql>
-
-    <select id="selectScopedByQO" resultType="com.peach.auth.vo.UserVO">
+<select id="selectScopedByQO" resultType="com.peach.auth.vo.UserVO">
         SELECT tu.USER_ID AS userId, tu.USER_CODE AS userCode, tu.USER_NAME AS userName,
                tmv.MEMBER_ID AS memberId, tmv.MEMBER_TYPE AS memberType, tmv.STATUS AS memberStatus,
                CASE WHEN EXISTS (
@@ -760,11 +700,71 @@
     <update id="updateProfileBasic">
         UPDATE PEACH_USER
         SET USER_NAME = #{userName,jdbcType=VARCHAR},
-            MOBILE_PHONE = #{mobilePhone,jdbcType=VARCHAR},
-            EMAIL = #{email,jdbcType=VARCHAR},
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
         WHERE USER_ID = #{userId,jdbcType=VARCHAR}
           AND IS_DELETE = 0
+    </update>
+    <sql id="securityAccountColumns">
+        USER_ID as userId,                                USER_CODE as userCode,                            STATUS as status,                                 PASSWORD as password,
+        EMAIL as email,                                   MOBILE_PHONE as mobilePhone,                      AUTH_VERSION as authVersion,                     EMAIL_VERIFIED as emailVerified,
+        MOBILE_VERIFIED as mobileVerified,               EMAIL_LOGIN_ENABLED as emailLoginEnabled,         MOBILE_LOGIN_ENABLED as mobileLoginEnabled
+    </sql>
+
+    <select id="selectSecurityAccount" resultType="com.peach.auth.vo.AccountSecurityVO">
+        SELECT <include refid="securityAccountColumns" />
+        FROM PEACH_USER WHERE USER_CODE = #{username,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+
+    <select id="lockSecurityAccount" resultType="com.peach.auth.vo.AccountSecurityVO">
+        SELECT <include refid="securityAccountColumns" />
+        FROM PEACH_USER WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+        FOR UPDATE
+    </select>
+
+    <select id="resolveLoginCode" resultType="string">
+        SELECT USER_CODE FROM PEACH_USER
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND STATUS IN ('ENABLE', '1')
+        <choose>
+            <when test="type == 'EMAIL'">
+                AND EMAIL_LOGIN_HASH = #{hash,jdbcType=VARCHAR} AND EMAIL_VERIFIED = 1 AND EMAIL_LOGIN_ENABLED = 1
+            </when>
+            <when test="type == 'MOBILE_PHONE'">
+                AND MOBILE_LOGIN_HASH = #{hash,jdbcType=VARCHAR} AND MOBILE_VERIFIED = 1 AND MOBILE_LOGIN_ENABLED = 1
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+    </select>
+
+    <insert id="insertInvitedAccount">
+        INSERT INTO PEACH_USER (USER_ID, USER_CODE, USER_NAME, EMAIL, STATUS, AUTH_MODE,
+            IS_DELETE, IS_MODIFY, AUTH_VERSION, CREATED_TIME, CREATOR_ID)
+        VALUES (#{id,jdbcType=VARCHAR}, #{username,jdbcType=VARCHAR}, #{username,jdbcType=VARCHAR},
+            #{email,jdbcType=VARCHAR}, 'PENDING', 'LOCAL', 0, 0, 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR})
+    </insert>
+
+    <update id="activateInvitedAccount">
+        UPDATE PEACH_USER SET PASSWORD = #{password,jdbcType=VARCHAR}, STATUS = 'ENABLE',
+            EMAIL_VERIFIED = 1, AUTH_VERSION = AUTH_VERSION + 1, IS_MODIFY = 1,
+            PASSWD_MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND STATUS = 'PENDING' AND PASSWORD IS NULL
+          AND AUTH_VERSION = #{version,jdbcType=BIGINT} AND AUTH_VERSION &lt; 9223372036854775807 AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
+    <update id="changeVerifiedContact">
+        UPDATE PEACH_USER SET
+        <choose>
+            <when test="type == 'EMAIL'">
+                EMAIL = #{cipher,jdbcType=VARCHAR}, EMAIL_VERIFIED = 1,
+                EMAIL_LOGIN_ENABLED = #{enabled,jdbcType=BOOLEAN}, EMAIL_LOGIN_HASH = #{hash,jdbcType=VARCHAR},
+            </when>
+            <otherwise>
+                MOBILE_PHONE = #{cipher,jdbcType=VARCHAR}, MOBILE_VERIFIED = 1,
+                MOBILE_LOGIN_ENABLED = #{enabled,jdbcType=BOOLEAN}, MOBILE_LOGIN_HASH = #{hash,jdbcType=VARCHAR},
+            </otherwise>
+        </choose>
+            AUTH_VERSION = AUTH_VERSION + 1, MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND AUTH_VERSION = #{version,jdbcType=BIGINT}
+          AND AUTH_VERSION &lt; 9223372036854775807 AND STATUS IN ('ENABLE', '1') AND COALESCE(IS_DELETE, 0) = 0
     </update>
 </mapper>

@@ -13,50 +13,6 @@ peach:
       public-endpoints:
         - method: OPTIONS
           path: /**
-        - method: ANY
-          path: /login
-        - method: ANY
-          path: /logout
-        - method: ANY
-          path: /register
-        - method: ANY
-          path: /getCaptcha
-        - method: ANY
-          path: /checkCaptcha
-        - method: ANY
-          path: /init
-        - method: ANY
-          path: /doc.html
-        - method: ANY
-          path: /swagger-resources
-        - method: ANY
-          path: /swagger-resources/**
-        - method: ANY
-          path: /webjars
-        - method: ANY
-          path: /webjars/**
-        - method: ANY
-          path: /v3/api-docs
-        - method: ANY
-          path: /v3/api-docs/**
-        - method: ANY
-          path: /v2/api-docs
-        - method: ANY
-          path: /v2/api-docs/**
-        - method: ANY
-          path: /actuator
-        - method: ANY
-          path: /actuator/**
-        - method: ANY
-          path: /health
-        - method: ANY
-          path: health
-        - method: ANY
-          path: /sse
-        - method: ANY
-          path: /sse/**
-        - method: ANY
-          path: /favicon.ico
         - method: POST
           path: /api/auth/login
         - method: POST
@@ -75,54 +31,26 @@ peach:
           path: /api/auth/checkCaptcha
         - method: POST
           path: /api/auth/init
+        - method: POST
+          path: /api/auth/security/activation/start
+        - method: POST
+          path: /api/auth/security/activate
+        - method: POST
+          path: /api/auth/security/recovery/start
+        - method: POST
+          path: /api/auth/security/reset
         - method: GET
           path: /api/auth/rsa-public-key
-        - method: ANY
-          path: /api/doc.html
-        - method: ANY
-          path: /api/swagger-resources
-        - method: ANY
-          path: /api/swagger-resources/**
-        - method: ANY
-          path: /api/webjars
-        - method: ANY
-          path: /api/webjars/**
-        - method: ANY
-          path: /api/v3/api-docs
-        - method: ANY
-          path: /api/v3/api-docs/**
-        - method: ANY
-          path: /api/v2/api-docs
-        - method: ANY
-          path: /api/v2/api-docs/**
-        - method: ANY
-          path: /api/actuator
-        - method: ANY
-          path: /api/actuator/**
-        - method: ANY
-          path: /api/health
-        - method: ANY
-          path: /api/sse
-        - method: ANY
-          path: /api/sse/**
-        - method: ANY
-          path: /api/favicon.ico
         - method: GET
-          path: /api/auth/v3/api-docs
+          path: /health
         - method: GET
-          path: /api/fileservice/v3/api-docs
+          path: /actuator/health
         - method: GET
-          path: /api/message/v3/api-docs
+          path: /actuator/health/readiness
         - method: GET
-          path: /api/setting/v3/api-docs
+          path: /actuator/health/liveness
         - method: GET
-          path: /api/generator/v3/api-docs
-        - method: GET
-          path: /api/monitor/v3/api-docs
-        - method: GET
-          path: /api/monitor/actuator/**
-        - method: GET
-          path: /api/monitor/health
+          path: /favicon.ico
     risk-control:
       enabled: true
       max-uri-length: 2048

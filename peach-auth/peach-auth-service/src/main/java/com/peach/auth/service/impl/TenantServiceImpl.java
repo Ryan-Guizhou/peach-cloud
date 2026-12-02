@@ -2,6 +2,9 @@ package com.peach.auth.service.impl;
 
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
+import com.peach.auth.service.support.AuthorizationChangeService;
+import com.peach.auth.common.SensitiveFieldCipher;
+import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.auth.dao.TenantDao;
 import com.peach.auth.dto.TenantDTO;
 import com.peach.auth.entity.TenantDO;
@@ -14,6 +17,7 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.ThrowUtil;
 import com.peach.common.util.StringUtil;
 import com.peach.satoken.context.UserContext;
+import com.peach.satoken.context.SecurityContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -40,6 +44,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class TenantServiceImpl implements ITenantService {
 
+    private final AuthorizationChangeService authorizationChanges;
+
     private final TenantDao tenantDao;
     private final ApplicationEventPublisher events;
 
@@ -51,18 +57,21 @@ public class TenantServiceImpl implements ITenantService {
 
     @Override
     public PageInfo<TenantVO> pageList(TenantQO query) {
-        platformMemberService.requireSuperAdmin();
-        return PageMethod.startPage(query.getPageNum(), query.getPageSize())
+        query.setManagedTenantIds(platformMemberService.allowedTenantIds("tenant:view"));
+        PageInfo<TenantVO> result = PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> tenantDao.selectByQO(query));
+        result.getList().forEach(this::maskContacts);
+        return result;
     }
 
     @Override
     public TenantVO selectById(String id) {
-        platformMemberService.requireSuperAdmin();
         TenantVO tenant = tenantDao.selectById(id);
         ThrowUtil.throwIfNull(tenant,
                 () -> new BusinessException("Tenant does not exist or has been deleted"));
+        platformMemberService.requirePermission("tenant:view", tenant.getTenantId());
         tenant.setInitTasks(initializationService.tasks(tenant.getTenantId()));
+        maskContacts(tenant);
         return tenant;
     }
 
@@ -83,6 +92,7 @@ public class TenantServiceImpl implements ITenantService {
         tenant.setOrgMode(mode);
         tenant.setDeleted(0);
         tenant.setVersion(0L);
+        tenant.setAuthVersion(0L);
         UserContext actor = actor();
         tenant.setCreatorId(actor.getUserId());
         tenant.setCreatorCode(actor.getUserCode());
@@ -91,7 +101,7 @@ public class TenantServiceImpl implements ITenantService {
         try {
             changed(tenantDao.insert(tenant));
             initializationService.register(tenant.getTenantId(), actor.getUserId(), tenant.getCreateTime());
-            ownerInvitationService.registerOwner(tenant.getTenantId(), input.getOwnerUserCode(),
+            ownerInvitationService.registerOwner(tenant.getTenantId(), input.getOwnerUserCode(), input.getOwnerEmail(),
                     actor.getUserId(), tenant.getCreateTime());
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Tenant code already exists");
@@ -101,10 +111,10 @@ public class TenantServiceImpl implements ITenantService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(TenantDTO input) {
-        platformMemberService.requireSuperAdminForWrite();
-        ThrowUtil.throwIf(StringUtil.isNotBlank(input.getOwnerUserCode()),
+        ThrowUtil.throwIf(StringUtil.isNotBlank(input.getOwnerUserCode()) || StringUtil.isNotBlank(input.getOwnerEmail()),
                 () -> new BusinessException("Change administrator through the dedicated membership workflow"));
         TenantVO tenant = current(input.getId(), input.getVersion());
+        platformMemberService.requirePermissionForWrite("tenant:update", tenant.getTenantId());
         ThrowUtil.throwIf(StringUtil.isNotBlank(input.getOrgMode()) && !Objects.equals(input.getOrgMode(), tenant.getOrgMode()),
                 () -> new BusinessException("Change organization mode through the dedicated migration workflow"));
         uniqueCode(input.getTenantCode(), tenant.getId());
@@ -122,8 +132,8 @@ public class TenantServiceImpl implements ITenantService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void status(String id, Long version, String status) {
-        platformMemberService.requireSuperAdminForWrite();
         TenantVO tenant = current(id, version);
+        platformMemberService.requirePermissionForWrite("tenant:status", tenant.getTenantId());
         String from = tenant.getStatus();
         if ("PENDING".equals(from) && "PENDING".equals(status)) {
             ThrowUtil.throwIf(!"FAILED".equals(tenant.getInitStatus()),
@@ -156,6 +166,7 @@ public class TenantServiceImpl implements ITenantService {
             protectCurrent(tenant);
         }
 
+        authorizationChanges.beginTenantChange(tenant.getTenantId());
         tenant.setStatus(status);
 
         if ("ACTIVE".equals(status) && tenant.getActivatedTime() == null) {
@@ -178,13 +189,14 @@ public class TenantServiceImpl implements ITenantService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(String id, Long version) {
-        platformMemberService.requireSuperAdminForWrite();
         TenantVO tenant = current(id, version);
+        platformMemberService.requirePermissionForWrite("tenant:delete", tenant.getTenantId());
         protectCurrent(tenant);
         ThrowUtil.throwIf(!Set.of("PENDING", "CLOSED").contains(tenant.getStatus()),
                 () -> new BusinessException("Only pending or closed tenants can be deleted"));
 
         audit(tenant);
+        authorizationChanges.beginTenantChange(tenant.getTenantId());
         tenant.setDeleter(actor().getUserId());
         tenant.setDeleteTime(now());
         changed(tenantDao.logicalDelete(tenant));
@@ -195,7 +207,8 @@ public class TenantServiceImpl implements ITenantService {
     private TenantVO current(String id, Long version) {
         ThrowUtil.throwIf(id == null || id.isBlank() || version == null || version < 0,
                 () -> new BusinessException("Tenant id and version must not be blank"));
-        TenantVO row = selectById(id);
+        TenantVO row = tenantDao.selectById(id);
+        ThrowUtil.throwIfNull(row, () -> new BusinessException("Tenant does not exist"));
         TenantVO tenant = tenantDao.lockByTenantId(row.getTenantId());
         ThrowUtil.throwIfNull(tenant,
                 () -> new BusinessException("Tenant does not exist or has been deleted"));
@@ -221,7 +234,10 @@ public class TenantServiceImpl implements ITenantService {
     }
 
     private UserContext actor() {
-        return platformMemberService.requireSuperAdmin();
+        UserContext actor = SecurityContextHolder.get();
+        ThrowUtil.throwIf(actor == null || !"PLATFORM".equals(actor.getAuthDomain()),
+                () -> new BusinessException("Platform context is required"));
+        return actor;
     }
 
     private void audit(TenantDO tenant) {
@@ -237,12 +253,24 @@ public class TenantServiceImpl implements ITenantService {
         tenant.setTenantType(input.getTenantType());
         tenant.setDescription(input.getDescription());
         tenant.setContactName(input.getContactName());
-        tenant.setContactPhone(input.getContactPhone());
-        tenant.setContactEmail(input.getContactEmail());
+        if (input.getContactPhone() != null) {
+            ThrowUtil.throwIf(input.getContactPhone().contains("*"), () -> new BusinessException("Masked phone is not a valid field input"));
+            tenant.setContactPhone(SensitiveFieldCipher.encrypt(input.getContactPhone()));
+        }
+        if (input.getContactEmail() != null) {
+            ThrowUtil.throwIf(input.getContactEmail().contains("*"), () -> new BusinessException("Masked email is not a valid field input"));
+            tenant.setContactEmail(SensitiveFieldCipher.encrypt(input.getContactEmail()));
+        }
     }
 
     private static String now() {
         return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+    }
+
+    /** 通用运营接口只提供掩码；存储密文在模型中禁止序列化。 */
+    private void maskContacts(TenantVO tenant) {
+        tenant.setContactPhoneMasked(DesensitizeUtil.maskMobile(SensitiveFieldCipher.decrypt(tenant.getContactPhone())));
+        tenant.setContactEmailMasked(DesensitizeUtil.maskEmail(SensitiveFieldCipher.decrypt(tenant.getContactEmail())));
     }
 
     private static String uuid() {

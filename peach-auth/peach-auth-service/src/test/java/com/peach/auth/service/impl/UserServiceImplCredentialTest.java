@@ -53,7 +53,7 @@ class UserServiceImplCredentialTest {
     private final MockEnvironment environment = new MockEnvironment();
     private final LoginTicketService tickets = mock(LoginTicketService.class);
     private final UserServiceImpl service = new UserServiceImpl(null, users, orgs, null, null,
-            locks, mock(LoginInitConfigSupport.class), null, null, null, environment, tickets, mock(TenantOwnerInvitationService.class), mock(PlatformMemberService.class));
+            locks, mock(LoginInitConfigSupport.class), null, null, null, environment, tickets, mock(TenantOwnerInvitationService.class), mock(PlatformMemberService.class), null, null, null, null);
 
     @Test
     void shouldContinueToMembershipChecksForMatchingCredentials() {

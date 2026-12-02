@@ -11,6 +11,8 @@ import lombok.EqualsAndHashCode;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 /**
  * 租户分页查询条件；状态由调用方筛选，不在这里写入租户数据。
@@ -39,4 +41,7 @@ public class TenantQO extends PeachEntity implements Serializable {
     @Schema(description = "租户类型")
     @Size(max = 32, message = "Tenant type must not exceed 32 characters")
     private String tenantType;
+    @JsonIgnore
+    @Schema(description = "服务端限定的平台可管理租户集合")
+    private List<String> managedTenantIds;
 }

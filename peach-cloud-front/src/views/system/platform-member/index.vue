@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlatformRoles from './PlatformRoles.vue'
+import SensitiveAppointments from './SensitiveAppointments.vue'
 import { onMounted, onBeforeUnmount, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import AdminLayout from '../../../layouts/admin/index.vue'
@@ -131,5 +133,7 @@ onBeforeUnmount(() => { generation++ })
         <a-form-item label="全局登录账号" required><a-input v-model:value="username" :maxlength="32" :disabled="mutating" /></a-form-item>
       </a-form>
     </a-modal>
+    <PlatformRoles />
+    <SensitiveAppointments />
   </AdminLayout>
 </template>

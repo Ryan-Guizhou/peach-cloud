@@ -1,5 +1,7 @@
 package com.peach.gateway.core.security;
 
+import java.util.List;
+
 /**
  * 当前 Sa-Token 凭证对应的租户业务上下文。
  *
@@ -8,10 +10,17 @@ package com.peach.gateway.core.security;
  * @CreateTime 2026/11/06
  */
 public record GatewayTokenContext(String tenantId, String orgId, String userAuthVersion,
-                                  String authDomain, String memberId, String memberVersion) {
+                                  String authDomain, String memberId, String memberVersion,
+                                  String globalRevision, String tenantRevision,
+                                  List<String> apiPermissions, String validUntil, String snapshotReady) {
 
     public GatewayTokenContext(String tenantId, String orgId, String userAuthVersion) {
-        this(tenantId, orgId, userAuthVersion, "TENANT", null, null);
+        this(tenantId, orgId, userAuthVersion, "TENANT", null, null, null, null, List.of(), null, null);
+    }
+
+    public GatewayTokenContext(String tenantId, String orgId, String userAuthVersion,
+                               String authDomain, String memberId, String memberVersion) {
+        this(tenantId, orgId, userAuthVersion, authDomain, memberId, memberVersion, null, null, List.of(), null, null);
     }
 
     /**

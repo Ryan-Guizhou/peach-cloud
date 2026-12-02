@@ -1,12 +1,12 @@
 package com.peach.auth.dao;
 
 import com.peach.auth.vo.UserVO;
+import com.peach.auth.vo.AccountSecurityVO;
 import com.peach.auth.vo.UserCredentialVO;
 import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.auth.entity.UserDO;
 import com.peach.auth.qo.UserQO;
-import com.peach.satoken.context.UserContext;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Indexed;
 
@@ -72,6 +72,11 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
                          @Param("previousVersion") long previousVersion, @Param("password") String password,
                          @Param("now") String now);
 
+    /** 本人经已验证联系方式恢复凭证，允许解除密码到期但不恢复冻结、删除或账号有效期。 */
+    int recoverCredential(@Param("userId") String userId, @Param("previousPassword") String previousPassword,
+                          @Param("previousVersion") long previousVersion, @Param("password") String password,
+                          @Param("now") String now);
+
     /**
      * 在已认证的恢复流程中推进持久账号版本，不修改密码及密码修改时间。
      * @param userId 用户业务ID
@@ -85,16 +90,31 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
 
     List<UserVO> selectByQO(UserQO userQO);
 
-    /**
-     * 查询当前租户、机构下有效的成员账号，不使用账号的默认租户作为授权依据。
-     * @param query 用户筛选条件
-     * @param actor 当前可信身份
-     * @param operation 服务端注册操作
-     * @param resourceCode 服务端固定 API 资源编码
-     * @return 当前作用域可见的成员安全投影
-     */
-    List<UserVO> selectScopedByQO(@Param("query") UserQO query, @Param("actor") UserContext actor,
-                                  @Param("operation") String operation, @Param("resourceCode") String resourceCode);
+
+
+    /** 查询安全流程专用账号投影，包含待激活身份，调用方不得直接输出。 */
+    AccountSecurityVO selectSecurityAccount(@Param("username") String username);
+
+    /** 锁定账号，防止验证码兑换与密码、联系方式修改并发。 */
+    AccountSecurityVO lockSecurityAccount(@Param("userId") String userId);
+
+    /** 已验证联系方式仅通过独立HMAC索引解析真实账号。 */
+    String resolveLoginCode(@Param("type") String type, @Param("hash") String hash);
+
+    /** 在邀请事务内登记待激活账号，不设置可用密码。 */
+    int insertInvitedAccount(@Param("id") String id, @Param("username") String username,
+                             @Param("email") String email, @Param("actor") String actor,
+                             @Param("now") String now);
+
+    /** 本人验证邮箱后激活账号；旧版本、非待激活或删除账号不恢复。 */
+    int activateInvitedAccount(@Param("userId") String userId, @Param("version") long version,
+                               @Param("password") String password, @Param("now") String now);
+
+    /** 本人验证新联系方式后维护密文、验证标记、登录索引与版本。 */
+    int changeVerifiedContact(@Param("userId") String userId, @Param("version") long version,
+                              @Param("type") String type, @Param("cipher") String cipher,
+                              @Param("hash") String hash, @Param("enabled") boolean enabled,
+                              @Param("now") String now);
 
     int updateProfileBasic(@Param("userId") String userId, @Param("userName") String userName,
                            @Param("mobilePhone") String mobilePhone, @Param("email") String email,

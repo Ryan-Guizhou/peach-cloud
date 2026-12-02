@@ -31,6 +31,9 @@ import java.io.Serializable;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class FileRecordVO extends FileRecordDO implements Serializable {
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String orgPath;
+
     @Serial
     private static final long serialVersionUID = -5642364679587302553L;
 

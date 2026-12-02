@@ -24,6 +24,7 @@ export interface TenantSave {
   tenantType: string
   orgMode?: OrganizationMode
   ownerUserCode?: string
+  ownerEmail?: string
   description?: string | null
   contactName?: string | null
   contactPhone?: string | null
@@ -36,6 +37,8 @@ export interface Tenant extends TenantSave {
   status: TenantStatus
   initStatus?: string
   rootOrgId?: string
+  contactPhoneMasked?: string
+  contactEmailMasked?: string
   initTasks?: TenantInitTask[]
   version: number
   activatedTime?: string | null
@@ -63,8 +66,10 @@ export async function fetchTenant(id: string): Promise<Tenant> {
 }
 
 export async function saveTenant(payload: TenantSave, identity?: { id: string; version: number }): Promise<void> {
-  const { ownerUserCode, ...details } = payload
-  const body = identity ? { ...details, ...identity } : { ...details, ownerUserCode: ownerUserCode?.trim() }
+  const { ownerUserCode, ownerEmail, ...details } = payload
+  if (identity && !details.contactPhone) delete details.contactPhone
+  if (identity && !details.contactEmail) delete details.contactEmail
+  const body = identity ? { ...details, ...identity } : { ...details, ownerUserCode: ownerUserCode?.trim(), ownerEmail: ownerEmail?.trim() }
   const { data } = await http.post<ApiResponse<void>>(`/auth/platform/tenant/${identity ? 'update' : 'add'}`, body)
   unwrapApiResponse(data)
 }

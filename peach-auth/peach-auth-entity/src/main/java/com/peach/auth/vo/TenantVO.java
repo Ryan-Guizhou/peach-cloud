@@ -28,4 +28,10 @@ public class TenantVO extends TenantDO implements Serializable {
 
     @Schema(description = "初始化步骤，仅租户详情返回")
     private List<TenantInitTaskVO> initTasks;
+
+    @Schema(description = "平台运营视图的固定脱敏联系电话")
+    private String contactPhoneMasked;
+
+    @Schema(description = "平台运营视图的固定脱敏联系邮箱")
+    private String contactEmailMasked;
 }

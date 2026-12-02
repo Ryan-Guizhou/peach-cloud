@@ -11,6 +11,9 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.common.RsaPasswordUtil;
 import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.ChangePasswordDTO;
+import com.peach.auth.dto.AccountChallengeDTO;
+import com.peach.auth.dto.AccountVerificationDTO;
+import com.peach.auth.service.impl.AccountSecurityService;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
 import com.peach.auth.dto.SwitchContextDTO;
@@ -54,6 +57,8 @@ public class LoginController {
 
     private final CaptchaService captchaService;
 
+    private final AccountSecurityService accountSecurityService;
+
     /**
      * 将登录结果写入本次审计上下文，只有业务认证成功才标记登录成功。
      * @param loginDTO 已分组校验的登录请求
@@ -62,7 +67,9 @@ public class LoginController {
     @Operation(summary = "用户登录")
     @PostMapping("/login")
     public Response login(@RequestBody @Validated(LoginGroup.Login.class) LoginDTO loginDTO) {
-        LoginAuditContext.account(loginDTO.getUsername());
+        if (loginDTO.getLoginType() == null || "USER_CODE".equals(loginDTO.getLoginType())) {
+            LoginAuditContext.account(loginDTO.getUsername());
+        }
         Response response = userService.login(loginDTO);
         if (response.isSuccess() && response.getData() instanceof LoginInfo info) {
             response.setMsg("Login succeeded");
@@ -87,6 +94,18 @@ public class LoginController {
     @PostMapping("/switchContext")
     public Response switchContext(@RequestBody @Validated SwitchContextDTO switchContextDTO) {
         return userService.switchContext(switchContextDTO);
+    }
+
+    @GetMapping("/context")
+    @Operation(summary = "读取当前身份及可切换空间")
+    public Response context() {
+        return userService.context();
+    }
+
+    @GetMapping("/permissions")
+    @Operation(summary = "读取当前令牌已签发权限快照")
+    public Response permissions() {
+        return userService.permissions();
     }
 
     @Operation(summary = "获取登录密码加密公钥")
@@ -136,14 +155,16 @@ public class LoginController {
 
     @PostMapping("/forget")
     @Operation(summary = "用户忘记密码")
-    public Response forget() {
-        return Response.fail("Password recovery is not available");
+    public Response forget(@Validated @RequestBody AccountChallengeDTO input) {
+        input.setPurpose("RECOVER");
+        return Response.success(accountSecurityService.challenge(input));
     }
 
     @PostMapping("/reset")
     @Operation(summary = "用户重置密码")
-    public Response reset() {
-        return Response.fail("Password reset is not available");
+    public Response reset(@Validated @RequestBody AccountVerificationDTO input) {
+        accountSecurityService.verify("RECOVER", input);
+        return Response.success();
     }
 
     @PostMapping("/changePassword")

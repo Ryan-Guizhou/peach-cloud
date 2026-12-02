@@ -52,6 +52,12 @@ public interface IUserService {
      */
     Response switchContext(SwitchContextDTO switchContextDTO);
 
+    /** 返回当前已验证身份和目前可切换的空间，不重建令牌或追加权限。 */
+    Response context();
+
+    /** 只返回当前令牌已签发的导航、按钮和API快照；最新许可需要重新认证。 */
+    Response permissions();
+
     /**
      * 修改当前认证用户密码，校验原密码及验证码，在新密码提交前阻断旧会话。
      * @param input 当前密码、新密码及必要验证信息

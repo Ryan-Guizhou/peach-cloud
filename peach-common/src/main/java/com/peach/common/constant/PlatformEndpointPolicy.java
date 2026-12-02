@@ -50,6 +50,18 @@ public final class PlatformEndpointPolicy {
             "POST:/auth/logout"
     );
 
+    /** 两域本人操作不授予任何客户记录访问许可。 */
+    private static final Set<String> ACCOUNT = Set.of(
+            "GET:/auth/profile", "POST:/auth/profile/basic", "POST:/auth/profile/avatar", "POST:/auth/profile/avatar/upload",
+            "GET:/auth/profile/avatar/history", "POST:/auth/profile/avatar/current", "DELETE:/auth/profile/avatar",
+            "POST:/auth/changePassword", "POST:/auth/switchContext", "POST:/auth/logout",
+            "GET:/auth/context", "GET:/auth/permissions", "POST:/auth/authorization/evaluate",
+            "GET:/auth/security/status", "POST:/auth/security/contact/start", "POST:/auth/security/contact/verify",
+            "POST:/file/profile/avatar/upload", "GET:/file/profile/avatar/url", "DELETE:/file/profile/avatar/delete",
+            "POST:/fileservice/external/profile/avatar/upload", "GET:/fileservice/external/profile/avatar/url",
+            "DELETE:/fileservice/external/profile/avatar/delete"
+    );
+
     private PlatformEndpointPolicy() {
         throw new IllegalStateException("Utility class");
     }
@@ -61,7 +73,21 @@ public final class PlatformEndpointPolicy {
      * @return 是否为已接入的平台或自身账号操作
      */
     public static boolean allows(String method, String path) {
-        return method != null && path != null && ALLOWED.contains(method + ":" + servicePath(path));
+        return method != null && path != null && (ALLOWED.contains(method + ":" + servicePath(path))
+                || isAccountOperation(method, path) || isGovernancePath(path)
+                || servicePath(path).startsWith("/file/internal/storage/")
+                || servicePath(path).startsWith("/setting/dict/")
+                || servicePath(path).startsWith("/setting/valueSet/")
+                || servicePath(path).startsWith("/setting/multiMessage/")
+                || servicePath(path).startsWith("/setting/ipWhitelist/")
+                || servicePath(path).startsWith("/auth/loginLog/")
+                || servicePath(path).startsWith("/auth/authLog/")
+                || servicePath(path).startsWith("/auth/userOperLog/"));
+    }
+
+    public static boolean isAccountOperation(String method, String path) {
+        return method != null && path != null && (ACCOUNT.contains(method + ":" + servicePath(path))
+                || ("POST".equals(method) && servicePath(path).matches("/auth/profile/avatar/[A-Za-z0-9_-]{1,64}/select")));
     }
 
     /**
@@ -75,7 +101,9 @@ public final class PlatformEndpointPolicy {
         }
 
         String normalized = servicePath(path);
-        return normalized.equals("/auth/platform") || normalized.startsWith("/auth/platform/");
+        return normalized.equals("/auth/platform") || normalized.startsWith("/auth/platform/")
+                || normalized.startsWith("/scheduled/") || normalized.startsWith("/monitor/")
+                || normalized.startsWith("/generator/");
     }
 
     /**
@@ -84,6 +112,6 @@ public final class PlatformEndpointPolicy {
      * @return 服务端路径
      */
     private static String servicePath(String path) {
-        return path.startsWith("/api/auth/") ? path.substring(4) : path;
+        return path.startsWith("/api/") ? path.substring(4) : path;
     }
 }

@@ -1,5 +1,7 @@
 package com.peach.satoken.support;
 
+import java.util.Objects;
+
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.common.constant.SaTokenConstant;
 import com.peach.satoken.constant.SatokenConstant;
@@ -12,6 +14,10 @@ import org.springframework.stereotype.Indexed;
 import org.springframework.util.StringUtils;
 
 import java.util.Map;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import com.peach.common.constant.PlatformEndpointPolicy;
+import org.springframework.util.AntPathMatcher;
 
 /**
  * 从当前已认证令牌会话获取租户机构范围，再读取相同范围的缓存。
@@ -50,6 +56,16 @@ public class UserContextSupport {
             return null;
         }
 
+        if (!"READY".equals(session.getString(SaTokenConstant.TOKEN_SESSION_SNAPSHOT_READY))) {
+            return null;
+        }
+        try {
+            if (Long.parseLong(session.getString(SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL)) <= System.currentTimeMillis()) {
+                return null;
+            }
+        } catch (NumberFormatException exception) {
+            return null;
+        }
         String tenantId = session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID);
         String orgId = session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID);
         String version = session.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION);
@@ -58,7 +74,7 @@ public class UserContextSupport {
         if (!StringUtils.hasText(version)
                 || (platform && (tenantId != null || orgId != null))
                 || (!platform && ((domain != null && !"TENANT".equals(domain))
-                    || !StringUtils.hasText(tenantId) || !StringUtils.hasText(orgId)))) {
+                    || !StringUtils.hasText(tenantId)))) {
             return null;
         }
 
@@ -74,6 +90,12 @@ public class UserContextSupport {
             return null;
         }
 
+        String globalRevision = session.getString(SaTokenConstant.TOKEN_SESSION_GLOBAL_REVISION);
+        String tenantRevision = session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_REVISION);
+        if (!validRevision(globalRevision, "GLOBAL")
+                || (!platform && !validRevision(tenantRevision, "TENANT:" + tenantId))) {
+            return null;
+        }
         String userAuthVersion = session.getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION);
         String versionKey = SaTokenConstant.userAuthVersionKey(userId);
         if (!SaTokenConstant.isValidUserAuthVersion(userAuthVersion)
@@ -92,10 +114,14 @@ public class UserContextSupport {
         }
 
         String key = SatokenConstant.userContextCacheKey(userId, tenantId, orgId);
-        Map<Object, Object> scope = redisTemplate.opsForHash().entries(key);
+        Map<Object, Object> scope = new LinkedHashMap<>();
+        Object storedContext = session.get(SaTokenConstant.TOKEN_SESSION_CONTEXT_SNAPSHOT);
+        if (storedContext instanceof Map<?, ?> values) {
+            values.forEach(scope::put);
+        }
         if (scope == null || !userId.equals(scope.get(SatokenConstant.USER_PROFILE_FIELD_USER_ID))
                 || !tenantId.equals(scope.get(SatokenConstant.USER_PROFILE_FIELD_TENANT_ID))
-                || !orgId.equals(scope.get(SatokenConstant.USER_PROFILE_FIELD_ORG_ID))) {
+                || !Objects.toString(orgId, "").equals(scope.get(SatokenConstant.USER_PROFILE_FIELD_ORG_ID))) {
             log.warn("User context cache missing or mismatched, userId={}", userId);
             return null;
         }
@@ -113,6 +139,12 @@ public class UserContextSupport {
 
         UserContext context = new UserContext();
         context.setAuthDomain("TENANT");
+        context.setMemberId(session.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_ID));
+        String memberVersion = session.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_VERSION);
+        if (!SaTokenConstant.isValidUserAuthVersion(memberVersion) || context.getMemberId() == null) {
+            return null;
+        }
+        context.setMemberVersion(Long.parseLong(memberVersion));
         context.setUserId(userId);
         context.setUserCode(userCode);
         context.setUserName(value(identity, SatokenConstant.USER_PROFILE_FIELD_USER_NAME));
@@ -128,6 +160,9 @@ public class UserContextSupport {
             return null;
         }
 
+        if (!validRevision(globalRevision, "GLOBAL") || !validRevision(tenantRevision, "TENANT:" + tenantId)) {
+            return null;
+        }
         return context;
     }
 
@@ -140,6 +175,37 @@ public class UserContextSupport {
      * @param contextVersion 令牌上下文版本
      * @return 完整平台身份或空
      */
+    /** 实际 API 权限来自当前 Token 的独立快照，而非其他设备共享的用户级键。 */
+    public boolean isApiAllowed(UserContext actor, String method, String path) {
+        if (PlatformEndpointPolicy.isAccountOperation(method, path)) {
+            return true;
+        }
+        Object stored = StpUtil.getTokenSession().get(SaTokenConstant.TOKEN_SESSION_API_PERMISSIONS);
+        if (!(stored instanceof Collection<?> resources) || resources.size() > 5000) {
+            return false;
+        }
+        String canonical = path.startsWith("/api/") ? path : "/api" + path;
+        AntPathMatcher matcher = new AntPathMatcher();
+        for (Object item : resources) {
+            if (!(item instanceof String resource)) {
+                return false;
+            }
+            int separator = resource.indexOf(':');
+            if (separator > 0 && (method.equals(resource.substring(0, separator))
+                    || "ANY".equals(resource.substring(0, separator)))
+                    && matcher.match(resource.substring(separator + 1), canonical)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 缺失、阻断及未知格式均不代表就绪授权版本。 */
+    private boolean validRevision(String value, String scope) {
+        return value != null && value.matches("[0-9]+:[a-fA-F0-9]{32}")
+                && value.equals(redisTemplate.opsForValue().get(SaTokenConstant.AUTH_REVISION_PREFIX + scope));
+    }
+
     private UserContext restorePlatformContext(String userId, String memberId, String memberVersion,
                                                String accountVersion, long contextVersion) {
         String key = SaTokenConstant.platformContextCacheKey(userId, memberId);

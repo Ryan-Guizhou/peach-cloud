@@ -162,4 +162,15 @@ public interface TenantEntitlementDao {
      * @return 有效且一致的记录数量
      */
     int countInitialRoleResource(@Param("row") AuthResourceDO row);
+    /** Set an explicit sensitive entitlement expiry under the locked tenant transaction. */
+    int setSensitiveExpiry(@Param("tenantId") String tenantId, @Param("definitionId") String definitionId,
+                           @Param("version") Long version, @Param("endTime") String endTime, @Param("now") String now);
+
+    /** Revoke ordinary role grants without reviving them when capability is re-enabled. */
+    int revokeResourceGrants(@Param("tenantId") String tenantId, @Param("definitionId") String definitionId,
+                             @Param("actorId") String actorId, @Param("now") String now);
+
+    /** Revoke field policy grants for the disabled registered FIELD capability. */
+    int revokeFieldGrants(@Param("tenantId") String tenantId, @Param("definitionId") String definitionId,
+                          @Param("actorId") String actorId, @Param("now") String now);
 }

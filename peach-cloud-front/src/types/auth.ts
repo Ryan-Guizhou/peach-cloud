@@ -36,6 +36,7 @@ export interface CaptchaCheckResult {
 }
 
 export interface LoginRequest {
+  loginType?: 'USER_CODE' | 'EMAIL' | 'MOBILE_PHONE'
   username: string
   password: string
   tenantId?: string

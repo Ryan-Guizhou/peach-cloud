@@ -47,6 +47,26 @@ public class FileFeignClientFallbackFactory implements FallbackFactory<FileFeign
         }
 
         @Override
+        public Response uploadIdentityAvatar(MultipartFile file) {
+            return fallbackSupport.fail(ServiceContextConstant.FILE_SERVICE_CONTEXT, "uploadIdentityAvatar", cause);
+        }
+
+        @Override
+        public Response getIdentityAvatarUrl(String id) {
+            return fallbackSupport.fail(ServiceContextConstant.FILE_SERVICE_CONTEXT, "getIdentityAvatarUrl", cause);
+        }
+
+        @Override
+        public Response deleteIdentityAvatar(String id) {
+            return fallbackSupport.fail(ServiceContextConstant.FILE_SERVICE_CONTEXT, "deleteIdentityAvatar", cause);
+        }
+
+        @Override
+        public Response cleanupIdentityAvatar(String id, String userId, String action, String ownerId) {
+            return fallbackSupport.fail(ServiceContextConstant.FILE_SERVICE_CONTEXT, "cleanupIdentityAvatar", cause);
+        }
+
+        @Override
         public Response upload(MultipartFile file, String bizType, String bizId, String bizTag, String displayName,
                                String contentType, String remark, String storageProvider) {
             return fallbackSupport.fail(ServiceContextConstant.FILE_SERVICE_CONTEXT, "upload", cause);

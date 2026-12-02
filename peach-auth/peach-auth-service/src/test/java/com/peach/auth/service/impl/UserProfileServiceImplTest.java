@@ -58,8 +58,10 @@ class UserProfileServiceImplTest {
 
     private final RecordingTransactionManager transactions = new RecordingTransactionManager();
 
+    private final AvatarCleanupService cleanup = mock(AvatarCleanupService.class);
+
     private final UserProfileServiceImpl service = new UserProfileServiceImpl(users, history, files, mapper,
-            mock(StringRedisTemplate.class), locks, transactions);
+            mock(StringRedisTemplate.class), locks, transactions, cleanup);
 
     @BeforeEach
     void setUp() {
@@ -104,24 +106,20 @@ class UserProfileServiceImplTest {
     }
 
     @Test
-    void shouldCompensateNewUploadOnlyAfterLocalRollback() {
+    void shouldKeepDurableCleanupCandidateWhenLocalAssociationRollsBack() {
         MockMultipartFile file = prepareUpload();
         when(history.selectActiveByUserId("user-a")).thenReturn(List.of());
         doThrow(new IllegalStateException("Insert failed")).when(history).insert(any());
-        when(files.delete("new-file")).thenAnswer(call -> {
-            assertThat(transactions.rolledBack).isTrue();
-            assertThat(transactions.lockHeld).isTrue();
-            return Response.success();
-        });
 
         assertThatThrownBy(() -> service.uploadAvatar(file)).hasMessage("Insert failed");
 
-        verify(files).delete("new-file");
+        verify(cleanup).register("user-a", "new-file");
+        verify(files, never()).deleteIdentityAvatar(anyString());
         assertThat(transactions.committed).isFalse();
     }
 
     @Test
-    void shouldCleanOverflowOnlyAfterLocalCommitAndKeepNewAvatar() {
+    void shouldRegisterOverflowCleanupWithoutDeletingInsideProfileTransaction() {
         MockMultipartFile file = prepareUpload();
         List<AvatarHistoryVO> previous = new ArrayList<>();
         for (int index = 1; index <= 10; index++) {
@@ -139,16 +137,12 @@ class UserProfileServiceImplTest {
         when(history.updateOrder(anyString(), eq("user-a"), anyInt(), anyInt(), anyString(), eq("user-a")))
                 .thenReturn(1);
         when(history.markDeleted(anyList(), eq("user-a"), anyString(), eq("user-a"))).thenReturn(1);
-        when(files.delete("file-10")).thenAnswer(call -> {
-            assertThat(transactions.committed).isTrue();
-            assertThat(transactions.lockHeld).isTrue();
-            return Response.success();
-        });
 
         assertThat(service.uploadAvatar(file).getFileId()).isEqualTo("new-file");
 
-        verify(files).delete("file-10");
-        verify(files, never()).delete("new-file");
+        verify(cleanup).register("user-a", "file-10");
+        verify(cleanup).register("user-a", "new-file");
+        verify(files, never()).deleteIdentityAvatar(anyString());
         assertThat(transactions.rolledBack).isFalse();
     }
 
@@ -161,8 +155,7 @@ class UserProfileServiceImplTest {
                 new byte[]{(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a});
         FileUploadVO uploaded = new FileUploadVO();
         uploaded.setFileId("new-file");
-        when(files.upload(eq(file), eq("USER_AVATAR"), eq("user-a"), eq("PROFILE_AVATAR"),
-                eq("avatar.png"), eq("image/png"), eq("用户头像"), isNull()))
+        when(files.uploadIdentityAvatar(eq(file)))
                 .thenReturn(Response.success(uploaded));
         when(mapper.convertValue(any(), eq(FileUploadVO.class))).thenReturn(uploaded);
         return file;

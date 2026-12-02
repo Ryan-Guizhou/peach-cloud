@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlobalNavigation from './GlobalNavigation.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import AdminLayout from '../../../layouts/admin/index.vue'
@@ -225,5 +226,6 @@ onBeforeUnmount(() => { generation++ })
         <a-form-item label="禁用"><a-radio-group v-model:value="resourceForm.isDisable" :options="flags" /></a-form-item>
       </a-form>
     </a-modal>
+    <GlobalNavigation />
   </AdminLayout>
 </template>

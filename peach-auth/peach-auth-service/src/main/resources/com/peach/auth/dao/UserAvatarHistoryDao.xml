@@ -287,4 +287,8 @@
             #{id,jdbcType=VARCHAR}
         </foreach>
     </update>
+    <select id="countFileReferences" resultType="int">
+        SELECT COUNT(*) FROM PEACH_USER_AVATAR_HISTORY
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND FILE_ID = #{fileId,jdbcType=VARCHAR} AND IS_DELETE = 0
+    </select>
 </mapper>

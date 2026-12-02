@@ -52,7 +52,7 @@ public class PlatformNavigationService {
      * @return 菜单分页
      */
     public PageInfo<MenuVO> menuPage(PlatformCatalogQO query) {
-        platformMemberService.requireSuperAdmin();
+        platformMemberService.requirePermission("platformCatalog:view", null);
         checkPage(query);
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> menuDao.selectGlobalPage(query));
@@ -64,7 +64,7 @@ public class PlatformNavigationService {
      * @return 路由分页
      */
     public PageInfo<RouterVO> routerPage(PlatformCatalogQO query) {
-        platformMemberService.requireSuperAdmin();
+        platformMemberService.requirePermission("platformCatalog:view", null);
         checkPage(query);
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> routerDao.selectGlobalPage(query));
@@ -76,7 +76,7 @@ public class PlatformNavigationService {
      * @return 菜单定义
      */
     public MenuVO selectMenu(String id) {
-        platformMemberService.requireSuperAdmin();
+        platformMemberService.requirePermission("platformCatalog:view", null);
         MenuVO row = menuDao.selectGlobalById(id);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Global menu does not exist"));
         return row;
@@ -88,7 +88,7 @@ public class PlatformNavigationService {
      * @return 路由定义
      */
     public RouterVO selectRouter(String id) {
-        platformMemberService.requireSuperAdmin();
+        platformMemberService.requirePermission("platformCatalog:view", null);
         RouterVO row = routerDao.selectGlobalById(id);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Global route does not exist"));
         return row;
@@ -323,9 +323,9 @@ public class PlatformNavigationService {
     private FunctionVO requireFunction(String id, boolean enabled) {
         ThrowUtil.throwIf(StringUtil.isBlank(id), () -> new BusinessException("Function ID is required"));
         FunctionVO row = catalogDao.lockFunction(id);
-        ThrowUtil.throwIf(row == null || !Set.of("TENANT", "SHARED").contains(Objects.toString(row.getFuncScope(), ""))
+        ThrowUtil.throwIf(row == null || !Set.of("PLATFORM", "TENANT", "SHARED").contains(Objects.toString(row.getFuncScope(), ""))
                         || (enabled && !Integer.valueOf(0).equals(row.getIsDisable())),
-                () -> new BusinessException("Tenant or shared global function is required"));
+                () -> new BusinessException("An enabled global function is required"));
         return row;
     }
 

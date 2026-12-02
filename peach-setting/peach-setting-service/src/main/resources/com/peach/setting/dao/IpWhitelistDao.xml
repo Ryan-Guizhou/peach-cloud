@@ -4,25 +4,29 @@
     <sql id="allColumn">
         ID,                                               IP_ADDRESS,                                      IP_DESC,                                         STATUS,
         TENANT_ID,                                        ORG_ID,                                          CREATED_TIME,                                    CREATOR_ID,
-        MODIFY_TIME,                                      MODIFIER_ID
+        MODIFY_TIME,                                      MODIFIER_ID,
+        DOMAIN_KEY, SCOPE_TYPE, SCOPE_REF, IS_DELETE
     </sql>
 
     <sql id="allColumnAlias">
         ID as id,                                         IP_ADDRESS as ipAddress,                         IP_DESC as ipDesc,                               STATUS as status,
         TENANT_ID as tenantId,                            ORG_ID as orgId,                                  CREATED_TIME as createdTime,                     CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId,
+        DOMAIN_KEY as domainKey, SCOPE_TYPE as scopeType, SCOPE_REF as scopeRef, IS_DELETE as isDelete
     </sql>
 
     <sql id="allColumnValue">
         #{id,jdbcType=VARCHAR},                           #{ipAddress,jdbcType=VARCHAR},                   #{ipDesc,jdbcType=VARCHAR},                      #{status,jdbcType=INTEGER},
         #{tenantId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                       #{createdTime,jdbcType=VARCHAR},                 #{creatorId,jdbcType=VARCHAR},
-        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR},
+        #{domainKey}, #{scopeType}, #{scopeRef}, #{isDelete}
     </sql>
 
     <sql id="itemAllColumnValue">
         #{item.id,jdbcType=VARCHAR},                      #{item.ipAddress,jdbcType=VARCHAR},              #{item.ipDesc,jdbcType=VARCHAR},                 #{item.status,jdbcType=INTEGER},
         #{item.tenantId,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},                  #{item.createdTime,jdbcType=VARCHAR},            #{item.creatorId,jdbcType=VARCHAR},
-        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR},
+        #{item.domainKey}, #{item.scopeType}, #{item.scopeRef}, #{item.isDelete}
     </sql>
 
     <sql id="allColumnSet">
@@ -122,6 +126,7 @@
     </sql>
 
     <sql id="allColumnCond">
+        <include refid="trustedScope"/>
         <if test="id != null and id != ''">
             AND ID = #{id,jdbcType=VARCHAR}
         </if>
@@ -184,13 +189,14 @@
         WHERE ID = #{value,jdbcType=VARCHAR}
     </delete>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_IP_WHITELIST
+    <update id="delByIds" parameterType="java.util.List">
+        UPDATE PEACH_IP_WHITELIST SET IS_DELETE = 1
         WHERE ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+            <include refid="trustedScope"/>
+    </update>
 
     <delete id="del" parameterType="com.peach.setting.entity.IpWhitelistDO">
         DELETE FROM PEACH_IP_WHITELIST
@@ -203,6 +209,7 @@
         UPDATE PEACH_IP_WHITELIST SET
             <include refid="allColumnSet" />
         WHERE ID =  #{id,jdbcType=VARCHAR}
+            <include refid="trustedScope"/>
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.IpWhitelistVO">
@@ -210,6 +217,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_IP_WHITELIST
         WHERE ID = #{value,jdbcType=VARCHAR}
+            <include refid="trustedScope"/>
     </select>
 
     <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.vo.IpWhitelistVO">
@@ -220,6 +228,7 @@
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+            <include refid="trustedScope"/>
     </select>
 
     <select id="select" parameterType="com.peach.setting.entity.IpWhitelistDO" resultType="com.peach.setting.vo.IpWhitelistVO">
@@ -241,6 +250,7 @@
 
     <!-- 查询对象仅包含业务筛选和作用域，审计条件保留在实体专用 allColumnCond。 -->
     <sql id="queryColumnCond">
+        <include refid="trustedScope"/>
         <if test="id != null and id != ''">
             AND ID = #{id,jdbcType=VARCHAR}
         </if>
@@ -276,5 +286,25 @@
             <include refid="allColumnAlias" />
         FROM PEACH_IP_WHITELIST
         WHERE STATUS = 1
+            <include refid="trustedScope"/>
+    </select>
+    <sql id="trustedScope">
+        <bind name="trustedDomain" value="@com.peach.setting.service.support.SettingScope@domainKey()"/>
+        <bind name="trustedType" value="@com.peach.setting.service.support.IpWhitelistScope@type()"/>
+        <bind name="trustedRef" value="@com.peach.setting.service.support.IpWhitelistScope@ref()"/>
+        AND DOMAIN_KEY = #{trustedDomain} AND SCOPE_TYPE = #{trustedType} AND SCOPE_REF = #{trustedRef} AND IS_DELETE = 0
+    </sql>
+    <select id="lockPolicyPublication" resultType="java.lang.String">
+        SELECT DOMAIN_KEY FROM PEACH_AUTH_REVISION WHERE DOMAIN_KEY = 'GLOBAL' AND IS_DELETE = 0 FOR UPDATE
+    </select>
+    <select id="selectPolicyRules" resultType="com.peach.setting.vo.IpWhitelistVO">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_IP_WHITELIST
+        WHERE DOMAIN_KEY = #{domainKey} AND STATUS = 1 AND IS_DELETE = 0
+    </select>
+    <select id="policyDomains" resultType="java.lang.String">
+        SELECT domainKey FROM (
+            SELECT CONCAT('TENANT:', TENANT_ID) as domainKey FROM PEACH_TENANT WHERE DELETED = 0
+            UNION SELECT DOMAIN_KEY FROM PEACH_IP_WHITELIST WHERE IS_DELETE = 0
+        ) domains WHERE domainKey &gt; #{after} ORDER BY domainKey LIMIT 100
     </select>
 </mapper>

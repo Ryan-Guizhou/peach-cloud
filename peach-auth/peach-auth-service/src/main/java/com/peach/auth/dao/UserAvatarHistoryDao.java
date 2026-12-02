@@ -22,6 +22,9 @@ public interface UserAvatarHistoryDao extends PeachDao<UserAvatarHistoryDO, User
 
     List<AvatarHistoryVO> selectActiveByUserId(@Param("userId") String userId);
 
+    /** 回收文件前检查全部未删除历史，不能只检查当前头像。 */
+    int countFileReferences(@Param("userId") String userId, @Param("fileId") String fileId);
+
     int updateOrder(@Param("avatarHistoryId") String avatarHistoryId,
                     @Param("userId") String userId,
                     @Param("sortNo") Integer sortNo,

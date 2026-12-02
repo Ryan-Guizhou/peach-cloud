@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+import java.util.List;
+import java.util.Collection;
 
 /**
  * 从当前请求 Token Session 解析可信租户上下文，并在同一请求内复用解析结果。
@@ -72,6 +74,16 @@ public class GatewayTokenContextResolver {
                         return Mono.empty();
                     }
 
+                    String globalRevision = value.getString(SaTokenConstant.TOKEN_SESSION_GLOBAL_REVISION);
+                    String tenantRevision = value.getString(SaTokenConstant.TOKEN_SESSION_TENANT_REVISION);
+                    String ready = value.getString(SaTokenConstant.TOKEN_SESSION_SNAPSHOT_READY);
+                    String validUntil = value.getString(SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL);
+                    Object apis = value.get(SaTokenConstant.TOKEN_SESSION_API_PERMISSIONS);
+                    if (!"READY".equals(ready) || !validDeadline(validUntil) || !(apis instanceof Collection<?> resources)
+                            || resources.size() > 5000 || resources.stream().anyMatch(item -> !(item instanceof String))) {
+                        return Mono.empty();
+                    }
+                    List<String> permissions = resources.stream().map(String.class::cast).toList();
                     String domain = value.getString(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN);
                     if ("PLATFORM".equals(domain)) {
                         String memberId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_ID));
@@ -82,15 +94,15 @@ public class GatewayTokenContextResolver {
                         }
 
                         return Mono.just(new GatewayTokenContext(null, null, userAuthVersion,
-                                domain, memberId, memberVersion));
+                                domain, memberId, memberVersion, globalRevision, null, permissions, validUntil, ready));
                     }
 
                     // 历史租户令牌只能按原有真实租户机构恢复，绝不能解释为平台身份。
-                    if ((domain != null && !"TENANT".equals(domain)) || tenantId == null || orgId == null) {
+                    if ((domain != null && !"TENANT".equals(domain)) || tenantId == null) {
                         return Mono.empty();
                     }
 
-                    return Mono.just(new GatewayTokenContext(tenantId, orgId, userAuthVersion));
+                    return Mono.just(new GatewayTokenContext(tenantId, orgId, userAuthVersion, "TENANT", null, null, globalRevision, tenantRevision, permissions, validUntil, ready));
                 });
     }
 
@@ -99,6 +111,14 @@ public class GatewayTokenContextResolver {
      * @param version 会话上下文版本
      * @return 正整数版本返回 true
      */
+    private boolean validDeadline(String value) {
+        try {
+            return value != null && Long.parseLong(value) > System.currentTimeMillis();
+        } catch (NumberFormatException exception) {
+            return false;
+        }
+    }
+
     private boolean isValidVersion(String version) {
         if (version == null) {
             return false;

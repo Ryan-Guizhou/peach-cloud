@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import com.peach.auth.dto.TenantCapabilityDTO;
+import com.peach.auth.dto.SensitiveCapabilityDTO;
 import com.peach.auth.qo.TenantCapabilityQO;
 import com.peach.auth.service.impl.TenantCapabilityService;
 import com.peach.common.response.Response;
@@ -45,6 +46,12 @@ public class TenantCapabilityController {
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'变更租户能力,租户ID:['+#p0.tenantId+'],定义ID:['+#p0.definitionId+']'")
     public Response status(@Validated @RequestBody TenantCapabilityDTO input) {
         capabilityService.changeState(input);
+        return Response.success();
+    }
+    @PostMapping("/sensitive")
+    @Operation(summary = "Explicit protected sensitive capability appointment")
+    public Response sensitive(@Validated @RequestBody SensitiveCapabilityDTO input) {
+        capabilityService.changeSensitiveState(input);
         return Response.success();
     }
 }

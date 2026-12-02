@@ -1,5 +1,7 @@
 package com.peach.gateway.core.filter;
 
+import com.peach.common.constant.InternalEndpointPolicy;
+
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.exception.DisableServiceException;
 import cn.dev33.satoken.exception.NotLoginException;
@@ -72,16 +74,24 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        if (!properties.isEnabled()) {
-            return chain.filter(exchange);
-        }
+
         String path = exchange.getRequest().getURI().getRawPath();
         String method = exchange.getRequest().getMethod().name();
+        if (path == null || path.indexOf('%') >= 0 || path.contains("//") || path.contains("\\")
+                || path.contains("/./") || path.contains("/../") || path.contains(";")
+                || InternalEndpointPolicy.requiresServiceIdentity(path) || path.contains("/external/")) {
+            return GatewayFilterSupport.writeError(exchange, HttpStatus.FORBIDDEN, "Invalid public service path");
+        }
+        ServerWebExchange sanitized = exchange.mutate().request(exchange.getRequest().mutate().headers(headers ->
+                headers.keySet().removeIf(name -> name.toLowerCase(Locale.ROOT).startsWith("x-peach-service-")
+                        || name.equalsIgnoreCase("X-Peach-Target-Tenant")
+                        || name.equalsIgnoreCase("X-User-Id") || name.equalsIgnoreCase("X-Tenant-Id")
+                        || name.equalsIgnoreCase("X-Org-Id"))).build()).build();
         if (endpointMatcher.matches(properties.getPublicEndpoints(), method, path)) {
             if (properties.isLogPath()) {
                 log.info("Gateway authorization skipped, method={}, path={}", method, path);
             }
-            return chain.filter(exchange);
+            return chain.filter(sanitized);
         }
         // 账号版本门禁不依赖API资源权限开关，受保护请求必须能读取Redis。
         if (redisTemplate == null) {
@@ -104,7 +114,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
                         .then(Mono.empty()))
                 .flatMap(loginId -> checkApiPermission(loginId, method, path, exchange)
                         .flatMap(allowed -> Boolean.TRUE.equals(allowed)
-                                ? chain.filter(exchange)
+                                ? chain.filter(sanitized)
                                 : handlePermissionError(exchange, method, path)));
     }
 
@@ -128,7 +138,11 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
             return Mono.just(false);
         }
         return tokenContextResolver.resolve(exchange)
-                .flatMap(context -> checkApiPermissionForContext(loginId, context, resourceCode, method, path))
+                .flatMap(context -> checkRevisions(context)
+                        .filter(Boolean.TRUE::equals)
+                        .flatMap(ready -> checkApiPermissionForContext(loginId, context, resourceCode, method, path))
+                        .filter(Boolean.TRUE::equals)
+                        .flatMap(allowed -> checkRevisions(context)))
                 .defaultIfEmpty(false)
                 .onErrorResume(exception -> {
                     log.warn("Gateway API permission check failed, method={}, path={}, reason={}",
@@ -147,6 +161,19 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      * @param path 请求路径
      * @return 允许访问时返回 {@code true}
      */
+    /** 在权限读取前后复核数据库版本读模型，阻断或缺失时拒绝。 */
+    private Mono<Boolean> checkRevisions(GatewayTokenContext context) {
+        if (context.globalRevision() == null || !context.globalRevision().matches("[0-9]+:[a-fA-F0-9]{32}")) {
+            return Mono.just(false);
+        }
+        return redisTemplate.opsForValue().get(SaTokenConstant.AUTH_REVISION_PREFIX + "GLOBAL")
+                .filter(context.globalRevision()::equals)
+                .flatMap(value -> context.isPlatform() ? Mono.just(true)
+                        : redisTemplate.opsForValue().get(SaTokenConstant.AUTH_REVISION_PREFIX + "TENANT:" + context.tenantId())
+                            .map(current -> current.equals(context.tenantRevision())))
+                .defaultIfEmpty(false);
+    }
+
     private Mono<Boolean> checkApiPermissionForContext(String loginId, GatewayTokenContext context,
                                                         String resourceCode, String method, String path) {
         if (context.isPlatform()) {
@@ -163,7 +190,9 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
                     .flatMap(version -> redisTemplate.opsForValue().get(platformKey))
                     .filter(context.memberVersion()::equals)
                     .flatMap(version -> redisTemplate.opsForValue().get(accountKey))
-                    .map(context.userAuthVersion()::equals)
+                    .filter(context.userAuthVersion()::equals)
+                    .flatMap(version -> PlatformEndpointPolicy.isAccountOperation(method, path) ? Mono.just(true)
+                            : Mono.just(context.apiPermissions().stream().anyMatch(candidate -> apiResourceMatches(candidate, method, path))))
                     .defaultIfEmpty(false);
         }
         if (PlatformEndpointPolicy.isGovernancePath(path)) {
@@ -185,16 +214,11 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
                 .flatMap(version -> redisTemplate.hasKey(contextKey))
                 .filter(Boolean.TRUE::equals)
                 .flatMap(ready -> {
-                    if (!properties.isApiPermissionEnabled()) {
+                    if (PlatformEndpointPolicy.isAccountOperation(method, path)) {
                         return Mono.just(true);
                     }
-
-                    return redisTemplate.opsForSet().isMember(key, resourceCode)
-                            .defaultIfEmpty(false)
-                            .flatMap(exactMatched -> Boolean.TRUE.equals(exactMatched)
-                                    ? Mono.just(true)
-                                    : redisTemplate.opsForSet().members(key)
-                                    .any(candidate -> apiResourceMatches(candidate, method, path)));
+                    return Mono.just(context.apiPermissions().stream()
+                            .anyMatch(candidate -> apiResourceMatches(candidate, method, path)));
                 })
                 .filter(Boolean.TRUE::equals)
                 .flatMap(allowed -> redisTemplate.opsForValue().get(versionKey)

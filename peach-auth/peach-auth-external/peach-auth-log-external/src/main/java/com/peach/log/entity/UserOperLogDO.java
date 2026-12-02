@@ -22,6 +22,9 @@ import java.io.Serializable;
 @Schema(description = "模块编码")
 public class UserOperLogDO implements Serializable {
 
+    @Column(name = "ACTOR_DOMAIN")
+    private String actorDomain;
+
     @Serial
     private static final long serialVersionUID = 2118532517927027530L;
 

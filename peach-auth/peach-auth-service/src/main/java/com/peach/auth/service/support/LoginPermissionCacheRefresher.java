@@ -1,6 +1,14 @@
 package com.peach.auth.service.support;
 
+import java.time.format.DateTimeFormatter;
+
+import java.time.ZoneId;
+
+import java.time.LocalDateTime;
+
 import com.peach.auth.dao.AuthPartyDao;
+import cn.dev33.satoken.stp.StpUtil;
+import com.peach.common.exception.BusinessException;
 import com.peach.common.constant.SaTokenConstant;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
@@ -261,7 +269,7 @@ public class LoginPermissionCacheRefresher {
         context.put(SatokenConstant.USER_PROFILE_FIELD_USER_ID, userId);
         context.put(SatokenConstant.USER_PROFILE_FIELD_TENANT_ID, tenantId);
         context.put(SatokenConstant.USER_PROFILE_FIELD_TENANT_NAME, StringUtil.nvl(currentUserOrg.getTenantName(), ""));
-        context.put(SatokenConstant.USER_PROFILE_FIELD_ORG_ID, orgId);
+        context.put(SatokenConstant.USER_PROFILE_FIELD_ORG_ID, StringUtil.nvl(orgId, ""));
         context.put(SatokenConstant.USER_PROFILE_FIELD_ORG_CODE, StringUtil.nvl(currentUserOrg.getOrgCode(), ""));
         context.put(SatokenConstant.USER_PROFILE_FIELD_ORG_NAME, StringUtil.nvl(currentUserOrg.getOrgName(), ""));
 
@@ -279,6 +287,24 @@ public class LoginPermissionCacheRefresher {
             stringRedisTemplate.opsForSet().add(buttonKey, buttonResources.toArray(new String[0]));
         }
         // 最后发布上下文；业务服务在此之前拒绝恢复该范围的上下文。
+        if (apiResources.size() > 5000 || buttonResources.size() > 5000) {
+            throw new BusinessException("Authorization snapshot exceeds the safety bound");
+        }
+        var session = StpUtil.getTokenSession();
+        session.set(SaTokenConstant.TOKEN_SESSION_API_PERMISSIONS, List.copyOf(apiResources));
+        session.set(SaTokenConstant.TOKEN_SESSION_BUTTON_PERMISSIONS, List.copyOf(buttonResources));
+        session.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_SNAPSHOT, Map.copyOf(context));
+        session.set(SaTokenConstant.TOKEN_SESSION_NAVIGATION_SNAPSHOT, Map.of(
+                "roleList", snapshot.getRoleList(), "menuList", snapshot.getMenuList(),
+                "routerList", snapshot.getRouterList(), "permissionList", snapshot.getPermissionList()));
+        long deadline = System.currentTimeMillis() + 900_000;
+        if (snapshot.getExpiresAt() != null) {
+            deadline = Math.min(deadline, LocalDateTime.parse(snapshot.getExpiresAt(),
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                    .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
+        }
+        session.set(SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL, Long.toString(deadline));
+        session.set(SaTokenConstant.TOKEN_SESSION_SNAPSHOT_READY, "READY");
         stringRedisTemplate.opsForHash().putAll(contextKey, context);
         log.debug("Refreshed login permission cache, userId={}, tenantId={}, orgId={}",
                 userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());

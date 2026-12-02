@@ -237,25 +237,41 @@
     </insert>
 
     <update id="updateById" parameterType="com.peach.message.entity.SiteMessageDO">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId" />
         UPDATE PEACH_SITE_MESSAGE SET
             <include refid="allColumnSet" />
         WHERE ID = #{id,jdbcType=VARCHAR}
+          AND TENANT_ID = #{trustedTenantId}
     </update>
 
+    <select id="lockSource" resultType="com.peach.message.vo.SiteMessageVO">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId" />
+        SELECT s.ID as id, s.TENANT_ID as tenantId, s.ORG_ID as orgId, s.CREATOR_ID as creatorId,
+            o.ORG_PATH as orgPath
+        FROM PEACH_SITE_MESSAGE s LEFT JOIN PEACH_ORGANIZATION o ON o.TENANT_ID = s.TENANT_ID AND o.ORG_ID = s.ORG_ID
+        WHERE s.TENANT_ID = #{trustedTenantId} AND s.SOURCE_CODE = #{sourceCode,jdbcType=VARCHAR}
+          AND s.SOURCE_TYPE = #{sourceType,jdbcType=VARCHAR}
+        ORDER BY s.ID LIMIT 1001 FOR UPDATE
+    </select>
+
     <update id="revokeBySource">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId" />
         UPDATE PEACH_SITE_MESSAGE
         SET SEND_STATUS = 'REVOKED'
         WHERE SOURCE_CODE = #{sourceCode,jdbcType=VARCHAR}
+          AND TENANT_ID = #{trustedTenantId}
         <if test="sourceType != null and sourceType != ''">
             AND SOURCE_TYPE = #{sourceType,jdbcType=VARCHAR}
         </if>
     </update>
 
     <update id="readAllByReceiver">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId" />
         UPDATE PEACH_SITE_MESSAGE
         SET READ_FLAG = 1,
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}
         WHERE RECEIVER_ID = #{receiverId,jdbcType=VARCHAR}
+          AND TENANT_ID = #{trustedTenantId}
           AND READ_FLAG = 0
           AND SEND_STATUS = 'SENT'
         <if test="messageType != null and messageType != ''">
@@ -270,10 +286,12 @@
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.message.vo.SiteMessageVO">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_SITE_MESSAGE
         WHERE ID = #{value,jdbcType=VARCHAR}
+          AND TENANT_ID = #{trustedTenantId}
     </select>
 
     <select id="selectByQO" parameterType="com.peach.message.qo.SiteMessageQO" resultType="com.peach.message.vo.SiteMessageVO">
@@ -281,6 +299,9 @@
             <include refid="allColumnAlias" />
         FROM PEACH_SITE_MESSAGE
         <where>
+            AND RECEIVER_ID = #{receiverId}
+            <if test="readFlag != null">AND READ_FLAG = #{readFlag}</if>
+            <if test="messageType != null and messageType != ''">AND MESSAGE_TYPE = #{messageType}</if>
             <if test="tenantId != null and tenantId != ''">
                 AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
             </if>
@@ -292,9 +313,11 @@
     </select>
 
     <select id="countUnread" resultType="java.lang.Long">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId" />
         SELECT COUNT(1)
         FROM PEACH_SITE_MESSAGE
         WHERE RECEIVER_ID = #{receiverId,jdbcType=VARCHAR}
+          AND TENANT_ID = #{trustedTenantId}
           AND READ_FLAG = 0
           AND SEND_STATUS = 'SENT'
         <if test="messageType != null and messageType != ''">
@@ -306,6 +329,14 @@
             #{messageTypeItem,jdbcType=VARCHAR}
           </foreach>
         </if>
+    </select>
+    <select id="countActiveReceivers" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM PEACH_TENANT_MEMBER
+        WHERE TENANT_ID = #{tenantId} AND STATUS = 'ENABLE' AND IS_DELETE = 0
+          AND USER_ID IN <foreach collection="users" item="user" open="(" close=")" separator=",">#{user}</foreach>
+    </select>
+    <select id="countForTenant" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM PEACH_SITE_MESSAGE WHERE TENANT_ID = #{tenantId}
     </select>
 </mapper>
 

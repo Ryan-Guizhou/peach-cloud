@@ -2,10 +2,13 @@ package com.peach.auth.service.impl;
 
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
+import com.peach.auth.service.support.AuthorizationChangeService;
 import com.peach.auth.dao.PlatformCatalogDao;
 import com.peach.auth.dao.TenantDao;
 import com.peach.auth.dao.TenantEntitlementDao;
 import com.peach.auth.dto.TenantCapabilityDTO;
+import com.peach.auth.dto.SensitiveCapabilityDTO;
+import com.peach.auth.service.support.SecurityAuditService;
 import com.peach.auth.qo.TenantCapabilityQO;
 import com.peach.auth.vo.FunctionVO;
 import com.peach.auth.vo.ResourceVO;
@@ -27,11 +30,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.List;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * 平台配置租户能力上限，使用稳定定义ID与持久版本。
- * 当前仅允许尚未激活的租户写入，避免活动会话的授权快照在撤权后继续生效。
- * 已激活租户的能力变更必须接入持久版本与失效闭环后开放。
+ * 活动租户变更先建立持久版本屏障；撤销保留角色授权审计，不自动复活历史普通授权。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -42,6 +47,10 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class TenantCapabilityService {
+
+    private final AuthorizationChangeService authorizationChanges;
+
+    private final SecurityAuditService securityAudit;
 
     private final PlatformMemberService platformMemberService;
 
@@ -57,7 +66,7 @@ public class TenantCapabilityService {
      * @return 能力目录分页
      */
     public PageInfo<TenantCapabilityVO> pageList(TenantCapabilityQO query) {
-        platformMemberService.requireSuperAdmin();
+        platformMemberService.requirePermission("tenantCapability:view", query.getTenantId());
         ThrowUtil.throwIfNull(tenantDao.selectByTenantId(query.getTenantId()),
                 () -> new BusinessException("Tenant does not exist"));
         ThrowUtil.throwIf(query.getPageNum() == null || query.getPageSize() == null
@@ -81,28 +90,66 @@ public class TenantCapabilityService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void changeState(TenantCapabilityDTO input) {
-        UserContext actor = platformMemberService.requireSuperAdminForWrite();
+        UserContext actor = platformMemberService.requirePermissionForWrite("tenantCapability:write", input.getTenantId());
         boolean resource = isResource(input.getKind());
         String state = input.getState();
         ThrowUtil.throwIf(!Set.of("ENABLED", "DISABLED", "REVOKED").contains(Objects.toString(state, "")),
                 () -> new BusinessException("Invalid entitlement state"));
 
         TenantVO tenant = tenantDao.lockByTenantId(input.getTenantId());
-        ThrowUtil.throwIf(tenant == null || !"PENDING".equals(tenant.getStatus())
-                        || tenant.getActivatedTime() != null,
-                () -> new BusinessException("Only never-activated tenants can change capabilities before live revocation is available"));
+        ThrowUtil.throwIf(tenant == null || !Set.of("PENDING", "ACTIVE", "SUSPENDED").contains(tenant.getStatus()),
+                () -> new BusinessException("Tenant is unavailable for capability changes"));
+        if (tenant.getActivatedTime() != null) {
+            authorizationChanges.beginTenantChange(tenant.getTenantId());
+        }
 
         String tenantId = tenant.getTenantId();
         String definitionId = input.getDefinitionId();
         String now = DateUtil.nowTime();
         if (resource) {
-            changeResource(tenantId, definitionId, input.getVersion(), state, actor.getUserId(), now);
+            changeResource(tenantId, definitionId, input.getVersion(), state, actor.getUserId(), now, false);
         } else {
             changeFunction(tenantId, definitionId, input.getVersion(), state, actor.getUserId(), now);
         }
 
+        securityAudit.record("TENANT_CAPABILITY_CHANGE", tenantId, definitionId, List.of(), "PLATFORM_GOVERNANCE");
+
         log.info("Tenant capability state changed, tenantId={}, kind={}, definitionId={}, state={}, actorId={}",
                 tenantId, input.getKind(), definitionId, state, actor.getUserId());
+    }
+
+    /** 平台受保护任命只开通能力上限，不向平台操作者授予客户字段读取许可。 */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void changeSensitiveState(SensitiveCapabilityDTO input) {
+        UserContext actor = platformMemberService.requireSuperAdminForWrite();
+        ThrowUtil.throwIf(!Set.of("ENABLED", "DISABLED", "REVOKED").contains(Objects.toString(input.getState(), "")),
+                () -> new BusinessException("Invalid sensitive entitlement state"));
+        ThrowUtil.throwIf(!"RESOURCE".equals(input.getKind()),
+                () -> new BusinessException("Sensitive capability must be a resource"));
+        TenantVO tenant = tenantDao.lockByTenantId(input.getTenantId());
+        ThrowUtil.throwIf(tenant == null || !Set.of("PENDING", "ACTIVE", "SUSPENDED").contains(tenant.getStatus()),
+                () -> new BusinessException("Tenant is unavailable for sensitive capability changes"));
+        String now = DateUtil.nowTime();
+        try {
+            LocalDateTime end = LocalDateTime.parse(input.getEndTime(), DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss")
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT));
+            ThrowUtil.throwIf(!end.isAfter(LocalDateTime.now()),
+                    () -> new BusinessException("Sensitive capability expiry must be in the future"));
+        } catch (java.time.format.DateTimeParseException exception) {
+            throw new BusinessException("Sensitive capability expiry is invalid");
+        }
+        if (tenant.getActivatedTime() != null) {
+            authorizationChanges.beginTenantChange(tenant.getTenantId());
+        }
+        changeResource(tenant.getTenantId(), input.getDefinitionId(), input.getVersion(), input.getState(),
+                actor.getUserId(), now, true);
+        if ("ENABLED".equals(input.getState())) {
+            Long version = input.getVersion() == null ? 0L : input.getVersion() + 1;
+            requireChanged(entitlementDao.setSensitiveExpiry(tenant.getTenantId(), input.getDefinitionId(), version,
+                    input.getEndTime(), now));
+        }
+        securityAudit.record("SENSITIVE_CAPABILITY_CHANGE", tenant.getTenantId(), input.getDefinitionId(),
+                List.of(), input.getReasonCode());
     }
 
     /**
@@ -146,7 +193,7 @@ public class TenantCapabilityService {
      * @param now 当前业务时间
      */
     private void changeResource(String tenantId, String definitionId, Long version,
-                                String state, String actorId, String now) {
+                                String state, String actorId, String now, boolean sensitive) {
         ResourceVO initial = catalogDao.selectResource(definitionId);
         ThrowUtil.throwIfNull(initial, () -> new BusinessException("Global resource does not exist"));
         FunctionVO parent = requireFunction(initial.getFuncId());
@@ -156,10 +203,13 @@ public class TenantCapabilityService {
                 () -> new BusinessException("Resource definition changed"));
         TenantCapabilityVO existing = entitlementDao.lockResourceEntitlement(tenantId, definitionId);
         boolean create = checkVersion(existing, version, state);
+        boolean protectedResource = Integer.valueOf(1).equals(definition.getIsPrivileged())
+                || "FIELD".equals(definition.getResourceType());
+        ThrowUtil.throwIf(sensitive != protectedResource,
+                () -> new BusinessException("Use the matching ordinary or protected capability workflow"));
         if ("ENABLED".equals(state)) {
             requireGrantable(definition.getResourceScope(), definition.getIsGrantable(), definition.getIsDisable());
-            ThrowUtil.throwIf(!Integer.valueOf(0).equals(definition.getIsPrivileged())
-                            || !Set.of("API", "BUTTON").contains(Objects.toString(definition.getResourceType(), "")),
+            ThrowUtil.throwIf(!Set.of("API", "BUTTON", "FIELD").contains(Objects.toString(definition.getResourceType(), "")),
                     () -> new BusinessException("Sensitive or field resources require a dedicated authorization workflow"));
             requireParentChain(tenantId, parent.getFuncId(), null, now);
         } else {
@@ -171,6 +221,10 @@ public class TenantCapabilityService {
                 ? entitlementDao.insertManualResource(UniqueIdFacade.generateUuid(), tenantId, definitionId, actorId, now)
                 : entitlementDao.updateResourceEntitlement(tenantId, definitionId, version, state, actorId, now);
         requireChanged(changed);
+        if (!"ENABLED".equals(state)) {
+            entitlementDao.revokeResourceGrants(tenantId, definitionId, actorId, now);
+            entitlementDao.revokeFieldGrants(tenantId, definitionId, actorId, now);
+        }
     }
 
     /**

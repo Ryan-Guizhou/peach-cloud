@@ -24,6 +24,26 @@ peach:
   scheduler:
     executor:
       jobs:
+        avatarCleanup:
+          schedule-type: FIXED_RATE
+          interval-seconds: 60
+          time-zone: Asia/Shanghai
+          misfire-policy: FIRE_ONCE_NOW
+          concurrency-policy: DISALLOW
+          timeout-ms: 300000
+          max-attempts: 1
+          retry-interval-seconds: 60
+          parameters-json: "{}"
+        memberInvitationDelivery:
+          schedule-type: FIXED_RATE
+          interval-seconds: 30
+          time-zone: Asia/Shanghai
+          misfire-policy: FIRE_ONCE_NOW
+          concurrency-policy: DISALLOW
+          timeout-ms: 300000
+          max-attempts: 1
+          retry-interval-seconds: 60
+          parameters-json: "{}"
         tenantInitialization:
           schedule-type: CRON
           cron-expression: "0/30 * * * * ?"
@@ -65,6 +85,12 @@ peach:
           retry-interval-seconds: 60
           parameters-json: "{}"
   auth:
+    identity:
+      hmac-key: ${PEACH_AUTH_IDENTITY_HMAC_KEY:}
+      email-from: ${PEACH_AUTH_IDENTITY_EMAIL_FROM:}
+      application-url: ${PEACH_AUTH_IDENTITY_APPLICATION_URL:}
+      sms-endpoint: ${PEACH_AUTH_IDENTITY_SMS_ENDPOINT:}
+      sms-token: ${PEACH_AUTH_IDENTITY_SMS_TOKEN:}
     login-audit:
       # 仅列出受信任的直连代理 IP；空列表不采信转发地址。
       trusted-proxies: []

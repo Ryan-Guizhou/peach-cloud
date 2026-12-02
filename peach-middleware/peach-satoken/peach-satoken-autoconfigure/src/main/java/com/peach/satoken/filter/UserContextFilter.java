@@ -1,5 +1,7 @@
 package com.peach.satoken.filter;
 
+import com.peach.common.constant.InternalEndpointPolicy;
+
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.common.constant.PlatformEndpointPolicy;
 import com.peach.satoken.config.UserContextProperties;
@@ -7,6 +9,7 @@ import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 import com.peach.satoken.security.SatokenEndpointMatcher;
 import com.peach.satoken.support.UserContextSupport;
+import com.peach.satoken.internal.TrustedServiceContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -52,6 +55,14 @@ public class UserContextFilter extends OncePerRequestFilter {
 
         SecurityContextHolder.clear();
 
+        if (InternalEndpointPolicy.requiresServiceIdentity(path)) {
+            if (!TrustedServiceContext.isVerified()) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Verified service identity required");
+                return;
+            }
+            filterChain.doFilter(request, response);
+            return;
+        }
         if (isPublic(method, path)) {
             log.debug("User context loading skipped for public endpoint, method={}, path={}", method, path);
             filterChain.doFilter(request, response);
@@ -87,6 +98,10 @@ public class UserContextFilter extends OncePerRequestFilter {
             return;
         }
 
+        if (!userContextSupport.isApiAllowed(context, method, path)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "API permission denied");
+            return;
+        }
         context.setRequestPath(path);
         try {
             SecurityContextHolder.set(context);

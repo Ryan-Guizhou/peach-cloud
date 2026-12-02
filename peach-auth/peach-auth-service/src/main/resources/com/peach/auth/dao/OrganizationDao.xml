@@ -407,4 +407,29 @@
           AND ORG_LEVEL = 0
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
+    <select id="selectSubtree" resultType="com.peach.auth.vo.OrganizationVO">
+        SELECT <include refid="allColumnAlias" /> FROM PEACH_ORGANIZATION
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+          AND LEFT(ORG_PATH, CHAR_LENGTH(#{path,jdbcType=VARCHAR})) = #{path,jdbcType=VARCHAR}
+        ORDER BY ORG_LEVEL, ORG_ID
+    </select>
+    <select id="countOrganizationAssignments" resultType="int">
+        SELECT COUNT(*) FROM PEACH_AUTH_PARTY
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND AUTH_DOMAIN = 'TENANT'
+          AND SCOPE_TYPE IN ('ORG', 'ORG_SUBTREE') AND STATUS = 'ENABLE' AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <update id="moveScoped">
+        UPDATE PEACH_ORGANIZATION
+        SET PARENT_ORG_ID = #{parentOrgId,jdbcType=VARCHAR}, ORG_PATH = #{orgPath,jdbcType=VARCHAR},
+            ORG_LEVEL = #{orgLevel,jdbcType=INTEGER}, VERSION = VERSION + 1,
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}, MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT} AND COALESCE(IS_DELETE, 0) = 0 AND ORG_TYPE != 'ROOT'
+    </update>
+    <update id="statusScoped">
+        UPDATE PEACH_ORGANIZATION SET STATUS = #{status,jdbcType=VARCHAR}, VERSION = VERSION + 1,
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}, MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT} AND COALESCE(IS_DELETE, 0) = 0 AND ORG_TYPE != 'ROOT'
+    </update>
 </mapper>

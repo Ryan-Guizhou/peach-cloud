@@ -9,8 +9,11 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.PageResult;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.util.DateUtil;
-import com.peach.common.audit.AuditContext;
-import com.peach.setting.common.enums.SettingConst;
+import com.peach.common.util.ThrowUtil;
+import com.peach.common.exception.BusinessException;
+import com.peach.setting.service.support.SettingScope;
+import com.peach.satoken.data.AuthorizationWriteGuard;
+import org.springframework.transaction.annotation.Isolation;
 import com.peach.setting.dao.LanguageDao;
 import com.peach.setting.dao.MultiMessageDao;
 import com.peach.setting.dto.LanguageDTO;
@@ -24,9 +27,6 @@ import com.peach.setting.vo.LanguageVO;
 import com.peach.setting.vo.MulitMessageVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +47,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MultiMessageServiceImpl implements IMultiMessageService {
 
+    private final AuthorizationWriteGuard writeGuard;
+
     private final LanguageDao languageDao;
 
     private final MultiMessageDao multiMessageDao;
@@ -60,48 +62,53 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_LANGUAGE, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
+    
     public LanguageVO languageSelectById(String id) {
-        return languageDao.selectById(id);
+        var row = languageDao.selectById(id);
+        ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
+        return row;
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_LANGUAGE, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-    @Transactional(rollbackFor = Exception.class)
+    
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveLanguage(LanguageDTO data) {
+        writeGuard.requireCurrent();
         LanguageDO languageDO = new LanguageDO();
         BeanUtils.copyProperties(data, languageDO);
         if (PubCommonConst.LOGIC_TRUE.equals(languageDO.getDefaultFlag())) {
             languageDao.clearDefaultFlag();
         }
-        languageDO.setId(UniqueIdFacade.nextId());
-        languageDO.fillCreateTime();
+        languageDO.setId(UniqueIdFacade.generateUuid());
+        languageDO.fillCreateTime(SettingScope.actor().getUserId());
         languageDao.insert(languageDO);
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_LANGUAGE, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-    @Transactional(rollbackFor = Exception.class)
+    
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateLanguage(LanguageDTO data) {
+        writeGuard.requireCurrent();
         LanguageDO languageDO = new LanguageDO();
         BeanUtils.copyProperties(data, languageDO);
         if (PubCommonConst.LOGIC_TRUE.equals(languageDO.getDefaultFlag())) {
             languageDao.clearDefaultFlag();
         }
         languageDO.setModifyTime(DateUtil.nowTime());
+        ThrowUtil.throwIfNull(languageDao.selectById(languageDO.getId()),
+                () -> new BusinessException("Setting record does not exist in current scope"));
         languageDao.updateById(languageDO);
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_LANGUAGE, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-    @Transactional(rollbackFor = Exception.class)
+    
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteLanguage(List<String> ids) {
+        writeGuard.requireCurrent();
+        ThrowUtil.throwIf(ids == null || ids.isEmpty() || ids.size() > 100
+                        || ids.stream().distinct().count() != ids.size()
+                        || languageDao.selectByIds(ids).size() != ids.size(),
+                () -> new BusinessException("Setting selection contains inaccessible records"));
         languageDao.delByIds(ids);
     }
 
@@ -114,53 +121,75 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_MESSAGE, cacheResolver = "settingCacheResolver", key = "'key:' + #messageKey", unless = "#result == null")
+    
     public List<MulitMessageVO> messageListByKey(String messageKey) {
         return multiMessageDao.selectByMessageKey(messageKey);
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_MESSAGE, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
+    
     public MulitMessageVO messageSelectById(String id) {
-        return multiMessageDao.selectById(id);
+        var row = multiMessageDao.selectById(id);
+        ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
+        return row;
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_MESSAGE, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveMessage(MultiMessageDTO data) {
+        writeGuard.requireCurrent();
         MultiMessageDO multiMessageDO = new MultiMessageDO();
         BeanUtils.copyProperties(data, multiMessageDO);
-        multiMessageDO.setId(UniqueIdFacade.nextId());
-        multiMessageDO.fillCreateTime();
+        requireLanguage(data.getLocale());
+        multiMessageDO.setId(UniqueIdFacade.generateUuid());
+        multiMessageDO.fillCreateTime(SettingScope.actor().getUserId());
         multiMessageDao.insert(multiMessageDO);
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_MESSAGE, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateMessage(MultiMessageDTO data) {
+        writeGuard.requireCurrent();
         MultiMessageDO multiMessageDO = new MultiMessageDO();
         BeanUtils.copyProperties(data, multiMessageDO);
         multiMessageDO.setModifyTime(DateUtil.nowTime());
+        ThrowUtil.throwIfNull(multiMessageDao.selectById(multiMessageDO.getId()),
+                () -> new BusinessException("Setting record does not exist in current scope"));
+        if (data.getLocale() != null) {
+            requireLanguage(data.getLocale());
+        }
         multiMessageDao.updateById(multiMessageDO);
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_MESSAGE, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteMessage(List<String> ids) {
+        writeGuard.requireCurrent();
+        ThrowUtil.throwIf(ids == null || ids.isEmpty() || ids.size() > 100
+                        || ids.stream().distinct().count() != ids.size()
+                        || multiMessageDao.selectByIds(ids).size() != ids.size(),
+                () -> new BusinessException("Setting selection contains inaccessible records"));
         multiMessageDao.delByIds(ids);
     }
 
+    private void requireLanguage(String code) {
+        LanguageDO query = new LanguageDO();
+        query.setLanguageCode(code);
+        ThrowUtil.throwIf(code == null || code.isBlank() || languageDao.select(query).size() != 1,
+                () -> new BusinessException("Language is unavailable in the current scope"));
+    }
+
     private void fillCurrentTenantOrg(LanguageQO qo) {
-        qo.setTenantId(AuditContext.requireTenantId());
-        qo.setOrgId(AuditContext.requireOrgId());
+        qo.setTenantId(SettingScope.tenantId());
+        qo.setOrgId(SettingScope.orgId());
     }
 
     private void fillCurrentTenantOrg(MulitMessageQO qo) {
-        qo.setTenantId(AuditContext.requireTenantId());
-        qo.setOrgId(AuditContext.requireOrgId());
+        qo.setTenantId(SettingScope.tenantId());
+        qo.setOrgId(SettingScope.orgId());
     }
 
 }

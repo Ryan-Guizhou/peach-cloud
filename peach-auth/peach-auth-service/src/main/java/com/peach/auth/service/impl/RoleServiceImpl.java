@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Objects;
 import com.peach.auth.dao.RoleWorkspaceDao;
 import com.peach.auth.service.support.AdminScope;
+import com.peach.auth.service.support.AuthorizationChangeService;
 import com.peach.common.exception.BusinessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,11 +47,14 @@ public class RoleServiceImpl implements IRoleService {
     private final RoleDao roleDao;
     private final CodeGenerator codeGenerator;
     private final RoleWorkspaceDao workspaceDao;
+    private final AuthorizationChangeService changes;
 
     @Override
     public PageInfo<RoleVO> pageList(RoleQO roleQO) {
+        ThrowUtil.throwIf(workspaceDao.hasPermission(AdminScope.actor(), "role:view") == 0,
+                () -> new BusinessException("Role viewing permission is missing"));
         roleQO.setTenantId(AdminScope.actor().getTenantId());
-        roleQO.setOrgId(AdminScope.actor().getOrgId());
+        roleQO.setOrgId(workspaceDao.hasTenantAdmin(AdminScope.actor()) > 0 ? null : AdminScope.actor().getOrgId());
         return PageMethod.startPage(roleQO.getPageNum(), roleQO.getPageSize())
                 .doSelectPageInfo(() -> roleDao.selectByQO(roleQO));
     }
@@ -61,14 +65,19 @@ public class RoleServiceImpl implements IRoleService {
         boolean inaccessible = role == null
                 || PubCommonConst.LOGIC_TRUE.equals(role.getIsDelete())
                 || !Objects.equals(role.getTenantId(), AdminScope.actor().getTenantId())
-                || !Objects.equals(role.getOrgId(), AdminScope.actor().getOrgId());
+                || (workspaceDao.hasTenantAdmin(AdminScope.actor()) == 0
+                && !Objects.equals(role.getOrgId(), AdminScope.actor().getOrgId()));
         ThrowUtil.throwIf(inaccessible,
                 () -> new BusinessException("Role does not exist or is not accessible"));
         return role;
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void add(RoleDTO roleDTO) {
+        changes.beginTenantChange(AdminScope.actor().getTenantId());
+        ThrowUtil.throwIf(workspaceDao.hasPermission(AdminScope.actor(), "role:add") == 0,
+                () -> new BusinessException("Role creation permission is missing"));
         RoleDO roleDO = new RoleDO();
         BeanUtils.copyProperties(roleDTO, roleDO);
         roleDO.setRoleId(UniqueIdFacade.generateUuid());
@@ -76,11 +85,18 @@ public class RoleServiceImpl implements IRoleService {
         roleDO.setOrgId(AdminScope.actor().getOrgId());
         roleDO.setRoleCode(codeGenerator.next(roleDO.getTenantId(), "ROLE"));
         roleDO.setSkipUrl("");
-        ThrowUtil.throwIf(StringUtil.isNotBlank(roleDTO.getRoleScope()) && !"ORG".equals(roleDTO.getRoleScope()),
-                () -> new BusinessException("Use dedicated role assignment to change the authorization scope"));
+        String scope = StringUtil.isBlank(roleDTO.getRoleScope()) ? "TENANT" : roleDTO.getRoleScope();
+        ThrowUtil.throwIf(!List.of("TENANT", "ORG", "ORG_SUBTREE").contains(scope)
+                        || (!"ORG".equals(scope) && workspaceDao.hasTenantAdmin(AdminScope.actor()) == 0),
+                () -> new BusinessException("Role scope exceeds management authority"));
         ThrowUtil.throwIf(StringUtil.isNotBlank(roleDTO.getRoleType()) && !"CUSTOM".equals(roleDTO.getRoleType()),
                 () -> new BusinessException("Built-in roles can only be created by system initialization"));
-        roleDO.setRoleScope("ORG");
+        roleDO.setRoleScope(scope);
+        if ("TENANT".equals(scope)) {
+            roleDO.setOrgId(workspaceDao.tenantRoot(roleDO.getTenantId()));
+        }
+        ThrowUtil.throwIf(StringUtil.isBlank(roleDO.getOrgId()),
+                () -> new BusinessException("An explicit valid scope anchor is required"));
         roleDO.setRoleType("CUSTOM");
         roleDO.setIsDelete(roleDO.getIsDelete() == null ? PubCommonConst.LOGIC_FLASE : roleDO.getIsDelete());
         roleDO.fillCreateTime(AdminScope.actor().getUserId());
@@ -95,10 +111,13 @@ public class RoleServiceImpl implements IRoleService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delById(String id) {
+        changes.beginTenantChange(AdminScope.actor().getTenantId());
+        ThrowUtil.throwIf(workspaceDao.hasPermission(AdminScope.actor(), "role:delete") == 0,
+                () -> new BusinessException("Role deletion permission is missing"));
         var role = workspaceDao.lockRole(id,AdminScope.actor());
         ThrowUtil.throwIf(role == null,
                 () -> new BusinessException("Role does not exist or is not accessible"));
-        ThrowUtil.throwIf(!"CUSTOM".equals(role.getRoleType()) || !"ORG".equals(role.getRoleScope()),
+        ThrowUtil.throwIf(!"CUSTOM".equals(role.getRoleType()),
                 () -> new BusinessException("Built-in and extended-scope roles cannot be deleted by ordinary maintenance"));
         ThrowUtil.throwIf(workspaceDao.countReferences(role) > 0,
                 () -> new BusinessException("Role still has user, function, or resource grants"));
@@ -109,6 +128,9 @@ public class RoleServiceImpl implements IRoleService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(RoleDTO input) {
+        changes.beginTenantChange(AdminScope.actor().getTenantId());
+        ThrowUtil.throwIf(workspaceDao.hasPermission(AdminScope.actor(), "role:update") == 0,
+                () -> new BusinessException("Role modification permission is missing"));
         var current = workspaceDao.lockRole(input.getRoleId(),AdminScope.actor());
         ThrowUtil.throwIf(current == null,
                 () -> new BusinessException("Role does not exist or is not accessible"));

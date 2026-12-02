@@ -1,5 +1,7 @@
 package com.peach.auth.service.impl;
 
+import com.peach.satoken.support.ButtonPermissionService;
+
 import com.peach.common.util.StringUtil;
 
 import com.github.pagehelper.PageInfo;
@@ -35,10 +37,12 @@ import java.util.Objects;
 public class LoginLogService {
     private final LoginLogDao dao;
 
+    private final ButtonPermissionService permissions;
+
     /** 当前租户查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。 */
     public PageInfo<LoginLogDO> pageList(LoginLogQO query) {
         UserContext actor = authorized();
-        ThrowUtil.throwIf("UNASSIGNED".equals(query.getScope()) && dao.hasPermission(actor, "loginLog:platform") == 0,
+        ThrowUtil.throwIf("UNASSIGNED".equals(query.getScope()) && (!"PLATFORM".equals(actor.getAuthDomain()) || !permissions.has("loginLog:platform")),
                 () -> new BusinessException("No platform audit permission for unassigned login events"));
         ThrowUtil.throwIf(!"TENANT".equals(query.getScope()) && !"UNASSIGNED".equals(query.getScope()),
                 () -> new BusinessException("Invalid log query scope"));
@@ -78,7 +82,7 @@ public class LoginLogService {
                         || row.getOccurredAt().compareTo(LogRetentionPolicy.cutoff(DateUtil.nowTime())) < 0,
                 () -> new BusinessException("Log does not exist or is past retention"));
         boolean allowed = row.getTenantId() == null
-                ? dao.hasPermission(actor, "loginLog:platform") > 0
+                ? "PLATFORM".equals(actor.getAuthDomain()) && permissions.has("loginLog:platform")
                 : Objects.equals(actor.getTenantId(), row.getTenantId());
         ThrowUtil.throwIf(!allowed,
                 () -> new BusinessException("Log does not exist or is not accessible"));
@@ -101,8 +105,7 @@ public class LoginLogService {
         UserContext actor = SecurityContextHolder.get();
         ThrowUtil.throwIf(actor == null
                         || actor.getUserId() == null
-                        || actor.getTenantId() == null
-                        || dao.hasPermission(actor, "loginLog:view") == 0,
+                        || !permissions.has("loginLog:view"),
                 () -> new BusinessException("No permission to view login logs"));
         return actor;
     }

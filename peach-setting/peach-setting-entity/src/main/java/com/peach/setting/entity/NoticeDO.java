@@ -28,6 +28,10 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class NoticeDO extends PeachDO implements Serializable {
 
+    @Column(name = "IS_DELETE")
+    @Schema(description = "逻辑删除标志")
+    private Integer isDelete;
+
     @Serial
     private static final long serialVersionUID = -5014132170462046646L;
 

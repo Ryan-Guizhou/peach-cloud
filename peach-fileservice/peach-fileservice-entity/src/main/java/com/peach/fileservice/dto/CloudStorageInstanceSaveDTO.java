@@ -1,5 +1,7 @@
 package com.peach.fileservice.dto;
 
+import lombok.ToString;
+
 import java.io.Serial;
 
 import com.peach.common.PeachGroup;
@@ -44,8 +46,10 @@ public class CloudStorageInstanceSaveDTO implements Serializable {
     @Schema(description = "逻辑路径前缀")
     private String prefix;
     @Schema(description = "访问密钥")
+    @ToString.Exclude
     private String accessKey;
     @Schema(description = "加密后的私密密钥")
+    @ToString.Exclude
     private String secretKey;
     @Schema(description = "本地存储或NAS存储根路径")
     private String rootPath;
@@ -56,6 +60,7 @@ public class CloudStorageInstanceSaveDTO implements Serializable {
     @Schema(description = "是否允许公共读取，0否1是")
     private Integer publicRead;
     @Schema(description = "服务商扩展配置JSON")
+    @ToString.Exclude
     private String extraJson;
     @Schema(description = "是否启用，0禁用1启用")
     private Integer enabled;

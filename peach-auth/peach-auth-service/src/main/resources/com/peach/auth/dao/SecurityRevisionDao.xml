@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.SecurityRevisionDao">
+    <insert id="ensure">
+        INSERT INTO PEACH_AUTH_REVISION (ID, DOMAIN_KEY, AUTH_VERSION, GENERATION, STATE, CREATED_TIME)
+        VALUES (#{id}, #{key}, 0, #{id}, 'PENDING', #{now})
+        ON DUPLICATE KEY UPDATE DOMAIN_KEY = DOMAIN_KEY
+    </insert>
+
+    <select id="lock" resultType="com.peach.auth.vo.SecurityRevisionVO">
+        SELECT DOMAIN_KEY as domainKey, AUTH_VERSION as authVersion, GENERATION as generation, STATE as state
+        FROM PEACH_AUTH_REVISION WHERE DOMAIN_KEY = #{key} AND IS_DELETE = 0 FOR UPDATE
+    </select>
+
+    <update id="advance">
+        UPDATE PEACH_AUTH_REVISION
+        SET AUTH_VERSION = AUTH_VERSION + 1, GENERATION = #{generation}, STATE = 'PENDING', MODIFY_TIME = #{now}
+        WHERE DOMAIN_KEY = #{key} AND IS_DELETE = 0 AND AUTH_VERSION &lt; 9223372036854775807
+    </update>
+
+    <update id="ready">
+        UPDATE PEACH_AUTH_REVISION SET STATE = 'READY'
+        WHERE DOMAIN_KEY = #{key} AND GENERATION = #{generation} AND IS_DELETE = 0
+    </update>
+
+    <select id="scopes" resultType="java.lang.String">
+        SELECT scope_key FROM (
+            SELECT DOMAIN_KEY as scope_key FROM PEACH_AUTH_REVISION WHERE IS_DELETE = 0
+            UNION SELECT CONCAT('TENANT:', TENANT_ID) FROM PEACH_TENANT WHERE DELETED = 0
+        ) scopes WHERE scope_key &gt; #{after} ORDER BY scope_key LIMIT 100
+    </select>
+
+    <update id="advanceTenant">
+        UPDATE PEACH_TENANT SET AUTH_VERSION = AUTH_VERSION + 1
+        WHERE TENANT_ID = #{tenantId} AND DELETED = 0 AND AUTH_VERSION &lt; 9223372036854775807
+    </update>
+</mapper>

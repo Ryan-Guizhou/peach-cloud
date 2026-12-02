@@ -46,14 +46,14 @@ public class PlatformCatalogService {
     private final PlatformMemberService platformMemberService;
 
     public PageInfo<FunctionVO> functionPage(PlatformCatalogQO query) {
-        platformMemberService.requireSuperAdmin();
+        platformMemberService.requirePermission("platformCatalog:view", null);
         checkPage(query);
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> catalogDao.selectFunctions(query));
     }
 
     public PageInfo<ResourceVO> resourcePage(PlatformCatalogQO query) {
-        platformMemberService.requireSuperAdmin();
+        platformMemberService.requirePermission("platformCatalog:view", null);
         checkPage(query);
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> catalogDao.selectResources(query));

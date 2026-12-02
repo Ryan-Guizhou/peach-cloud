@@ -3,8 +3,12 @@ package com.peach.gateway.core.filter;
 import com.peach.gateway.core.GatewayRateLimitRedisConfiguration;
 import com.peach.gateway.core.constant.GatewayConstant;
 import com.peach.gateway.core.support.GatewayFilterSupport;
+import com.peach.gateway.core.security.GatewayTokenContextResolver;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -18,8 +22,8 @@ import reactor.core.publisher.Mono;
 
 /**
  * 网关IpWhitelistGlobal过滤器。
- * <p>白名单由 setting 模块维护并预热到 Redis Set。Redis Set 为空时视为未启用白名单；
- * Redis 不可用时放行请求并记录风险日志，避免缓存故障导致全站不可用。</p>
+ * <p>匿名入口应用平台策略；已认证入口还应用租户及工作机构策略的交集。
+ * READY 空规则表示无附加限制，缺失、阻断或加载失败均拒绝。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -32,10 +36,24 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     private final ReactiveStringRedisTemplate redisTemplate;
 
+    private final GatewayTokenContextResolver contexts;
+
+    private final ObjectMapper mapper;
+
     public GatewayIpWhitelistGlobalFilter(
             @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
             ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider) {
+        this(redisTemplateProvider, new GatewayTokenContextResolver(), new ObjectMapper());
+    }
+
+    @Autowired
+    public GatewayIpWhitelistGlobalFilter(
+            @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
+            ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider,
+            GatewayTokenContextResolver contexts, ObjectMapper mapper) {
         this.redisTemplate = redisTemplateProvider.getIfAvailable();
+        this.contexts = contexts;
+        this.mapper = mapper;
     }
 
     @Override
@@ -44,27 +62,51 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
         String method = exchange.getRequest().getMethod().name();
         String path = exchange.getRequest().getURI().getRawPath();
         if (redisTemplate == null || isBlank(client) || "unknown".equals(client)) {
-            return chain.filter(exchange);
+            return GatewayFilterSupport.writeError(exchange, HttpStatus.SERVICE_UNAVAILABLE, "IP policy is unavailable");
         }
-        return redisTemplate.opsForSet()
-                .size(GatewayConstant.RISK_CONTROL_WHITELIST_IP_KEY)
-                .defaultIfEmpty(0L)
-                .flatMap(size -> {
-                    if (size == null || size <= 0) {
-                        return chain.filter(exchange);
-                    }
-                    return redisTemplate.opsForSet()
-                            .isMember(GatewayConstant.RISK_CONTROL_WHITELIST_IP_KEY, client)
-                            .defaultIfEmpty(false)
-                            .flatMap(allowed -> Boolean.TRUE.equals(allowed)
-                                    ? chain.filter(exchange)
-                                    : reject(exchange, method, path, client));
-                })
+        return policyAllows("PLATFORM", "PLATFORM", null, client)
+                .flatMap(platformAllowed -> !platformAllowed ? Mono.just(false)
+                        : contexts.resolve(exchange).flatMap(context -> context.isPlatform() ? Mono.just(true)
+                            : policyAllows("TENANT:" + context.tenantId(), "TENANT", context.orgId(), client))
+                            .defaultIfEmpty(true))
+                .flatMap(allowed -> allowed ? chain.filter(exchange) : reject(exchange, method, path, client))
                 .onErrorResume(e -> {
                     log.warn("Gateway IP whitelist check failed, method={}, path={}, reason={}",
                             method, path, e.getClass().getSimpleName());
-                    return chain.filter(exchange);
+                    return GatewayFilterSupport.writeError(exchange, HttpStatus.SERVICE_UNAVAILABLE, "IP policy is unavailable");
                 });
+    }
+
+    private Mono<Boolean> policyAllows(String domain, String scope, String orgId, String client) {
+        return redisTemplate.opsForValue().get("peach:security:ip-policy:" + domain)
+                .map(raw -> {
+                    try {
+                        JsonNode policy = mapper.readTree(raw);
+                        JsonNode scopes = policy.path("scopes");
+                        if (!"READY".equals(policy.path("state").asText()) || !scopes.isObject()) {
+                            return false;
+                        }
+                        return matches(scopes.get(scope), client)
+                                && (orgId == null || matches(scopes.get("ORG:" + orgId), client));
+                    } catch (Exception exception) {
+                        return false;
+                    }
+                }).defaultIfEmpty(false);
+    }
+
+    private boolean matches(JsonNode allowed, String client) {
+        if (allowed == null) {
+            return true;
+        }
+        if (!allowed.isArray() || allowed.size() == 0 || allowed.size() > 10000) {
+            return false;
+        }
+        for (JsonNode ip : allowed) {
+            if (ip.isTextual() && ip.asText().equals(client)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -26,6 +26,14 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class RoleDO extends PeachDO implements Serializable {
 
+    @Column(name = "START_TIME")
+    @Schema(description = "角色生效时间")
+    private String startTime;
+
+    @Column(name = "END_TIME")
+    @Schema(description = "角色失效时间")
+    private String endTime;
+
     @Serial
     private static final long serialVersionUID = 8302878478265634970L;
 

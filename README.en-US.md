@@ -109,3 +109,7 @@ Run `node scripts/verify-changes.mjs` after every change. The backend quality ga
 ## First-time database initialization
 
 Seven JDBC applications use a shared Flyway V1 to initialize the schema and system data in a fresh empty database, including business codes and administration permissions. See [Peach Database](peach-database/README.en-US.md) for first-time initialization and the boundaries for existing development databases.
+## SaaS authorization delivery
+
+[Issue #273 implementation, initialization, and migration guide](docs/saas-auth-delivery.md) records the delivered source changes, seed scripts, and pending T01–T44 acceptance coverage. Services, compilation, tests, and CI were not run under the delivery agreement.
+

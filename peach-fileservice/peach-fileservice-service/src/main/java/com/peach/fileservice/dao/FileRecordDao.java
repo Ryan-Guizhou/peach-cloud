@@ -5,6 +5,7 @@ import com.peach.common.annoation.MybatisDao;
 import com.peach.fileservice.entity.FileRecordDO;
 import com.peach.fileservice.qo.FileQueryQO;
 import com.peach.fileservice.vo.FileRecordVO;
+import com.peach.satoken.data.DataAuthorization;
 import org.apache.ibatis.annotations.Param;
 import org.springframework.stereotype.Indexed;
 
@@ -30,6 +31,11 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
      * @return 文件记录视图对象列表
      */
     List<FileRecordVO> selectByQO(FileQueryQO qo);
+
+    /** 查询与 COUNT 共用完整路径的数据范围。 */
+    String organizationPath(@Param("tenantId") String tenantId, @Param("orgId") String orgId);
+
+    List<FileRecordVO> selectAuthorized(@Param("q") FileQueryQO query, @Param("auth") DataAuthorization authorization);
 
     /**
      * 根据文件ID查询文件详情

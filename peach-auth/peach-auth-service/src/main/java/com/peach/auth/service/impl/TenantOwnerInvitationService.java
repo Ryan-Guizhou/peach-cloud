@@ -40,6 +40,8 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class TenantOwnerInvitationService {
 
+    private final AccountSecurityService accountSecurityService;
+
     private final TenantMemberDao memberDao;
 
     private final TenantDao tenantDao;
@@ -63,9 +65,15 @@ public class TenantOwnerInvitationService {
      */
     @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
     public void registerOwner(String tenantId, String username, String actorId, String now) {
+        registerOwner(tenantId, username, null, actorId, now);
+    }
+
+    /** 注册已有或待激活的首任管理员账号，密码仅由本人设置。 */
+    @Transactional(propagation = Propagation.MANDATORY, rollbackFor = Exception.class)
+    public void registerOwner(String tenantId, String username, String email, String actorId, String now) {
         ThrowUtil.throwIf(StringUtil.isBlank(username),
                 () -> new BusinessException("Initial administrator account is required"));
-        String userId = userDao.selectInvitableUserId(username.trim(), now);
+        String userId = accountSecurityService.reserveInvitedAccount(username.trim(), email, actorId, now);
         ThrowUtil.throwIf(StringUtil.isBlank(userId) || Objects.equals(userId, actorId),
                 () -> new BusinessException("Initial administrator account is unavailable"));
         ThrowUtil.throwIf(memberDao.insertPendingOwner(UniqueIdFacade.generateUuid(),
@@ -138,7 +146,9 @@ public class TenantOwnerInvitationService {
         binding.setIsDelete(0);
         binding.setCreatorId(userId);
         binding.setCreatedTime(now);
-        userOrgDao.insert(binding);
+        if (!"NONE".equals(tenant.getOrgMode())) {
+            userOrgDao.insert(binding);
+        }
 
         AuthPartyDO assignment = new AuthPartyDO();
         assignment.setId(UniqueIdFacade.generateUuid());

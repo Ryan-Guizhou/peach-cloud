@@ -1,5 +1,13 @@
 package com.peach.satoken.autoconfigure;
 
+import java.util.Set;
+
+import org.springframework.beans.factory.ObjectProvider;
+
+import org.springframework.beans.factory.InitializingBean;
+
+import com.peach.common.constant.InternalEndpointPolicy;
+
 import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.same.SaSameUtil;
@@ -8,6 +16,16 @@ import com.peach.satoken.filter.UserContextFilter;
 import com.peach.satoken.config.UserContextProperties;
 import com.peach.satoken.security.SatokenEndpointMatcher;
 import com.peach.satoken.support.UserContextSupport;
+import com.peach.satoken.support.ButtonPermissionService;
+import com.peach.satoken.internal.TrustedServiceContext;
+import com.peach.satoken.data.DataAuthorizationProvider;
+import com.peach.satoken.data.AuthorizationWriteGuard;
+import org.springframework.jdbc.core.JdbcTemplate;
+import javax.sql.DataSource;
+import com.peach.satoken.data.RemoteDataAuthorizationProvider;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.peach.satoken.internal.TrustedServiceFilter;
+import org.springframework.core.env.Environment;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -18,7 +36,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.Ordered;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -34,11 +51,61 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * @CreateTime 2025/10/10 15:30
  */
 @Slf4j
-@AutoConfiguration
+@AutoConfiguration(afterName = {"org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration",
+        "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration"})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnClass({SaInterceptor.class, WebMvcConfigurer.class})
 @EnableConfigurationProperties({PeachSaTokenProperties.class, UserContextProperties.class})
 public class PeachSaTokenWebAutoConfiguration {
+
+    /** 正式业务服务不能通过关闭开关退化为无上下文或无凭证检查。 */
+    @Bean
+    public InitializingBean securityConfigurationGuard(
+            Environment environment, ObjectProvider<StringRedisTemplate> redis) {
+        return () -> {
+            String application = environment.getProperty("spring.application.name", "");
+            if (Set.of("peach-auth", "peach-setting", "peach-fileservice", "peach-message",
+                    "peach-monitor", "peach-scheduled", "peach-generator").contains(application)
+                    && (!environment.getProperty("peach.satoken.user-context.enabled", Boolean.class, true)
+                    || !environment.getProperty("peach.satoken.same-token.enabled", Boolean.class, true)
+                    || redis.getIfAvailable() == null)) {
+                throw new IllegalStateException("Business services require user context, Same-Token and Redis authorization");
+            }
+        };
+    }
+
+    /** 有界内部请求验签先于用户上下文恢复。 */
+    @Bean
+    @ConditionalOnBean(StringRedisTemplate.class)
+    public FilterRegistrationBean<TrustedServiceFilter> trustedServiceFilter(Environment environment,
+                                                                            StringRedisTemplate redis) {
+        FilterRegistrationBean<TrustedServiceFilter> registration =
+                new FilterRegistrationBean<>(new TrustedServiceFilter(environment, redis));
+        registration.setName("peachTrustedServiceFilter");
+        registration.setOrder(-10);
+        return registration;
+    }
+
+    /** 业务授权编译使用当前用户凭证，auth 自身使用本地实现。 */
+    @Bean
+    @ConditionalOnMissingBean(DataAuthorizationProvider.class)
+    public DataAuthorizationProvider remoteDataAuthorizationProvider(Environment environment, ObjectMapper mapper) {
+        return new RemoteDataAuthorizationProvider(environment, mapper);
+    }
+
+    @Bean
+    @ConditionalOnBean(DataSource.class)
+    @ConditionalOnMissingBean(AuthorizationWriteGuard.class)
+    public AuthorizationWriteGuard authorizationWriteGuard(DataSource dataSource) {
+        return new AuthorizationWriteGuard(new JdbcTemplate(dataSource));
+    }
+
+    @Bean
+    @ConditionalOnBean(StringRedisTemplate.class)
+    @ConditionalOnMissingBean(ButtonPermissionService.class)
+    public ButtonPermissionService buttonPermissionService(StringRedisTemplate redis) {
+        return new ButtonPermissionService(redis);
+    }
 
     /**
      * 注册业务服务侧 Same-Token 拦截器。
@@ -139,6 +206,9 @@ public class PeachSaTokenWebAutoConfiguration {
                         log.debug("Sa-Token same-token check skipped for public endpoint, method={}, path={}",
                                 method, path);
                     }
+                    return;
+                }
+                if (InternalEndpointPolicy.requiresServiceIdentity(path) && TrustedServiceContext.isVerified()) {
                     return;
                 }
                 SaSameUtil.checkCurrentRequestToken();

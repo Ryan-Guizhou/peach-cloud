@@ -45,6 +45,7 @@ public class LoginPermissionAssembler {
                                               List<RoleVO> roleList) {
         LoginPermissionSnapshotVO snapshot = new LoginPermissionSnapshotVO();
         snapshot.setRoleList(roleList == null ? List.of() : roleList);
+        snapshot.setExpiresAt(authResourceDao.snapshotExpiry(currentUserOrg));
 
         Set<String> roleCodes = collectRoleCodes(roleList);
 
@@ -60,10 +61,10 @@ public class LoginPermissionAssembler {
 
         String tenantId = currentUserOrg.getTenantId();
         String orgId = currentUserOrg.getOrgId();
-        Set<String> funcCodes = loadAuthorizedFunctionCodes(tenantId, orgId, roleCodes);
-        List<AuthResourceVO> resources = new ArrayList<>(loadAuthorizedResources(tenantId, orgId, roleCodes));
-        List<MenuVO> menus = new ArrayList<>(loadMenus(tenantId, funcCodes));
-        List<RouterVO> routers = new ArrayList<>(loadRouters(tenantId, funcCodes));
+        // 新会话只接受稳定ID授权，历史编码关系须经显式迁移后才会产生权限。
+        List<AuthResourceVO> resources = new ArrayList<>();
+        List<MenuVO> menus = new ArrayList<>();
+        List<RouterVO> routers = new ArrayList<>();
         if (StringUtil.isNotBlank(currentUserOrg.getUserId())) {
             List<AuthResourceVO> stableResources = authResourceDao.selectStableByBinding(currentUserOrg);
             if (!CollectionUtils.isEmpty(stableResources)) {
@@ -90,6 +91,13 @@ public class LoginPermissionAssembler {
             }
         }
         resources = new ArrayList<>(distinct.values());
+        if (currentUserOrg.getOrgId() == null) {
+            Set<String> organizationFunctions = menus.stream().filter(menu -> "/organization".equals(menu.getMenuUrl()))
+                    .map(MenuVO::getFuncId).collect(Collectors.toSet());
+            menus.removeIf(menu -> "/organization".equals(menu.getMenuUrl()));
+            routers.removeIf(route -> "system/organization".equals(route.getFilePath())
+                    || organizationFunctions.contains(route.getFuncId()));
+        }
         snapshot.setResourceList(resources);
         snapshot.setMenuList(menus);
         snapshot.setRouterList(routers);

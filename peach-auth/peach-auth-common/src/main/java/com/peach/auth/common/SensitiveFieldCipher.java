@@ -1,11 +1,7 @@
 package com.peach.auth.common;
 
 import com.peach.common.util.StringUtil;
-import com.peach.common.util.encrypt.EncryptConst;
-import com.peach.common.util.encrypt.EncryptFactory;
-import com.peach.common.util.encrypt.EncryptService;
-
-import java.security.GeneralSecurityException;
+import com.peach.common.security.VersionedSecretCipher;
 import java.util.regex.Pattern;
 
 /**
@@ -16,11 +12,6 @@ import java.util.regex.Pattern;
  * @CreateTime 2025/12/30 16:13
  */
 public final class SensitiveFieldCipher {
-
-    /**
-     * 敏感字段使用的 AES 加密实现。
-     */
-    private static final EncryptService AES = EncryptFactory.getEncrypt(EncryptConst.AES);
 
     /**
      * 匹配至少 32 位的十六进制密文。
@@ -62,7 +53,7 @@ public final class SensitiveFieldCipher {
             return false;
         }
         String normalized = StringUtil.trim(value);
-        if (VERSIONED_AES_CIPHER_PATTERN.matcher(normalized).matches()) {
+        if (normalized.startsWith("v2:") || VERSIONED_AES_CIPHER_PATTERN.matcher(normalized).matches()) {
             return true;
         }
         if (isPhone(normalized) || isEmail(normalized)) {
@@ -87,8 +78,8 @@ public final class SensitiveFieldCipher {
             throw new IllegalArgumentException("Stored ciphertext is not a valid field input");
         }
         try {
-            return AES.encrypt(normalized);
-        } catch (GeneralSecurityException exception) {
+            return VersionedSecretCipher.encrypt(normalized);
+        } catch (RuntimeException exception) {
             throw new IllegalStateException("Failed to encrypt sensitive field", exception);
         }
     }
@@ -107,8 +98,8 @@ public final class SensitiveFieldCipher {
             return null;
         }
         try {
-            return AES.decrypt(StringUtil.trim(cipherText));
-        } catch (GeneralSecurityException | RuntimeException exception) {
+            return VersionedSecretCipher.decrypt(StringUtil.trim(cipherText));
+        } catch (RuntimeException exception) {
             return null;
         }
     }

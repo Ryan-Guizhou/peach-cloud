@@ -28,6 +28,17 @@ import java.util.List;
 @MybatisDao
 public interface RoleWorkspaceDao {
 
+    /** 查询当前有效租户管理员完整分配路径。 */
+    int hasTenantAdmin(@Param("actor") UserContext actor);
+
+    /** 读取租户已开通全局功能，供工作区选择。 */
+    List<FunctionVO> availableFunctions(@Param("tenantId") String tenantId);
+
+    /** 读取租户已开通普通全局资源，不将FIELD写入AUTH_RESOURCE。 */
+    List<ResourceVO> availableResources(@Param("tenantId") String tenantId);
+    /** 读取真实租户技术根，仅用于内部角色存储锚点。 */
+    String tenantRoot(@Param("tenantId") String tenantId);
+
     /**
      * 校验当前上下文是否拥有显式资源权限。
      *

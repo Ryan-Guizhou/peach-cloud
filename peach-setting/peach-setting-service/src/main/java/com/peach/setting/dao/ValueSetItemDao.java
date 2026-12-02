@@ -44,4 +44,6 @@ public interface ValueSetItemDao extends PeachDao<ValueSetItemDO, ValueSetItemVO
      * @param valueSetCode 值集编码
      */
     void delByValueSetCode(@Param("valueSetCode") String valueSetCode);
+    /** 只提供平台登录页固定白名单配置，不接受任意租户或值集。 */
+    List<ValueSetItemVO> selectPlatformLoginConfig();
 }

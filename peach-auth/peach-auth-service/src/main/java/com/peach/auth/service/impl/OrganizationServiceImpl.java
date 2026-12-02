@@ -2,6 +2,7 @@ package com.peach.auth.service.impl;
 
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
+import com.peach.auth.service.support.AuthorizationChangeService;
 import com.peach.auth.dao.OrganizationDao;
 import com.peach.auth.dao.RoleWorkspaceDao;
 import com.peach.auth.dao.TenantDao;
@@ -41,6 +42,8 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class OrganizationServiceImpl implements IOrganizationService {
+
+    private final AuthorizationChangeService authorizationChanges;
 
     /** 1024字符物化路径最多容纳根及30级业务节点。 */
     private static final int MAX_LEVEL = 30;
@@ -140,6 +143,7 @@ public class OrganizationServiceImpl implements IOrganizationService {
         row.fillCreateTime(actor.getUserId());
 
         try {
+            authorizationChanges.beginTenantChange(actor.getTenantId());
             organizationDao.insert(row);
         } catch (DuplicateKeyException exception) {
             throw new BusinessException("Organization code already exists in the current tenant");
@@ -157,8 +161,9 @@ public class OrganizationServiceImpl implements IOrganizationService {
                 () -> new BusinessException("Organization deletion requires explicit tenant-wide authorization"));
         OrganizationVO row = scoped(actor, id, true);
         protectBusinessNode(row, tenant);
-        ThrowUtil.throwIf(actor.getOrgId().equals(id) || organizationDao.countReferences(actor.getTenantId(), id) > 0,
+        ThrowUtil.throwIf(Objects.equals(actor.getOrgId(), id) || organizationDao.countReferences(actor.getTenantId(), id) > 0,
                 () -> new BusinessException("Organization is still referenced by members, roles, child organizations or business data"));
+        authorizationChanges.beginTenantChange(actor.getTenantId());
         row.fillModifyTime(actor.getUserId());
         ThrowUtil.throwIf(organizationDao.deleteScoped(row) != 1,
                 () -> new BusinessException("Organization has changed, refresh and retry"));
@@ -214,8 +219,8 @@ public class OrganizationServiceImpl implements IOrganizationService {
         row.setOrgMode(tenant.getOrgMode());
         row.setCanCreateChild(add && valid && "ENABLE".equals(row.getStatus()) && row.getOrgLevel() < MAX_LEVEL
                 && ("TREE".equals(tenant.getOrgMode()) || ("FLAT".equals(tenant.getOrgMode()) && root)));
-        row.setCanUpdate(valid && !root && update && (updateAll || actor.getOrgId().equals(row.getOrgId())));
-        row.setCanDelete(valid && !root && delete && !actor.getOrgId().equals(row.getOrgId()));
+        row.setCanUpdate(valid && !root && update && (updateAll || Objects.equals(actor.getOrgId(), row.getOrgId())));
+        row.setCanDelete(valid && !root && delete && !Objects.equals(actor.getOrgId(), row.getOrgId()));
     }
 
     /**

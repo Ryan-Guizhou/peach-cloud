@@ -63,4 +63,19 @@ public class DictTypeDO extends PeachDO implements Serializable {
     @Column(name = "STATUS")
     @Schema(description = "状态")
     private Integer status;
+    @Column(name = "AUTH_DOMAIN")
+    @Schema(description = "归属权限域")
+    private String authDomain;
+
+    @Column(name = "DOMAIN_KEY")
+    @Schema(description = "非空权限域键")
+    private String domainKey;
+
+    @Column(name = "SCOPE_REF")
+    @Schema(description = "配置范围引用")
+    private String scopeRef;
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "逻辑删除标志")
+    private Integer isDelete;
 }

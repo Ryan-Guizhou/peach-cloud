@@ -56,7 +56,7 @@ let detailGeneration = 0
 let disposed = false
 
 function emptyForm(): TenantSave {
-  return { tenantCode: '', tenantName: '', tenantType: 'ENTERPRISE', orgMode: 'NONE', ownerUserCode: '', description: '', contactName: '', contactPhone: '', contactEmail: '' }
+  return { tenantCode: '', tenantName: '', tenantType: 'ENTERPRISE', orgMode: 'NONE', ownerUserCode: '', ownerEmail: '', description: '', contactName: '', contactPhone: '', contactEmail: '' }
 }
 
 async function loadData() {
@@ -106,7 +106,7 @@ async function openEdit(row: Tenant) {
     const detail = await fetchTenant(row.id)
     if (disposed || generation !== detailGeneration) return
     editing.value = detail
-    Object.assign(form, { tenantCode: detail.tenantCode, tenantName: detail.tenantName, tenantType: detail.tenantType, orgMode: detail.orgMode, ownerUserCode: '', description: detail.description ?? '', contactName: detail.contactName ?? '', contactPhone: detail.contactPhone ?? '', contactEmail: detail.contactEmail ?? '' })
+    Object.assign(form, { tenantCode: detail.tenantCode, tenantName: detail.tenantName, tenantType: detail.tenantType, orgMode: detail.orgMode, ownerUserCode: '', ownerEmail: '', description: detail.description ?? '', contactName: detail.contactName ?? '', contactPhone: detail.contactPhone ?? '', contactEmail: detail.contactEmail ?? '' })
     formRef.value?.clearValidate()
     modalOpen.value = true
   } catch (error: unknown) {
@@ -242,11 +242,14 @@ onBeforeUnmount(() => { disposed = true; detailGeneration++; progressGeneration+
         <a-form-item label="租户名称" name="tenantName" :rules="[{ required: true, whitespace: true, message: '请输入租户名称' }, { max: 128 }]"><a-input v-model:value="form.tenantName" :maxlength="128" /></a-form-item>
         <a-form-item label="租户类型" name="tenantType" :rules="[{ required: true, message: '请选择租户类型' }, { max: 32 }]"><a-select v-model:value="form.tenantType" :options="typeOptions" /></a-form-item>
         <a-form-item label="机构模式" name="orgMode" :rules="[{ required: !editing, message: '请选择机构模式' }]"><a-select v-model:value="form.orgMode" :options="modeOptions" :disabled="Boolean(editing)" /></a-form-item>
-        <a-form-item v-if="!editing" label="初始管理员账号" name="ownerUserCode" :rules="[{ required: true, whitespace: true, message: '请输入已有的全局登录账号' }, { max: 32 }]">
-          <a-input v-model:value="form.ownerUserCode" :maxlength="32" placeholder="管理员本人登录后接受邀请" />
+        <a-form-item v-if="!editing" label="初始管理员账号" name="ownerUserCode" :rules="[{ required: true, whitespace: true, message: '请输入管理员全局登录账号' }, { max: 32 }]">
+          <a-input v-model:value="form.ownerUserCode" :maxlength="32" placeholder="已有账号本人接受邀请；新账号需填写激活邮箱" />
         </a-form-item>
         <a-form-item label="联系人" name="contactName" :rules="[{ max: 64 }]"><a-input v-model:value="form.contactName" :maxlength="64" /></a-form-item>
-        <a-form-item label="联系电话" name="contactPhone" :rules="[{ max: 32 }]"><a-input v-model:value="form.contactPhone" :maxlength="32" /></a-form-item>
+        <a-form-item v-if="!editing" label="管理员激活邮箱" name="ownerEmail" :rules="[{ type: 'email', message: '请输入有效邮箱' }, { max: 128 }]">
+          <a-input v-model:value="form.ownerEmail" :maxlength="128" placeholder="新账号必填；管理员本人通过邮箱验证激活" />
+        </a-form-item>
+        <a-form-item label="联系电话" name="contactPhone" :rules="[{ max: 32 }]"><a-input v-model:value="form.contactPhone" :maxlength="32" :placeholder="editing ? '留空保留原值' : ''" /></a-form-item>
         <a-form-item label="联系邮箱" name="contactEmail" :rules="[{ type: 'email', message: '请输入有效邮箱地址' }, { max: 128 }]"><a-input v-model:value="form.contactEmail" :maxlength="128" /></a-form-item>
         <a-form-item label="描述" name="description" :rules="[{ max: 500 }]"><a-textarea v-model:value="form.description" :maxlength="500" :rows="3" show-count /></a-form-item>
       </a-form>

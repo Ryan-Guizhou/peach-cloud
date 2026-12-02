@@ -22,6 +22,13 @@ import java.util.List;
 @MybatisDao
 public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
 
+    /** 撤销前在当前租户锁定来源记录的真实所有权，拒绝超出批次上限。 */
+    List<SiteMessageVO> lockSource(@Param("sourceType") String sourceType, @Param("sourceCode") String sourceCode);
+
+    long countForTenant(@Param("tenantId") String tenantId);
+
+    int countActiveReceivers(@Param("tenantId") String tenantId, @Param("users") List<String> users);
+
     /**
      * 根据查询参数对象查询站内信列表
      *

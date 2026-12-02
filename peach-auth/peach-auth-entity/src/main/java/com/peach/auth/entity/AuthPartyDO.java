@@ -26,6 +26,14 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class AuthPartyDO extends PeachDO implements Serializable {
 
+    @Column(name = "START_TIME")
+    @Schema(description = "分配生效时间")
+    private String startTime;
+
+    @Column(name = "END_TIME")
+    @Schema(description = "分配失效时间")
+    private String endTime;
+
     @Serial
 
     private static final long serialVersionUID = 6558547064349264678L;

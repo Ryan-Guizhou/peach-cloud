@@ -2,6 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.setting.dao.MultiMessageDao">
     <sql id="allColumn">
+        AUTH_DOMAIN, DOMAIN_KEY, SCOPE_REF, IS_DELETE,
         ID,                                               MESSAGE_KEY,                                      LOCALE,                                        TENANT_ID,                                        ORG_ID,                                           MODULE_CODE,
         MESSAGE_TYPE,                                     USAGE_SCOPE,                                      MESSAGE_CONTENT,                                  DESCRIPTION,
         STATUS,                                           CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
@@ -9,6 +10,7 @@
     </sql>
 
     <sql id="allColumnAlias">
+        AUTH_DOMAIN as authDomain, DOMAIN_KEY as domainKey, SCOPE_REF as scopeRef, IS_DELETE as isDelete,
         ID as id,                                         MESSAGE_KEY as messageKey,                        LOCALE as locale,                            TENANT_ID as tenantId,                            ORG_ID as orgId,                                 MODULE_CODE as moduleCode,
         MESSAGE_TYPE as messageType,                      USAGE_SCOPE as usageScope,                        MESSAGE_CONTENT as messageContent,                DESCRIPTION as description,
         STATUS as status,                                 CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
@@ -16,14 +18,16 @@
     </sql>
 
     <sql id="allColumnValue">
-        #{id,jdbcType=VARCHAR},                           #{messageKey,jdbcType=VARCHAR},                   #{locale,jdbcType=VARCHAR},                     #{tenantId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                       #{moduleCode,jdbcType=VARCHAR},
+        #{_settingDomain,jdbcType=VARCHAR}, #{_settingKey,jdbcType=VARCHAR}, #{_settingScope,jdbcType=VARCHAR}, 0,
+        #{id,jdbcType=VARCHAR},                           #{messageKey,jdbcType=VARCHAR},                   #{locale,jdbcType=VARCHAR},                     #{_settingTenant,jdbcType=VARCHAR},                     #{_settingOrg,jdbcType=VARCHAR},                       #{moduleCode,jdbcType=VARCHAR},
         #{messageType,jdbcType=VARCHAR},                  #{usageScope,jdbcType=VARCHAR},                   #{messageContent,jdbcType=VARCHAR},               #{description,jdbcType=VARCHAR},
         #{status,jdbcType=INTEGER},                       #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
         #{modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
-        #{item.id,jdbcType=VARCHAR},                      #{item.messageKey,jdbcType=VARCHAR},              #{item.locale,jdbcType=VARCHAR},                #{item.tenantId,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},                  #{item.moduleCode,jdbcType=VARCHAR},
+        #{_settingDomain,jdbcType=VARCHAR}, #{_settingKey,jdbcType=VARCHAR}, #{_settingScope,jdbcType=VARCHAR}, 0,
+        #{item.id,jdbcType=VARCHAR},                      #{item.messageKey,jdbcType=VARCHAR},              #{item.locale,jdbcType=VARCHAR},                #{_settingTenant,jdbcType=VARCHAR},                #{_settingOrg,jdbcType=VARCHAR},                  #{item.moduleCode,jdbcType=VARCHAR},
         #{item.messageType,jdbcType=VARCHAR},             #{item.usageScope,jdbcType=VARCHAR},              #{item.messageContent,jdbcType=VARCHAR},          #{item.description,jdbcType=VARCHAR},
         #{item.status,jdbcType=INTEGER},                  #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
         #{item.modifierId,jdbcType=VARCHAR}
@@ -32,10 +36,10 @@
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
             <if test="tenantId != null and tenantId != ''">
-                TENANT_ID = #{tenantId,jdbcType=VARCHAR},
+                TENANT_ID = #{_settingTenant,jdbcType=VARCHAR},
             </if>
             <if test="orgId != null and orgId != ''">
-                ORG_ID = #{orgId,jdbcType=VARCHAR},
+                ORG_ID = #{_settingOrg,jdbcType=VARCHAR},
             </if>
             <if test="messageKey != null and messageKey != ''">
                 MESSAGE_KEY = #{messageKey,jdbcType=VARCHAR},
@@ -161,10 +165,10 @@
 
     <sql id="allColumnCond">
         <if test="tenantId != null and tenantId != ''">
-            AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+            AND TENANT_ID = #{_settingTenant,jdbcType=VARCHAR}
         </if>
         <if test="orgId != null and orgId != ''">
-            AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+            AND ORG_ID = #{_settingOrg,jdbcType=VARCHAR}
         </if>
         <if test="id != null and id != ''">
             AND ID = #{id,jdbcType=VARCHAR}
@@ -208,6 +212,11 @@
     </sql>
 
     <insert id="insert" parameterType="com.peach.setting.entity.MultiMessageDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         INSERT INTO PEACH_MULTI_MESSAGE (
             <include refid="allColumn" />
         ) VALUES (
@@ -216,6 +225,11 @@
     </insert>
 
     <insert id="batchInsert" parameterType="com.peach.setting.entity.MultiMessageDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         INSERT INTO PEACH_MULTI_MESSAGE (
             <include refid="allColumn" />
         ) VALUES
@@ -225,83 +239,143 @@
     </insert>
 
     <update id="update" parameterType="com.peach.setting.entity.MultiMessageDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         UPDATE PEACH_MULTI_MESSAGE SET
             <include refid="allColumnSet" />
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_MULTI_MESSAGE
-        WHERE ID = #{value,jdbcType=VARCHAR}
-    </delete>
+    <update id="delById" parameterType="string">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
+        UPDATE PEACH_MULTI_MESSAGE SET IS_DELETE = 1
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID = #{value,jdbcType=VARCHAR}
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_MULTI_MESSAGE
-        WHERE ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
+        UPDATE PEACH_MULTI_MESSAGE SET IS_DELETE = 1
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.setting.entity.MultiMessageDO">
-        DELETE FROM PEACH_MULTI_MESSAGE
+    <update id="del" parameterType="com.peach.setting.entity.MultiMessageDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
+        UPDATE PEACH_MULTI_MESSAGE SET IS_DELETE = 1
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
     <update id="updateById" parameterType="com.peach.setting.entity.MultiMessageDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         UPDATE PEACH_MULTI_MESSAGE SET
             <include refid="allColumnSet" />
-        WHERE ID =  #{id,jdbcType=VARCHAR}
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID =  #{id,jdbcType=VARCHAR}
     </update>
 
-    <select id="selectById" parameterType="string" resultType="com.peach.setting.entity.MultiMessageDO">
+    <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.MulitMessageVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_MULTI_MESSAGE
-        WHERE ID = #{value,jdbcType=VARCHAR}
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID = #{value,jdbcType=VARCHAR}
     </select>
 
-    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.entity.MultiMessageDO">
+    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.vo.MulitMessageVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_MULTI_MESSAGE
-        WHERE ID IN
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
     </select>
 
-    <select id="select" parameterType="com.peach.setting.entity.MultiMessageDO" resultType="com.peach.setting.entity.MultiMessageDO">
+    <select id="select" parameterType="com.peach.setting.entity.MultiMessageDO" resultType="com.peach.setting.vo.MulitMessageVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_MULTI_MESSAGE
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
 
     <select id="count" parameterType="com.peach.setting.entity.MultiMessageDO" resultType="java.lang.Integer">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT COUNT(1)
         FROM PEACH_MULTI_MESSAGE
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
 
     <select id="selectByQO" parameterType="com.peach.setting.qo.MulitMessageQO" resultType="com.peach.setting.vo.MulitMessageVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_MULTI_MESSAGE
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <if test="tenantId != null and tenantId != ''">
-                AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+                AND TENANT_ID = #{_settingTenant,jdbcType=VARCHAR}
             </if>
             <if test="orgId != null and orgId != ''">
-                AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+                AND ORG_ID = #{_settingOrg,jdbcType=VARCHAR}
             </if>
             <if test="messageKey != null and messageKey != ''">
                 AND MESSAGE_KEY = #{messageKey,jdbcType=VARCHAR}
@@ -314,10 +388,15 @@
     </select>
 
     <select id="selectByMessageKey" parameterType="java.lang.String" resultType="com.peach.setting.vo.MulitMessageVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_MULTI_MESSAGE
-        WHERE MESSAGE_KEY = #{messageKey,jdbcType=VARCHAR}
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND MESSAGE_KEY = #{messageKey,jdbcType=VARCHAR}
         ORDER BY LOCALE ASC
     </select>
 </mapper>

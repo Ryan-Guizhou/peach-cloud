@@ -2,14 +2,12 @@ package com.peach.common.util.encrypt;
 
 import com.peach.common.util.StringUtil;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Base64;
 
 /**
- * 加密密钥解析器，按系统属性、环境变量、classpath 默认文件顺序加载。
+ * 加密密钥解析器，只接受显式系统属性或环境变量，不加载构件内固定密钥。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -50,17 +48,6 @@ public final class EncryptKeyResolver {
         keyMaterial = System.getenv(profile.envKey());
         if (StringUtil.isNotBlank(keyMaterial)) {
             return keyMaterial.trim();
-        }
-
-        try (InputStream inputStream = EncryptKeyResolver.class.getResourceAsStream(profile.defaultKeyFile())) {
-            if (inputStream != null) {
-                keyMaterial = new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
-                if (StringUtil.isNotBlank(keyMaterial)) {
-                    return keyMaterial.trim();
-                }
-            }
-        } catch (IOException exception) {
-            throw new IllegalStateException(profile.label() + " default encryption key cannot be read", exception);
         }
 
         throw new IllegalStateException(profile.label() + " encryption key is not configured");

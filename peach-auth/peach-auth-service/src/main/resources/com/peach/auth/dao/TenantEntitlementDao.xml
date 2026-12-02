@@ -307,4 +307,29 @@
               <include refid="initialRoleFunctionEffective" />
           )
     </select>
+    <update id="setSensitiveExpiry">
+        UPDATE PEACH_TENANT_RESOURCE SET END_TIME = #{endTime,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND RESOURCE_ID = #{definitionId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT} AND STATE = 'ENABLED' AND IS_DELETE = 0
+          AND EXISTS (SELECT 1 FROM PEACH_RESOURCE r JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = r.FUNC_ID
+              WHERE r.RESOURCE_ID = #{definitionId,jdbcType=VARCHAR} AND tf.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+                AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+                AND (tf.END_TIME IS NULL OR tf.END_TIME &gt;= #{endTime,jdbcType=VARCHAR}))
+    </update>
+    <update id="revokeResourceGrants">
+        UPDATE PEACH_AUTH_RESOURCE SET STATE = 'REVOKED', VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND DEFINITION_RESOURCE_ID = #{definitionId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0 AND STATE != 'REVOKED'
+    </update>
+    <update id="revokeFieldGrants">
+        UPDATE PEACH_ROLE_FIELD_AUTH fa JOIN PEACH_ROLE role_row ON role_row.ROLE_ID = fa.ROLE_ID
+        JOIN PEACH_RESOURCE resource_row ON resource_row.RESOURCE_CODE = CONCAT(fa.BUSINESS_CODE, ':', fa.FIELD_CODE)
+        SET fa.STATE = 'REVOKED', fa.VERSION = fa.VERSION + 1,
+            fa.MODIFY_TIME = #{now,jdbcType=VARCHAR}, fa.MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE role_row.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND resource_row.RESOURCE_ID = #{definitionId,jdbcType=VARCHAR} AND resource_row.RESOURCE_TYPE = 'FIELD'
+          AND fa.IS_DELETE = 0 AND fa.STATE != 'REVOKED'
+    </update>
 </mapper>

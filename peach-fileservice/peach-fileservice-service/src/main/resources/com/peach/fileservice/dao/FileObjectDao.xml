@@ -250,10 +250,11 @@
     </select>
 
     <select id="selectActiveBySha256AndSize" resultType="com.peach.fileservice.vo.FileObjectVO">
+        <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId" />
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_FILE_OBJECT
-        WHERE HASH_SHA256 = #{hashSha256,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{trustedTenantId} AND HASH_SHA256 = #{hashSha256,jdbcType=VARCHAR}
           AND FILE_SIZE = #{fileSize,jdbcType=BIGINT}
           AND IS_DELETE = 0
           AND STORAGE_STATUS = 'ACTIVE'

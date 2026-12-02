@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.setting.dao.SiteMessageDao">
+    <sql id="identity">
+        <bind name="trustedTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="trustedUser" value="@com.peach.setting.service.support.SettingScope@actor().userId" />
+    </sql>
+
+    <sql id="allColumnAlias">
+        ID as id,                                         MESSAGE_CODE as messageCode,                     TENANT_ID as tenantId,                           ORG_ID as orgId,
+        RECEIVER_ID as receiverId,                        TITLE_MESSAGE_KEY as titleMessageKey,            CONTENT_MESSAGE_KEY as contentMessageKey,         MESSAGE_TYPE as messageType,
+        SOURCE_TYPE as sourceType,                       SOURCE_CODE as sourceCode,                       READ_FLAG as readFlag,                           SEND_STATUS as sendStatus,
+        CREATED_TIME as createdTime,                     CREATOR_ID as creatorId,                         MODIFY_TIME as modifyTime,                       MODIFIER_ID as modifierId
+    </sql>
+
+    <insert id="batchInsert">
+        <include refid="identity" />
+        INSERT INTO PEACH_SITE_MESSAGE (
+            ID, MESSAGE_CODE, TENANT_ID, ORG_ID,
+            RECEIVER_ID, TITLE_MESSAGE_KEY, CONTENT_MESSAGE_KEY, MESSAGE_TYPE,
+            SOURCE_TYPE, SOURCE_CODE, READ_FLAG, SEND_STATUS,
+            CREATED_TIME, CREATOR_ID
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.messageCode}, #{trustedTenant}, #{item.orgId},
+             #{item.receiverId}, #{item.titleMessageKey}, #{item.contentMessageKey}, #{item.messageType},
+             #{item.sourceType}, #{item.sourceCode}, #{item.readFlag}, #{item.sendStatus},
+             #{item.createdTime}, #{trustedUser})
+        </foreach>
+    </insert>
+
+    <select id="selectByQO" resultType="com.peach.setting.vo.SiteMessageVO">
+        <include refid="identity" />
+        SELECT <include refid="allColumnAlias" /> FROM PEACH_SITE_MESSAGE
+        WHERE TENANT_ID = #{trustedTenant} AND RECEIVER_ID = #{trustedUser}
+          AND SEND_STATUS = 'SENT'
+        <if test="readFlag != null">AND READ_FLAG = #{readFlag}</if>
+        <if test="messageType != null and messageType != ''">AND MESSAGE_TYPE = #{messageType}</if>
+        ORDER BY READ_FLAG, CREATED_TIME DESC, ID
+    </select>
+
+    <select id="selectById" resultType="com.peach.setting.vo.SiteMessageVO">
+        <include refid="identity" />
+        SELECT <include refid="allColumnAlias" /> FROM PEACH_SITE_MESSAGE
+        WHERE ID = #{value} AND TENANT_ID = #{trustedTenant} AND RECEIVER_ID = #{trustedUser}
+          AND SEND_STATUS = 'SENT'
+    </select>
+
+    <update id="updateById">
+        <include refid="identity" />
+        UPDATE PEACH_SITE_MESSAGE SET READ_FLAG = 1, MODIFY_TIME = #{modifyTime}, MODIFIER_ID = #{trustedUser}
+        WHERE ID = #{id} AND TENANT_ID = #{trustedTenant} AND RECEIVER_ID = #{trustedUser} AND SEND_STATUS = 'SENT'
+    </update>
+
+    <update id="revokeBySourceCode">
+        <include refid="identity" />
+        UPDATE PEACH_SITE_MESSAGE SET SEND_STATUS = 'REVOKED', MODIFIER_ID = #{trustedUser}
+        WHERE TENANT_ID = #{trustedTenant} AND SOURCE_CODE = #{sourceCode} AND SOURCE_TYPE = 'ANNOUNCEMENT'
+    </update>
+</mapper>

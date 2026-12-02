@@ -30,4 +30,14 @@ public interface UserOrgDao extends PeachDao<UserOrgDO, UserOrgVO> {
     List<UserOrgVO> selectByUserId(@Param("userId") String userId);
 
     List<UserOrgVO> selectByUserIdAndTenantId(@Param("userId") String userId, @Param("tenantId") String tenantId);
+
+    /** 成员锁与租户锁内先停用归属，保留历史关系并清除默认机构。 */
+    int disableMemberOrganizations(@Param("tenantId") String tenantId, @Param("userId") String userId,
+                                    @Param("actor") String actor, @Param("now") String now);
+
+    /** 显式恢复或新增某个已校验机构归属；不会赋予任何角色。 */
+    int assignMemberOrganization(@Param("id") String id, @Param("tenantId") String tenantId,
+                                  @Param("userId") String userId, @Param("orgId") String orgId,
+                                  @Param("isDefault") boolean isDefault, @Param("actor") String actor,
+                                  @Param("now") String now);
 }

@@ -12,7 +12,8 @@ import com.peach.fileservice.qo.CloudStorageInstanceQO;
 import com.peach.fileservice.service.ICloudStorageInstanceService;
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import com.peach.manager.CloudStorageManagerService;
-import com.peach.common.audit.AuditContext;
+import com.peach.satoken.context.SecurityContextHolder;
+import com.peach.satoken.data.AuthorizationWriteGuard;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
 
     private static final Integer DISABLED = 0;
 
+    private final AuthorizationWriteGuard writeGuard;
+
     private final CloudStorageInstanceDao cloudStorageInstanceDao;
 
     private final CloudStorageInstanceSupport cloudStorageInstanceSupport;
@@ -50,7 +53,15 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         validateSaveRequest(data, false);
         CloudStorageInstanceDO instanceDO = buildForSave(data, null);
         instanceDO.setInstanceId(UniqueIdFacade.nextId());
-        instanceDO.fillCreateTime();
+        writeGuard.requireCurrent();
+        var actor = SecurityContextHolder.get();
+        instanceDO.setAuthDomain(actor.getAuthDomain());
+        instanceDO.setDomainKey("PLATFORM".equals(actor.getAuthDomain()) ? "PLATFORM" : "TENANT:" + actor.getTenantId());
+        instanceDO.setScopeRef("DOMAIN");
+        instanceDO.setIsDelete(0);
+        instanceDO.setTenantId(actor.getTenantId());
+        instanceDO.setOrgId(null);
+        instanceDO.fillCreateTime(actor.getUserId());
         cloudStorageInstanceDao.insert(instanceDO);
         return selectById(instanceDO.getInstanceId());
     }
@@ -58,6 +69,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CloudStorageInstanceVO update(CloudStorageInstanceSaveDTO data) {
+        writeGuard.requireCurrent();
         validateSaveRequest(data, true);
         CloudStorageInstanceVO stored = cloudStorageInstanceDao.selectById(data.getInstanceId());
         if (stored == null) {
@@ -73,6 +85,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(String instanceId) {
+        writeGuard.requireCurrent();
         requireById(instanceId);
         cloudStorageInstanceDao.delById(instanceId);
     }
@@ -92,7 +105,12 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     @Override
     public boolean testConnection(CloudStorageInstanceSaveDTO data) {
         validateSaveRequest(data, false);
-        CloudStorageInstanceDO instanceDO = buildForSave(data, null);
+        CloudStorageInstanceVO stored = StringUtil.isBlank(data.getInstanceId()) ? null
+                : cloudStorageInstanceDao.selectById(data.getInstanceId());
+        if (StringUtil.isNotBlank(data.getInstanceId()) && stored == null) {
+            throw new IllegalArgumentException("cloud storage instance not found");
+        }
+        CloudStorageInstanceDO instanceDO = buildForSave(data, stored);
         return cloudStorageManagerService.testConnection(cloudStorageInstanceSupport.toProviderConfig(instanceDO));
     }
 
@@ -125,6 +143,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     }
 
     private void updateStatus(String instanceId, Integer status) {
+        writeGuard.requireCurrent();
         requireById(instanceId);
         CloudStorageInstanceDO update = new CloudStorageInstanceDO();
         update.setInstanceId(instanceId);
@@ -141,7 +160,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setRegion(data.getRegion());
         instanceDO.setBucketName(data.getBucketName());
         instanceDO.setPrefix(data.getPrefix());
-        instanceDO.setAccessKey(data.getAccessKey());
+        instanceDO.setAccessKey(StringUtil.isNotBlank(data.getAccessKey()) ? data.getAccessKey()
+                : stored == null ? null : stored.getAccessKey());
         if (StringUtil.isNotBlank(data.getSecretKey())) {
             instanceDO.setSecretKey(cloudStorageInstanceSupport.encryptSecret(data.getSecretKey()));
         } else if (stored != null) {
@@ -151,7 +171,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setDomain(data.getDomain());
         instanceDO.setPathStyleAccess(data.getPathStyleAccess() == null ? 0 : data.getPathStyleAccess());
         instanceDO.setPublicRead(data.getPublicRead() == null ? 0 : data.getPublicRead());
-        instanceDO.setExtraJson(data.getExtraJson());
+        instanceDO.setExtraJson(data.getExtraJson() != null ? cloudStorageInstanceSupport.encryptExtra(data.getExtraJson())
+                : stored == null ? null : stored.getExtraJson());
         instanceDO.setEnabled(data.getEnabled() == null ? ENABLED : data.getEnabled());
         instanceDO.setRemark(data.getRemark());
         return instanceDO;
@@ -164,6 +185,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         }
         instanceVO.setSecretKeyMasked(DesensitizeUtil.maskSecret(instanceVO.getSecretKey()));
         instanceVO.setSecretKey(null);
+        instanceVO.setAccessKey(null);
+        instanceVO.setExtraJson(null);
         return instanceVO;
     }
 
@@ -184,6 +207,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
             }
             instanceVo.setSecretKeyMasked(DesensitizeUtil.maskSecret(instanceVo.getSecretKey()));
             instanceVo.setSecretKey(null);
+            instanceVo.setAccessKey(null);
+            instanceVo.setExtraJson(null);
             result.add(instanceVo);
         }
         return result;
@@ -195,10 +220,10 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     }
 
     private String requireTenantId() {
-        return AuditContext.requireTenantId();
+        return SecurityContextHolder.get().getTenantId();
     }
 
     private String requireOrgId() {
-        return AuditContext.requireOrgId();
+        return SecurityContextHolder.get().getOrgId();
     }
 }

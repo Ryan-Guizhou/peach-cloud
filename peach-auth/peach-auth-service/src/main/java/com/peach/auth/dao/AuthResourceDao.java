@@ -31,4 +31,7 @@ public interface AuthResourceDao extends PeachDao<AuthResourceDO, AuthResourceVO
      * @return 同一完整稳定角色路径上的有效许可
      */
     List<AuthResourceVO> selectStableByBinding(@Param("actor") UserOrgVO actor);
+
+    /** 查询账号及该租户全部可能影响当前权限路径的最早有效截止点。 */
+    String snapshotExpiry(@Param("actor") UserOrgVO actor);
 }

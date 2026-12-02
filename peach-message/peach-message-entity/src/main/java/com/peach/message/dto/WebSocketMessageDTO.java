@@ -20,6 +20,10 @@ import java.util.List;
 @Data
 public class WebSocketMessageDTO implements Serializable {
 
+    private String authDomain;
+
+    private String tenantId;
+
     @Serial
     private static final long serialVersionUID = -1383956385113101596L;
 

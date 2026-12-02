@@ -9,6 +9,7 @@ import com.peach.auth.dao.TenantInitTaskDao;
 import com.peach.auth.entity.OrganizationDO;
 import com.peach.auth.service.impl.TenantInitializationService;
 import com.peach.auth.service.impl.TenantEntitlementInitializationService;
+import com.peach.auth.service.impl.TenantSettingInitializationService;
 import com.peach.auth.vo.TenantInitTaskVO;
 import com.peach.auth.vo.TenantVO;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import com.peach.common.exception.BusinessException;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -36,8 +40,9 @@ class TenantInitializationServiceTest {
     private final OrganizationDao organizationDao = mock(OrganizationDao.class);
     private final TenantInitTaskDao taskDao = mock(TenantInitTaskDao.class);
     private final RoleDao roleDao = mock(RoleDao.class);
+    private final TenantSettingInitializationService settings = mock(TenantSettingInitializationService.class);
     private final TenantInitializationService service = new TenantInitializationService(tenantDao, organizationDao, taskDao, roleDao,
-            mock(TenantEntitlementInitializationService.class));
+            mock(TenantEntitlementInitializationService.class), settings, List.of());
 
     private TenantVO tenant;
     private TenantInitTaskVO task;
@@ -142,5 +147,49 @@ class TenantInitializationServiceTest {
         when(taskDao.recordStepFailure(eq(task), anyString(), eq(null))).thenReturn(1);
         service.recordFailure(task);
         verify(tenantDao).markInitializationFailed(eq("tenant"), anyString());
+    }
+
+    @Test
+    void settingStepInvokesTheRealRemoteInitializerBeforeTaskCompletion() {
+        task.setTaskCode("SETTING");
+        when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(task);
+        when(taskDao.claimStep(eq(task), anyString(), anyString(), anyString())).thenReturn(1);
+        when(taskDao.completeStep(eq(task), anyString(), anyString())).thenReturn(1);
+        service.initializeStep(task);
+        verify(settings).initialize("tenant");
+        verify(taskDao).completeStep(eq(task), anyString(), anyString());
+    }
+
+    @Test
+    void remoteSettingFailureNeverRecordsSuccessfulInitialization() {
+        task.setTaskCode("SETTING");
+        when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(task);
+        when(taskDao.claimStep(eq(task), anyString(), anyString(), anyString())).thenReturn(1);
+        doThrow(new BusinessException("Settings unavailable")).when(settings).initialize("tenant");
+        assertThrows(BusinessException.class, () -> service.initializeStep(task));
+        verify(taskDao, never()).completeStep(any(), anyString(), anyString());
+        verify(tenantDao, never()).activateInitialized(anyString(), anyString());
+    }
+
+    @Test
+    void moduleWithoutARealReadinessProviderBlocksActivation() {
+        task.setTaskCode("MODULE_CHECK");
+        when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(task);
+        when(taskDao.claimStep(eq(task), anyString(), anyString(), anyString())).thenReturn(1);
+        when(tenantDao.selectEnabledModules(eq("tenant"), anyString())).thenReturn(List.of("unknown-module"));
+        assertThrows(BusinessException.class, () -> service.initializeStep(task));
+        verify(taskDao, never()).completeStep(any(), anyString(), anyString());
+        verify(tenantDao, never()).activateInitialized(anyString(), anyString());
+    }
+
+    @Test
+    void missingPrerequisiteCannotBeSkippedByAnActivateCandidate() {
+        task.setTaskCode("ACTIVATE");
+        when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(task);
+        when(taskDao.claimStep(eq(task), anyString(), anyString(), anyString())).thenReturn(1);
+        when(taskDao.selectByTenantId("tenant")).thenReturn(List.of());
+        assertThrows(BusinessException.class, () -> service.initializeStep(task));
+        verify(tenantDao, never()).activateInitialized(anyString(), anyString());
+        verify(taskDao, never()).completeStep(any(), anyString(), anyString());
     }
 }

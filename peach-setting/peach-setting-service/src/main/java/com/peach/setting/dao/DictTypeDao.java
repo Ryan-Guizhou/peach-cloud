@@ -6,6 +6,7 @@ import com.peach.setting.entity.DictTypeDO;
 import com.peach.setting.qo.DictTypeQO;
 import com.peach.setting.vo.DictTypeVO;
 import org.springframework.stereotype.Indexed;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -28,4 +29,18 @@ public interface DictTypeDao extends PeachDao<DictTypeDO, DictTypeVO> {
      * @return 字典类型视图对象列表
      */
     List<DictTypeVO> selectByQO(DictTypeQO qo);
+    /** 查询受信初始化的真实租户状态。 */
+    String provisioningTenantStatus(@Param("tenantId") String tenantId);
+
+    /** 幂等创建租户级业务组织类型字典，不覆盖自定义配置。 */
+    int seedTenantDictionary(@Param("tenantId") String tenantId, @Param("now") String now);
+
+    /** 幂等登记业务组织类型项，不覆盖租户已维护的名称。 */
+    int seedTenantDictionaryItems(@Param("tenantId") String tenantId, @Param("now") String now);
+
+    /** 幂等创建必要语言，稳定业务键冲突时保留现有配置。 */
+    int seedTenantLanguage(@Param("tenantId") String tenantId, @Param("now") String now);
+
+    /** 核对必要字典与语言是否存在且处于启用状态。 */
+    int countTenantProvisioning(@Param("tenantId") String tenantId);
 }

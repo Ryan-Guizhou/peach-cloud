@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { fetchCurrentProfile, selectProfileAvatar, updateCurrentProfile, uploadProfileAvatar } from '../../../api/profile'
 import AdminLayout from '../../../layouts/admin/index.vue'
 import BlockPuzzleCaptcha from '../../../components/auth/BlockPuzzleCaptcha.vue'
+import ContactSecurityForm from '../../../components/auth/ContactSecurityForm.vue'
 import { changePassword, initLogin } from '../../../api/auth'
 import { encryptLoginPassword } from '../../../utils/rsa'
 import type { LoginInitInfo } from '../../../types/auth'
@@ -308,8 +309,6 @@ const openFilePicker = () => fileInput.value?.click()
 
 const handleSaveProfile = async () => {
   const userName = profileForm.userName.trim()
-  const mobilePhone = profileForm.mobilePhone?.trim() || undefined
-  const email = profileForm.email?.trim() || undefined
   errorMessage.value = ''
   errorDetail.value = ''
   successMessage.value = ''
@@ -320,7 +319,7 @@ const handleSaveProfile = async () => {
 
   isSaving.value = true
   try {
-    const raw = await updateCurrentProfile({ userName, mobilePhone, email })
+    const raw = await updateCurrentProfile({ userName })
     const normalized = normalizeUserProfile(raw, fallbackProfile.value)
     profile.value = normalized
     applyProfileToForm(normalized)
@@ -490,11 +489,11 @@ onBeforeUnmount(clearLoadingTipTimer)
               </label>
               <label class="profile-field">
                 <span>手机号码</span>
-                <input v-model="profileForm.mobilePhone" type="tel" maxlength="20" autocomplete="tel" placeholder="未设置" />
+                <input :value="profileForm.mobilePhone" type="text" readonly placeholder="未设置；请在安全设置中验证" />
               </label>
               <label class="profile-field">
                 <span>邮箱地址</span>
-                <input v-model="profileForm.email" type="email" maxlength="100" autocomplete="email" placeholder="未设置" />
+                <input :value="profileForm.email" type="text" readonly placeholder="未设置；请在安全设置中验证" />
               </label>
               <div class="profile-readonly-grid">
                 <div>
@@ -521,6 +520,7 @@ onBeforeUnmount(clearLoadingTipTimer)
           </article>
         </section>
 
+        <section v-if="profile" class="profile-card"><ContactSecurityForm /></section>
         <section v-if="profile" class="profile-card avatar-manager">
           <header>
             <div>

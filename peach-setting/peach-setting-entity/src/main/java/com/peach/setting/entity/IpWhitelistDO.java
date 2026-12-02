@@ -27,6 +27,18 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class IpWhitelistDO extends PeachDO implements Serializable {
 
+    @Column(name = "DOMAIN_KEY")
+    private String domainKey;
+
+    @Column(name = "SCOPE_TYPE")
+    private String scopeType;
+
+    @Column(name = "SCOPE_REF")
+    private String scopeRef;
+
+    @Column(name = "IS_DELETE")
+    private Integer isDelete;
+
     @Serial
     private static final long serialVersionUID = 8745007457982485873L;
 

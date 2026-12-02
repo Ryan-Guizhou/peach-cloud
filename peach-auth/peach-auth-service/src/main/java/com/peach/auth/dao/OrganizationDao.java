@@ -65,4 +65,15 @@ public interface OrganizationDao extends PeachDao<OrganizationDO, OrganizationVO
      */
     int renameRoot(@Param("tenantId") String tenantId, @Param("orgId") String orgId,
                    @Param("name") String name, @Param("actorId") String actorId, @Param("now") String now);
+    /** 读取同租户完整子树，供移动预览及路径版本更新使用。 */
+    List<OrganizationVO> selectSubtree(@Param("tenantId") String tenantId, @Param("path") String path);
+
+    /** 在租户树锁内读取完整子树用于影响预览和路径CAS更新。 */
+    int countOrganizationAssignments(@Param("tenantId") String tenantId);
+
+    /** 统计本租户组织作用域分配，移动须显式确认范围变化。 */
+    int moveScoped(OrganizationDO row);
+
+    /** 持有树锁后逐节点更新物化路径、层级及直接父节点。 */
+    int statusScoped(OrganizationDO row);
 }

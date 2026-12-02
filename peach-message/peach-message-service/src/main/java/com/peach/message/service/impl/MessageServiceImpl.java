@@ -22,6 +22,14 @@ import com.peach.message.service.IMessageService;
 import com.peach.message.service.IWebSocketPushService;
 import com.peach.message.vo.SiteMessageVO;
 import com.peach.common.audit.AuditContext;
+import com.peach.satoken.context.SecurityContextHolder;
+import com.peach.satoken.data.DataAuthorizationProvider;
+import com.peach.satoken.data.AuthorizationWriteGuard;
+import com.peach.satoken.data.RecordOwnership;
+import com.peach.common.exception.BusinessException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
@@ -48,6 +56,10 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class MessageServiceImpl implements IMessageService {
 
+    private final DataAuthorizationProvider authorizationProvider;
+
+    private final AuthorizationWriteGuard writeGuard;
+
     private final SiteMessageDao siteMessageDao;
 
     private final IWebSocketPushService webSocketPushService;
@@ -57,6 +69,14 @@ public class MessageServiceImpl implements IMessageService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Response publish(MessagePublishDTO data) {
+        writeGuard.requireCurrent();
+        authorizationProvider.authorize("MESSAGE", "PUBLISH").requireRecord(new RecordOwnership(
+                AuditContext.requireTenantId(), SecurityContextHolder.get().getOrgId(), null, SecurityContextHolder.currentUserId()));
+        if (data.getReceiverIds() == null || data.getReceiverIds().isEmpty() || data.getReceiverIds().size() > 1000
+                || data.getReceiverIds().stream().distinct().count() != data.getReceiverIds().size()
+                || siteMessageDao.countActiveReceivers(AuditContext.requireTenantId(), data.getReceiverIds()) != data.getReceiverIds().size()) {
+            throw new BusinessException("Receivers must be active members of the target tenant");
+        }
         Response validationError = validatePublishRequest(data);
         if (validationError != null) {
             return validationError;
@@ -68,7 +88,12 @@ public class MessageServiceImpl implements IMessageService {
             siteMessageDao.batchInsert(messages);
         }
         if (realtime) {
-            dispatchRealtimeNotifications(data, messages);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    dispatchRealtimeNotifications(data, messages);
+                }
+            });
         }
         return Response.success(messages);
     }
@@ -137,6 +162,8 @@ public class MessageServiceImpl implements IMessageService {
     @Override
     public Response pageList(SiteMessageQO qo) {
         fillCurrentTenantOrg(qo);
+        qo.setReceiverId(SecurityContextHolder.currentUserId());
+        authorizationProvider.authorize("MESSAGE", "LIST");
         PageInfo<SiteMessageVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> siteMessageDao.selectByQO(qo));
         return Response.success(new PageResult<SiteMessageVO>(pageInfo.getList(), pageInfo.getTotal()));
@@ -149,6 +176,8 @@ public class MessageServiceImpl implements IMessageService {
 
     @Override
     public Response unreadCount(String receiverId, String messageCategory, String messageType) {
+        requireCurrentReceiver(receiverId);
+        authorizationProvider.authorize("MESSAGE", "READ");
         if (StringUtils.isBlank(receiverId)) {
             return Response.paramError("接收人ID不能为空");
         }
@@ -158,12 +187,19 @@ public class MessageServiceImpl implements IMessageService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Response read(MessageReadDTO data) {
+        writeGuard.requireCurrent();
+        requireCurrentReceiver(data.getReceiverId() == null ? SecurityContextHolder.currentUserId() : data.getReceiverId());
+        authorizationProvider.authorize("MESSAGE", "READ");
         SiteMessageVO db = siteMessageDao.selectById(data.getMessageId());
         if (db == null) {
             return Response.businessResponse("站内信不存在");
         }
         if (StringUtils.isNotBlank(data.getReceiverId()) && !data.getReceiverId().equals(db.getReceiverId())) {
             return Response.businessResponse("无权操作该站内信");
+        }
+        if (!Objects.equals(db.getReceiverId(), SecurityContextHolder.currentUserId())
+                || !Objects.equals(db.getTenantId(), AuditContext.requireTenantId())) {
+            throw new BusinessException("Message does not belong to the current member");
         }
         if (!PubCommonConst.LOGIC_TRUE.equals(db.getReadFlag())) {
             SiteMessageDO update = new SiteMessageDO();
@@ -185,6 +221,9 @@ public class MessageServiceImpl implements IMessageService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Response readAll(String receiverId, String messageCategory, String messageType) {
+        writeGuard.requireCurrent();
+        requireCurrentReceiver(receiverId);
+        authorizationProvider.authorize("MESSAGE", "READ");
         if (StringUtils.isBlank(receiverId)) {
             return Response.paramError("接收人ID不能为空");
         }
@@ -196,6 +235,16 @@ public class MessageServiceImpl implements IMessageService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Response revoke(MessageRevokeDTO data) {
+        writeGuard.requireCurrent();
+        var authorization = authorizationProvider.authorize("MESSAGE", "REVOKE");
+        var records = siteMessageDao.lockSource(data.getSourceType(), data.getSourceCode());
+        if (records.isEmpty() || records.size() > 1000) {
+            throw new BusinessException("Message source is unavailable or exceeds the permitted batch size");
+        }
+        for (SiteMessageVO record : records) {
+            authorization.requireRecord(new RecordOwnership(record.getTenantId(), record.getOrgId(),
+                    record.getOrgPath(), record.getCreatorId()));
+        }
         siteMessageDao.revokeBySource(data.getSourceType(), data.getSourceCode());
         return Response.success();
     }
@@ -247,7 +296,9 @@ public class MessageServiceImpl implements IMessageService {
         message.setSourceCode(StringUtils.defaultIfBlank(data.getSourceCode(), data.getBizId()));
         message.setReadFlag(PubCommonConst.LOGIC_FLASE);
         message.setSendStatus(MessageEnum.SendStatus.SENT.getCode());
-        message.fillCreateTime();
+        message.fillCreateTime(SecurityContextHolder.currentUserId());
+        message.setTenantId(AuditContext.requireTenantId());
+        message.setOrgId(SecurityContextHolder.get().getOrgId());
         return message;
     }
 
@@ -281,9 +332,15 @@ public class MessageServiceImpl implements IMessageService {
 
     private void fillCurrentTenantOrg(SiteMessageQO qo) {
         qo.setTenantId(AuditContext.requireTenantId());
-        qo.setOrgId(AuditContext.requireOrgId());
+        qo.setOrgId(SecurityContextHolder.get().getOrgId());
     }
 
+
+    private void requireCurrentReceiver(String receiverId) {
+        if (!Objects.equals(receiverId, SecurityContextHolder.currentUserId())) {
+            throw new BusinessException("Only the current member may access personal messages");
+        }
+    }
 
     private List<String> resolveMessageTypes(String messageCategory) {
         if (StringUtils.isBlank(messageCategory)) {
