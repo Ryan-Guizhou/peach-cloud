@@ -14,6 +14,7 @@ import com.peach.log.core.*;
 import com.peach.log.dao.UserOperLogDao;
 import com.peach.log.interceptor.UserOperLogInterceptor;
 import com.peach.satoken.context.*;
+import com.peach.satoken.support.ButtonPermissionService;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.*;
@@ -142,7 +143,7 @@ class AdminWorkspaceDatabaseTest {
                 target.success(Map.of("password","private fixture value")); assertThrows(IllegalStateException.class,target::failure);
                 var records=UserOperLogQueue.getInstance().getAllUserOperLog(); assertEquals(2,records.size());
                 for(var record:records) { assertEquals(tenant,record.getTenantId()); assertEquals(org,record.getOrgId()); assertNull(record.getResponseData()); assertFalse(record.getOptContent().contains("private")); UserOperLogQueue.getInstance().addOperLogQueue(record); }
-                var logger=new UserOperLogServiceImpl(session.getMapper(UserOperLogDao.class),factory); new UserOperLogTask(logger).handleUserOperLog(); logger.batchInsert(records);
+                var logger=new UserOperLogServiceImpl(session.getMapper(UserOperLogDao.class),mock(ButtonPermissionService.class),factory); new UserOperLogTask(logger).handleUserOperLog(); logger.batchInsert(records);
                 try (SqlSession read=factory.openSession()) {
                     var dao=read.getMapper(UserOperLogDao.class); var filter=new com.peach.log.entity.UserOperLogDO(); filter.setTenantId(tenant); filter.setOrgId(org);
                     assertEquals(2,dao.count(filter)); assertEquals(Set.of("Y","N"),records.stream().map(r -> dao.selectById(r.getId()).getIsSuccess()).collect(java.util.stream.Collectors.toSet()));
