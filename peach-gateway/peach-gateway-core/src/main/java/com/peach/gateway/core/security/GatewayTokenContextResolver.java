@@ -119,6 +119,11 @@ public class GatewayTokenContextResolver {
         }
     }
 
+    /**
+     * 判断上下文版本是否为可解析的正整数。
+     * @param version 会话上下文版本
+     * @return 版本是否合法
+     */
     private boolean isValidVersion(String version) {
         if (version == null) {
             return false;

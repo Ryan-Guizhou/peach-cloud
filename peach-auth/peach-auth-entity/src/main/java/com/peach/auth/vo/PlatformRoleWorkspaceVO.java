@@ -11,7 +11,7 @@ import java.util.List;
  * 平台普通角色、显式资源及固定治理目标配置。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "平台角色工作区")

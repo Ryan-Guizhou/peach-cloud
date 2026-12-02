@@ -42,6 +42,11 @@ public class TenantSettingInitializationService implements TenantModuleReadiness
                 () -> new BusinessException("Tenant settings are not ready"));
     }
 
+    /**
+     * 为真实租户构造稳定的 SETTING 初始化命令，重试沿用同一业务键。
+     * @param tenantId 目标租户业务ID
+     * @return 远端设置初始化命令
+     */
     private TenantProvisioningDTO command(String tenantId) {
         TenantProvisioningDTO input = new TenantProvisioningDTO();
         input.setTenantId(tenantId);

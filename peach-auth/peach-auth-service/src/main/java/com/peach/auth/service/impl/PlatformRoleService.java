@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
  * 平台超管显式配置普通平台角色和固定治理目标，禁止普通角色修改受保护角色。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Slf4j
 @Indexed

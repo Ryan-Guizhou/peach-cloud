@@ -28,6 +28,9 @@ import static org.mockito.Mockito.when;
  */
 class LoginPermissionCacheRefresherTest {
 
+    /**
+     * 验证目标成员绑定缺失时不刷新其他机构的权限缓存。
+     */
     @Test
     void shouldNotRefreshAnotherOrganizationWhenTargetBindingIsMissing() {
         var redis = mock(StringRedisTemplate.class);

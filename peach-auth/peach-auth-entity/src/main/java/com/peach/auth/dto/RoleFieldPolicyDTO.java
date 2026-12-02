@@ -12,7 +12,7 @@ import java.io.Serializable;
  * 字段许可与编辑、转授许可分别配置；秘密不属于可注册字段。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "角色字段许可")

@@ -34,6 +34,11 @@ public class PlatformMemberController {
 
     private final PlatformMemberService platformMemberService;
 
+    /**
+     * 使用平台成员查询条件分页读取成员，未指定分页时采用默认页码和页大小。
+     * @param query 平台成员查询条件
+     * @return 平台成员分页响应
+     */
     @PostMapping("/pageList")
     @Operation(summary = "分页查询平台成员")
     public Response pageList(@Validated @RequestBody PlatformMemberQO query) {

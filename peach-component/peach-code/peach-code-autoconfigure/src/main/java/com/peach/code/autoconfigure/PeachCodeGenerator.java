@@ -29,6 +29,7 @@ import java.time.format.DateTimeFormatter;
 public class PeachCodeGenerator implements CodeGenerator {
 
     private static final Pattern SAFE_PART = Pattern.compile("[A-Za-z0-9][A-Za-z0-9-]{0,31}");
+    /** 业务编码流水记录使用的时间格式。 */
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final String RULE_SELECT_SQL = "SELECT CODE_PREFIX, MAX_CODE_WIDTH, CURRENT_VALUE, STATUS "
             + "FROM PEACH_CODE_RULE WHERE CODE_NAMESPACE = ? AND CODE_TYPE = ? FOR UPDATE";
@@ -94,6 +95,12 @@ public class PeachCodeGenerator implements CodeGenerator {
         }
     }
 
+    /**
+     * 在指定命名空间内锁定并校验编码规则，分配下一个编码。
+     * @param namespace 编码命名空间
+     * @param codeType 编码类型
+     * @return 分配的业务编码
+     */
     private String allocate(String namespace, String codeType) {
         String tenantId = namespace.startsWith("TENANT:") ? namespace.substring(7) : null;
         Map<String, Object> row = jdbcTemplate.queryForMap(RULE_SELECT_SQL, namespace, codeType);

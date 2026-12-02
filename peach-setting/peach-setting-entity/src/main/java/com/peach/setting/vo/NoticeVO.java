@@ -26,6 +26,7 @@ import java.util.List;
 public class NoticeVO extends NoticeDO implements Serializable {
 
     @com.fasterxml.jackson.annotation.JsonIgnore
+    @Schema(description = "公告所属机构层级路径", hidden = true)
     private String orgPath;
 
     @Serial

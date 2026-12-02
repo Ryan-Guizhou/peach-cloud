@@ -35,6 +35,9 @@ class PlatformNavigationServiceTest {
     private final RouterDao routes = mock(RouterDao.class);
     private final PlatformNavigationService service = new PlatformNavigationService(platform, catalog, menus, routes);
 
+    /**
+     * 建立可信平台超管上下文及用于写入导航目录的模拟依赖。
+     */
     @BeforeEach
     void setUp() {
         UserContext actor = new UserContext();
@@ -42,6 +45,9 @@ class PlatformNavigationServiceTest {
         when(platform.requireSuperAdminForWrite()).thenReturn(actor);
     }
 
+    /**
+     * 验证租户身份在任何平台导航查询前被拒绝。
+     */
     @Test
     void shouldRejectTenantActorBeforeNavigationLookup() {
         when(platform.requireSuperAdmin()).thenThrow(new BusinessException("Platform administrator context is required"));
@@ -51,6 +57,9 @@ class PlatformNavigationServiceTest {
         verifyNoInteractions(menus, routes);
     }
 
+    /**
+     * 验证菜单版本已变更时拒绝删除。
+     */
     @Test
     void shouldRejectStaleVersionBeforeMenuDeletion() {
         MenuVO row = new MenuVO();
@@ -62,6 +71,9 @@ class PlatformNavigationServiceTest {
         verify(menus, never()).updateGlobal(any());
     }
 
+    /**
+     * 验证存在子菜单的父菜单不能直接删除。
+     */
     @Test
     void shouldRejectDeletingParentWithChildren() {
         MenuVO row = new MenuVO();
@@ -74,6 +86,9 @@ class PlatformNavigationServiceTest {
         verify(menus, never()).updateGlobal(any());
     }
 
+    /**
+     * 验证仍被菜单引用的路由不能删除。
+     */
     @Test
     void shouldRejectRouteDeletionWhileMenuReferencesIt() {
         RouterVO row = new RouterVO();
@@ -88,6 +103,9 @@ class PlatformNavigationServiceTest {
         verify(routes, never()).updateGlobal(any());
     }
 
+    /**
+     * 验证保留的平台路由不能被普通目录定义占用。
+     */
     @Test
     void shouldRejectReservedPlatformRoute() {
         FunctionVO function = new FunctionVO();
@@ -104,6 +122,9 @@ class PlatformNavigationServiceTest {
         verify(routes, never()).insertGlobal(any());
     }
 
+    /**
+     * 验证菜单不能绑定与其功能不一致的路由。
+     */
     @Test
     void shouldRejectMenuBindingToAnotherFunction() {
         FunctionVO function = new FunctionVO();

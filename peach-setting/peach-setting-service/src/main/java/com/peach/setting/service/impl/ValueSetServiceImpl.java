@@ -62,7 +62,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    
+
     public ValueSetVO selectById(String id) {
         var row = valueSetDao.selectById(id);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
@@ -70,7 +70,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void save(ValueSetDTO data) {
         writeGuard.requireCurrent();
@@ -82,7 +82,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(ValueSetDTO data) {
         writeGuard.requireCurrent();
@@ -98,7 +98,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(List<String> ids) {
         writeGuard.requireCurrent();
@@ -126,13 +126,13 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    
+
     public List<ValueSetItemVO> itemListByValueSetCode(String valueSetCode) {
         return valueSetItemDao.selectByValueSetCode(valueSetCode);
     }
 
     @Override
-    
+
     public ValueSetItemVO itemSelectById(String id) {
         var row = valueSetItemDao.selectById(id);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
@@ -140,7 +140,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveItem(ValueSetItemDTO data) {
         writeGuard.requireCurrent();
@@ -153,7 +153,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateItem(ValueSetItemDTO data) {
         writeGuard.requireCurrent();
@@ -169,7 +169,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteItem(List<String> ids) {
         writeGuard.requireCurrent();
@@ -190,6 +190,10 @@ public class ValueSetServiceImpl implements IValueSetService {
         qo.setOrgId(requireOrgId());
     }
 
+    /**
+     * 要求父级值集在当前作用域内唯一且可用。
+     * @param code 父级值集编码
+     */
     private void requireValueSet(String code) {
         ValueSetDO query = new ValueSetDO();
         query.setValueSetCode(code);

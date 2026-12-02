@@ -20,6 +20,11 @@ public class ButtonPermissionService {
         this.redis = redis;
     }
 
+    /**
+     * 根据当前可信身份及有效授权快照判断按钮权限。
+     * @param permission 按钮权限编码
+     * @return 是否具有指定权限
+     */
     public boolean has(String permission) {
         var actor = SecurityContextHolder.get();
         if (actor == null) {

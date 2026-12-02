@@ -40,10 +40,17 @@ public interface PlatformMemberDao {
      */
     PlatformMemberVO lockMember(@Param("userId") String userId);
 
-    /** 统计当前实际可认证的超管数量。 */
+    /**
+     * 统计当前实际可认证的超管数量。
+     * @param now 当前业务时间
+     * @return 符合限定条件的记录数量
+     */
     int countEnabledSuperAdmins(@Param("now") String now);
 
-    /** 统计全部平台成员历史记录，防止重新引导引发提权。 */
+    /**
+     * 统计全部平台成员历史记录，防止重新引导引发提权。
+     * @return 符合限定条件的记录数量
+     */
     int countAllMembers();
 
     /**

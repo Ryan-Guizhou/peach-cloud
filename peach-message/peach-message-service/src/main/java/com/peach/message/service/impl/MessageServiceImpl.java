@@ -336,6 +336,10 @@ public class MessageServiceImpl implements IMessageService {
     }
 
 
+    /**
+     * 要求个人消息的接收者与当前可信账号一致。
+     * @param receiverId 消息接收者标识
+     */
     private void requireCurrentReceiver(String receiverId) {
         if (!Objects.equals(receiverId, SecurityContextHolder.currentUserId())) {
             throw new BusinessException("Only the current member may access personal messages");

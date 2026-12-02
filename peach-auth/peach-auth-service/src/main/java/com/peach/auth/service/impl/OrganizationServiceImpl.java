@@ -268,6 +268,11 @@ public class OrganizationServiceImpl implements IOrganizationService {
         return row;
     }
 
+    /**
+     * 保护技术根及尚未完成路径迁移的机构，NONE 模式下禁止业务机构写入。
+     * @param row 待调整机构
+     * @param tenant 机构所属真实租户
+     */
     private void protectBusinessNode(OrganizationVO row, TenantVO tenant) {
         ThrowUtil.throwIf("ROOT".equals(row.getOrgType()) || Objects.equals(row.getOrgId(), tenant.getRootOrgId())
                         || !validPath(row, tenant.getRootOrgId()) || "NONE".equals(tenant.getOrgMode()),

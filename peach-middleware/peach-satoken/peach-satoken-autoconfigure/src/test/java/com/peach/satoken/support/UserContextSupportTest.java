@@ -25,6 +25,9 @@ import static org.mockito.Mockito.when;
  */
 class UserContextSupportTest {
 
+    /**
+     * 验证独立令牌各自恢复作用域，不依赖最近登录的用户资料。
+     */
     @Test
     void shouldRestoreEachTokenFromItsOwnScopeInsteadOfLastLoginProfile() {
         var redis = mock(StringRedisTemplate.class);
@@ -64,6 +67,9 @@ class UserContextSupportTest {
         }
     }
 
+    /**
+     * 验证缺少指定作用域缓存时拒绝恢复，不回退到用户资料。
+     */
     @Test
     void shouldRejectMissingScopedCacheWithoutFallingBackToUserProfile() {
         var redis = mock(StringRedisTemplate.class);
@@ -85,6 +91,9 @@ class UserContextSupportTest {
         }
     }
 
+    /**
+     * 验证账号授权版本阻断或过期时拒绝恢复业务上下文。
+     */
     @Test
     void shouldRejectBlockedOrStaleAccountVersionWithoutRestoringBusinessContext() {
         var redis = mock(StringRedisTemplate.class);

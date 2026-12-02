@@ -418,6 +418,10 @@ public class RoleWorkspaceService {
         }
     }
 
+    /**
+     * 先建立租户授权变更屏障，再取得当前真实租户治理锁，不可用时拒绝写入。
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private void lockTenantAuthority() {
         authorizationChanges.beginTenantChange(AdminScope.actor().getTenantId());
         ThrowUtil.throwIfNull(dao.lockTenantAuthority(AdminScope.actor().getTenantId()),

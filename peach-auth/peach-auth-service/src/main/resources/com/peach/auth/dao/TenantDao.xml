@@ -18,7 +18,7 @@
         VERSION as version,                               DELETED as deleted,                               CREATOR_ID as creatorId,                          CREATOR_CODE as creatorCode,
         CREATE_TIME as createTime,                        MODIFIER_ID as modifierId,                        MODIFIER_CODE as modifierCode,                    MODIFY_TIME as modifyTime,
         DELETER as deleter,                               DELETE_TIME as deleteTime,                        INIT_STATUS as initStatus,                        ORG_MODE as orgMode,
-        ROOT_ORG_ID as rootOrgId, AUTH_VERSION as authVersion
+        ROOT_ORG_ID as rootOrgId,                         AUTH_VERSION as authVersion
     </sql>
 
     <sql id="allColumnValue">
@@ -562,7 +562,8 @@
         INSERT INTO PEACH_CODE_RULE (CODE_NAMESPACE, TENANT_ID, ORG_ID, CODE_TYPE, CODE_PREFIX,
             MAX_CODE_WIDTH, CURRENT_VALUE, STATUS, CREATED_TIME)
         VALUES (CONCAT('TENANT:', #{tenantId,jdbcType=VARCHAR}), #{tenantId,jdbcType=VARCHAR}, NULL,
-            'ROLE', 'RL', 4, 0, 'ENABLE', #{now,jdbcType=VARCHAR})
+            'ROLE', 'RL', 4, 0,
+                'ENABLE', #{now,jdbcType=VARCHAR})
         ON DUPLICATE KEY UPDATE CODE_NAMESPACE = CODE_NAMESPACE
     </insert>
 

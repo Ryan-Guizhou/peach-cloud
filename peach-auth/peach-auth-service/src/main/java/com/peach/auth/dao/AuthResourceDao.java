@@ -32,6 +32,10 @@ public interface AuthResourceDao extends PeachDao<AuthResourceDO, AuthResourceVO
      */
     List<AuthResourceVO> selectStableByBinding(@Param("actor") UserOrgVO actor);
 
-    /** 查询账号及该租户全部可能影响当前权限路径的最早有效截止点。 */
+    /**
+     * 查询账号及该租户全部可能影响当前权限路径的最早有效截止点。
+     * @param actor 已核验的操作者及上下文
+     * @return 最早有效截止时间，无截止限制时可能为空
+     */
     String snapshotExpiry(@Param("actor") UserOrgVO actor);
 }

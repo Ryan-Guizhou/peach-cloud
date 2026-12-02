@@ -59,6 +59,9 @@ class UserPasswordChangeTest {
 
     private UserCredentialVO credential;
 
+    /**
+     * 初始化密码修改所需的账号与模拟依赖。
+     */
     @BeforeEach
     void setUp() {
         UserContext context = new UserContext();
@@ -87,6 +90,9 @@ class UserPasswordChangeTest {
         SecurityContextHolder.clear();
     }
 
+    /**
+     * 验证原密码不正确时拒绝修改且不阻断或写入账号。
+     */
     @Test
     void shouldRejectIncorrectCurrentPasswordWithoutBlockingOrWritingAccount() {
         assertThat(attempt("different-fixture", "replacement-fixture")).isFalse();
@@ -96,6 +102,9 @@ class UserPasswordChangeTest {
         verify(users, never()).changeCredential(anyString(), anyString(), anyLong(), anyString(), anyString());
     }
 
+    /**
+     * 验证无法建立授权版本阻断时拒绝修改密码。
+     */
     @Test
     void shouldRejectPasswordChangeWhenVersionBlockCannotBeEstablished() {
         when(versions.blockUserVersion("account-a", 4L)).thenReturn(false);
@@ -106,6 +115,9 @@ class UserPasswordChangeTest {
         verify(versions, never()).publishUserVersion(anyString(), anyLong());
     }
 
+    /**
+     * 验证密码替换提交后才发布新授权版本。
+     */
     @Test
     void shouldPublishNewVersionOnlyAfterCommittedPasswordReplacement() {
         when(versions.blockUserVersion("account-a", 4L)).thenReturn(true);
@@ -127,6 +139,9 @@ class UserPasswordChangeTest {
         order.verify(versions).publishUserVersion("account-a", 5L);
     }
 
+    /**
+     * 验证凭据比较更新失败时不解除账号阻断。
+     */
     @Test
     void shouldNotReleaseBlockWhenCredentialCompareAndSetFails() {
         when(versions.blockUserVersion("account-a", 4L)).thenReturn(true);

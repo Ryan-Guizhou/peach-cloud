@@ -50,6 +50,9 @@ class GatewayTokenContextResolverTest {
                 .isEqualTo(new GatewayTokenContext("tenant-a", "org-a", "0"));
     }
 
+    /**
+     * 验证缺失或非法上下文版本时拒绝解析。
+     */
     @Test
     void shouldRejectMissingOrInvalidContextVersion() {
         SaSession session = new SaSession("token-session-invalid-version");
@@ -63,6 +66,9 @@ class GatewayTokenContextResolverTest {
         assertThat(resolver.toContext(session).blockOptional()).isEmpty();
     }
 
+    /**
+     * 验证缺失或已阻断账号版本时拒绝解析。
+     */
     @Test
     void shouldRejectMissingOrBlockedAccountVersion() {
         SaSession session = new SaSession("token-session-missing-account-version");
@@ -75,6 +81,9 @@ class GatewayTokenContextResolverTest {
         assertThat(resolver.toContext(session).blockOptional()).isEmpty();
     }
 
+    /**
+     * 验证独立设备令牌的租户上下文及租户切换效果。
+     */
     @Test
     void shouldResolveTenantFromIndependentDeviceTokensAndReflectTenantSwitches() {
         String loginId = "token-context-" + UUID.randomUUID();
@@ -97,6 +106,9 @@ class GatewayTokenContextResolverTest {
             logoutLoginId(loginId);
         }
     }
+    /**
+     * 验证当前令牌的会话上下文被清除后无法解析租户。
+     */
     @Test
     void shouldNotResolveTenantWhenCurrentTokenSessionContextIsCleared() {
         String loginId = "token-context-clear-" + UUID.randomUUID();
@@ -172,6 +184,12 @@ class GatewayTokenContextResolverTest {
         }
     }
 
+    /**
+     * 为测试令牌设置指定租户和机构上下文。
+     * @param session 令牌会话
+     * @param tenantId 租户标识
+     * @param orgId 机构标识
+     */
     private void setTenantContext(SaSession session, String tenantId, String orgId) {
         session.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, tenantId);
         session.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, orgId);

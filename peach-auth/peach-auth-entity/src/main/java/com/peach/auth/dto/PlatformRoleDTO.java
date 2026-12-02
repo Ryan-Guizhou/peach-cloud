@@ -13,7 +13,7 @@ import java.util.List;
  * 平台普通角色完整配置；资源和可管理租户分别显式指定。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "平台普通角色配置")

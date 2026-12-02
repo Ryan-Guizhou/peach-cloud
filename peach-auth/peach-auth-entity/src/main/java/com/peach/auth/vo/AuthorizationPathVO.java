@@ -9,7 +9,7 @@ import java.io.Serializable;
  * 数据库编译的单个完整角色授权路径，不包含业务敏感数据。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "完整角色授权路径")

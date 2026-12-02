@@ -63,6 +63,9 @@ class UserAuthVersionRecoveryTest {
 
     private final SelectContextDTO input = new SelectContextDTO();
 
+    /**
+     * 初始化账号授权版本恢复所需的依赖和测试数据。
+     */
     @BeforeEach
     void setUp() {
         input.setTicket("fixture-ticket");
@@ -89,6 +92,9 @@ class UserAuthVersionRecoveryTest {
         });
     }
 
+    /**
+     * 验证恢复时先撤销旧授权，再推进并发布新版本。
+     */
     @Test
     void shouldRevokeBeforeAdvancingAndPublishingRecoveredVersion() {
         bindTicket(4L);
@@ -114,6 +120,9 @@ class UserAuthVersionRecoveryTest {
         verify(availability).isAvailable("account-a", "tenant-a", "org-a");
     }
 
+    /**
+     * 验证版本推进冲突时账号仍保持阻断。
+     */
     @Test
     void shouldKeepAccountBlockedWhenVersionAdvanceConflicts() {
         bindTicket(4L);
@@ -128,6 +137,9 @@ class UserAuthVersionRecoveryTest {
         verify(versions, never()).publishUserVersion(anyString(), anyLong());
     }
 
+    /**
+     * 验证已就绪账号无需再次推进授权版本。
+     */
     @Test
     void shouldKeepVersionForAnAlreadyReadyAccount() {
         bindTicket(4L);
@@ -143,6 +155,9 @@ class UserAuthVersionRecoveryTest {
         verify(availability).isAvailable("account-a", "tenant-a", "org-a");
     }
 
+    /**
+     * 验证旧恢复凭据在准备恢复前即被拒绝。
+     */
     @Test
     void shouldRejectOldTicketBeforePreparingRecovery() {
         bindTicket(3L);

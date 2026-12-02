@@ -3,9 +3,14 @@
 <mapper namespace="com.peach.auth.dao.TenantMemberDao">
     <insert id="appointAdministrator">
         INSERT INTO PEACH_AUTH_PARTY (ID, TENANT_ID, ROLE_ID, USER_ID, ROLE_CODE, ROLE_TYPE,
-            PARTY_CODE, PARTY_TYPE, SCOPE_TYPE, SCOPE_REF, STATUS, VERSION, CREATED_TIME, CREATOR_ID, IS_DELETE)
-        SELECT #{id,jdbcType=VARCHAR}, r.TENANT_ID, r.ROLE_ID, u.USER_ID, r.ROLE_CODE, r.ROLE_TYPE,
-            u.USER_CODE, 'USER', 'TENANT', r.TENANT_ID, 'ENABLE', 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR}, 0
+            PARTY_CODE, PARTY_TYPE, SCOPE_TYPE, SCOPE_REF,
+                STATUS, VERSION, CREATED_TIME, CREATOR_ID,
+                IS_DELETE)
+        SELECT #{id,jdbcType=VARCHAR}, r.TENANT_ID, r.ROLE_ID, u.USER_ID,
+            r.ROLE_CODE, r.ROLE_TYPE,
+            u.USER_CODE, 'USER', 'TENANT', r.TENANT_ID,
+                'ENABLE', 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR},
+                0
         FROM PEACH_ROLE r JOIN PEACH_USER u ON u.USER_ID = #{userId,jdbcType=VARCHAR}
         WHERE r.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND r.ROLE_KEY = 'TENANT_ADMIN'
           AND r.ROLE_TYPE = 'SYSTEM' AND r.AUTH_DOMAIN = 'TENANT' AND r.STATUS = 'ENABLE' AND r.IS_DELETE = 0
@@ -196,9 +201,11 @@
 
     <insert id="insertPendingMember">
         INSERT INTO PEACH_TENANT_MEMBER (ID, MEMBER_ID, TENANT_ID, USER_ID, MEMBER_TYPE,
-            STATUS, VERSION, CREATED_TIME, CREATOR_ID, IS_DELETE)
+            STATUS, VERSION, CREATED_TIME, CREATOR_ID,
+                IS_DELETE)
         VALUES (#{id,jdbcType=VARCHAR}, #{memberId,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR},
-            #{userId,jdbcType=VARCHAR}, 'MEMBER', 'PENDING', 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR}, 0)
+            #{userId,jdbcType=VARCHAR}, 'MEMBER', 'PENDING', 0,
+                #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR}, 0)
     </insert>
 
     <select id="selectPendingMemberInvitations" resultType="com.peach.auth.vo.TenantOwnerInvitationVO">

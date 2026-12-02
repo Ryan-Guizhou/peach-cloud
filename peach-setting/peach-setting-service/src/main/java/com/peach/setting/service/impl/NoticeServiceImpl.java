@@ -238,6 +238,13 @@ public class NoticeServiceImpl implements INoticeService {
         siteMessageDao.updateById(update);
     }
 
+    /**
+     * 在当前租户读取公告并校验记录操作权限，可按需加锁。
+     * @param id 公告标识
+     * @param operation 待执行操作
+     * @param lock 是否加锁读取
+     * @return 已授权的公告记录
+     */
     private NoticeVO requireNotice(String id, String operation, boolean lock) {
         NoticeVO row = noticeDao.selectScoped(requireTenant(), id, lock);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Notice is unavailable in the current tenant"));
@@ -249,12 +256,20 @@ public class NoticeServiceImpl implements INoticeService {
         return new RecordOwnership(row.getTenantId(), row.getOrgId(), row.getOrgPath(), row.getCreatorId());
     }
 
+    /**
+     * 要求当前可信身份属于租户授权域。
+     * @return 当前租户标识
+     */
     private String requireTenant() {
         ThrowUtil.throwIf(!"TENANT".equals(SettingScope.actor().getAuthDomain()),
                 () -> new BusinessException("Customer notices require a real tenant member"));
         return SettingScope.tenantId();
     }
 
+    /**
+     * 校验公告生效时间格式及起止时间顺序。
+     * @param row 待校验公告实体
+     */
     private void requirePeriod(NoticeDO row) {
         for (String time : new String[]{row.getEffectiveFrom(), row.getEffectiveTo()}) {
             if (time != null && !time.isBlank()) {

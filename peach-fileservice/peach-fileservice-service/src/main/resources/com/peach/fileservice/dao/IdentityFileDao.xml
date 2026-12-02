@@ -7,7 +7,8 @@
     </insert>
 
     <select id="selectOwned" resultType="java.util.HashMap">
-        SELECT ID as id, USER_ID as userId, STORAGE_PROVIDER as provider, BUCKET_NAME as bucket, OBJECT_KEY as objectKey
+        SELECT ID as id, USER_ID as userId, STORAGE_PROVIDER as provider, BUCKET_NAME as bucket,
+            OBJECT_KEY as objectKey
         FROM PEACH_IDENTITY_FILE WHERE ID = #{id} AND USER_ID = #{userId} AND IS_DELETE = 0
     </select>
 

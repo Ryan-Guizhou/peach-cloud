@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 class TenantCapabilityServiceTest {
 
@@ -43,6 +43,9 @@ class TenantCapabilityServiceTest {
 
     private TenantVO tenant;
 
+    /**
+     * 建立平台治理主体、目标租户及能力目录访问依赖。
+     */
     @BeforeEach
     void setUp() {
         UserContext actor = new UserContext();
@@ -55,6 +58,9 @@ class TenantCapabilityServiceTest {
         when(tenantDao.lockByTenantId("tenant")).thenReturn(tenant);
     }
 
+    /**
+     * 验证以稳定功能业务ID首次开启可授权的全局功能。
+     */
     @Test
     void shouldEnableGrantableGlobalFunctionWithStableDefinitionId() {
         when(catalog.lockFunction("function")).thenReturn(function("function", null));
@@ -67,6 +73,9 @@ class TenantCapabilityServiceTest {
                 eq("platform-user"), anyString());
     }
 
+    /**
+     * 验证当前开通操作不适用于活跃租户，并在定义读取前拒绝。
+     */
     @Test
     void shouldRejectActiveTenantBeforeReadingDefinitions() {
         tenant.setStatus("ACTIVE");
@@ -77,6 +86,9 @@ class TenantCapabilityServiceTest {
         verifyNoInteractions(catalog, entitlement);
     }
 
+    /**
+     * 验证平台专属功能不得开启给客户租户。
+     */
     @Test
     void shouldRejectPlatformOnlyDefinition() {
         FunctionVO definition = function("function", null);
@@ -89,6 +101,9 @@ class TenantCapabilityServiceTest {
         verify(entitlement, never()).insertManualFunction(anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
+    /**
+     * 验证父功能未开启时拒绝开启子功能。
+     */
     @Test
     void shouldRejectChildUntilParentIsEnabled() {
         when(catalog.lockFunction("child")).thenReturn(function("child", "parent"));
@@ -100,6 +115,9 @@ class TenantCapabilityServiceTest {
         verify(entitlement, never()).insertManualFunction(anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
+    /**
+     * 验证仍有启用依赖项的功能不得撤销。
+     */
     @Test
     void shouldRejectRevokingFunctionWithEnabledDependents() {
         when(catalog.lockFunction("function")).thenReturn(function("function", null));
@@ -113,6 +131,9 @@ class TenantCapabilityServiceTest {
                 anyString(), anyString(), anyString());
     }
 
+    /**
+     * 验证必需功能不允许手动撤销。
+     */
     @Test
     void shouldRejectRevocationOfRequiredFunction() {
         FunctionVO definition = function("function", null);
@@ -127,6 +148,9 @@ class TenantCapabilityServiceTest {
                 anyString(), anyString(), anyString());
     }
 
+    /**
+     * 验证重新开启历史已撤销的能力必须携带预期版本。
+     */
     @Test
     void shouldRequireVersionForExplicitRegrant() {
         when(catalog.lockFunction("function")).thenReturn(function("function", null));
@@ -146,6 +170,9 @@ class TenantCapabilityServiceTest {
                 eq("ENABLED"), eq("platform-user"), anyString());
     }
 
+    /**
+     * 验证敏感资源即使标记可开通也不得经普通入口开启。
+     */
     @Test
     void shouldRejectSensitiveResourceEvenIfCatalogMarksItGrantable() {
         ResourceVO resource = new ResourceVO();
@@ -167,6 +194,12 @@ class TenantCapabilityServiceTest {
         verify(entitlement, never()).insertManualResource(anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
+    /**
+     * 构造指定稳定ID和父功能ID的可开通功能定义。
+     * @param id 功能稳定业务ID
+     * @param parentId 父功能稳定业务ID
+     * @return 测试全局功能定义
+     */
     private FunctionVO function(String id, String parentId) {
         FunctionVO definition = new FunctionVO();
         definition.setFuncId(id);
@@ -179,6 +212,12 @@ class TenantCapabilityServiceTest {
         return definition;
     }
 
+    /**
+     * 构造指定历史开通状态及版本的能力投影。
+     * @param state 历史开通状态
+     * @param version 历史记录版本
+     * @return 测试租户能力投影
+     */
     private TenantCapabilityVO existing(String state, long version) {
         TenantCapabilityVO value = new TenantCapabilityVO();
         value.setState(state);
@@ -187,6 +226,14 @@ class TenantCapabilityServiceTest {
         return value;
     }
 
+    /**
+     * 构造针对固定测试租户的能力变更命令。
+     * @param kind 能力类型
+     * @param definitionId 稳定目录业务ID
+     * @param state 目标状态
+     * @param version 预期历史版本
+     * @return 测试能力变更命令
+     */
     private TenantCapabilityDTO command(String kind, String definitionId, String state, Long version) {
         TenantCapabilityDTO input = new TenantCapabilityDTO();
         input.setTenantId("tenant");

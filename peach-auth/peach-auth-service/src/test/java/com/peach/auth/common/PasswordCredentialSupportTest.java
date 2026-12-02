@@ -16,6 +16,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class PasswordCredentialSupportTest {
 
+    /**
+     * 验证相同密码使用独立随机盐生成不同凭证。
+     */
     @Test
     void shouldUseDifferentRandomSaltForIdenticalPasswords() {
         String first = PasswordCredentialSupport.encode(" 账户测试-42 ");
@@ -25,6 +28,9 @@ class PasswordCredentialSupportTest {
         assertThat(PasswordCredentialSupport.matches("账户测试-42", first, false)).isFalse();
     }
 
+    /**
+     * 验证畸形、未知及缺失的存储凭证均不能通过认证。
+     */
     @Test
     void shouldRejectMalformedAndUnknownStoredCredentials() {
         assertThat(PasswordCredentialSupport.matches("fixture", null, false)).isFalse();
@@ -32,6 +38,9 @@ class PasswordCredentialSupportTest {
         assertThat(PasswordCredentialSupport.matches("fixture", "unknown-format", true)).isFalse();
     }
 
+    /**
+     * 验证旧格式凭证仅在明确开启的迁移窗口内被接受。
+     */
     @Test
     void shouldRequireAnExplicitUnexpiredLegacyWindow() {
         String old = Base64.getEncoder().encodeToString("fixture".getBytes(StandardCharsets.UTF_8));

@@ -206,6 +206,15 @@ public class UserContextSupport {
                 && value.equals(redisTemplate.opsForValue().get(SaTokenConstant.AUTH_REVISION_PREFIX + scope));
     }
 
+    /**
+     * 校验平台成员授权版本并恢复与全局账号绑定的平台上下文。
+     * @param userId 账号标识
+     * @param memberId 平台成员标识
+     * @param memberVersion 平台成员授权版本
+     * @param accountVersion 账号授权版本
+     * @param contextVersion 会话上下文版本
+     * @return 恢复的平台上下文，校验失败时返回空值
+     */
     private UserContext restorePlatformContext(String userId, String memberId, String memberVersion,
                                                String accountVersion, long contextVersion) {
         String key = SaTokenConstant.platformContextCacheKey(userId, memberId);

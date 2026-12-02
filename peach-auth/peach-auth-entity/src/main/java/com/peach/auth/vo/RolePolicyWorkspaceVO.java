@@ -16,7 +16,7 @@ import java.util.Set;
  * 角色作用域、数据与字段工作区，注册目录与当前配置来自服务端。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "角色策略工作区")

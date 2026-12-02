@@ -27,6 +27,7 @@ import java.io.Serializable;
 public class SiteMessageVO extends SiteMessageDO implements Serializable {
 
     @JsonIgnore
+    @Schema(description = "消息所属机构层级路径", hidden = true)
     private String orgPath;
 
     @Serial

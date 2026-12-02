@@ -133,6 +133,11 @@ public class OrganizationLifecycleService {
                 () -> new BusinessException("Enterprise organization mode changed"));
     }
 
+    /**
+     * 锁定当前主体的真实租户，非活跃租户不可执行组织生命周期操作。
+     * @param actor 当前可信登录上下文
+     * @return 已锁定的活跃租户
+     */
     private TenantVO requireTenant(UserContext actor) {
         TenantVO tenant = tenantDao.lockByTenantId(actor.getTenantId());
         ThrowUtil.throwIf(tenant == null || !"ACTIVE".equals(tenant.getStatus()),
@@ -145,6 +150,13 @@ public class OrganizationLifecycleService {
                 () -> new BusinessException("Organization structure changes require tenant-wide management permission"));
     }
 
+    /**
+     * 读取同租户有效节点并校验物化路径、层级及技术根使用限制。
+     * @param tenant 已锁定的真实租户
+     * @param orgId 目标机构业务ID
+     * @param rootAllowed 是否允许技术根
+     * @return 符合树结构约束的机构
+     */
     private OrganizationVO requireNode(TenantVO tenant, String orgId, boolean rootAllowed) {
         ThrowUtil.throwIf(StringUtil.isBlank(orgId), () -> new BusinessException("Organization is required"));
         OrganizationVO node = organizationDao.selectScopedById(tenant.getTenantId(), orgId);
@@ -161,6 +173,13 @@ public class OrganizationLifecycleService {
                 () -> new BusinessException("Organization changed; refresh and retry"));
     }
 
+    /**
+     * 校验移动不会形成环、重复父节点或违反组织模式，并读取受影响子树。
+     * @param tenant 已锁定的租户
+     * @param source 待移动机构
+     * @param parent 目标父机构
+     * @return 本次移动涉及的子树记录
+     */
     private List<OrganizationVO> requireMove(TenantVO tenant, OrganizationVO source, OrganizationVO parent) {
         ThrowUtil.throwIf(parent.getOrgPath().startsWith(source.getOrgPath())
                         || Objects.equals(parent.getOrgId(), source.getParentOrgId())
@@ -174,6 +193,14 @@ public class OrganizationLifecycleService {
         return rows;
     }
 
+    /**
+     * 计算组织移动影响数量及确认凭据，绑定当前租户版本和受影响子树。
+     * @param tenant 已锁定租户
+     * @param source 待移动机构
+     * @param parent 目标父机构
+     * @param rows 受影响子树
+     * @return 移动影响预览
+     */
     private OrganizationImpactVO impact(TenantVO tenant, OrganizationVO source, OrganizationVO parent,
                                         List<OrganizationVO> rows) {
         OrganizationImpactVO result = new OrganizationImpactVO();

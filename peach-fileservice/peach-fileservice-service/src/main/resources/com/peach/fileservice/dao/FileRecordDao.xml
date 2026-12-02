@@ -257,7 +257,8 @@
 
     <select id="selectByQO" parameterType="com.peach.fileservice.qo.FileQueryQO" resultType="com.peach.fileservice.vo.FileRecordVO">
         SELECT
-            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId, r.TENANT_ID as tenantId, r.ORG_ID as orgId,
+            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId,
+                r.TENANT_ID as tenantId, r.ORG_ID as orgId,
             r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
             r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
             r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
@@ -296,7 +297,8 @@
     <select id="selectDetailByFileId" resultType="com.peach.fileservice.vo.FileRecordVO">
         <bind name="trustedTenantId" value="@com.peach.satoken.context.SecurityContextHolder@get().tenantId"/>
         SELECT
-            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId, r.TENANT_ID as tenantId, r.ORG_ID as orgId, r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
+            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId,
+                r.TENANT_ID as tenantId, r.ORG_ID as orgId, r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
             r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
             r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
             r.EXPIRE_DELETE_TIME as expireDeleteTime, r.REMARK as remark, r.IS_DELETE as isDelete, r.CREATED_TIME as createdTime,
@@ -347,7 +349,8 @@
 
     <select id="selectExpiredDeletedRecords" resultType="com.peach.fileservice.vo.FileRecordVO">
         SELECT
-            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId, r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
+            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId,
+                r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
             r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
             r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
             r.EXPIRE_DELETE_TIME as expireDeleteTime, r.REMARK as remark, r.IS_DELETE as isDelete, r.CREATED_TIME as createdTime,
@@ -392,7 +395,8 @@
     </sql>
     <select id="selectAuthorized" resultType="com.peach.fileservice.vo.FileRecordVO">
         SELECT
-            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId, r.TENANT_ID as tenantId, r.ORG_ID as orgId,
+            r.FILE_ID as fileId, r.OWNER_ID as ownerId, fo.ORG_PATH as orgPath, r.OBJECT_ID as objectId,
+                r.TENANT_ID as tenantId, r.ORG_ID as orgId,
             r.BIZ_TYPE as bizType, r.BIZ_ID as bizId,
             r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
             r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,

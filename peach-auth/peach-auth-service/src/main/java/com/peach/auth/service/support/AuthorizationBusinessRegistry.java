@@ -12,7 +12,7 @@ import java.util.Set;
  * 由代码声明真实业务操作与资源绑定；配置不能输入SQL、类名或任意表列。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Indexed
 @Component
@@ -22,6 +22,9 @@ public class AuthorizationBusinessRegistry {
             "MEMBER", Set.of("WORK_MOBILE_PHONE", "WORK_EMAIL"),
             "TENANT_PROFILE", Set.of("CONTACT_PHONE", "CONTACT_EMAIL"));
 
+    /**
+     * 注册业务对象与固定操作资源的对应关系，并固化目录供授权计算使用。
+     */
     public AuthorizationBusinessRegistry() {
         Map<String, Map<String, List<String>>> definitions = new LinkedHashMap<>();
         Map<String, List<String>> members = new LinkedHashMap<>(crud("/api/auth/member", "invite", "update", "status", "/selectById"));
@@ -87,6 +90,15 @@ public class AuthorizationBusinessRegistry {
         return operations;
     }
 
+    /**
+     * 构造普通业务操作与固定 HTTP 方法、API 路径的映射。
+     * @param prefix 业务接口前缀
+     * @param add 新增操作路径段
+     * @param update 更新操作路径段
+     * @param delete 删除操作路径段
+     * @param detail 详情操作路径后缀
+     * @return 固定操作资源映射
+     */
     private static Map<String, List<String>> crud(String prefix, String add, String update, String delete, String detail) {
         return Map.of("LIST", List.of("POST:" + prefix + "/pageList"),
                 "DETAIL", List.of("GET:" + prefix + detail),

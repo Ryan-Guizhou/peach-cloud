@@ -34,6 +34,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+/**
+ * 验证租户开通按持久步骤和真实依赖结果推进，失败、关闭或过期任务不得绕过激活门禁。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/12/1 16:23
+ */
 class TenantInitializationServiceTest {
 
     private final TenantDao tenantDao = mock(TenantDao.class);
@@ -47,6 +53,9 @@ class TenantInitializationServiceTest {
     private TenantVO tenant;
     private TenantInitTaskVO task;
 
+    /**
+     * 建立待开通租户、初始化候选任务及测试依赖的基础状态。
+     */
     @BeforeEach
     void setUp() {
         tenant = new TenantVO();
@@ -63,6 +72,9 @@ class TenantInitializationServiceTest {
         when(tenantDao.lockByTenantId("tenant")).thenReturn(tenant);
     }
 
+    /**
+     * 验证注册恰好八个必要初始化步骤且初始任务状态未伪造完成。
+     */
     @Test
     void registersExactlyTheRequiredStepsAndDoesNotPretendTheyHaveCompleted() {
         when(taskDao.insertStep(any(), eq("actor"), eq("2026-12-01 00:00:00"))).thenReturn(1);
@@ -77,6 +89,9 @@ class TenantInitializationServiceTest {
         assertFalse(service.isComplete("tenant"));
     }
 
+    /**
+     * 验证技术根创建后使用新生成的真实机构ID推进租户及任务状态。
+     */
     @Test
     void createsRootAndRecordsTaskCompletionUsingTheGeneratedId() {
         when(taskDao.lockRunnableStep(eq(task), anyString())).thenReturn(task);
@@ -97,6 +112,9 @@ class TenantInitializationServiceTest {
         verify(taskDao).completeStep(eq(task), anyString(), anyString());
     }
 
+    /**
+     * 验证关闭租户和过期候选任务均不能创建技术根。
+     */
     @Test
     void closedTenantAndStaleCandidateCannotCreateRoots() {
         tenant.setStatus("CLOSED");
@@ -109,6 +127,9 @@ class TenantInitializationServiceTest {
         verify(taskDao, never()).claimStep(any(), anyString(), anyString(), anyString());
     }
 
+    /**
+     * 验证 NONE 组织模式只创建保留系统角色，不产生额外业务角色。
+     */
     @Test
     void shouldCreateOnlyReservedRolesForTenantWithNoOrganizationMode() {
         tenant.setOrgMode("NONE");
@@ -140,6 +161,9 @@ class TenantInitializationServiceTest {
         verify(taskDao).completeStep(eq(task), anyString(), anyString());
     }
 
+    /**
+     * 验证重试耗尽仅在版本化任务失败写入成功后标记租户失败。
+     */
     @Test
     void exhaustedRetryMarksTenantFailedOnlyAfterVersionedTaskWrite() {
         task.setRetryCount(2);
@@ -149,6 +173,9 @@ class TenantInitializationServiceTest {
         verify(tenantDao).markInitializationFailed(eq("tenant"), anyString());
     }
 
+    /**
+     * 验证 SETTING 步骤调用真实远端初始化契约后才记录完成。
+     */
     @Test
     void settingStepInvokesTheRealRemoteInitializerBeforeTaskCompletion() {
         task.setTaskCode("SETTING");
@@ -160,6 +187,9 @@ class TenantInitializationServiceTest {
         verify(taskDao).completeStep(eq(task), anyString(), anyString());
     }
 
+    /**
+     * 验证远端设置初始化失败时不得登记任务完成。
+     */
     @Test
     void remoteSettingFailureNeverRecordsSuccessfulInitialization() {
         task.setTaskCode("SETTING");
@@ -171,6 +201,9 @@ class TenantInitializationServiceTest {
         verify(tenantDao, never()).activateInitialized(anyString(), anyString());
     }
 
+    /**
+     * 验证已开通但缺少真实就绪检查器的模块阻断租户激活。
+     */
     @Test
     void moduleWithoutARealReadinessProviderBlocksActivation() {
         task.setTaskCode("MODULE_CHECK");
@@ -182,6 +215,9 @@ class TenantInitializationServiceTest {
         verify(tenantDao, never()).activateInitialized(anyString(), anyString());
     }
 
+    /**
+     * 验证缺少必要前置任务时 ACTIVATE 候选不得跳过验证。
+     */
     @Test
     void missingPrerequisiteCannotBeSkippedByAnActivateCandidate() {
         task.setTaskCode("ACTIVATE");

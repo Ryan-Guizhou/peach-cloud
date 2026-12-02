@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 平台普通角色显式治理入口，所有操作由持久超管路径保护。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Indexed
 @Validated

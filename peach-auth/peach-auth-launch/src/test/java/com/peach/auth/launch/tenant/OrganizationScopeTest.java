@@ -26,9 +26,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/**
+ * 验证机构管理仅在可信租户及明确组织授权范围内执行，保护技术根和组织模式约束。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/12/1 16:23
+ */
 class OrganizationScopeTest {
 
+    /** 用于构建真实技术根路径的测试机构ID。 */
     private static final String ROOT_ID = "a".repeat(32);
+    /** 用于构建当前业务机构路径的测试机构ID。 */
     private static final String CHILD_ID = "b".repeat(32);
 
     private final OrganizationDao organizationDao = mock(OrganizationDao.class);
@@ -39,6 +47,9 @@ class OrganizationScopeTest {
     private TenantVO tenant;
     private UserContext actor;
 
+    /**
+     * 建立当前可信租户、业务机构和操作者，以及相应依赖的测试环境。
+     */
     @BeforeEach
     void setUp() {
         actor = new UserContext();
@@ -67,6 +78,9 @@ class OrganizationScopeTest {
         verify(organizationDao, never()).insert(any());
     }
 
+    /**
+     * 验证新增机构使用服务端可信租户及技术根路径，而非请求伪造的归属。
+     */
     @Test
     void createsChildUnderTechnicalRootUsingServerTenantAndPath() {
         allowCreation();
@@ -81,6 +95,9 @@ class OrganizationScopeTest {
         assertEquals(1, row.getOrgLevel());
     }
 
+    /**
+     * 验证拒绝其他租户机构及 FLAT 模式的多层子机构。
+     */
     @Test
     void deniesForeignTenantAndNestedFlatOrganization() {
         allowCreation();
@@ -100,6 +117,9 @@ class OrganizationScopeTest {
         verify(organizationDao, never()).insert(any());
     }
 
+    /**
+     * 验证技术根不可编辑，缺少明确授权路径时不可读取其他机构。
+     */
     @Test
     void rootCannotBeEditedAndOtherOrganizationCannotBeViewedWithoutExplicitScope() {
         when(workspaceDao.hasTenantOrganizationPermission(actor, "organization:update", "UPDATE")).thenReturn(1);
@@ -117,6 +137,10 @@ class OrganizationScopeTest {
         when(workspaceDao.hasTenantOrganizationPermission(actor, "organization:add", "ADD")).thenReturn(1);
     }
 
+    /**
+     * 构造不包含客户端指定租户归属的机构新增命令。
+     * @return 用于新增的机构命令
+     */
     private OrganizationDTO input() {
         OrganizationDTO input = new OrganizationDTO();
         input.setOrgCode("DEPT");
@@ -124,6 +148,10 @@ class OrganizationScopeTest {
         return input;
     }
 
+    /**
+     * 构造带真实根ID和根节点类型的技术根投影。
+     * @return 测试用技术根投影
+     */
     private OrganizationVO root() {
         OrganizationVO root = new OrganizationVO();
         root.setOrgId(ROOT_ID);

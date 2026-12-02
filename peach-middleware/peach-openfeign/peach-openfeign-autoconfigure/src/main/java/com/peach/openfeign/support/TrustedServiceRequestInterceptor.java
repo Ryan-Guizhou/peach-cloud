@@ -46,6 +46,12 @@ public class TrustedServiceRequestInterceptor implements RequestInterceptor, Ord
         replace(template, "Signature", signature);
     }
 
+    /**
+     * 取得必须且唯一的内部调用请求头值。
+     * @param template Feign 请求模板
+     * @param name 请求头名称
+     * @return 唯一请求头值
+     */
     private String first(RequestTemplate template, String name) {
         var values = template.headers().get(name);
         if (values == null || values.size() != 1) {
@@ -54,6 +60,12 @@ public class TrustedServiceRequestInterceptor implements RequestInterceptor, Ord
         return values.iterator().next();
     }
 
+    /**
+     * 替换指定服务签名请求头，避免旧值与新值并存。
+     * @param template Feign 请求模板
+     * @param field 服务请求头字段
+     * @param value 替换值
+     */
     private void replace(RequestTemplate template, String field, String value) {
         String name = "X-Peach-Service-" + field;
         template.removeHeader(name);

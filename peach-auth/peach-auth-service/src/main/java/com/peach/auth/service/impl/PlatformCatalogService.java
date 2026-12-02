@@ -34,7 +34,7 @@ import java.util.Set;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Indexed
 @Service
@@ -45,6 +45,11 @@ public class PlatformCatalogService {
 
     private final PlatformMemberService platformMemberService;
 
+    /**
+     * 校验平台目录查看权限和分页范围，读取全局功能定义。
+     * @param query 平台目录查询条件
+     * @return 功能定义分页
+     */
     public PageInfo<FunctionVO> functionPage(PlatformCatalogQO query) {
         platformMemberService.requirePermission("platformCatalog:view", null);
         checkPage(query);
@@ -52,6 +57,11 @@ public class PlatformCatalogService {
                 .doSelectPageInfo(() -> catalogDao.selectFunctions(query));
     }
 
+    /**
+     * 校验平台目录查看权限和分页范围，读取全局资源定义。
+     * @param query 平台目录查询条件
+     * @return 资源定义分页
+     */
     public PageInfo<ResourceVO> resourcePage(PlatformCatalogQO query) {
         platformMemberService.requirePermission("platformCatalog:view", null);
         checkPage(query);
@@ -59,6 +69,11 @@ public class PlatformCatalogService {
                 .doSelectPageInfo(() -> catalogDao.selectResources(query));
     }
 
+    /**
+     * 仅允许平台超管新增全局功能定义，拒绝携带已有定义标识或版本的创建请求。
+     * @param input 待创建功能命令
+     * @throws BusinessException 校验或授权条件不满足
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void addFunction(PlatformFunctionDTO input) {
         UserContext actor = platformMemberService.requireSuperAdminForWrite();
@@ -77,6 +92,10 @@ public class PlatformCatalogService {
         }
     }
 
+    /**
+     * 仅允许平台超管在版本一致时更新全局功能，保持稳定编码及权限域。
+     * @param input 携带原版本的功能更新命令
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateFunction(PlatformFunctionDTO input) {
         UserContext actor = platformMemberService.requireSuperAdminForWrite();
@@ -100,6 +119,11 @@ public class PlatformCatalogService {
         requireUpdated(catalogDao.updateFunction(row));
     }
 
+    /**
+     * 仅允许平台超管删除无引用且版本一致的全局功能定义。
+     * @param id 功能稳定业务ID
+     * @param version 预期功能版本
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteFunction(String id, Long version) {
         UserContext actor = platformMemberService.requireSuperAdminForWrite();
@@ -111,6 +135,11 @@ public class PlatformCatalogService {
         requireUpdated(catalogDao.updateFunction(existing));
     }
 
+    /**
+     * 在已校验的全局父功能下新增资源定义，拒绝复用已有定义标识。
+     * @param input 资源创建命令
+     * @throws BusinessException 校验或授权条件不满足
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void addResource(PlatformResourceDTO input) {
         UserContext actor = platformMemberService.requireSuperAdminForWrite();
@@ -131,6 +160,10 @@ public class PlatformCatalogService {
         }
     }
 
+    /**
+     * 校验父功能和资源原版本后更新定义，不改变稳定归属。
+     * @param input 携带预期版本的资源更新命令
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateResource(PlatformResourceDTO input) {
         UserContext actor = platformMemberService.requireSuperAdminForWrite();
@@ -158,6 +191,11 @@ public class PlatformCatalogService {
         requireUpdated(catalogDao.updateResource(row));
     }
 
+    /**
+     * 锁定父功能及目标资源，校验版本与引用关系后逻辑删除。
+     * @param id 资源稳定业务ID
+     * @param version 预期资源版本
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteResource(String id, Long version) {
         UserContext actor = platformMemberService.requireSuperAdminForWrite();
@@ -226,6 +264,13 @@ public class PlatformCatalogService {
         }
     }
 
+    /**
+     * 校验目录作用域、可开通标记、必需标记和停启状态的一致性。
+     * @param scope 目录权限域
+     * @param grantable 租户可开通标记
+     * @param required 新租户必需标记
+     * @param disabled 停用标记
+     */
     private void validateFlags(String scope, Integer grantable, Integer required, Integer disabled) {
         ThrowUtil.throwIf(scope == null || !Set.of("PLATFORM", "TENANT", "SHARED").contains(scope)
                         || ("PLATFORM".equals(scope) && Integer.valueOf(1).equals(grantable))
@@ -234,6 +279,14 @@ public class PlatformCatalogService {
                 () -> new BusinessException("Definition scope and entitlement flags are inconsistent"));
     }
 
+    /**
+     * 校验子定义的作用域和开通状态不超出父功能能力边界。
+     * @param parent 已锁定的父功能
+     * @param scope 子定义权限域
+     * @param grantable 子定义可开通标记
+     * @param required 子定义必需标记
+     * @param disabled 子定义停用标记
+     */
     private void validateChild(FunctionVO parent, String scope, Integer grantable, Integer required, Integer disabled) {
         ThrowUtil.throwIf(!"SHARED".equals(parent.getFuncScope()) && !Objects.equals(parent.getFuncScope(), scope),
                 () -> new BusinessException("Child scope must be within its parent scope"));
@@ -243,6 +296,12 @@ public class PlatformCatalogService {
                 () -> new BusinessException("Child entitlement flags must be within its parent boundary"));
     }
 
+    /**
+     * 按稳定业务ID锁定全局功能，缺少标识或记录时拒绝。
+     * @param id 功能业务ID
+     * @return 已锁定的全局功能
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private FunctionVO requireFunction(String id) {
         ThrowUtil.throwIf(StringUtil.isBlank(id), () -> new BusinessException("Function id is required"));
         FunctionVO row = catalogDao.lockFunction(id);
@@ -250,6 +309,12 @@ public class PlatformCatalogService {
         return row;
     }
 
+    /**
+     * 按稳定业务ID锁定全局资源，缺少标识或记录时拒绝。
+     * @param id 资源业务ID
+     * @return 已锁定的全局资源
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private ResourceVO requireResource(String id) {
         ThrowUtil.throwIf(StringUtil.isBlank(id), () -> new BusinessException("Resource id is required"));
         ResourceVO row = catalogDao.lockResource(id);
@@ -270,6 +335,11 @@ public class PlatformCatalogService {
         ThrowUtil.throwIf(count != 1, () -> new BusinessException("Definition changed, refresh and retry"));
     }
 
+    /**
+     * 限制目录分页参数，拒绝非正页码及超过100条的分页。
+     * @param query 平台目录分页查询
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private void checkPage(PlatformCatalogQO query) {
         ThrowUtil.throwIf(query.getPageNum() == null || query.getPageSize() == null
                         || query.getPageNum() < 1 || query.getPageSize() < 1 || query.getPageSize() > 100,

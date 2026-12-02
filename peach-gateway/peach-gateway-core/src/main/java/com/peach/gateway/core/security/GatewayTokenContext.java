@@ -7,7 +7,7 @@ import java.util.List;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/06 00:00
  */
 public record GatewayTokenContext(String tenantId, String orgId, String userAuthVersion,
                                   String authDomain, String memberId, String memberVersion,

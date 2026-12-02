@@ -12,6 +12,10 @@ public final class IpWhitelistScope {
         throw new IllegalStateException("Utility class");
     }
 
+    /**
+     * 根据当前可信授权域及机构上下文确定白名单作用域类型。
+     * @return 平台、租户或机构作用域类型
+     */
     public static String type() {
         if ("PLATFORM".equals(SettingScope.actor().getAuthDomain())) {
             return "PLATFORM";
@@ -19,6 +23,10 @@ public final class IpWhitelistScope {
         return SettingScope.orgId() == null ? "TENANT" : "ORG";
     }
 
+    /**
+     * 取得当前白名单作用域对应的业务标识。
+     * @return 作用域标识
+     */
     public static String ref() {
         return switch (type()) {
             case "PLATFORM" -> "PLATFORM";

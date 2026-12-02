@@ -332,12 +332,20 @@ public class PlatformMemberService {
                 : platformRoleDao.manageableTenants(actor.getUserId(), permission);
     }
 
+    /**
+     * 返回平台及租户身份均可操作的本人账号接口，不包含客户业务权限。
+     * @return 本人账号操作API集合
+     */
     private static Set<String> ownAccountApis() {
         return Set.of("GET:/api/auth/profile", "POST:/api/auth/profile/basic", "POST:/api/auth/changePassword",
                 "POST:/api/auth/switchContext", "POST:/api/auth/logout", "GET:/api/auth/context", "GET:/api/auth/permissions",
                 "GET:/api/auth/security/status", "POST:/api/auth/security/contact/start", "POST:/api/auth/security/contact/verify");
     }
 
+    /**
+     * 构建平台超级管理员明确允许的治理目录操作集合。
+     * @return 平台治理API集合
+     */
     private static Set<String> superAdminApis() {
         Set<String> result = new LinkedHashSet<>();
         for (String kind : List.of("function", "resource", "menu", "router")) {

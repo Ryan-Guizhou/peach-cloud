@@ -48,9 +48,12 @@ public class MemberVO implements Serializable {
     @Schema(description = "机构归属")
     private List<String> orgIds;
     @JsonIgnore
+    @Schema(description = "成员所属租户ID", hidden = true)
     private String tenantId;
     @JsonIgnore
+    @Schema(description = "当前机构业务ID", hidden = true)
     private String orgId;
     @JsonIgnore
+    @Schema(description = "当前机构层级路径", hidden = true)
     private String orgPath;
 }

@@ -114,24 +114,61 @@ public interface TenantDao {
      * @return 影响行数
      */
     int restartInitialization(TenantDO tenant);
-    /** 完成开通，前置任务由持有租户锁的初始化服务逐项核验。 */
+    /**
+     * 完成开通，前置任务由持有租户锁的初始化服务逐项核验。
+     * @param tenantId 目标租户业务ID
+     * @param now 当前业务时间
+     * @return 实际受影响的记录行数
+     */
     int activateInitialized(@Param("tenantId") String tenantId, @Param("now") String now);
 
-    /** 核验有效首任管理员、角色及账号，不以任务标志代替业务事实。 */
+    /**
+     * 核验有效首任管理员、角色及账号，不以任务标志代替业务事实。
+     * @param tenantId 目标租户业务ID
+     * @param now 当前业务时间
+     * @return 符合限定条件的记录数量
+     */
     int countReadyAdministrators(@Param("tenantId") String tenantId, @Param("now") String now);
 
-    /** 按稳定命名空间幂等登记角色发号规则，绝不重置序号。 */
+    /**
+     * 按稳定命名空间幂等登记角色发号规则，绝不重置序号。
+     * @param tenantId 目标租户业务ID
+     * @param now 当前业务时间
+     * @return 实际受影响的记录行数
+     */
     int initializeRoleCode(@Param("tenantId") String tenantId, @Param("now") String now);
 
-    /** 检查租户命名空间的有效角色发号规则。 */
+    /**
+     * 检查租户命名空间的有效角色发号规则。
+     * @param tenantId 目标租户业务ID
+     * @return 符合限定条件的记录数量
+     */
     int countReadyRoleCode(@Param("tenantId") String tenantId);
 
-    /** 查出已开通功能使用的业务模块，模块校验器必须全部存在且就绪。 */
+    /**
+     * 查出已开通功能使用的业务模块，模块校验器必须全部存在且就绪。
+     * @param tenantId 目标租户业务ID
+     * @param now 当前业务时间
+     * @return 当前租户已开通且需要就绪校验的模块集合
+     */
     List<String> selectEnabledModules(@Param("tenantId") String tenantId, @Param("now") String now);
-    /** 迁移模式前检查业务机构和机构作用域分配，不自动迁移记录或扩大角色。 */
+    /**
+     * 迁移模式前检查业务机构和机构作用域分配，不自动迁移记录或扩大角色。
+     * @param tenantId 目标租户业务ID
+     * @param mode 目标组织模式
+     * @return 符合限定条件的记录数量
+     */
     int countModeConflicts(@Param("tenantId") String tenantId, @Param("mode") String mode);
 
-    /** 在租户锁和权限屏障内按当前版本改变模式。 */
+    /**
+     * 在租户锁和权限屏障内按当前版本改变模式。
+     * @param tenantId 目标租户业务ID
+     * @param version 用于并发检测的预期版本
+     * @param mode 目标组织模式
+     * @param actorId 操作人业务ID
+     * @param now 当前业务时间
+     * @return 实际受影响的记录行数
+     */
     int changeOrganizationMode(@Param("tenantId") String tenantId, @Param("version") Long version,
                                @Param("mode") String mode, @Param("actorId") String actorId, @Param("now") String now);
 }

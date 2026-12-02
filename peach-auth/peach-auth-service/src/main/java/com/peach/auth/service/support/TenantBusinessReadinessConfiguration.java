@@ -29,7 +29,12 @@ public class TenantBusinessReadinessConfiguration {
         return new RemoteReadiness(Set.of("message"), id -> client.check("tenant.check", id, id));
     }
 
-    /** 声明式注册的真实远程检查，未知或空响应均拒绝。 */
+    /**
+     * 声明式注册的真实远程检查，未知或空响应均拒绝。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/1 20:00
+     */
     private record RemoteReadiness(Set<String> modules, Function<String, Response> check) implements TenantModuleReadiness {
 
         @Override

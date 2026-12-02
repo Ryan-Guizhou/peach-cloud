@@ -55,6 +55,9 @@ class UserServiceImplCredentialTest {
     private final UserServiceImpl service = new UserServiceImpl(null, users, orgs, null, null,
             locks, mock(LoginInitConfigSupport.class), null, null, null, environment, tickets, mock(TenantOwnerInvitationService.class), mock(PlatformMemberService.class), null, null, null, null);
 
+    /**
+     * 验证匹配凭据后继续执行成员身份检查。
+     */
     @Test
     void shouldContinueToMembershipChecksForMatchingCredentials() {
         var row = credential(PasswordCredentialSupport.encode("matching-fixture"));
@@ -68,6 +71,9 @@ class UserServiceImplCredentialTest {
         verify(locks, never()).recordFailure("credential-regression-user");
     }
 
+    /**
+     * 验证显式选择不属于当前账号的登录上下文时拒绝登录。
+     */
     @Test
     void shouldRejectExplicitContextThatIsNotAmongUserBindings() {
         var row = credential(PasswordCredentialSupport.encode("context-fixture"));
@@ -83,6 +89,9 @@ class UserServiceImplCredentialTest {
                 .contains("No matching tenant or organization");
     }
 
+    /**
+     * 验证迁移窗口关闭后拒绝历史凭据。
+     */
     @Test
     void shouldRejectLegacyWhenMigrationWindowIsClosed() {
         var row = credential(Base64.getEncoder().encodeToString("legacy-fixture".getBytes(StandardCharsets.UTF_8)));
@@ -92,6 +101,9 @@ class UserServiceImplCredentialTest {
         verifyNoInteractions(orgs);
     }
 
+    /**
+     * 验证仅在历史密码完全匹配时升级凭据，再建立登录会话。
+     */
     @Test
     void shouldUpgradeOnlyExactlyMatchingLegacyPasswordBeforeCreatingSession() {
         environment.setProperty("peach.auth.legacy-password-upgrade-until", Instant.now().plusSeconds(60).toString());
@@ -113,6 +125,9 @@ class UserServiceImplCredentialTest {
         verify(locks).clearOnSuccess("credential-regression-user");
     }
 
+    /**
+     * 验证历史凭据升级期间发生并发修改时拒绝登录。
+     */
     @Test
     void shouldRejectWhenCredentialChangedDuringLegacyUpgrade() {
         environment.setProperty("peach.auth.legacy-password-upgrade-until", Instant.now().plusSeconds(60).toString());
@@ -123,6 +138,9 @@ class UserServiceImplCredentialTest {
         verifyNoInteractions(orgs);
     }
 
+    /**
+     * 验证存储凭据不匹配时不会建立登录状态。
+     */
     @Test
     void shouldRejectMismatchedStoredCredentialBeforeCreatingLoginState() {
         var row = credential(PasswordCredentialSupport.encode("different-fixture"));
@@ -133,6 +151,9 @@ class UserServiceImplCredentialTest {
         verifyNoInteractions(orgs);
     }
 
+    /**
+     * 验证存在多个绑定时返回选择信息而不创建业务会话。
+     */
     @Test
     void shouldReturnSelectionWithoutCreatingBusinessSessionForMultipleBindings() {
         var row = credential(PasswordCredentialSupport.encode("multi-space-fixture"));
@@ -155,6 +176,9 @@ class UserServiceImplCredentialTest {
         });
     }
 
+    /**
+     * 验证已消费或过期选择票据在读取账号前被拒绝。
+     */
     @Test
     void shouldRejectConsumedOrExpiredTicketBeforeReadingAccount() {
         var request = selectionRequest();
@@ -166,6 +190,9 @@ class UserServiceImplCredentialTest {
         verifyNoInteractions(users, orgs, locks);
     }
 
+    /**
+     * 验证票据无法用于认证候选范围之外的空间。
+     */
     @Test
     void shouldRejectTicketForSpaceNotIncludedInAuthenticatedChoices() {
         var request = selectionRequest();
@@ -180,6 +207,9 @@ class UserServiceImplCredentialTest {
         verifyNoInteractions(users, orgs, locks);
     }
 
+    /**
+     * 验证凭据变更后旧选择票据不可使用。
+     */
     @Test
     void shouldRejectTicketAfterCredentialHasChanged() {
         var request = selectionRequest();
@@ -199,6 +229,9 @@ class UserServiceImplCredentialTest {
         verifyNoInteractions(orgs);
     }
 
+    /**
+     * 验证成员身份撤销后旧选择票据不可使用。
+     */
     @Test
     void shouldRejectTicketAfterMembershipHasBeenRevoked() {
         var request = selectionRequest();
@@ -220,6 +253,12 @@ class UserServiceImplCredentialTest {
         }
     }
 
+    /**
+     * 构造指定租户与机构的成员绑定测试对象。
+     * @param tenantId 租户标识
+     * @param orgId 机构标识
+     * @return 成员绑定测试对象
+     */
     private UserOrgVO binding(String tenantId, String orgId) {
         var binding = new UserOrgVO();
         binding.setTenantId(tenantId);
@@ -227,6 +266,10 @@ class UserServiceImplCredentialTest {
         return binding;
     }
 
+    /**
+     * 构造包含测试选择票据和目标上下文的请求。
+     * @return 登录上下文选择请求
+     */
     private SelectContextDTO selectionRequest() {
         var request = new SelectContextDTO();
         request.setTicket("a".repeat(43));

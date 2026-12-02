@@ -28,15 +28,31 @@ import java.util.List;
 @MybatisDao
 public interface RoleWorkspaceDao {
 
-    /** 查询当前有效租户管理员完整分配路径。 */
+    /**
+     * 查询当前有效租户管理员完整分配路径。
+     * @param actor 已核验的操作主体或当前登录上下文
+     * @return 有效租户管理员路径数量
+     */
     int hasTenantAdmin(@Param("actor") UserContext actor);
 
-    /** 读取租户已开通全局功能，供工作区选择。 */
+    /**
+     * 读取租户已开通全局功能，供工作区选择。
+     * @param tenantId 租户业务ID
+     * @return 租户已开通的可选全局功能
+     */
     List<FunctionVO> availableFunctions(@Param("tenantId") String tenantId);
 
-    /** 读取租户已开通普通全局资源，不将FIELD写入AUTH_RESOURCE。 */
+    /**
+     * 读取租户已开通普通全局资源，不将FIELD写入AUTH_RESOURCE。
+     * @param tenantId 租户业务ID
+     * @return 限定范围内可授予的资源定义
+     */
     List<ResourceVO> availableResources(@Param("tenantId") String tenantId);
-    /** 读取真实租户技术根，仅用于内部角色存储锚点。 */
+    /**
+     * 读取真实租户技术根，仅用于内部角色存储锚点。
+     * @param tenantId 租户业务ID
+     * @return 真实租户技术根标识
+     */
     String tenantRoot(@Param("tenantId") String tenantId);
 
     /**
@@ -59,25 +75,54 @@ public interface RoleWorkspaceDao {
     int hasTenantOrganizationPermission(@Param("actor") UserContext actor, @Param("permission") String permission,
                                         @Param("operation") String operation);
 
-    /** 锁定活跃租户授权写入范围，先于角色锁获取。 */
+    /**
+     * 锁定活跃租户授权写入范围，先于角色锁获取。
+     * @param tenantId 租户业务ID
+     * @return 锁定的有效租户标识
+     */
     String lockTenantAuthority(@Param("tenantId") String tenantId);
 
-    /** 查询当前机构内具备显式转授许可的有效功能。 */
+    /**
+     * 查询当前机构内具备显式转授许可的有效功能。
+     * @param actor 已核验的操作主体或当前登录上下文
+     * @return 可转授功能编码集合
+     */
     List<String> delegableFunctionCodes(@Param("actor") UserContext actor);
 
-    /** 功能及资源必须位于同一个有效且可转授的角色路径。 */
+    /**
+     * 功能及资源必须位于同一个有效且可转授的角色路径。
+     * @param actor 已核验的操作主体或当前登录上下文
+     * @return 完整路径上可转授的资源授权
+     */
     List<AuthResourceVO> delegableResources(@Param("actor") UserContext actor);
 
-    /** 区分当前有效授权与尚未删除但已停用的功能。 */
+    /**
+     * 区分当前有效授权与尚未删除但已停用的功能。
+     * @param role 已校验范围及稳定标识的角色
+     * @return 当前有效的功能授权编码集合
+     */
     List<String> activeFunctionCodes(RoleDO role);
 
-    /** 查询当前用户是否已经被分配目标角色。 */
+    /**
+     * 查询当前用户是否已经被分配目标角色。
+     * @param role 已校验范围及稳定标识的角色
+     * @param userId 账号业务ID
+     * @return 符合限定的角色分配数量
+     */
     int actorAssigned(@Param("role") RoleDO role, @Param("userId") String userId);
 
-    /** 查找尚需专用比较逻辑的行级、字段级与扩大范围策略。 */
+    /**
+     * 查找尚需专用比较逻辑的行级、字段级与扩大范围策略。
+     * @param role 已校验范围及稳定标识的角色
+     * @return 符合上述条件的记录数量
+     */
     int countExtendedPolicies(RoleDO role);
 
-    /** 查找角色已有转授许可，防止普通成员分配间接扩大转授权。 */
+    /**
+     * 查找角色已有转授许可，防止普通成员分配间接扩大转授权。
+     * @param role 已校验范围及稳定标识的角色
+     * @return 符合上述条件的记录数量
+     */
     int countDelegableRoleGrants(RoleDO role);
 
     /**
@@ -143,13 +188,25 @@ public interface RoleWorkspaceDao {
      */
     List<String> memberCodes(RoleDO role);
 
-    /** 撤销单项功能，保留其余授权的状态及转授属性。 */
+    /**
+     * 撤销单项功能，保留其余授权的状态及转授属性。
+     * @param role 已校验范围及稳定标识的角色
+     * @param funcCode 待撤销的功能编码
+     */
     void deleteFunction(@Param("role") RoleDO role, @Param("funcCode") String funcCode);
 
-    /** 撤销单项资源，清除已撤销项的转授许可。 */
+    /**
+     * 撤销单项资源，清除已撤销项的转授许可。
+     * @param role 已校验范围及稳定标识的角色
+     * @param grant 待撤销的资源授权
+     */
     void deleteResource(@Param("role") RoleDO role, @Param("grant") AuthResourceVO grant);
 
-    /** 撤销单个成员关系，不重建未变更的成员分配。 */
+    /**
+     * 撤销单个成员关系，不重建未变更的成员分配。
+     * @param role 已校验范围及稳定标识的角色
+     * @param userCode 待撤销关系的用户编码
+     */
     void deleteMember(@Param("role") RoleDO role, @Param("userCode") String userCode);
 
     /**

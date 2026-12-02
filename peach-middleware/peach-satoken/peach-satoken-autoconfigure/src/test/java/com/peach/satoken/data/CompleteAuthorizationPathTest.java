@@ -16,6 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class CompleteAuthorizationPathTest {
 
+    /**
+     * 验证其他机构的字段授权不会揭示当前可读记录的字段。
+     */
     @Test
     void fieldGrantOnAnotherOrganizationDoesNotRevealReadableRecord() {
         AuthorizationPath readable = path("research", "ORG", List.of());
@@ -28,6 +31,9 @@ class CompleteAuthorizationPathTest {
         assertThrows(BusinessException.class, () -> authorization.requireEditable(record, "WORK_EMAIL"));
     }
 
+    /**
+     * 验证另一授权路径的显式拒绝不会覆盖独立完整的允许路径。
+     */
     @Test
     void explicitOtherPathDenyDoesNotOverrideACompleteAllowedPath() {
         DataAuthorization authorization = new DataAuthorization("MEMBER", "DETAIL", List.of(
@@ -36,6 +42,9 @@ class CompleteAuthorizationPathTest {
         assertEquals("MASK", authorization.fieldMode(new RecordOwnership("tenant-a", "research", "/root/research/", "u"), "WORK_EMAIL"));
     }
 
+    /**
+     * 验证作用域按交集约束且缺少机构锚点不会扩展至整个租户。
+     */
     @Test
     void scopeIsIntersectionAndMissingAnchorNeverMeansWholeTenant() {
         AuthorizationPath self = path("research", "SELF", List.of());
@@ -47,6 +56,9 @@ class CompleteAuthorizationPathTest {
         assertFalse(noAnchor.allows(new RecordOwnership("tenant-a", "research", "/root/research/", "actor")));
     }
 
+    /**
+     * 验证授权路径编译后远程授权过期即不可使用。
+     */
     @Test
     void expiredRemotePathCannotBeUsedAfterCompilation() {
         AuthorizationPath expired = new AuthorizationPath("a", "r", "tenant-a", "actor", "TENANT", "tenant-a", null,

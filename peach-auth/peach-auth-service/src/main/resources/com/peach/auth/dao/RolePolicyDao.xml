@@ -56,7 +56,8 @@
             (ID, ROLE_ID, BUSINESS_CODE, OPERATION_CODE, DATA_SCOPE, POLICY_CODE, POLICY_CONFIG,
              STATUS, CREATED_TIME, CREATOR_ID, IS_DELETE)
         VALUES (#{id}, #{roleId}, #{row.businessCode}, #{row.operationCode}, #{row.dataScope},
-                #{row.policyCode}, #{config}, 'ENABLE', #{now}, #{actor}, 0)
+                #{row.policyCode}, #{config}, 'ENABLE', #{now},
+                    #{actor}, 0)
         ON DUPLICATE KEY UPDATE DATA_SCOPE = VALUES(DATA_SCOPE), POLICY_CODE = VALUES(POLICY_CODE),
             POLICY_CONFIG = VALUES(POLICY_CONFIG), STATUS = 'ENABLE', IS_DELETE = 0, VERSION = VERSION + 1,
             MODIFIER_ID = #{actor}, MODIFY_TIME = #{now}
@@ -64,9 +65,11 @@
     <insert id="saveField">
         INSERT INTO PEACH_ROLE_FIELD_AUTH
             (ID, ROLE_ID, BUSINESS_CODE, OPERATION_CODE, FIELD_CODE, VIEW_MODE, IS_EDITABLE, CAN_DELEGATE,
-             STATE, END_TIME, CREATED_TIME, CREATOR_ID, IS_DELETE)
+             STATE, END_TIME, CREATED_TIME, CREATOR_ID,
+                 IS_DELETE)
         VALUES (#{id}, #{roleId}, #{row.businessCode}, #{row.operationCode}, #{row.fieldCode}, #{row.viewMode},
-                #{row.editable}, #{row.canDelegate}, 'ENABLED', #{row.endTime}, #{now}, #{actor}, 0)
+                #{row.editable}, #{row.canDelegate}, 'ENABLED', #{row.endTime},
+                    #{now}, #{actor}, 0)
         ON DUPLICATE KEY UPDATE VIEW_MODE = VALUES(VIEW_MODE), IS_EDITABLE = VALUES(IS_EDITABLE),
             CAN_DELEGATE = VALUES(CAN_DELEGATE), STATE = 'ENABLED', END_TIME = VALUES(END_TIME),
             IS_DELETE = 0, VERSION = VERSION + 1, MODIFIER_ID = #{actor}, MODIFY_TIME = #{now}
@@ -94,9 +97,13 @@
     <insert id="saveAssignment">
         INSERT INTO PEACH_AUTH_PARTY
             (ID, TENANT_ID, ORG_ID, ROLE_ID, USER_ID, ROLE_CODE, ROLE_TYPE, PARTY_CODE, PARTY_TYPE,
-             SCOPE_TYPE, SCOPE_REF, STATUS, START_TIME, END_TIME, CREATED_TIME, CREATOR_ID, IS_DELETE)
-        SELECT #{id}, r.TENANT_ID, r.ORG_ID, r.ROLE_ID, u.USER_ID, r.ROLE_CODE, r.ROLE_TYPE,
-               u.USER_CODE, 'USER', #{row.scopeType}, #{row.scopeRef}, 'ENABLE', #{row.startTime}, #{row.endTime}, #{now}, #{actor}, 0
+             SCOPE_TYPE, SCOPE_REF, STATUS, START_TIME,
+                 END_TIME, CREATED_TIME, CREATOR_ID, IS_DELETE)
+        SELECT #{id}, r.TENANT_ID, r.ORG_ID, r.ROLE_ID,
+            u.USER_ID, r.ROLE_CODE, r.ROLE_TYPE,
+               u.USER_CODE, 'USER', #{row.scopeType}, #{row.scopeRef},
+                   'ENABLE', #{row.startTime}, #{row.endTime}, #{now},
+                   #{actor}, 0
         FROM PEACH_ROLE r JOIN PEACH_USER u ON u.USER_ID = #{row.userId}
         WHERE r.ROLE_ID = #{role.roleId} AND r.TENANT_ID = #{role.tenantId}
         ON DUPLICATE KEY UPDATE STATUS = 'ENABLE', IS_DELETE = 0, START_TIME = VALUES(START_TIME),

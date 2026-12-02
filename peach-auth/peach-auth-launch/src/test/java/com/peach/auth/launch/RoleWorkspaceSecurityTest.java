@@ -30,6 +30,9 @@ class RoleWorkspaceSecurityTest {
         role=new RoleVO();role.setRoleId("id");role.setRoleCode("ROLE");role.setTenantId("tenant");role.setOrgId("org");role.setRoleType("CUSTOM");role.setRoleScope("ORG");
     }
     @AfterEach void clear() { SecurityContextHolder.clear(); if(TransactionSynchronizationManager.isSynchronizationActive()) TransactionSynchronizationManager.clearSynchronization(); }
+    /**
+     * 构造租户授权和角色已存在的测试前置条件，允许随后单独覆盖能力上限。
+     */
     void allow() {
         when(dao.lockTenantAuthority("tenant")).thenReturn("tenant");when(dao.hasPermission(any(),anyString())).thenReturn(1);when(roles.selectById("id")).thenReturn(role);when(dao.lockRole(eq("id"),any())).thenReturn(role);
         var f=new FunctionVO();f.setFuncCode("VALID");when(functions.selectByQO(any())).thenReturn(List.of(f));
@@ -47,6 +50,9 @@ class RoleWorkspaceSecurityTest {
         allow();var current=service.get("id");RoleWorkspaceDTO command=new RoleWorkspaceDTO();command.setRoleId("id");command.setRevision(current.getRevision());command.setFuncCodes(List.of("OTHER_TENANT_FUNCTION"));command.setResourceKeys(List.of());
         assertThrows(BusinessException.class,()->service.saveGrants(command));verify(dao,never()).deleteFunction(any(),anyString());verify(dao,never()).deleteResource(any(),any());
     }
+    /**
+     * 验证拟授功能超出已开通能力时，在任何授权写入前拒绝。
+     */
     @Test
     void shouldRejectFunctionOutsideTenantEntitlementBeforeWriting() {
         allow();
@@ -76,6 +82,9 @@ class RoleWorkspaceSecurityTest {
         TransactionSynchronizationManager.getSynchronizations().forEach(callback->callback.afterCommit());
         verify(refresh).refreshUsersByRole("tenant","org","ROLE");
     }
+    /**
+     * 验证仅持有按钮权限及租户能力并不具备转授权。
+     */
     @Test
     void buttonPermissionAndEntitlementDoNotAllowDelegation() {
         allow();
@@ -89,6 +98,9 @@ class RoleWorkspaceSecurityTest {
         verify(dao, never()).insertFunction(any());
     }
 
+    /**
+     * 验证即使可转授功能存在，也不能增加当前操作者自己的角色权限。
+     */
     @Test
     void cannotIncreaseOwnRoleEvenWithDelegableFunction() {
         allow();
@@ -103,6 +115,9 @@ class RoleWorkspaceSecurityTest {
         verify(dao, never()).insertFunction(any());
     }
 
+    /**
+     * 验证未发生变化的已有功能授权保留原记录，不删除后重建。
+     */
     @Test
     void retainedGrantIsNotDeletedOrReinserted() {
         allow();

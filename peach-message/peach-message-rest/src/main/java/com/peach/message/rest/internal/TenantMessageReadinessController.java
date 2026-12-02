@@ -23,6 +23,11 @@ public class TenantMessageReadinessController {
 
     private final StringRedisTemplate redis;
 
+    /**
+     * 校验可信租户检查授权，并探测消息数据库和 Redis 的可用性。
+     * @param tenantId 待检查租户标识
+     * @return 就绪检查结果
+     */
     @PostMapping("/message/internal/tenant/check")
     public Response check(@RequestParam String tenantId) {
         TrustedServiceContext.requireAction("tenant.check", tenantId);

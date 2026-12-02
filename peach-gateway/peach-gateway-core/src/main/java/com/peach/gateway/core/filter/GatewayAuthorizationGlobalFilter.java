@@ -174,6 +174,15 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
                 .defaultIfEmpty(false);
     }
 
+    /**
+     * 结合令牌授权域和授权版本校验目标接口访问权限。
+     * @param loginId 登录账号标识
+     * @param context 当前令牌上下文
+     * @param resourceCode 目标资源编码
+     * @param method 请求方法
+     * @param path 请求路径
+     * @return 异步授权判定结果
+     */
     private Mono<Boolean> checkApiPermissionForContext(String loginId, GatewayTokenContext context,
                                                         String resourceCode, String method, String path) {
         if (context.isPlatform()) {

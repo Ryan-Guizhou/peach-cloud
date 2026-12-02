@@ -124,6 +124,13 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                 .then(Mono.error(cause));
     }
 
+    /**
+     * 解析当前会话的入站文本并处理有效的频道订阅操作。
+     * @param sessionId WebSocket 会话标识
+     * @param userId 当前账号标识
+     * @param scope 已验证的作用域
+     * @param payload 入站文本
+     */
     private void handleInboundText(String sessionId, String userId, String scope, String payload) {
         if (StringUtils.isBlank(payload)) {
             return;

@@ -40,7 +40,7 @@ import java.time.format.DateTimeFormatter;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Slf4j
 @Indexed
@@ -273,6 +273,12 @@ public class TenantCapabilityService {
         return false;
     }
 
+    /**
+     * 按全局功能稳定ID加锁读取，缺少标识或定义时拒绝。
+     * @param id 全局功能业务ID
+     * @return 已锁定的全局功能定义
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private FunctionVO requireFunction(String id) {
         ThrowUtil.throwIf(StringUtil.isBlank(id), () -> new BusinessException("Function ID is required"));
         FunctionVO definition = catalogDao.lockFunction(id);
@@ -280,12 +286,24 @@ public class TenantCapabilityService {
         return definition;
     }
 
+    /**
+     * 仅允许开启租户或共享域且可开通、未停用的全局能力。
+     * @param scope 目录权限域
+     * @param grantable 可开通标记
+     * @param disabled 停用标记
+     */
     private void requireGrantable(String scope, Integer grantable, Integer disabled) {
         ThrowUtil.throwIf(!("TENANT".equals(scope) || "SHARED".equals(scope))
                         || !Integer.valueOf(1).equals(grantable) || !Integer.valueOf(0).equals(disabled),
                 () -> new BusinessException("Definition cannot be granted to tenants"));
     }
 
+    /**
+     * 严格区分功能与资源能力类型，不识别的类型拒绝处理。
+     * @param kind 能力类型编码
+     * @return 是否为资源能力
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private boolean isResource(String kind) {
         ThrowUtil.throwIf(!"FUNCTION".equals(kind) && !"RESOURCE".equals(kind),
                 () -> new BusinessException("Invalid capability kind"));

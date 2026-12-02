@@ -60,8 +60,11 @@ import java.util.Set;
 @Slf4j
 @RequiredArgsConstructor
 public class AccountSecurityService {
+    /** 用于生成独立安全随机数的随机源。 */
     private static final SecureRandom RANDOM = new SecureRandom();
+    /** 账号身份挑战 Redis 键前缀。 */
     private static final String PREFIX = "peach:auth:identity-challenge:";
+    /** 原子核对并消费一次性挑战、限制失败尝试的 Redis 脚本。 */
     private static final DefaultRedisScript<String> CONSUME = new DefaultRedisScript<>("""
             local value = redis.call('GET', KEYS[1])
             if not value then return nil end
@@ -261,6 +264,11 @@ public class AccountSecurityService {
                 "mobileLoginEnabled", Integer.valueOf(1).equals(account.getMobileLoginEnabled()));
     }
 
+    /**
+     * 校验当前登录配置要求的验证码，未通过时拒绝账号安全操作。
+     * @param input 携带验证码的账号安全请求
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private void verifyCaptcha(AccountChallengeDTO input) {
         if (!loginConfig.isCaptchaRequired()) {
             return;
@@ -273,12 +281,21 @@ public class AccountSecurityService {
         ThrowUtil.throwIf(result == null || !result.isSuccess(), () -> new BusinessException("Captcha verification failed"));
     }
 
+    /**
+     * 按联系方式独立索引建立一分钟的请求节流，重复请求拒绝发放新验证码。
+     * @param identifier 待验证的联系方式
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private void throttle(String identifier) {
         Boolean accepted = redis.opsForValue().setIfAbsent("peach:auth:identity-rate:" + contacts.hmac(identifier),
                 "1", Duration.ofSeconds(60));
         ThrowUtil.throwIf(!Boolean.TRUE.equals(accepted), () -> new BusinessException("Wait before requesting another verification"));
     }
 
+    /**
+     * 核验可信安全上下文与当前登录账号一致，不接受无会话身份。
+     * @return 已核验的账号业务ID
+     */
     private String currentUser() {
         String userId = SecurityContextHolder.currentUserId();
         ThrowUtil.throwIf(StringUtil.isBlank(userId) || !userId.equals(StpUtil.getLoginIdDefaultNull()),
@@ -286,6 +303,11 @@ public class AccountSecurityService {
         return userId;
     }
 
+    /**
+     * 读取当前 Token Session 绑定的账号授权版本，格式无效时拒绝继续。
+     * @return 当前会话账号版本
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private Long currentSessionVersion() {
         try {
             return Long.valueOf(StpUtil.getTokenSession().getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION));
@@ -294,6 +316,12 @@ public class AccountSecurityService {
         }
     }
 
+    /**
+     * 解密账号安全请求携带的密码，拒绝空值及解密失败。
+     * @param value 客户端加密密码
+     * @return 解密后用于本次凭证校验的密码
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private String decryptPassword(String value) {
         try {
             String plain = RsaPasswordUtil.decrypt(value);
@@ -304,7 +332,12 @@ public class AccountSecurityService {
         }
     }
 
-    /** Redis仅存储最小绑定、密文及独立HMAC，不保存验证码明文。 */
+    /**
+     * Redis仅存储最小绑定、密文及独立HMAC，不保存验证码明文。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/1 20:00
+     */
     private record Binding(String userId, Long authVersion, String purpose, String type, String contact,
                            boolean enableLogin, String digest, int attempts) {
     }

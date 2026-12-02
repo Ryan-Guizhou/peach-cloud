@@ -4,30 +4,34 @@
     <sql id="allColumn">
         LOG_ID,                                           TENANT_ID,                                        ORG_ID,                                           OPERATOR_USER_ID,
         OPERATOR_CODE,                                    OPERATOR_NAME,                                    USER_ID,                                          USER_CODE,
-        USER_NAME,                                        AUTH_DESCRIBE,                                    OPERAT_TIME,
-        ACTOR_DOMAIN, TARGET_TENANT_ID, ACTION_CODE, FIELD_CODES, REASON_CODE, RESULT_CODE
+        USER_NAME,                                        AUTH_DESCRIBE,                                    OPERAT_TIME,                                      ACTOR_DOMAIN,
+        TARGET_TENANT_ID,                                 ACTION_CODE,                                      FIELD_CODES,                                      REASON_CODE,
+        RESULT_CODE
     </sql>
 
     <sql id="allColumnAlias">
         LOG_ID as logId,                                  TENANT_ID as tenantId,                            ORG_ID as orgId,                                  OPERATOR_USER_ID as operatorUserId,
         OPERATOR_CODE as operatorCode,                    OPERATOR_NAME as operatorName,                    USER_ID as userId,                                USER_CODE as userCode,
-        USER_NAME as userName,                            AUTH_DESCRIBE as authDescribe,                    OPERAT_TIME as operatTime,
-        ACTOR_DOMAIN as actorDomain, TARGET_TENANT_ID as targetTenantId, ACTION_CODE as actionCode, FIELD_CODES as fieldCodes, REASON_CODE as reasonCode, RESULT_CODE as resultCode
+        USER_NAME as userName,                            AUTH_DESCRIBE as authDescribe,                    OPERAT_TIME as operatTime,                        ACTOR_DOMAIN as actorDomain,
+        TARGET_TENANT_ID as targetTenantId,               ACTION_CODE as actionCode,                        FIELD_CODES as fieldCodes,                        REASON_CODE as reasonCode,
+        RESULT_CODE as resultCode
     </sql>
 
     <sql id="allColumnValue">
         #{logId,jdbcType=VARCHAR},                        #{tenantId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                        #{operatorUserId,jdbcType=VARCHAR},
         #{operatorCode,jdbcType=VARCHAR},                 #{operatorName,jdbcType=VARCHAR},                 #{userId,jdbcType=VARCHAR},                       #{userCode,jdbcType=VARCHAR},
-        #{userName,jdbcType=VARCHAR},                     #{authDescribe,jdbcType=VARCHAR},                 #{operatTime,jdbcType=VARCHAR},
-        #{actorDomain,jdbcType=VARCHAR}, #{targetTenantId,jdbcType=VARCHAR}, #{actionCode,jdbcType=VARCHAR}, #{fieldCodes,jdbcType=VARCHAR}, #{reasonCode,jdbcType=VARCHAR}, #{resultCode,jdbcType=VARCHAR}
+        #{userName,jdbcType=VARCHAR},                     #{authDescribe,jdbcType=VARCHAR},                 #{operatTime,jdbcType=VARCHAR},                   #{actorDomain,jdbcType=VARCHAR},
+        #{targetTenantId,jdbcType=VARCHAR},               #{actionCode,jdbcType=VARCHAR},                   #{fieldCodes,jdbcType=VARCHAR},                   #{reasonCode,jdbcType=VARCHAR},
+        #{resultCode,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="itemAllColumnValue">
         #{item.logId,jdbcType=VARCHAR},                   #{item.tenantId,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},                   #{item.operatorUserId,jdbcType=VARCHAR},
         #{item.operatorCode,jdbcType=VARCHAR},            #{item.operatorName,jdbcType=VARCHAR},            #{item.userId,jdbcType=VARCHAR},                  #{item.userCode,jdbcType=VARCHAR},
-        #{item.userName,jdbcType=VARCHAR},                #{item.authDescribe,jdbcType=VARCHAR},            #{item.operatTime,jdbcType=VARCHAR},
-        #{item.actorDomain,jdbcType=VARCHAR}, #{item.targetTenantId,jdbcType=VARCHAR}, #{item.actionCode,jdbcType=VARCHAR}, #{item.fieldCodes,jdbcType=VARCHAR}, #{item.reasonCode,jdbcType=VARCHAR}, #{item.resultCode,jdbcType=VARCHAR}
+        #{item.userName,jdbcType=VARCHAR},                #{item.authDescribe,jdbcType=VARCHAR},            #{item.operatTime,jdbcType=VARCHAR},              #{item.actorDomain,jdbcType=VARCHAR},
+        #{item.targetTenantId,jdbcType=VARCHAR},          #{item.actionCode,jdbcType=VARCHAR},              #{item.fieldCodes,jdbcType=VARCHAR},              #{item.reasonCode,jdbcType=VARCHAR},
+        #{item.resultCode,jdbcType=VARCHAR}
     </sql>
 
 

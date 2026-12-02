@@ -14,7 +14,7 @@ import java.util.List;
  * 原子替换角色策略或分配，使用持久版本防止并发覆盖。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "角色策略变更")

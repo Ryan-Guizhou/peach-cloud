@@ -41,6 +41,12 @@ public class IdentityAvatarController {
     }
 
     @PostMapping({"/file/internal/identity/avatar/cleanup", "/fileservice/external/internal/identity/avatar/cleanup"})
+    /**
+     * 校验可信服务操作授权后清理指定账号所属头像。
+     * @param fileId 头像文件标识
+     * @param userId 所属账号标识
+     * @return 清理结果
+     */
     public Response cleanup(@RequestParam String fileId, @RequestParam String userId) {
         TrustedServiceContext.requireAction("identity.avatar.cleanup", userId);
         service.deleteOwned(fileId, userId);

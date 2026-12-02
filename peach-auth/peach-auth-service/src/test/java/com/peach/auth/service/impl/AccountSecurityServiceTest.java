@@ -73,6 +73,9 @@ class AccountSecurityServiceTest {
 
     private final AccountVerificationDTO input = new AccountVerificationDTO();
 
+    /**
+     * 准备账号安全挑战、凭证及依赖的模拟数据，隔离每次验证场景。
+     */
     @BeforeEach
     void setUp() {
         input.setChallengeId("a".repeat(43));
@@ -91,6 +94,9 @@ class AccountSecurityServiceTest {
         SecurityContextHolder.clear();
     }
 
+    /**
+     * 验证账号激活前恢复缺失的初始版本，且新版本仅在事务提交后发布。
+     */
     @Test
     void shouldRecoverAnAbsentInitialAccountVersionBeforeActivatingAndPublishOnlyAfterCommit() throws Exception {
         bind("ACTIVATE", 0L);
@@ -124,6 +130,9 @@ class AccountSecurityServiceTest {
         verifyNoInteractions(users, transactions, locks, versions);
     }
 
+    /**
+     * 验证过期账号版本的挑战在阻断或修改账号之前被拒绝。
+     */
     @Test
     void shouldRejectAnOldChallengeBeforeBlockingOrChangingAnAccount() throws Exception {
         bind("RECOVER", 2L);
@@ -133,6 +142,9 @@ class AccountSecurityServiceTest {
         verify(users, never()).recoverCredential(anyString(), anyString(), anyLong(), anyString(), anyString());
     }
 
+    /**
+     * 验证激活并发冲突不会将新授权版本发布为就绪。
+     */
     @Test
     void shouldNotPublishAReadyVersionWhenAccountActivationConflicts() throws Exception {
         bind("ACTIVATE", 0L);
@@ -149,6 +161,9 @@ class AccountSecurityServiceTest {
         verify(versions, never()).publishUserVersion(anyString(), anyLong());
     }
 
+    /**
+     * 验证绑定其他账号的联系方式挑战不能由当前账号消费。
+     */
     @Test
     void shouldRejectAContactChallengeBoundToAnotherAccount() throws Exception {
         bind("CONTACT", 1L);
@@ -163,6 +178,11 @@ class AccountSecurityServiceTest {
         verify(versions, never()).blockUserVersion(anyString(), anyLong());
     }
 
+    /**
+     * 构造指定授权版本的内部账号安全投影。
+     * @param version 模拟持久账号授权版本
+     * @return 测试账号安全投影
+     */
     private AccountSecurityVO account(long version) {
         AccountSecurityVO account = new AccountSecurityVO();
         account.setUserId("account-fixture");
@@ -173,6 +193,12 @@ class AccountSecurityServiceTest {
         return account;
     }
 
+    /**
+     * 构造绑定特定用途及账号版本的一次性挑战 Redis 响应。
+     * @param purpose 待验证的挑战用途
+     * @param version 挑战绑定的账号版本
+     * @throws Exception 模拟挑战的序列化失败
+     */
     @SuppressWarnings("unchecked")
     private void bind(String purpose, long version) throws Exception {
         String value = new ObjectMapper().writeValueAsString(Map.of("userId", "account-fixture", "authVersion", version,

@@ -23,7 +23,7 @@ import java.util.List;
  * 逐角色分配现场编译记录与字段许可，未知业务、策略或身份均失败关闭。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Slf4j
 @Indexed

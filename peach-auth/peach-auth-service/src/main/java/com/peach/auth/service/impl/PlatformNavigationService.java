@@ -369,6 +369,11 @@ public class PlatformNavigationService {
         ThrowUtil.throwIf(changed != 1, () -> new BusinessException("Navigation definition changed, refresh and retry"));
     }
 
+    /**
+     * 限制导航目录查询分页参数，拒绝非正页码及超过100条的分页。
+     * @param query 平台目录分页查询
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private void checkPage(PlatformCatalogQO query) {
         ThrowUtil.throwIf(query.getPageNum() == null || query.getPageSize() == null
                         || query.getPageNum() < 1 || query.getPageSize() < 1 || query.getPageSize() > 100,

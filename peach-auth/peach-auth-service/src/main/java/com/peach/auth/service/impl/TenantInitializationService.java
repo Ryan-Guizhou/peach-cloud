@@ -365,7 +365,12 @@ public class TenantInitializationService {
         return LocalDateTime.now().plusSeconds(seconds).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     }
 
-    /** 注册步骤的稳定代码和显示名称。 */
+    /**
+     * 注册步骤的稳定代码和显示名称。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/1 17:00
+     */
     private record Step(String code, String name) {
     }
 }

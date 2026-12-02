@@ -119,7 +119,8 @@
         INSERT INTO PEACH_AUTH_PARTY (ID, ROLE_ID, USER_ID, ROLE_CODE, ROLE_TYPE, PARTY_CODE, PARTY_TYPE, SCOPE_TYPE, SCOPE_REF,
             STATUS, CREATED_TIME, CREATOR_ID, IS_DELETE)
         VALUES (#{id}, #{role.roleId}, #{userId}, #{role.roleCode}, 'CUSTOM', #{userId}, 'USER', #{scopeType}, #{scopeRef}, 'ENABLE', #{now}, #{actor}, 0)
-        ON DUPLICATE KEY UPDATE STATUS = 'ENABLE', IS_DELETE = 0, VERSION = VERSION + 1, MODIFY_TIME = #{now}, MODIFIER_ID = #{actor}
+        ON DUPLICATE KEY UPDATE STATUS = 'ENABLE', IS_DELETE = 0, VERSION = VERSION + 1, MODIFY_TIME = #{now},
+            MODIFIER_ID = #{actor}
     </insert>
     <select id="snapshotExpiry" resultType="string">
         SELECT MIN(deadline) FROM (

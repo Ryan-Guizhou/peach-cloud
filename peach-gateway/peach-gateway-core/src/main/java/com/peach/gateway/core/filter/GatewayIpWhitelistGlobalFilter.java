@@ -46,6 +46,12 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
         this(redisTemplateProvider, new GatewayTokenContextResolver(), new ObjectMapper());
     }
 
+    /**
+     * 初始化网关白名单检查依赖并获取可用的响应式 Redis 客户端。
+     * @param redisTemplateProvider Redis 客户端提供器
+     * @param contexts 令牌上下文解析器
+     * @param mapper 策略 JSON 解析器
+     */
     @Autowired
     public GatewayIpWhitelistGlobalFilter(
             @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
@@ -77,6 +83,14 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
                 });
     }
 
+    /**
+     * 读取授权域内就绪的白名单策略，并校验作用域和机构限制。
+     * @param domain 授权域
+     * @param scope 策略作用域
+     * @param orgId 机构标识
+     * @param client 客户端地址
+     * @return 异步白名单判定结果
+     */
     private Mono<Boolean> policyAllows(String domain, String scope, String orgId, String client) {
         return redisTemplate.opsForValue().get("peach:security:ip-policy:" + domain)
                 .map(raw -> {
@@ -94,6 +108,12 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
                 }).defaultIfEmpty(false);
     }
 
+    /**
+     * 匹配指定作用域的客户端地址列表，拒绝非法列表。
+     * @param allowed 允许访问的地址列表
+     * @param client 客户端地址
+     * @return 客户端是否符合白名单限制
+     */
     private boolean matches(JsonNode allowed, String client) {
         if (allowed == null) {
             return true;

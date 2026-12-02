@@ -79,6 +79,11 @@ public class LoginController {
         return response;
     }
 
+    /**
+     * 按一次性票据选择已认证空间，仅成功签发登录信息后记录审计身份。
+     * @param input 登录空间选择请求
+     * @return 本次空间选择响应
+     */
     @PostMapping("/selectContext")
     @Operation(summary = "选择登录空间")
     public Response selectContext(@RequestBody @Validated SelectContextDTO input) {

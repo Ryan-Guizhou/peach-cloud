@@ -738,9 +738,11 @@
 
     <insert id="insertInvitedAccount">
         INSERT INTO PEACH_USER (USER_ID, USER_CODE, USER_NAME, EMAIL, STATUS, AUTH_MODE,
-            IS_DELETE, IS_MODIFY, AUTH_VERSION, CREATED_TIME, CREATOR_ID)
+            IS_DELETE, IS_MODIFY, AUTH_VERSION, CREATED_TIME,
+                CREATOR_ID)
         VALUES (#{id,jdbcType=VARCHAR}, #{username,jdbcType=VARCHAR}, #{username,jdbcType=VARCHAR},
-            #{email,jdbcType=VARCHAR}, 'PENDING', 'LOCAL', 0, 0, 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR})
+            #{email,jdbcType=VARCHAR}, 'PENDING', 'LOCAL', 0,
+                0, 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR})
     </insert>
 
     <update id="activateInvitedAccount">

@@ -12,7 +12,7 @@ import java.io.Serializable;
  * 将角色分配给有效成员及明确范围，机构归属不自动产生此关系。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "角色作用域分配")

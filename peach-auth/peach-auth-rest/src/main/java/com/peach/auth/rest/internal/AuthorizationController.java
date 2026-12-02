@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 授权路径编译入口；不是匿名接口，不接受调用方指定用户或租户。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Indexed
 @Validated

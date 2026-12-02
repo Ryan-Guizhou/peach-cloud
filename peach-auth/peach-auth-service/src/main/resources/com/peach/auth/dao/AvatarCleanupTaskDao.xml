@@ -10,7 +10,8 @@
     </insert>
 
     <select id="candidates" resultType="com.peach.auth.vo.AvatarCleanupTaskVO">
-        SELECT ID as id, USER_ID as userId, FILE_ID as fileId, VERSION as version, ATTEMPTS as attempts
+        SELECT ID as id, USER_ID as userId, FILE_ID as fileId, VERSION as version,
+            ATTEMPTS as attempts
         FROM PEACH_AVATAR_CLEANUP_TASK
         WHERE STATUS IN ('PENDING', 'RUNNING') AND NEXT_RETRY_TIME &lt;= #{now,jdbcType=VARCHAR} AND IS_DELETE = 0
         ORDER BY NEXT_RETRY_TIME, ID LIMIT 50

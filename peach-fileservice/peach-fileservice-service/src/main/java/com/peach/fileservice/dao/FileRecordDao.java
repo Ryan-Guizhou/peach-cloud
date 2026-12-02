@@ -32,9 +32,20 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
      */
     List<FileRecordVO> selectByQO(FileQueryQO qo);
 
-    /** 查询与 COUNT 共用完整路径的数据范围。 */
+    /**
+     * 按真实租户和机构标识读取有效机构路径。
+     * @param tenantId 目标真实租户业务ID
+     * @param orgId 目标组织机构业务ID
+     * @return 已核验的业务机构路径，不存在时为空
+     */
     String organizationPath(@Param("tenantId") String tenantId, @Param("orgId") String orgId);
 
+    /**
+     * 按完整角色授权路径及查询条件读取业务记录，不扩大数据范围。
+     * @param query 含业务查询条件及服务端确定范围的请求
+     * @param authorization 由完整角色路径计算的数据访问许可
+     * @return 满足完整授权路径条件的业务记录
+     */
     List<FileRecordVO> selectAuthorized(@Param("q") FileQueryQO query, @Param("auth") DataAuthorization authorization);
 
     /**

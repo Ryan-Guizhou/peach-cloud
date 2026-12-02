@@ -80,6 +80,9 @@ class TenantServiceImplTest {
         assertEquals(first, tenant.getActivatedTime());
         verify(events).publishEvent(any(TenantUnavailableEvent.class));
     }
+    /**
+     * 验证初始化步骤未全部成功时拒绝启用租户。
+     */
     @Test
     void shouldRejectActivationBeforeAllInitializationStepsSucceed() {
         TenantVO tenant = tenant("PENDING");
@@ -94,6 +97,9 @@ class TenantServiceImplTest {
         assertThrows(BusinessException.class, () -> service.status("id", 2L, "ACTIVE"));
         verify(dao, never()).updateStatus(any());
     }
+    /**
+     * 验证非平台治理身份不能停用或删除租户，也不会执行状态写入。
+     */
     @Test void tenantIdentityCannotGovernTenants() {
         when(platform.requireSuperAdminForWrite()).thenThrow(new BusinessException("Platform administrator required"));
         assertThrows(BusinessException.class, () -> service.status("id", 2L, "SUSPENDED"));

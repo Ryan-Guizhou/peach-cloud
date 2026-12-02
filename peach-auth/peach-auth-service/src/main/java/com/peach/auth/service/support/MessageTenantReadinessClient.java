@@ -15,6 +15,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 @FeignClient(name = "peach-message", contextId = "tenantMessageReadiness")
 public interface MessageTenantReadinessClient {
 
+    /**
+     * 使用绑定用途和目标租户的服务身份调用消息服务，核验租户模块配置是否就绪。
+     * @param action 签名绑定的内部服务用途
+     * @param target 签名绑定的目标租户ID
+     * @param tenantId 目标租户业务ID
+     * @return 远端服务返回的租户模块就绪校验结果
+     */
     @PostMapping("/message/internal/tenant/check")
     Response check(@RequestHeader("X-Peach-Service-Action") String action,
                    @RequestHeader("X-Peach-Target-Tenant") String target,

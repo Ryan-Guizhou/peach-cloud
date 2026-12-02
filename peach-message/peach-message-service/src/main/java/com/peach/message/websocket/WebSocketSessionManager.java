@@ -49,6 +49,11 @@ public class WebSocketSessionManager {
     private final ConcurrentHashMap<String, CopyOnWriteArraySet<String>> channelSessions =
             new ConcurrentHashMap<String, CopyOnWriteArraySet<String>>();
 
+    /**
+     * 向指定作用域内匹配的用户会话广播消息。
+     * @param scope 广播作用域前缀
+     * @param jsonMsg 序列化消息
+     */
     public void broadcastScope(String scope, String jsonMsg) {
         userSessions.forEach((key, sessions) -> {
             if (key.startsWith(scope)) {
@@ -57,6 +62,11 @@ public class WebSocketSessionManager {
         });
     }
 
+    /**
+     * 重新校验 WebSocket 会话绑定的令牌身份与授权快照。
+     * @param sessionId WebSocket 会话标识
+     * @return 会话授权是否仍有效
+     */
     private boolean sessionCurrent(String sessionId) {
         var socket = sessionMap.get(sessionId);
         if (socket == null || !(socket.getAttributes().get("peachToken") instanceof String token)) {

@@ -20,6 +20,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class UserDaoMappingTest {
 
+    /**
+     * 验证常规用户查询投影不读取密码凭证及联系方式登录索引。
+     * @throws Exception Mapper资源无法加载或解析时测试失败
+     */
     @Test
     void shouldNeverLoadPasswordOrLoginIndexesThroughTheGeneralUserProjection() throws Exception {
         var configuration = new Configuration();

@@ -8,6 +8,7 @@ package com.peach.satoken.internal;
  */
 public final class TrustedServiceContext {
 
+    /** 保存当前线程已验签的内部服务调用身份。 */
     private static final ThreadLocal<Identity> CURRENT = new ThreadLocal<>();
 
     private TrustedServiceContext() {
@@ -34,7 +35,12 @@ public final class TrustedServiceContext {
         }
     }
 
-    /** 已验签的服务调用，不包含秘密。 */
+    /**
+     * 已验签的服务调用，不包含秘密。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/1 20:00
+     */
     record Identity(String caller, String audience, String action, String tenantId) {
     }
 }

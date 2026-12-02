@@ -17,7 +17,7 @@ import java.util.List;
  * 必须同步持久化的安全审计；披露入口应先经代理提交本审计再返回允许字段。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Indexed
 @Service

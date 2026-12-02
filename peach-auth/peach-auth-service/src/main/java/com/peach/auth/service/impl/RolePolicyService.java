@@ -47,7 +47,7 @@ import java.util.Set;
  * 角色分配、数据范围与字段许可原子维护；敏感任命和普通委派分别校验。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Slf4j
 @Indexed
@@ -218,6 +218,13 @@ public class RolePolicyService {
                 "Role scope assignments changed; count=" + input.getAssignments().size());
     }
 
+    /**
+     * 逐项校验已注册操作、数据与字段策略、作用域分配及委派边界，不允许普通授权扩大敏感任命。
+     * @param role 已验证的目标角色
+     * @param input 待保存策略及分配
+     * @param actor 当前可信管理主体
+     * @param appointment 是否执行受保护敏感任命
+     */
     private void validatePolicies(RoleVO role, RolePolicyCommandDTO input, UserContext actor, boolean appointment) {
         Set<String> keys = new HashSet<>();
         boolean tenantAdmin = !appointment && workspaceDao.hasTenantAdmin(actor) > 0;
@@ -259,6 +266,13 @@ public class RolePolicyService {
         }
     }
 
+    /**
+     * 核对每个目标分配均存在允许操作及充分字段转授能力的完整授权路径。
+     * @param role 目标角色
+     * @param target 待授予字段策略
+     * @param actor 当前可信主体
+     * @param recipients 目标角色分配集合
+     */
     private void requireFieldDelegation(RoleVO role, RoleFieldPolicyDTO target, UserContext actor,
                                        List<RoleAssignmentDTO> recipients) {
         if ("DENY".equals(target.getViewMode()) && !target.isEditable() && !target.isCanDelegate()) {
@@ -275,6 +289,12 @@ public class RolePolicyService {
                 () -> new BusinessException("Complete field delegation and recipient scope are required"));
     }
 
+    /**
+     * 比较同字段的转授许可、查看级别、编辑能力和有效期，目标不得超出来源。
+     * @param source 现有字段许可
+     * @param target 拟授予字段策略
+     * @return 来源是否足以授予目标字段能力
+     */
     private static boolean sufficient(FieldGrant source, RoleFieldPolicyDTO target) {
         int sourceRank = "FULL".equals(source.viewMode()) ? 2 : "MASK".equals(source.viewMode()) ? 1 : 0;
         int targetRank = "FULL".equals(target.getViewMode()) ? 2 : "MASK".equals(target.getViewMode()) ? 1 : 0;
@@ -283,6 +303,12 @@ public class RolePolicyService {
                 && (source.endTime() == null || (target.getEndTime() != null && target.getEndTime().compareTo(source.endTime()) <= 0));
     }
 
+    /**
+     * 判断来源角色的数据范围及分配作用域能否覆盖目标分配。
+     * @param path 来源完整授权路径
+     * @param target 拟登记的角色作用域分配
+     * @return 目标作用域是否被来源路径覆盖
+     */
     private static boolean covers(AuthorizationPath path, RoleAssignmentDTO target) {
         if (!"TENANT_ALL".equals(path.dataScope())) {
             return "ORG".equals(path.scopeType()) && "ORG".equals(target.getScopeType())
@@ -292,6 +318,13 @@ public class RolePolicyService {
                 && Objects.equals(path.scopeRef(), target.getScopeRef()));
     }
 
+    /**
+     * 校验目标分配的真实租户、组织模式及可管理成员范围。
+     * @param role 目标角色
+     * @param row 拟保存的作用域分配
+     * @param actor 当前可信主体
+     * @param tenantAdmin 是否具备租户管理员路径
+     */
     private void validateAssignment(RoleVO role, RoleAssignmentDTO row, UserContext actor, boolean tenantAdmin) {
         String mode = dao.organizationMode(role.getTenantId());
         boolean tenant = "TENANT".equals(row.getScopeType());
@@ -310,6 +343,12 @@ public class RolePolicyService {
                 () -> new BusinessException("Assignment validity interval is invalid"));
     }
 
+    /**
+     * 在当前角色授权变更事务中撤销旧策略并保存已校验的显式配置。
+     * @param role 已锁定目标角色
+     * @param input 已校验策略命令
+     * @param actorId 操作者业务ID
+     */
     private void persistPolicies(RoleVO role, RolePolicyCommandDTO input, String actorId) {
         String now = DateUtil.nowTime();
         dao.revokePolicies(role.getRoleId(), actorId, now);
@@ -381,6 +420,14 @@ public class RolePolicyService {
         }
     }
 
+    /**
+     * 在稳定角色功能授权路径上登记明确的操作资源许可及有效期。
+     * @param role 目标稳定角色
+     * @param resource 已开通的操作资源
+     * @param endTime 许可截止时间
+     * @param delegable 是否允许转授
+     * @param actorId 操作者业务ID
+     */
     private void grantOperation(RoleVO role, ResourceVO resource, String endTime, boolean delegable, String actorId) {
         AuthFunctionDO function = new AuthFunctionDO();
         function.setId(UniqueIdFacade.generateUuid());
@@ -417,6 +464,13 @@ public class RolePolicyService {
                 () -> new BusinessException("Role authorization management is not permitted"));
     }
 
+    /**
+     * 核验角色属于当前管理租户及允许的机构范围，不满足时拒绝访问。
+     * @param role 待校验目标角色
+     * @param actor 当前可信管理主体
+     * @return 范围校验通过的角色
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private RoleVO requireRole(RoleVO role, UserContext actor) {
         ThrowUtil.throwIf(role == null || !Objects.equals(actor.getTenantId(), role.getTenantId())
                         || (workspaceDao.hasTenantAdmin(actor) == 0 && !Objects.equals(actor.getOrgId(), role.getOrgId())),
@@ -439,12 +493,20 @@ public class RolePolicyService {
                 () -> new BusinessException("Role changed, refresh and retry"));
     }
 
+    /**
+     * 校验敏感许可必须有格式合法且严格晚于当前时间的到期时间。
+     * @param value 待校验的到期时间
+     */
     private static void requireFutureEnd(String value) {
         parseTime(value);
         ThrowUtil.throwIf(value == null || value.compareTo(DateUtil.nowTime()) <= 0,
                 () -> new BusinessException("Sensitive permissions require a future expiry"));
     }
 
+    /**
+     * 允许空截止时间；非空值必须按严格业务时间格式解析。
+     * @param value 待校验的业务时间
+     */
     private static void parseTime(String value) {
         if (value == null) {
             return;

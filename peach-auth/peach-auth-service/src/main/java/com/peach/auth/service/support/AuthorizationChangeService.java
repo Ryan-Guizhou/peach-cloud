@@ -33,6 +33,7 @@ import java.util.Set;
 @Service
 public class AuthorizationChangeService {
 
+    /** 用于绑定当前事务中已变更权限域集合的资源键。 */
     private static final Object CHANGES = AuthorizationChangeService.class;
 
     private final SecurityRevisionDao dao;
@@ -43,6 +44,13 @@ public class AuthorizationChangeService {
 
     private final AuthorizationWriteGuard writeGuard;
 
+    /**
+     * 初始化授权变更依赖及独立恢复事务，恢复不复用业务事务快照。
+     * @param dao 授权修订持久化访问
+     * @param redis 权限版本读模型访问
+     * @param transactionManager 数据库事务管理器
+     * @param writeGuard 授权写入保护
+     */
     public AuthorizationChangeService(SecurityRevisionDao dao, StringRedisTemplate redis,
                                       PlatformTransactionManager transactionManager, AuthorizationWriteGuard writeGuard) {
         this.dao = dao;
@@ -75,6 +83,11 @@ public class AuthorizationChangeService {
         session.set(SaTokenConstant.TOKEN_SESSION_TENANT_REVISION, capture("TENANT:" + tenantId));
     }
 
+    /**
+     * 在数据库事务中锁定权限域修订，仅持久记录及 Redis 读模型同时就绪时签发版本。
+     * @param key 真实权限域键
+     * @return 一致的授权版本及世代
+     */
     private String capture(String key) {
         requireTransaction();
         dao.ensure(key, UniqueIdFacade.generateUuid(), DateUtil.nowTime());
@@ -86,6 +99,10 @@ public class AuthorizationChangeService {
         return value;
     }
 
+    /**
+     * 建立授权变更屏障并按全局、租户顺序取得修订锁，事务提交前阻断旧快照。
+     * @param key 本次变更的权限域键
+     */
     private void begin(String key) {
         requireTransaction();
         Set<String> changed = currentChanges();
@@ -125,6 +142,10 @@ public class AuthorizationChangeService {
         });
     }
 
+    /**
+     * 读取或绑定当前事务内的变更范围，并在事务完成后释放资源。
+     * @return 当前事务已登记的权限域集合
+     */
     @SuppressWarnings("unchecked")
     private Set<String> currentChanges() {
         Set<String> changes = (Set<String>) TransactionSynchronizationManager.getResource(CHANGES);
@@ -196,6 +217,11 @@ public class AuthorizationChangeService {
         }
     }
 
+    /**
+     * 校验持久修订包含合法非负版本及世代，不可用时拒绝建立会话。
+     * @param row 持久授权修订记录
+     * @return 版本及世代组合
+     */
     private String revision(SecurityRevisionVO row) {
         if (row == null || row.getAuthVersion() == null || row.getAuthVersion() < 0
                 || row.getGeneration() == null) {
@@ -208,12 +234,20 @@ public class AuthorizationChangeService {
         return SaTokenConstant.AUTH_REVISION_PREFIX + key;
     }
 
+    /**
+     * 要求租户标识符合真实业务ID格式，拒绝空值及非法字符。
+     * @param id 目标租户业务ID
+     */
     private void requireTenant(String id) {
         if (id == null || !id.matches("[A-Za-z0-9_-]{1,64}")) {
             throw new BusinessException("A real tenant identifier is required");
         }
     }
 
+    /**
+     * 要求调用处于真实数据库事务，避免无事务发布授权版本。
+     * @throws IllegalStateException 当前不存在实际数据库事务
+     */
     private void requireTransaction() {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Authorization revision requires a database transaction");

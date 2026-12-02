@@ -26,7 +26,8 @@
 
     <insert id="insertInitialFunction">
         INSERT INTO PEACH_TENANT_FUNCTION (
-            ID, TENANT_ID, FUNC_ID, STATE, GRANT_SOURCE, GRANT_TIME, CREATED_TIME
+            ID, TENANT_ID, FUNC_ID, STATE,
+                GRANT_SOURCE, GRANT_TIME, CREATED_TIME
         )
         SELECT #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{funcId,jdbcType=VARCHAR},
                'ENABLED', 'INIT', #{now,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR}
@@ -39,7 +40,8 @@
 
     <insert id="insertInitialResource">
         INSERT INTO PEACH_TENANT_RESOURCE (
-            ID, TENANT_ID, RESOURCE_ID, STATE, GRANT_SOURCE, GRANT_TIME, CREATED_TIME
+            ID, TENANT_ID, RESOURCE_ID, STATE,
+                GRANT_SOURCE, GRANT_TIME, CREATED_TIME
         )
         SELECT #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{resourceId,jdbcType=VARCHAR},
                'ENABLED', 'INIT', #{now,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR}

@@ -5,6 +5,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.ToString;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -15,7 +17,11 @@ import java.util.List;
  */
 @Getter
 @Schema(description = "待选择登录空间")
-public class LoginContextSelectionVO {
+public class LoginContextSelectionVO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 5937018428659031374L;
+
 
     @Schema(description = "登录状态")
     private final String loginState = "CONTEXT_REQUIRED";
@@ -30,6 +36,12 @@ public class LoginContextSelectionVO {
     @Schema(description = "当前已核验的可选空间")
     private final List<Choice> choices;
 
+    /**
+     * 固化已核验的登录选择项，防止调用方修改待选择空间。
+     * @param ticket 一次性登录选择票据
+     * @param expiresInSeconds 票据剩余有效秒数
+     * @param choices 已核验的可选空间
+     */
     public LoginContextSelectionVO(String ticket, long expiresInSeconds, List<Choice> choices) {
         this.ticket = ticket;
         this.expiresInSeconds = expiresInSeconds;
@@ -44,7 +56,10 @@ public class LoginContextSelectionVO {
      */
     public record Choice(String tenantId, String tenantName, String orgId, String orgName,
                          String invitationId, Long invitationVersion, String authDomain,
-                         String memberId, Long memberVersion) {
+                         String memberId, Long memberVersion) implements Serializable {
+
+        @Serial
+        private static final long serialVersionUID = 965872390145683217L;
 
         public Choice(String tenantId, String tenantName, String orgId, String orgName) {
             this(tenantId, tenantName, orgId, orgName, null, null, "TENANT", null, null);

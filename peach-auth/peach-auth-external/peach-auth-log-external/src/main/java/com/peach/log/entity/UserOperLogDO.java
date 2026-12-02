@@ -23,6 +23,7 @@ import java.io.Serializable;
 public class UserOperLogDO implements Serializable {
 
     @Column(name = "ACTOR_DOMAIN")
+    @Schema(description = "实际操作者所属权限域")
     private String actorDomain;
 
     @Serial

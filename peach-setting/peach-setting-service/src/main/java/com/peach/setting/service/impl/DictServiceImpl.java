@@ -62,7 +62,7 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    
+
     public DictTypeVO typeSelectById(String id) {
         var row = dictTypeDao.selectById(id);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
@@ -70,7 +70,7 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveType(DictTypeDTO data) {
         writeGuard.requireCurrent();
@@ -82,7 +82,7 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateType(DictTypeDTO data) {
         writeGuard.requireCurrent();
@@ -98,7 +98,7 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteType(List<String> ids) {
         writeGuard.requireCurrent();
@@ -126,13 +126,13 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    
+
     public List<DictItemVO> itemListByDictCode(String dictCode) {
         return dictItemDao.selectByDictCode(dictCode);
     }
 
     @Override
-    
+
     public DictItemVO itemSelectById(String id) {
         var row = dictItemDao.selectById(id);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
@@ -140,7 +140,7 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveItem(DictItemDTO data) {
         writeGuard.requireCurrent();
@@ -153,7 +153,7 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateItem(DictItemDTO data) {
         writeGuard.requireCurrent();
@@ -169,7 +169,7 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteItem(List<String> ids) {
         writeGuard.requireCurrent();
@@ -190,6 +190,10 @@ public class DictServiceImpl implements IDictService {
         qo.setOrgId(requireOrgId());
     }
 
+    /**
+     * 要求父级字典在当前作用域内唯一且可用。
+     * @param code 父级字典编码
+     */
     private void requireDictionary(String code) {
         DictTypeDO query = new DictTypeDO();
         query.setDictCode(code);

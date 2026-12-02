@@ -65,15 +65,32 @@ public interface OrganizationDao extends PeachDao<OrganizationDO, OrganizationVO
      */
     int renameRoot(@Param("tenantId") String tenantId, @Param("orgId") String orgId,
                    @Param("name") String name, @Param("actorId") String actorId, @Param("now") String now);
-    /** 读取同租户完整子树，供移动预览及路径版本更新使用。 */
+    /**
+     * 读取同租户完整子树，供移动预览及路径版本更新使用。
+     * @param tenantId 目标租户业务ID
+     * @param path 当前节点的物化机构路径
+     * @return 当前租户指定路径下的机构子树
+     */
     List<OrganizationVO> selectSubtree(@Param("tenantId") String tenantId, @Param("path") String path);
 
-    /** 在租户树锁内读取完整子树用于影响预览和路径CAS更新。 */
+    /**
+     * 统计本租户组织作用域分配，移动须显式确认范围变化。
+     * @param tenantId 目标租户业务ID
+     * @return 符合限定条件的记录数量
+     */
     int countOrganizationAssignments(@Param("tenantId") String tenantId);
 
-    /** 统计本租户组织作用域分配，移动须显式确认范围变化。 */
+    /**
+     * 持有树锁后逐节点更新物化路径、层级及直接父节点。
+     * @param row 已校验且包含目标范围及并发版本的记录
+     * @return 实际受影响的记录行数
+     */
     int moveScoped(OrganizationDO row);
 
-    /** 持有树锁后逐节点更新物化路径、层级及直接父节点。 */
+    /**
+     * 在租户锁内按目标机构及原版本更新机构状态。
+     * @param row 已校验且包含目标范围及并发版本的记录
+     * @return 实际受影响的记录行数
+     */
     int statusScoped(OrganizationDO row);
 }

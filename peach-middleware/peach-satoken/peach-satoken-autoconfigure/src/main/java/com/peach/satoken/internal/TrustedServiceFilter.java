@@ -28,6 +28,7 @@ import java.util.Arrays;
  */
 public class TrustedServiceFilter extends OncePerRequestFilter {
 
+    /** 允许缓存的内部请求体最大字节数。 */
     private static final int MAX_BODY = 1024 * 1024;
 
     private final Environment environment;
@@ -93,6 +94,12 @@ public class TrustedServiceFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * 读取并校验服务签名请求头的存在性和长度。
+     * @param request HTTP 请求
+     * @param field 服务请求头字段
+     * @return 合法的请求头值
+     */
     private String header(HttpServletRequest request, String field) {
         String value = request.getHeader("X-Peach-Service-" + field);
         if (value == null || value.length() > 256) {
@@ -101,7 +108,12 @@ public class TrustedServiceFilter extends OncePerRequestFilter {
         return value;
     }
 
-    /** 仅缓存有界内部 JSON 请求，供验签后控制器重新读取。 */
+    /**
+     * 仅缓存有界内部 JSON 请求，供验签后控制器重新读取。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/1 20:00
+     */
     private static final class BufferedRequest extends HttpServletRequestWrapper {
 
         private final byte[] body;

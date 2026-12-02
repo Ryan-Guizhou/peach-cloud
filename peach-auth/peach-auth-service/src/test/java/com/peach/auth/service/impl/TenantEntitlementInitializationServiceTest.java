@@ -29,10 +29,11 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 class TenantEntitlementInitializationServiceTest {
 
+    /** 初始化能力授权时使用的固定测试时间。 */
     private static final String NOW = "2026-12-01 12:00:00";
 
     private final TenantEntitlementDao dao = mock(TenantEntitlementDao.class);
@@ -49,6 +50,9 @@ class TenantEntitlementInitializationServiceTest {
 
     private ResourceVO resource;
 
+    /**
+     * 准备租户初始化的模拟依赖和默认测试数据。
+     */
     @BeforeEach
     void setUp() {
         tenant = new TenantVO();
@@ -96,6 +100,9 @@ class TenantEntitlementInitializationServiceTest {
         when(dao.countInitialRoleResource(any())).thenReturn(1);
     }
 
+    /**
+     * 验证功能与资源授权必须关联同一稳定角色。
+     */
     @Test
     void shouldRegisterFunctionAndResourceOnTheSameStableRole() {
         service.initialize(tenant, NOW);
@@ -114,6 +121,9 @@ class TenantEntitlementInitializationServiceTest {
         assertThat(resourceGrant.getValue().getOrgId()).isEqualTo("root-a");
     }
 
+    /**
+     * 验证必需资源被标记为敏感时拒绝自动创建授权。
+     */
     @Test
     void shouldRejectRequiredSensitiveResourceBeforeCreatingEntitlements() {
         resource.setIsPrivileged(1);
@@ -124,6 +134,9 @@ class TenantEntitlementInitializationServiceTest {
         verify(dao, never()).insertInitialRoleResource(any());
     }
 
+    /**
+     * 验证初始化不能使用其他租户的角色。
+     */
     @Test
     void shouldRejectRoleFromAnotherTenant() {
         role.setTenantId("tenant-b");
@@ -134,6 +147,9 @@ class TenantEntitlementInitializationServiceTest {
         verify(dao, never()).insertInitialRoleFunction(any());
     }
 
+    /**
+     * 验证没有稳定角色键的历史角色不能用于初始化。
+     */
     @Test
     void shouldRejectLegacyRoleWithoutStableRoleKey() {
         role.setRoleKey(null);
@@ -143,6 +159,9 @@ class TenantEntitlementInitializationServiceTest {
         verify(dao, never()).insertInitialRoleFunction(any());
     }
 
+    /**
+     * 验证已撤销或不一致的功能授权不会被自动恢复。
+     */
     @Test
     void shouldRejectRevokedOrInconsistentFunctionGrantInsteadOfRestoringIt() {
         when(dao.countInitialRoleFunction(any())).thenReturn(0);

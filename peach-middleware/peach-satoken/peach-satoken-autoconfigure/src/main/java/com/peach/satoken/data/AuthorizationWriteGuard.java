@@ -49,6 +49,11 @@ public class AuthorizationWriteGuard {
         }
     }
 
+    /**
+     * 加锁读取就绪的授权修订版本，并校验其与当前会话一致。
+     * @param key 授权域键
+     * @param expected 会话中的预期修订版本
+     */
     private void check(String key, String expected) {
         var values = jdbc.queryForList("SELECT CONCAT(AUTH_VERSION, ':', GENERATION) AS REVISION "
                 + "FROM PEACH_AUTH_REVISION WHERE DOMAIN_KEY = ? AND STATE = 'READY' AND IS_DELETE = 0 FOR UPDATE", key);

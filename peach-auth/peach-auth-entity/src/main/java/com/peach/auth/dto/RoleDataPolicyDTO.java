@@ -13,7 +13,7 @@ import java.util.List;
  * 已注册业务对象的数据范围配置，不接受任意SQL。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "角色数据范围")

@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 class LoginPermissionAssemblerTest {
 
@@ -41,6 +41,9 @@ class LoginPermissionAssemblerTest {
 
     private final LoginPermissionAssembler assembler = new LoginPermissionAssembler(functionDao, resourceDao, menuDao, routerDao);
 
+    /**
+     * 验证权限快照只包含经已核验绑定查询返回的稳定资源。
+     */
     @Test
     void shouldIncludeOnlyStableResourcesReturnedByValidatedBindingQuery() {
         UserOrgVO binding = new UserOrgVO();
@@ -64,6 +67,9 @@ class LoginPermissionAssemblerTest {
         verify(menuDao, never()).selectByFuncCodes(any(), any());
     }
 
+    /**
+     * 验证绑定缺少账号业务ID时不执行稳定资源授权查询。
+     */
     @Test
     void shouldNotQueryStablePermissionsForBindingWithoutUserId() {
         UserOrgVO binding = new UserOrgVO();
@@ -78,6 +84,9 @@ class LoginPermissionAssemblerTest {
         assertThat(result.getButtonResourceCodes()).isEmpty();
         verify(resourceDao, never()).selectStableByBinding(any());
     }
+    /**
+     * 验证全局导航通过稳定业务ID解析，不依赖可能重复的历史编码。
+     */
     @Test
     void shouldResolveGlobalNavigationByStableIdsInsteadOfLegacyCodes() {
         UserOrgVO binding = new UserOrgVO();

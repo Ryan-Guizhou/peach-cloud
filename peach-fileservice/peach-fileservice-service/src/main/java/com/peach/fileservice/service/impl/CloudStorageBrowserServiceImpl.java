@@ -214,6 +214,11 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return scopedPath(targetPath) + (scopedPath(targetPath).endsWith("/") ? "" : "/") + originalFilename;
     }
 
+    /**
+     * 根据已验证的授权域约束对象路径，拒绝越界路径。
+     * @param requested 请求的对象路径
+     * @return 限定在授权域内的对象路径
+     */
     private String scopedPath(String requested) {
         var actor = SecurityContextHolder.get();
         if (actor == null || actor.getAuthDomain() == null) {
@@ -235,6 +240,11 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return index < 0 ? path : path.substring(index + 1);
     }
 
+    /**
+     * 将存储实例视图中的连接和配置属性转换为实体。
+     * @param instanceVO 存储实例视图
+     * @return 存储实例实体
+     */
     private CloudStorageInstanceDO toInstanceDO(CloudStorageInstanceVO instanceVO) {
         CloudStorageInstanceDO instanceDO = new CloudStorageInstanceDO();
         instanceDO.setInstanceId(instanceVO.getInstanceId());

@@ -53,6 +53,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class IpWhitelistServiceImpl implements IIpWhitelistService {
 
+    /** 授权域白名单策略的 Redis 键前缀。 */
     private static final String KEY_PREFIX = "peach:security:ip-policy:";
 
     private final IpWhitelistDao ipWhitelistDao;
@@ -154,6 +155,9 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
         }
     }
 
+    /**
+     * 校验当前授权并阻断旧白名单策略，在事务完成后重新发布策略。
+     */
     private void beginChange() {
         writeGuard.requireCurrent();
         String domain = SettingScope.domainKey();
@@ -171,6 +175,10 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
         });
     }
 
+    /**
+     * 在独立事务内获取发布锁，构建并发布指定授权域白名单策略。
+     * @param domain 授权域键
+     */
     private void publish(String domain) {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -201,6 +209,11 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
                 () -> new BusinessException("IP rule state must be 0 or 1"));
     }
 
+    /**
+     * 校验并规范化精确 IP 地址，拒绝非地址字面量。
+     * @param value 原始 IP 地址
+     * @return 规范化地址
+     */
     private String normalize(String value) {
         ThrowUtil.throwIf(value == null || value.isBlank() || !value.matches("[0-9a-fA-F:.]{2,64}")
                         || (!value.contains(".") && !value.contains(":")),

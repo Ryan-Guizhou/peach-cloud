@@ -12,9 +12,9 @@
         ROLE_ID as roleId,                                TENANT_ID as tenantId,                            ORG_ID as orgId,                                  ROLE_CODE as roleCode,
         ROLE_NAME as roleName,                            ROLE_DESC as roleDesc,                            ROLE_SCOPE as roleScope,                          ROLE_TYPE as roleType,
         IS_DELETE as isDelete,                            SKIP_URL as skipUrl,                              CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId,
-        ROLE_KEY as roleKey, STATUS as status, VERSION as version, AUTH_DOMAIN as authDomain, DOMAIN_KEY as domainKey,
-        START_TIME as startTime, END_TIME as endTime
+        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId,                        ROLE_KEY as roleKey,                              STATUS as status,
+        VERSION as version,                               AUTH_DOMAIN as authDomain,                        DOMAIN_KEY as domainKey,                          START_TIME as startTime,
+        END_TIME as endTime
     </sql>
 
     <sql id="allColumnValue">

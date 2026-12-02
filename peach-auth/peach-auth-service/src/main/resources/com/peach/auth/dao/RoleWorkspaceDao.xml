@@ -252,7 +252,8 @@
         INSERT INTO PEACH_AUTH_FUNCTION
             (ID, TENANT_ID, ORG_ID, PARTY_CODE, PARTY_TYPE, ROLE_ID, FUNC_ID, FUNC_CODE, STATE, CAN_DELEGATE, START_TIME, END_TIME, IS_DELETE, CREATED_TIME, CREATOR_ID)
         VALUES (#{id}, #{tenantId}, #{orgId}, #{partyCode}, 'ROLE', #{roleId}, #{funcId}, #{funcCode}, 'ENABLED', COALESCE(#{canDelegate}, 0), #{startTime}, #{endTime}, 0, #{createdTime}, #{creatorId})
-        ON DUPLICATE KEY UPDATE STATE = 'ENABLED', IS_DELETE = 0, CAN_DELEGATE = COALESCE(#{canDelegate}, 0), START_TIME = VALUES(START_TIME), END_TIME = VALUES(END_TIME), VERSION = VERSION + 1
+        ON DUPLICATE KEY UPDATE STATE = 'ENABLED', IS_DELETE = 0, CAN_DELEGATE = COALESCE(#{canDelegate}, 0), START_TIME = VALUES(START_TIME),
+            END_TIME = VALUES(END_TIME), VERSION = VERSION + 1
     </insert>
 
     <insert id="insertResource">
@@ -265,9 +266,12 @@
     <insert id="insertMember">
         INSERT INTO PEACH_AUTH_PARTY
             (ID, TENANT_ID, ORG_ID, ROLE_ID, USER_ID, ROLE_CODE, ROLE_TYPE, PARTY_CODE, PARTY_TYPE, SCOPE_TYPE, SCOPE_REF, STATUS, IS_DELETE, CREATED_TIME, CREATOR_ID)
-        SELECT #{id}, #{tenantId}, #{orgId}, #{roleId}, u.USER_ID, #{roleCode}, #{roleType}, u.USER_CODE, 'USER',
+        SELECT #{id}, #{tenantId}, #{orgId}, #{roleId},
+            u.USER_ID, #{roleCode}, #{roleType}, u.USER_CODE,
+            'USER',
                CASE WHEN r.ROLE_SCOPE = 'TENANT' THEN 'TENANT' ELSE 'ORG' END,
-               CASE WHEN r.ROLE_SCOPE = 'TENANT' THEN #{tenantId} ELSE #{orgId} END, 'ENABLE', 0, #{createdTime}, #{creatorId}
+               CASE WHEN r.ROLE_SCOPE = 'TENANT' THEN #{tenantId} ELSE #{orgId} END, 'ENABLE', 0, #{createdTime},
+                   #{creatorId}
         FROM PEACH_USER u JOIN PEACH_ROLE r ON r.ROLE_ID = #{roleId}
         WHERE u.USER_CODE = #{partyCode}
         ON DUPLICATE KEY UPDATE STATUS = 'ENABLE', IS_DELETE = 0, VERSION = VERSION + 1

@@ -62,7 +62,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    
+
     public LanguageVO languageSelectById(String id) {
         var row = languageDao.selectById(id);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
@@ -70,7 +70,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveLanguage(LanguageDTO data) {
         writeGuard.requireCurrent();
@@ -85,7 +85,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateLanguage(LanguageDTO data) {
         writeGuard.requireCurrent();
@@ -101,7 +101,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteLanguage(List<String> ids) {
         writeGuard.requireCurrent();
@@ -121,13 +121,13 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    
+
     public List<MulitMessageVO> messageListByKey(String messageKey) {
         return multiMessageDao.selectByMessageKey(messageKey);
     }
 
     @Override
-    
+
     public MulitMessageVO messageSelectById(String id) {
         var row = multiMessageDao.selectById(id);
         ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
@@ -135,7 +135,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveMessage(MultiMessageDTO data) {
         writeGuard.requireCurrent();
@@ -148,7 +148,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateMessage(MultiMessageDTO data) {
         writeGuard.requireCurrent();
@@ -164,7 +164,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     }
 
     @Override
-    
+
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteMessage(List<String> ids) {
         writeGuard.requireCurrent();
@@ -175,6 +175,10 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         multiMessageDao.delByIds(ids);
     }
 
+    /**
+     * 要求语言编码在当前作用域内唯一且可用。
+     * @param code 语言编码
+     */
     private void requireLanguage(String code) {
         LanguageDO query = new LanguageDO();
         query.setLanguageCode(code);

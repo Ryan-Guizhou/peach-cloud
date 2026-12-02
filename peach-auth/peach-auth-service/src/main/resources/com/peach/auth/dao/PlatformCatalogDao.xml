@@ -55,12 +55,16 @@
 
     <insert id="insertFunction">
         INSERT INTO PEACH_FUNCTION (
-            FUNC_ID, FUNC_CODE, FUNC_NAME, FUNC_DESC, PARENT_FUNC_ID, PARENT_FUNC_CODE,
-            FUNC_SCOPE, IS_GRANTABLE, IS_REQUIRED, IS_DISABLE, IS_AUTHORIZE,
+            FUNC_ID, FUNC_CODE, FUNC_NAME, FUNC_DESC,
+                PARENT_FUNC_ID, PARENT_FUNC_CODE,
+            FUNC_SCOPE, IS_GRANTABLE, IS_REQUIRED, IS_DISABLE,
+                IS_AUTHORIZE,
             VERSION, CREATED_TIME, CREATOR_ID, IS_DELETE
         ) VALUES (
-            #{funcId}, #{funcCode}, #{funcName}, #{funcDesc}, #{parentFuncId,jdbcType=VARCHAR}, #{parentFuncCode,jdbcType=VARCHAR},
-            #{funcScope}, #{isGrantable}, #{isRequired}, #{isDisable}, 1,
+            #{funcId}, #{funcCode}, #{funcName}, #{funcDesc},
+                #{parentFuncId,jdbcType=VARCHAR}, #{parentFuncCode,jdbcType=VARCHAR},
+            #{funcScope}, #{isGrantable}, #{isRequired}, #{isDisable},
+                1,
             0, #{createdTime}, #{creatorId}, 0
         )
     </insert>
@@ -77,12 +81,16 @@
 
     <insert id="insertResource">
         INSERT INTO PEACH_RESOURCE (
-            RESOURCE_ID, FUNC_ID, FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE, RESOURCE_NAME,
-            RESOURCE_SCOPE, IS_GRANTABLE, IS_REQUIRED, IS_PRIVILEGED, IS_DISABLE,
+            RESOURCE_ID, FUNC_ID, FUNC_CODE, RESOURCE_TYPE,
+                RESOURCE_CODE, RESOURCE_NAME,
+            RESOURCE_SCOPE, IS_GRANTABLE, IS_REQUIRED, IS_PRIVILEGED,
+                IS_DISABLE,
             VERSION, CREATED_TIME, CREATOR_ID, IS_DELETE
         ) VALUES (
-            #{resourceId}, #{funcId}, #{funcCode}, #{resourceType}, #{resourceCode}, #{resourceName},
-            #{resourceScope}, #{isGrantable}, #{isRequired}, #{isPrivileged}, #{isDisable},
+            #{resourceId}, #{funcId}, #{funcCode}, #{resourceType},
+                #{resourceCode}, #{resourceName},
+            #{resourceScope}, #{isGrantable}, #{isRequired}, #{isPrivileged},
+                #{isDisable},
             0, #{createdTime}, #{creatorId}, 0
         )
     </insert>

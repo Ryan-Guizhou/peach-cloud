@@ -52,10 +52,16 @@ public interface IUserService {
      */
     Response switchContext(SwitchContextDTO switchContextDTO);
 
-    /** 返回当前已验证身份和目前可切换的空间，不重建令牌或追加权限。 */
+    /**
+     * 返回当前已验证身份和目前可切换的空间，不重建令牌或追加权限。
+     * @return 当前可信身份和可切换空间的响应
+     */
     Response context();
 
-    /** 只返回当前令牌已签发的导航、按钮和API快照；最新许可需要重新认证。 */
+    /**
+     * 只返回当前令牌已签发的导航、按钮和API快照；最新许可需要重新认证。
+     * @return 当前令牌已签发的权限快照响应
+     */
     Response permissions();
 
     /**

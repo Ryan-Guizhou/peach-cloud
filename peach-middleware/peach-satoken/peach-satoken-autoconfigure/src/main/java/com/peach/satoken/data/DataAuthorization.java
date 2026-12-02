@@ -8,7 +8,7 @@ import java.util.List;
  * 单个业务操作的完整有效路径集合；业务查询必须同时使用路径约束和自身业务规则。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 public record DataAuthorization(String businessCode, String operationCode, List<AuthorizationPath> paths)
         implements Serializable {

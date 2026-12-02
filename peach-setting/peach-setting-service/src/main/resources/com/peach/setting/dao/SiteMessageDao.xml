@@ -7,10 +7,10 @@
     </sql>
 
     <sql id="allColumnAlias">
-        ID as id,                                         MESSAGE_CODE as messageCode,                     TENANT_ID as tenantId,                           ORG_ID as orgId,
-        RECEIVER_ID as receiverId,                        TITLE_MESSAGE_KEY as titleMessageKey,            CONTENT_MESSAGE_KEY as contentMessageKey,         MESSAGE_TYPE as messageType,
-        SOURCE_TYPE as sourceType,                       SOURCE_CODE as sourceCode,                       READ_FLAG as readFlag,                           SEND_STATUS as sendStatus,
-        CREATED_TIME as createdTime,                     CREATOR_ID as creatorId,                         MODIFY_TIME as modifyTime,                       MODIFIER_ID as modifierId
+        ID as id,                                         MESSAGE_CODE as messageCode,                      TENANT_ID as tenantId,                            ORG_ID as orgId,
+        RECEIVER_ID as receiverId,                        TITLE_MESSAGE_KEY as titleMessageKey,             CONTENT_MESSAGE_KEY as contentMessageKey,         MESSAGE_TYPE as messageType,
+        SOURCE_TYPE as sourceType,                        SOURCE_CODE as sourceCode,                        READ_FLAG as readFlag,                            SEND_STATUS as sendStatus,
+        CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
 
     <insert id="batchInsert">

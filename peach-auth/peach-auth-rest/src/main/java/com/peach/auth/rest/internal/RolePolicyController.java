@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 五区工作区的数据、字段与作用域入口，初次敏感任命限定平台受保护流程。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Indexed
 @Validated

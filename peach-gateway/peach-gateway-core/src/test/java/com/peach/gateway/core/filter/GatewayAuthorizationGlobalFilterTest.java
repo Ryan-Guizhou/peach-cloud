@@ -45,6 +45,9 @@ class GatewayAuthorizationGlobalFilterTest {
                 HttpStatus.INTERNAL_SERVER_ERROR, "Authentication service error");
     }
 
+    /**
+     * 验证权限存储缺失时受保护请求被拒绝。
+     */
     @Test
     void shouldRejectProtectedRequestWhenPermissionStoreIsMissing() {
         GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
@@ -61,6 +64,9 @@ class GatewayAuthorizationGlobalFilterTest {
         verifyNoInteractions(chain);
     }
 
+    /**
+     * 验证权限存储缺失时显式公开接口仍然可用。
+     */
     @Test
     void shouldKeepExplicitPublicEndpointAvailableWhenPermissionStoreIsMissing() {
         GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
@@ -76,6 +82,9 @@ class GatewayAuthorizationGlobalFilterTest {
         assertThat(exchange.getResponse().getStatusCode()).isNull();
     }
 
+    /**
+     * 验证缺少作用域上下文时拒绝接口授权。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldRejectApiPermissionWhileScopeContextIsMissing() {
@@ -97,6 +106,9 @@ class GatewayAuthorizationGlobalFilterTest {
         verify(redis, never()).opsForSet();
     }
 
+    /**
+     * 验证账号授权版本阻断或过期时不会继续读取权限。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldRejectBlockedOrStaleAccountVersionBeforeReadingPermissions() {

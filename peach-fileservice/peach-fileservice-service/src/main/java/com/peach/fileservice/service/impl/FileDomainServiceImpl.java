@@ -647,6 +647,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return requireRecord(fileId, "DETAIL");
     }
 
+    /**
+     * 读取文件记录并校验指定操作对该记录的访问权限。
+     * @param fileId 文件标识
+     * @param operation 待校验操作
+     * @return 已授权文件记录
+     */
     private FileRecordVO requireRecord(String fileId, String operation) {
         FileRecordVO recordVO = fileRecordDao.selectDetailByFileId(fileId);
         if (recordVO == null) {

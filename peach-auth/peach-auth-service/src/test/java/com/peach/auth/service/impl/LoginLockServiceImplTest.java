@@ -33,6 +33,9 @@ class LoginLockServiceImplTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    /**
+     * 验证未知 Redis 锁定响应不被解释为未锁定。
+     */
     @Test
     void shouldRejectUnknownLockStatus() {
         when(redis.execute(any(RedisScript.class), anyList(), anyString()))
@@ -42,6 +45,9 @@ class LoginLockServiceImplTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    /**
+     * 验证仅明确的成功解锁状态允许登录继续。
+     */
     @Test
     void shouldAcceptExplicitUnlockedStatus() {
         when(redis.execute(any(RedisScript.class), anyList(), anyString()))
@@ -56,6 +62,9 @@ class LoginLockServiceImplTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    /**
+     * 验证登录失败记录中的永久锁定标志及次数能够正确解析。
+     */
     @Test
     void shouldParsePermanentFailureRecord() {
         when(redis.execute(any(RedisScript.class), anyList(),
@@ -68,6 +77,9 @@ class LoginLockServiceImplTest {
         assertThat(status.getFailCount()).isEqualTo(10);
     }
 
+    /**
+     * 验证不一致的失败记录被拒绝，而不是解释为可登录。
+     */
     @Test
     void shouldRejectInconsistentFailureRecord() {
         when(redis.execute(any(RedisScript.class), anyList(),

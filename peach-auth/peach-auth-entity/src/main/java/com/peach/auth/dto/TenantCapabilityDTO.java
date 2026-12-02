@@ -15,7 +15,7 @@ import java.io.Serializable;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 @Data
 @Schema(description = "租户能力配置命令")

@@ -380,7 +380,8 @@
     <insert id="assignMemberOrganization">
         INSERT INTO PEACH_USER_ORG (ID, TENANT_ID, USER_ID, ORG_ID, IS_DEFAULT, STATUS, IS_DELETE, CREATED_TIME, CREATOR_ID)
         VALUES (#{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR}, #{orgId,jdbcType=VARCHAR},
-            #{isDefault,jdbcType=BOOLEAN}, 'ENABLE', 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR})
+            #{isDefault,jdbcType=BOOLEAN}, 'ENABLE', 0, #{now,jdbcType=VARCHAR},
+                #{actor,jdbcType=VARCHAR})
         ON DUPLICATE KEY UPDATE STATUS = 'ENABLE', IS_DEFAULT = VALUES(IS_DEFAULT), IS_DELETE = 0,
             MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{actor,jdbcType=VARCHAR}
     </insert>

@@ -233,6 +233,11 @@ public class TenantServiceImpl implements ITenantService {
                 () -> new BusinessException("The record has changed, refresh and retry"));
     }
 
+    /**
+     * 读取可信平台主体，拒绝租户域或缺失的安全上下文。
+     * @return 当前可信平台主体
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private UserContext actor() {
         UserContext actor = SecurityContextHolder.get();
         ThrowUtil.throwIf(actor == null || !"PLATFORM".equals(actor.getAuthDomain()),
@@ -240,6 +245,10 @@ public class TenantServiceImpl implements ITenantService {
         return actor;
     }
 
+    /**
+     * 从当前可信平台主体填充租户修改审计字段。
+     * @param tenant 待持久化的租户记录
+     */
     private void audit(TenantDO tenant) {
         UserContext user = actor();
         tenant.setModifierId(user.getUserId());

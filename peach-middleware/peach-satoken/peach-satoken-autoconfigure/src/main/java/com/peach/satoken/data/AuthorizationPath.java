@@ -12,7 +12,7 @@ import java.time.format.ResolverStyle;
  * 不可跨路径拼接的角色分配、操作、记录和字段许可。
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/1
+ * @CreateTime 2026/12/1 00:00
  */
 public record AuthorizationPath(String assignmentId, String roleId, String tenantId, String userId,
                                 String scopeType, String scopeRef, String anchorPath,

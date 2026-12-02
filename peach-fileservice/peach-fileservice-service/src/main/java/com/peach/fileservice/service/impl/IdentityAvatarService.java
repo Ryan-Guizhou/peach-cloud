@@ -42,6 +42,11 @@ public class IdentityAvatarService {
     @Value("${peach.file.identity-provider:}")
     private String provider;
 
+    /**
+     * 校验全局账号身份及头像文件限制，上传并登记头像。
+     * @param file 待上传头像文件
+     * @return 头像上传结果
+     */
     @Transactional(rollbackFor = Exception.class)
     public FileUploadVO upload(MultipartFile file) {
         String userId = currentUser();
@@ -82,6 +87,11 @@ public class IdentityAvatarService {
         }
     }
 
+    /**
+     * 为当前账号所属头像生成短期签名访问地址。
+     * @param id 头像文件标识
+     * @return 包含有效期的签名地址
+     */
     public FileDownloadUrlVO url(String id) {
         Map<String, Object> row = requireOwned(id, currentUser());
         var signed = storage.generatePresignedUrl((String) row.get("provider"), PresignedUrlRequest.builder()
@@ -111,6 +121,12 @@ public class IdentityAvatarService {
         dao.deleteOwned(id, userId, DateUtil.nowTime());
     }
 
+    /**
+     * 读取指定账号所属头像记录，不允许访问其他账号头像。
+     * @param id 头像文件标识
+     * @param userId 所属账号标识
+     * @return 头像存储记录
+     */
     private Map<String, Object> requireOwned(String id, String userId) {
         Map<String, Object> row = dao.selectOwned(id, userId);
         if (row == null) {
@@ -119,6 +135,10 @@ public class IdentityAvatarService {
         return row;
     }
 
+    /**
+     * 从可信安全上下文取得当前全局账号标识。
+     * @return 当前账号标识
+     */
     private String currentUser() {
         var actor = SecurityContextHolder.get();
         if (actor == null || actor.getUserId() == null) {

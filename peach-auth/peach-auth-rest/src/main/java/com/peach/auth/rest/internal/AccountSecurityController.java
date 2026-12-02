@@ -30,6 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AccountSecurityController {
     private final AccountSecurityService service;
 
+    /**
+     * 将账号激活请求限定为受邀账号及账号编码方式，再发放验证挑战。
+     * @param input 受邀账号激活挑战请求
+     * @return 挑战发放结果
+     */
     @PostMapping("/activation/start")
     @Operation(summary = "发送受邀账号激活验证码")
     public Response activation(@Validated @RequestBody AccountChallengeDTO input) {

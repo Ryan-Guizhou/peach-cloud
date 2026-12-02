@@ -332,6 +332,12 @@ public class MemberService {
         return result;
     }
 
+    /**
+     * 在当前管理租户内锁定成员并核对命令版本，不存在或并发变更时拒绝。
+     * @param input 包含成员业务ID和预期版本的命令
+     * @return 已锁定且版本一致的成员
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private MemberVO requireMember(MemberCommandDTO input) {
         MemberVO row = members.lockMember(AdminScope.actor().getTenantId(), input.getMemberId());
         ThrowUtil.throwIf(row == null || input.getVersion() == null || !Objects.equals(input.getVersion(), row.getVersion()),
@@ -343,6 +349,11 @@ public class MemberService {
         return new RecordOwnership(member.getTenantId(), null, null, member.getUserId());
     }
 
+    /**
+     * 读取成员真实机构归属并组装租户及机构级所有权，供完整路径授权判断。
+     * @param member 已限定租户的成员投影
+     * @return 当前成员的记录所有权集合
+     */
     private List<RecordOwnership> ownerships(MemberVO member) {
         List<RecordOwnership> records = new ArrayList<>();
         records.add(tenantOwnership(member));
@@ -357,6 +368,11 @@ public class MemberService {
         return records;
     }
 
+    /**
+     * 根据同一路径的字段许可投影成员目录，工作联系方式仅脱敏展示或隐藏。
+     * @param member 待安全投影的成员记录
+     * @param authorization 完整数据授权路径
+     */
     private void project(MemberVO member, DataAuthorization authorization) {
         member.setAdministrator(members.countMemberAdministrator(member.getTenantId(), member.getUserId(), DateUtil.nowTime()) > 0);
         List<RecordOwnership> records = ownerships(member);
@@ -366,6 +382,13 @@ public class MemberService {
         member.setWorkEmail(email ? DesensitizeUtil.maskEmail(SensitiveFieldCipher.decrypt(member.getWorkEmail())) : null);
     }
 
+    /**
+     * 要求至少一条允许该记录且明确授予字段编辑权的完整路径，否则拒绝修改。
+     * @param authorization 完整数据授权路径
+     * @param records 目标成员记录所有权
+     * @param field 已注册字段编码
+     * @throws BusinessException 校验或授权条件不满足
+     */
     private void requireEditable(DataAuthorization authorization, List<RecordOwnership> records, String field) {
         boolean allowed = records.stream().anyMatch(record -> authorization.paths().stream()
                 .filter(path -> path.allows(record)).anyMatch(path -> path.fields() != null && path.fields().stream()
@@ -373,6 +396,11 @@ public class MemberService {
         ThrowUtil.throwIf(!allowed, () -> new BusinessException("Work contact editing permission is missing"));
     }
 
+    /**
+     * 只提取成员对应的账号展示字段，不复制工作联系方式或角色关系。
+     * @param member 成员安全投影
+     * @return 账号身份展示投影
+     */
     private UserVO identityProjection(MemberVO member) {
         UserVO user = new UserVO();
         user.setUserId(member.getUserId());

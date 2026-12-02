@@ -63,6 +63,9 @@ class UserProfileServiceImplTest {
     private final UserProfileServiceImpl service = new UserProfileServiceImpl(users, history, files, mapper,
             mock(StringRedisTemplate.class), locks, transactions, cleanup);
 
+    /**
+     * 准备可信身份上下文与用户资料服务依赖。
+     */
     @BeforeEach
     void setUp() {
         UserContext context = new UserContext();
@@ -86,6 +89,9 @@ class UserProfileServiceImplTest {
         SecurityContextHolder.clear();
     }
 
+    /**
+     * 验证缺少可信身份时拒绝读取当前用户资料。
+     */
     @Test
     void shouldRejectProfileRequestWithoutTrustedIdentity() {
         SecurityContextHolder.clear();
@@ -96,6 +102,9 @@ class UserProfileServiceImplTest {
         verifyNoInteractions(users, history, files);
     }
 
+    /**
+     * 验证当前用户不存在时不会回退到其他账号。
+     */
     @Test
     void shouldRejectMissingCurrentUserWithoutFallingBackToOtherAccounts() {
         assertThatThrownBy(service::getCurrentProfile).isInstanceOf(IllegalStateException.class)
@@ -105,6 +114,9 @@ class UserProfileServiceImplTest {
         verifyNoInteractions(history, files);
     }
 
+    /**
+     * 验证本地头像关联回滚后仍保留持久化清理候选。
+     */
     @Test
     void shouldKeepDurableCleanupCandidateWhenLocalAssociationRollsBack() {
         MockMultipartFile file = prepareUpload();
@@ -118,6 +130,9 @@ class UserProfileServiceImplTest {
         assertThat(transactions.committed).isFalse();
     }
 
+    /**
+     * 验证超额头像清理仅登记候选，不在资料事务内执行删除。
+     */
     @Test
     void shouldRegisterOverflowCleanupWithoutDeletingInsideProfileTransaction() {
         MockMultipartFile file = prepareUpload();

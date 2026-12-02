@@ -32,6 +32,10 @@ public class AuthorizationRecovery {
         recover(false);
     }
 
+    /**
+     * 执行权限域恢复；失败时保留待恢复状态并记录异常类型，不伪造成功。
+     * @param invalidate 是否先失效现有授权世代
+     */
     private void recover(boolean invalidate) {
         try {
             changes.recoverAll(invalidate);

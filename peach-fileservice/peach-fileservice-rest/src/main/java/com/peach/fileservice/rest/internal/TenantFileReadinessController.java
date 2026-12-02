@@ -27,6 +27,11 @@ public class TenantFileReadinessController {
 
     private final CloudStorageManagerService storage;
 
+    /**
+     * 校验租户检查授权并检测默认存储供应商是否可用。
+     * @param tenantId 待检查租户标识
+     * @return 就绪检查结果
+     */
     @PostMapping("/file/internal/tenant/check")
     public Response check(@RequestParam String tenantId) {
         TrustedServiceContext.requireAction("tenant.check", tenantId);

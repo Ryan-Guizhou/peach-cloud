@@ -344,17 +344,21 @@
     </select>
     <insert id="seedTenantDictionary">
         INSERT INTO PEACH_DICT_TYPE (ID, DICT_CODE, DICT_NAME, MODULE_CODE, SORT_ORDER, STATUS,
-            TENANT_ID, ORG_ID, AUTH_DOMAIN, DOMAIN_KEY, SCOPE_REF, IS_DELETE, CREATED_TIME)
+            TENANT_ID, ORG_ID, AUTH_DOMAIN, DOMAIN_KEY,
+                SCOPE_REF, IS_DELETE, CREATED_TIME)
         VALUES (MD5(CONCAT('tenant-setting-dict:', #{tenantId,jdbcType=VARCHAR})), 'ORG_TYPE', '业务机构类型',
-            'AUTH', 0, 1, #{tenantId,jdbcType=VARCHAR}, NULL, 'TENANT',
+            'AUTH', 0, 1, #{tenantId,jdbcType=VARCHAR},
+                NULL, 'TENANT',
             CONCAT('TENANT:', #{tenantId,jdbcType=VARCHAR}), 'TENANT', 0, #{now,jdbcType=VARCHAR})
         ON DUPLICATE KEY UPDATE DOMAIN_KEY = DOMAIN_KEY
     </insert>
     <insert id="seedTenantLanguage">
         INSERT INTO PEACH_LANGUAGE (ID, LANGUAGE_CODE, LANGUAGE_NAME, NATIVE_NAME, STATUS, DEFAULT_FLAG,
-            SORT_ORDER, TENANT_ID, ORG_ID, AUTH_DOMAIN, DOMAIN_KEY, SCOPE_REF, IS_DELETE, CREATED_TIME)
+            SORT_ORDER, TENANT_ID, ORG_ID, AUTH_DOMAIN,
+                DOMAIN_KEY, SCOPE_REF, IS_DELETE, CREATED_TIME)
         VALUES (MD5(CONCAT('tenant-setting-language:', #{tenantId,jdbcType=VARCHAR})), 'zh-CN', '简体中文',
-            '简体中文', 1, 1, 0, #{tenantId,jdbcType=VARCHAR}, NULL, 'TENANT',
+            '简体中文', 1, 1, 0,
+                #{tenantId,jdbcType=VARCHAR}, NULL, 'TENANT',
             CONCAT('TENANT:', #{tenantId,jdbcType=VARCHAR}), 'TENANT', 0, #{now,jdbcType=VARCHAR})
         ON DUPLICATE KEY UPDATE DOMAIN_KEY = DOMAIN_KEY
     </insert>
@@ -368,9 +372,11 @@
     </select>
     <insert id="seedTenantDictionaryItems">
         INSERT INTO PEACH_DICT_ITEM (ID, DICT_CODE, ITEM_CODE, ITEM_VALUE, SORT_ORDER, STATUS,
-            TENANT_ID, ORG_ID, AUTH_DOMAIN, DOMAIN_KEY, SCOPE_REF, IS_DELETE, CREATED_TIME)
+            TENANT_ID, ORG_ID, AUTH_DOMAIN, DOMAIN_KEY,
+                SCOPE_REF, IS_DELETE, CREATED_TIME)
         SELECT MD5(CONCAT('tenant-setting-org-type:', #{tenantId,jdbcType=VARCHAR}, ':', kinds.ITEM_CODE)),
-            'ORG_TYPE', kinds.ITEM_CODE, kinds.ITEM_VALUE, kinds.SORT_ORDER, 1,
+            'ORG_TYPE', kinds.ITEM_CODE, kinds.ITEM_VALUE, kinds.SORT_ORDER,
+                1,
             #{tenantId,jdbcType=VARCHAR}, NULL, 'TENANT', CONCAT('TENANT:', #{tenantId,jdbcType=VARCHAR}),
             'TENANT', 0, #{now,jdbcType=VARCHAR}
         FROM (SELECT 'DEPARTMENT' AS ITEM_CODE, '部门' AS ITEM_VALUE, 1 AS SORT_ORDER
