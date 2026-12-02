@@ -50,7 +50,8 @@ class PlatformNavigationServiceTest {
      */
     @Test
     void shouldRejectTenantActorBeforeNavigationLookup() {
-        when(platform.requireSuperAdmin()).thenThrow(new BusinessException("Platform administrator context is required"));
+        when(platform.requirePermission("platformCatalog:view", null))
+                .thenThrow(new BusinessException("Platform administrator context is required"));
 
         assertThatThrownBy(() -> service.selectMenu("menu")).isInstanceOf(BusinessException.class);
 

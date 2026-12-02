@@ -29,7 +29,7 @@
         </foreach>
     </insert>
 
-    <select id="selectByQO" resultType="com.peach.setting.vo.SiteMessageVO">
+    <select id="selectByQO" parameterType="com.peach.setting.qo.SiteMessageQO" resultType="com.peach.setting.vo.SiteMessageVO">
         <include refid="identity" />
         SELECT <include refid="allColumnAlias" /> FROM PEACH_SITE_MESSAGE
         WHERE TENANT_ID = #{trustedTenant} AND RECEIVER_ID = #{trustedUser}
