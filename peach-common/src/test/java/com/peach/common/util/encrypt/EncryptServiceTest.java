@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EncryptServiceTest {
 
     @AfterEach
@@ -58,12 +59,16 @@ class EncryptServiceTest {
         assertThat(service.decrypt(legacyCipherText)).isEqualTo("legacy-secret");
     }
 
+    /**
+     * 验证 AES 缺少显式密钥时拒绝解析，不再回退至构件内固定密钥。
+     */
     @Test
-    void missingConfiguredKeyFallsBackToClasspathDefaultKey() {
+    void missingConfiguredKeyFailsClosed() {
         System.clearProperty(EncryptConst.AES_KEY_PROPERTY);
 
-        assertThat(EncryptKeyResolver.resolve(EncryptKeyProfile.AES))
-                .isEqualTo("PEACH/COMMON/202503/Ryan_Guizhou".getBytes(StandardCharsets.UTF_8));
+        assertThatThrownBy(() -> EncryptKeyResolver.resolve(EncryptKeyProfile.AES))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("AES encryption key is not configured");
     }
 
     private static String legacyAesCbcEncrypt(String plainText) throws Exception {
