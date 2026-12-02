@@ -14,6 +14,7 @@ import com.peach.log.core.*;
 import com.peach.log.dao.UserOperLogDao;
 import com.peach.log.interceptor.UserOperLogInterceptor;
 import com.peach.satoken.context.*;
+import com.peach.satoken.support.ButtonPermissionService;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.*;
@@ -70,7 +71,7 @@ class AdminWorkspaceDatabaseTest {
         }
         SqlSessionFactory factory = new SqlSessionFactoryBuilder().build(config);
         String tenant = uuid(), org = uuid();
-        UserContext actor = new UserContext(); actor.setUserId("fixture"); actor.setUserCode("fixture"); actor.setTenantId(tenant); actor.setOrgId(org);
+        UserContext actor = new UserContext(); actor.setAuthDomain("TENANT"); actor.setUserId("fixture"); actor.setUserCode("fixture"); actor.setTenantId(tenant); actor.setOrgId(org);
         SecurityContextHolder.set(actor);
         try (SqlSession session = factory.openSession(false)) {
             try {
@@ -112,11 +113,11 @@ class AdminWorkspaceDatabaseTest {
                 delegable.setOpType("BUTTON");
                 delegable.setResourceCode("fixture:read");
                 doReturn(List.of(delegable)).when(workspaceDao).delegableResources(any());
-                var roles = new RoleServiceImpl(roleDao,(tenantId, type) -> "RL0001",workspaceDao);
-                RoleDTO create = new RoleDTO(); create.setRoleCode("FIXTURE_ROLE"); create.setRoleName("角色筛选样例"); create.setRoleType("CUSTOM"); roles.add(create);
+                var roles = new RoleServiceImpl(roleDao,(tenantId, type) -> "RL0001",workspaceDao, mock(AuthorizationChangeService.class));
+                RoleDTO create = new RoleDTO(); create.setRoleCode("FIXTURE_ROLE"); create.setRoleName("角色筛选样例"); create.setRoleType("CUSTOM"); create.setRoleScope("ORG"); roles.add(create);
                 RoleQO roleQuery = new RoleQO(); roleQuery.setKeyword("筛选"); var rolePage = roles.pageList(roleQuery); assertEquals(1,rolePage.getTotal());
                 RoleVO role = rolePage.getList().getFirst();
-                var service = new RoleWorkspaceService(roleDao,workspaceDao,functionDao,resourceDao,mock(LoginPermissionCacheRefresher.class),mock(AuthLogSupport.class));
+                var service = new RoleWorkspaceService(roleDao,workspaceDao,functionDao,resourceDao,mock(LoginPermissionCacheRefresher.class),mock(AuthLogSupport.class),mock(AuthorizationChangeService.class));
                 var initial = service.get(role.getRoleId());
                 RoleWorkspaceDTO grant = new RoleWorkspaceDTO(); grant.setRoleId(role.getRoleId()); grant.setRevision(initial.getRevision()); grant.setFuncCodes(List.of("FIXTURE")); grant.setResourceKeys(List.of(RoleWorkspaceService.key("FIXTURE","BUTTON","fixture:read")));
                 service.saveGrants(grant);
@@ -142,7 +143,7 @@ class AdminWorkspaceDatabaseTest {
                 target.success(Map.of("password","private fixture value")); assertThrows(IllegalStateException.class,target::failure);
                 var records=UserOperLogQueue.getInstance().getAllUserOperLog(); assertEquals(2,records.size());
                 for(var record:records) { assertEquals(tenant,record.getTenantId()); assertEquals(org,record.getOrgId()); assertNull(record.getResponseData()); assertFalse(record.getOptContent().contains("private")); UserOperLogQueue.getInstance().addOperLogQueue(record); }
-                var logger=new UserOperLogServiceImpl(session.getMapper(UserOperLogDao.class),factory); new UserOperLogTask(logger).handleUserOperLog(); logger.batchInsert(records);
+                var logger=new UserOperLogServiceImpl(session.getMapper(UserOperLogDao.class),mock(ButtonPermissionService.class),factory); new UserOperLogTask(logger).handleUserOperLog(); logger.batchInsert(records);
                 try (SqlSession read=factory.openSession()) {
                     var dao=read.getMapper(UserOperLogDao.class); var filter=new com.peach.log.entity.UserOperLogDO(); filter.setTenantId(tenant); filter.setOrgId(org);
                     assertEquals(2,dao.count(filter)); assertEquals(Set.of("Y","N"),records.stream().map(r -> dao.selectById(r.getId()).getIsSuccess()).collect(java.util.stream.Collectors.toSet()));

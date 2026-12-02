@@ -18,6 +18,9 @@ import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -57,9 +60,11 @@ class UserAuthVersionRecoveryTest {
 
     private final DistributedLockTemplate accountLock = mock(DistributedLockTemplate.class);
 
+    private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
+
     private final UserServiceImpl service = new UserServiceImpl(availability, users, organizations, null, null,
             locks, mock(LoginInitConfigSupport.class), null, versions, accountLock,
-            new MockEnvironment(), tickets, mock(TenantOwnerInvitationService.class), mock(PlatformMemberService.class), null, null, null, null);
+            new MockEnvironment(), tickets, mock(TenantOwnerInvitationService.class), mock(PlatformMemberService.class), null, transactionManager, null, null);
 
     private final SelectContextDTO input = new SelectContextDTO();
 
@@ -68,6 +73,8 @@ class UserAuthVersionRecoveryTest {
      */
     @BeforeEach
     void setUp() {
+        when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+                .thenReturn(new SimpleTransactionStatus());
         input.setTicket("fixture-ticket");
         input.setTenantId("tenant-a");
         input.setOrgId("org-a");

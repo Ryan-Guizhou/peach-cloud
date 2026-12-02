@@ -319,7 +319,6 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @Transactional(rollbackFor = Exception.class)
     public FileMultipartPartVO prepareMultipartPart(FileMultipartPartUrlDTO data) {
         writeGuard.requireCurrent();
         FileUploadSessionVO sessionVO = requireActiveSession(data.getSessionId());

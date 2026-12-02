@@ -6,6 +6,7 @@ import com.peach.auth.dao.TenantDao;
 import com.peach.auth.dto.OrganizationDTO;
 import com.peach.auth.entity.OrganizationDO;
 import com.peach.auth.service.impl.OrganizationServiceImpl;
+import com.peach.auth.service.support.AuthorizationChangeService;
 import com.peach.auth.vo.OrganizationVO;
 import com.peach.auth.vo.TenantVO;
 import com.peach.common.exception.BusinessException;
@@ -42,7 +43,8 @@ class OrganizationScopeTest {
     private final OrganizationDao organizationDao = mock(OrganizationDao.class);
     private final TenantDao tenantDao = mock(TenantDao.class);
     private final RoleWorkspaceDao workspaceDao = mock(RoleWorkspaceDao.class);
-    private final OrganizationServiceImpl service = new OrganizationServiceImpl(organizationDao, tenantDao, workspaceDao);
+    private final OrganizationServiceImpl service = new OrganizationServiceImpl(
+            mock(AuthorizationChangeService.class), organizationDao, tenantDao, workspaceDao);
 
     private TenantVO tenant;
     private UserContext actor;
@@ -53,6 +55,7 @@ class OrganizationScopeTest {
     @BeforeEach
     void setUp() {
         actor = new UserContext();
+        actor.setAuthDomain("TENANT");
         actor.setUserId("actor");
         actor.setTenantId("tenant");
         actor.setOrgId(CHILD_ID);

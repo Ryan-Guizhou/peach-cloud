@@ -8,7 +8,6 @@ import com.peach.auth.vo.*;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.*;
 import org.junit.jupiter.api.*;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -23,20 +22,24 @@ import static org.mockito.ArgumentMatchers.*;
 class RoleWorkspaceSecurityTest {
     RoleDao roles; RoleWorkspaceDao dao; FunctionDao functions; ResourceDao resources;
     LoginPermissionCacheRefresher refresh; RoleWorkspaceService service; RoleVO role;
+    AuthorizationChangeService changes;
     @BeforeEach void setup() {
         roles=mock(RoleDao.class);dao=mock(RoleWorkspaceDao.class);functions=mock(FunctionDao.class);resources=mock(ResourceDao.class);refresh=mock(LoginPermissionCacheRefresher.class);
-        service=new RoleWorkspaceService(roles,dao,functions,resources,refresh,mock(AuthLogSupport.class));
-        UserContext actor=new UserContext();actor.setTenantId("tenant");actor.setOrgId("org");actor.setUserId("user");SecurityContextHolder.set(actor);
+        changes = mock(AuthorizationChangeService.class);
+        service = new RoleWorkspaceService(roles, dao, functions, resources, refresh, mock(AuthLogSupport.class), changes);
+        UserContext actor=new UserContext();actor.setAuthDomain("TENANT");actor.setTenantId("tenant");actor.setOrgId("org");actor.setUserId("user");SecurityContextHolder.set(actor);
         role=new RoleVO();role.setRoleId("id");role.setRoleCode("ROLE");role.setTenantId("tenant");role.setOrgId("org");role.setRoleType("CUSTOM");role.setRoleScope("ORG");
     }
-    @AfterEach void clear() { SecurityContextHolder.clear(); if(TransactionSynchronizationManager.isSynchronizationActive()) TransactionSynchronizationManager.clearSynchronization(); }
+    @AfterEach void clear() { SecurityContextHolder.clear(); }
     /**
      * 构造租户授权和角色已存在的测试前置条件，允许随后单独覆盖能力上限。
      */
     void allow() {
         when(dao.lockTenantAuthority("tenant")).thenReturn("tenant");when(dao.hasPermission(any(),anyString())).thenReturn(1);when(roles.selectById("id")).thenReturn(role);when(dao.lockRole(eq("id"),any())).thenReturn(role);
-        var f=new FunctionVO();f.setFuncCode("VALID");when(functions.selectByQO(any())).thenReturn(List.of(f));
-        when(dao.entitledFunctionCodes("tenant")).thenReturn(List.of("VALID"));
+        var f = new FunctionVO();
+        f.setFuncId("valid-function-id");
+        f.setFuncCode("VALID");
+        when(dao.availableFunctions("tenant")).thenReturn(List.of(f));
     }
     @Test void missingPermissionStopsBeforeReadingRoleData() {
         assertThrows(BusinessException.class,()->service.get("id"));verifyNoInteractions(roles,functions,resources);
@@ -56,7 +59,8 @@ class RoleWorkspaceSecurityTest {
     @Test
     void shouldRejectFunctionOutsideTenantEntitlementBeforeWriting() {
         allow();
-        when(dao.entitledFunctionCodes("tenant")).thenReturn(List.of());
+        when(dao.availableFunctions("tenant")).thenReturn(List.of());
+        when(dao.delegableFunctionCodes(any())).thenReturn(List.of("VALID"));
         var current = service.get("id");
         var command = new RoleWorkspaceDTO();
         command.setRoleId("id");
@@ -76,11 +80,26 @@ class RoleWorkspaceSecurityTest {
         verify(dao,never()).updateDefault(any(),anyString());
         command.setSkipUrl("/allowed");service.saveDefault(command);verify(dao).updateDefault(role,"/allowed");
     }
-    @Test void cacheRefreshWaitsForCommit() {
-        allow();when(dao.delegableFunctionCodes(any())).thenReturn(List.of("VALID"));var current=service.get("id");RoleWorkspaceDTO command=new RoleWorkspaceDTO();command.setRoleId("id");command.setRevision(current.getRevision());command.setFuncCodes(List.of("VALID"));command.setResourceKeys(List.of());
-        TransactionSynchronizationManager.initSynchronization();service.saveGrants(command);verifyNoInteractions(refresh);
-        TransactionSynchronizationManager.getSynchronizations().forEach(callback->callback.afterCommit());
-        verify(refresh).refreshUsersByRole("tenant","org","ROLE");
+    /**
+     * 验证新增角色授权在持久授权屏障建立后才写入，不再依赖旧的逐用户缓存刷新。
+     */
+    @Test
+    void shouldEstablishBarrierBeforeWritingRoleGrant() {
+        allow();
+        when(dao.delegableFunctionCodes(any())).thenReturn(List.of("VALID"));
+        RoleWorkspaceDTO command = new RoleWorkspaceDTO();
+        command.setRoleId("id");
+        command.setRevision(service.get("id").getRevision());
+        command.setFuncCodes(List.of("VALID"));
+        command.setResourceKeys(List.of());
+
+        service.saveGrants(command);
+
+        var order = inOrder(changes, dao);
+        order.verify(changes).beginTenantChange("tenant");
+        order.verify(dao).lockTenantAuthority("tenant");
+        order.verify(dao).insertFunction(any());
+        verifyNoInteractions(refresh);
     }
     /**
      * 验证仅持有按钮权限及租户能力并不具备转授权。

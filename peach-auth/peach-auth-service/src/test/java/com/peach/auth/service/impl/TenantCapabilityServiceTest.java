@@ -4,6 +4,8 @@ import com.peach.auth.dao.PlatformCatalogDao;
 import com.peach.auth.dao.TenantDao;
 import com.peach.auth.dao.TenantEntitlementDao;
 import com.peach.auth.dto.TenantCapabilityDTO;
+import com.peach.auth.service.support.AuthorizationChangeService;
+import com.peach.auth.service.support.SecurityAuditService;
 import com.peach.auth.vo.FunctionVO;
 import com.peach.auth.vo.ResourceVO;
 import com.peach.auth.vo.TenantCapabilityVO;
@@ -16,10 +18,10 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -39,7 +41,11 @@ class TenantCapabilityServiceTest {
 
     private final TenantEntitlementDao entitlement = mock(TenantEntitlementDao.class);
 
-    private final TenantCapabilityService service = new TenantCapabilityService(platform, tenantDao, catalog, entitlement);
+    private final AuthorizationChangeService changes = mock(AuthorizationChangeService.class);
+
+    private final SecurityAuditService audit = mock(SecurityAuditService.class);
+
+    private final TenantCapabilityService service = new TenantCapabilityService(changes, audit, platform, tenantDao, catalog, entitlement);
 
     private TenantVO tenant;
 
@@ -51,7 +57,7 @@ class TenantCapabilityServiceTest {
         UserContext actor = new UserContext();
         actor.setUserId("platform-user");
         actor.setAuthDomain("PLATFORM");
-        when(platform.requireSuperAdminForWrite()).thenReturn(actor);
+        when(platform.requirePermissionForWrite("tenantCapability:write", "tenant")).thenReturn(actor);
         tenant = new TenantVO();
         tenant.setTenantId("tenant");
         tenant.setStatus("PENDING");
@@ -74,16 +80,22 @@ class TenantCapabilityServiceTest {
     }
 
     /**
-     * 验证当前开通操作不适用于活跃租户，并在定义读取前拒绝。
+     * 验证活跃租户变更能力前先阻断旧授权世代，再写入新许可。
      */
     @Test
-    void shouldRejectActiveTenantBeforeReadingDefinitions() {
+    void shouldEstablishBarrierBeforeChangingActiveTenantCapabilities() {
         tenant.setStatus("ACTIVE");
+        tenant.setActivatedTime("2026-12-01 00:00:00");
+        when(catalog.lockFunction("function")).thenReturn(function("function", null));
+        when(entitlement.insertManualFunction(anyString(), eq("tenant"), eq("function"),
+                eq("platform-user"), anyString())).thenReturn(1);
 
-        assertThatThrownBy(() -> service.changeState(command("FUNCTION", "function", "ENABLED", null)))
-                .isInstanceOf(BusinessException.class);
+        service.changeState(command("FUNCTION", "function", "ENABLED", null));
 
-        verifyNoInteractions(catalog, entitlement);
+        var order = inOrder(changes, entitlement);
+        order.verify(changes).beginTenantChange("tenant");
+        order.verify(entitlement).insertManualFunction(anyString(), eq("tenant"), eq("function"),
+                eq("platform-user"), anyString());
     }
 
     /**
