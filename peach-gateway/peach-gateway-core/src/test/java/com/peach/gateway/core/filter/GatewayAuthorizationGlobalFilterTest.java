@@ -4,6 +4,7 @@ import com.peach.common.constant.SaTokenConstant;
 import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import com.peach.gateway.core.security.GatewayTokenContext;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.data.redis.RedisConnectionFailureException;
@@ -13,11 +14,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -65,20 +68,34 @@ class GatewayAuthorizationGlobalFilterTest {
     }
 
     /**
-     * 验证权限存储缺失时显式公开接口仍然可用。
+     * 验证权限存储缺失时显式公开接口仍然可用，且下游不会收到伪造的身份请求头。
      */
     @Test
     void shouldKeepExplicitPublicEndpointAvailableWhenPermissionStoreIsMissing() {
         GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
                 new GatewaySaTokenProperties(), mock(ObjectProvider.class), null);
         MockServerWebExchange exchange = MockServerWebExchange.from(
-                MockServerHttpRequest.post("/api/auth/login").build());
+                MockServerHttpRequest.post("/api/auth/login")
+                        .header("X-Peach-Service-Signature", "untrusted")
+                        .header("X-Peach-Target-Tenant", "untrusted")
+                        .header("X-User-Id", "untrusted")
+                        .header("X-Tenant-Id", "untrusted")
+                        .header("X-Org-Id", "untrusted")
+                        .header("X-Request-Id", "request-id")
+                        .build());
         GatewayFilterChain chain = mock(GatewayFilterChain.class);
-        when(chain.filter(exchange)).thenReturn(Mono.empty());
+        when(chain.filter(any(ServerWebExchange.class))).thenReturn(Mono.empty());
 
         filter.filter(exchange, chain).block(Duration.ofSeconds(3));
 
-        verify(chain).filter(exchange);
+        ArgumentCaptor<ServerWebExchange> captor = ArgumentCaptor.forClass(ServerWebExchange.class);
+        verify(chain).filter(captor.capture());
+        var request = captor.getValue().getRequest();
+        assertThat(request.getURI()).isEqualTo(exchange.getRequest().getURI());
+        assertThat(request.getMethod()).isEqualTo(exchange.getRequest().getMethod());
+        assertThat(request.getHeaders()).doesNotContainKeys("X-Peach-Service-Signature",
+                "X-Peach-Target-Tenant", "X-User-Id", "X-Tenant-Id", "X-Org-Id");
+        assertThat(request.getHeaders().getFirst("X-Request-Id")).isEqualTo("request-id");
         assertThat(exchange.getResponse().getStatusCode()).isNull();
     }
 
