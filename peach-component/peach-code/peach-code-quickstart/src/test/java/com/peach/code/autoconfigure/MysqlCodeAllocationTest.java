@@ -47,12 +47,12 @@ class MysqlCodeAllocationTest {
         jdbc = new JdbcTemplate(dataSource);
         manager = new DataSourceTransactionManager(dataSource);
         generator = new PeachCodeGenerator(jdbc, new CodeProperties(), manager);
-        jdbc.execute("CREATE TABLE PEACH_CODE_RULE (TENANT_ID VARCHAR(32),CODE_TYPE VARCHAR(32),"
+        jdbc.execute("CREATE TABLE PEACH_CODE_RULE (CODE_NAMESPACE VARCHAR(48) NOT NULL,TENANT_ID VARCHAR(32),CODE_TYPE VARCHAR(32),"
                 + "CODE_PREFIX VARCHAR(32),MAX_CODE_WIDTH INT,CURRENT_VALUE BIGINT,STATUS VARCHAR(16),"
-                + "MODIFY_TIME VARCHAR(23),PRIMARY KEY(TENANT_ID,CODE_TYPE))");
-        jdbc.execute("CREATE TABLE PEACH_CODE_ISSUED(TENANT_ID VARCHAR(32),CODE_TYPE VARCHAR(32),"
-                + "CODE_VALUE VARCHAR(64),SEQUENCE_VALUE BIGINT,CREATED_TIME VARCHAR(23),PRIMARY KEY(TENANT_ID,CODE_VALUE))");
-        jdbc.update("INSERT INTO PEACH_CODE_RULE VALUES('T001','MENU','M',5,0,'ENABLE',NULL)");
+                + "MODIFY_TIME VARCHAR(23),PRIMARY KEY(CODE_NAMESPACE,CODE_PREFIX),UNIQUE(CODE_NAMESPACE,CODE_TYPE))");
+        jdbc.execute("CREATE TABLE PEACH_CODE_ISSUED(CODE_NAMESPACE VARCHAR(48) NOT NULL,TENANT_ID VARCHAR(32),CODE_TYPE VARCHAR(32),"
+                + "CODE_VALUE VARCHAR(64),SEQUENCE_VALUE BIGINT,CREATED_TIME VARCHAR(23),PRIMARY KEY(CODE_NAMESPACE,CODE_VALUE))");
+        jdbc.update("INSERT INTO PEACH_CODE_RULE VALUES('TENANT:T001','T001','MENU','M',5,0,'ENABLE',NULL)");
     }
 
     @Test
@@ -71,7 +71,7 @@ class MysqlCodeAllocationTest {
         assertThat(generator.next("T001", "MENU")).isEqualTo("M00001");
         jdbc.update("UPDATE PEACH_CODE_RULE SET CODE_PREFIX='M0000',MAX_CODE_WIDTH=1");
         // Seed an older code whose rendered form collides after prefix/width editing.
-        jdbc.update("INSERT INTO PEACH_CODE_ISSUED VALUES('T001','ROLE','M00002',1,NULL)");
+        jdbc.update("INSERT INTO PEACH_CODE_ISSUED VALUES('TENANT:T001','T001','ROLE','M00002',1,NULL)");
         assertThatThrownBy(() -> generator.next("T001", "MENU")).isInstanceOf(CodeGeneratorException.class);
         assertThat(jdbc.queryForObject("SELECT CURRENT_VALUE FROM PEACH_CODE_RULE", Long.class)).isEqualTo(1L);
     }
@@ -150,7 +150,7 @@ class MysqlCodeAllocationTest {
 
     @Test
     void twoInstancesSerializeAllocationsAndTenantsRemainIsolated() throws Exception {
-        jdbc.update("INSERT INTO PEACH_CODE_RULE VALUES('T002','MENU','M',5,0,'ENABLE',NULL)");
+        jdbc.update("INSERT INTO PEACH_CODE_RULE VALUES('TENANT:T002','T002','MENU','M',5,0,'ENABLE',NULL)");
         var other = new PeachCodeGenerator(jdbc, new CodeProperties(), manager);
         var start = new CountDownLatch(1);
         List<Future<String>> pending = new ArrayList<>();

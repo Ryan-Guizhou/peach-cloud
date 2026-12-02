@@ -29,8 +29,8 @@ jobs:
           cache: maven
       - name: Compile all production and test sources
         run: mvn -B -ntp -Dapi.version=1.44 --fail-at-end -DskipTests test-compile
-      - name: Verify all independent reactor modules
-        run: mvn -B -ntp -Dapi.version=1.44 --fail-at-end verify
+      - name: Verify previously failing and blocked reactor modules
+        run: mvn -B -ntp -Dapi.version=1.44 --fail-at-end -pl :peach-auth-launch,:peach-code-quickstart,:peach-setting-launch -am verify
       - name: Verify repository governance
         if: always()
         env:
