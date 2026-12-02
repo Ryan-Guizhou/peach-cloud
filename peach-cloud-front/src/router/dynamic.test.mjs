@@ -14,7 +14,7 @@ before(async () => {
   ;({ buildAdminRoutes, buildMenuItems, fallbackAdminRoutes } = await server.ssrLoadModule('/src/router/dynamic.ts'))
 })
 
-test('all implemented business pages have a canonical route and can appear in an authorized administrator menu', () => {
+test('all implemented business pages have a canonical route and appear only in their authorized domain', () => {
   const pages = readdirSync(new URL('../views/', import.meta.url), { recursive: true })
     .map(path => path.replaceAll('\\', '/'))
     .filter(path => path.endsWith('/index.vue') && !path.startsWith('auth/') && !path.startsWith('error/'))
@@ -25,8 +25,20 @@ test('all implemented business pages have a canonical route and can appear in an
     menuList: fallbackAdminRoutes.map((route, i) => ({ menuUrl: route.path, menuCode: `M${i}`, isLeaf: 1 })),
     permissionList: fallbackAdminRoutes.flatMap(route => route.meta.permissionCode ? [route.meta.permissionCode] : []),
   }
-  assert.equal(buildMenuItems(info).length, pages.length)
-  assert.equal(buildAdminRoutes(info).length, pages.length)
+  const platformPaths = new Set(['/tenant', '/platform-members', '/platform-catalog'])
+  const commonPaths = new Set(['/workspace', '/profile'])
+  const expectedPlatformPaths = [...platformPaths, ...commonPaths].sort()
+  const expectedTenantPaths = fallbackAdminRoutes.map(route => route.path)
+    .filter(path => !platformPaths.has(path)).sort()
+  const tenant = { ...info, authDomain: 'TENANT' }
+  const platform = { ...info, authDomain: 'PLATFORM' }
+  assert.deepEqual(buildMenuItems(tenant).map(item => item.path).sort(), expectedTenantPaths)
+  assert.deepEqual(buildAdminRoutes(tenant).map(route => route.path).sort(), expectedTenantPaths)
+  assert.deepEqual(buildMenuItems(platform).map(item => item.path).sort(), expectedPlatformPaths)
+  assert.deepEqual(buildAdminRoutes(platform).map(route => route.path).sort(), expectedPlatformPaths)
+
+  const withoutMemberPermission = { ...tenant, permissionList: tenant.permissionList.filter(code => code !== 'member:view' && code !== 'tenantProfile:view') }
+  assert.equal(buildMenuItems(withoutMemberPermission).some(item => item.path === '/members' || item.path === '/tenant-profile'), false)
 })
 
 test('known page URL cannot resolve to the workspace component through stale backend data', () => {

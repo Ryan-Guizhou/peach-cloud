@@ -34,6 +34,8 @@ export const fallbackAdminRoutes: AdminRouteConfig[] = [
   ...schedulerRoutes,
   { path: '/workspace', name: 'workspace-overview', componentPath: 'workspace/overview', meta: { title: '工作台', menuCode: 'workspace' } },
   { path: '/user', name: 'user-manage', componentPath: 'system/user', meta: { title: '用户管理', menuCode: 'user', permissionCode: 'user:view' } },
+  { path: '/members', name: 'tenant-members', componentPath: 'system/member', meta: { title: '企业成员', menuCode: 'member', permissionCode: 'member:view' } },
+  { path: '/tenant-profile', name: 'tenant-profile', componentPath: 'system/tenant-profile', meta: { title: '企业信息', menuCode: 'tenantProfile', permissionCode: 'tenantProfile:view' } },
   { path: '/tenant', name: 'tenant-manage', componentPath: 'system/tenant', meta: { title: '租户管理', menuCode: 'tenant', permissionCode: 'tenant:view' } },
   { path: '/platform-members', name: 'platform-members', componentPath: 'system/platform-member', meta: { title: '平台成员', menuCode: 'platformMember', permissionCode: 'platformMember:view' } },
   { path: '/platform-catalog', name: 'platform-catalog', componentPath: 'system/platform-catalog', meta: { title: '全局目录', menuCode: 'platformCatalog', permissionCode: 'platformCatalog:view' } },
