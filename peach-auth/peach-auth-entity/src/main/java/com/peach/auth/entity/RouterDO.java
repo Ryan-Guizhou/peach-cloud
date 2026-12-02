@@ -78,4 +78,23 @@ public class RouterDO extends PeachDO implements Serializable {
     @Schema(description = "是否删除")
     private Integer isDelete;
 
+    @Column(name = "FUNC_ID")
+    @Schema(description = "关联全局功能业务ID")
+    private String funcId;
+
+    @Column(name = "VERSION")
+    @Schema(description = "定义版本")
+    private Long version;
+
+    @Column(name = "IS_DISABLE")
+    @Schema(description = "是否禁用")
+    private Integer isDisable;
+
+    @Column(name = "GLOBAL_ROUTER_CODE", insertable = false, updatable = false)
+    @Schema(description = "全局路由唯一编码")
+    private String globalRouterCode;
+
+    @Column(name = "GLOBAL_ROUTER_URL", insertable = false, updatable = false)
+    @Schema(description = "全局路由唯一地址")
+    private String globalRouterUrl;
 }

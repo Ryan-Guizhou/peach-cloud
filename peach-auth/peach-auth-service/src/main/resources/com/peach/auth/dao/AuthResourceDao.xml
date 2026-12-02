@@ -300,10 +300,101 @@
         FROM PEACH_AUTH_RESOURCE
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
           AND ORG_ID = #{orgId,jdbcType=VARCHAR}
-          AND IS_DELETE = 0
-          AND PARTY_CODE IN
-        <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
-            #{item,jdbcType=VARCHAR}
-        </foreach>
+          AND ROLE_ID IS NULL AND FUNC_ID IS NULL AND DEFINITION_RESOURCE_ID IS NULL
+          AND COALESCE(IS_DELETE, 0) = 0
+          AND OP_TYPE IN ('API', 'BUTTON')
+          AND EXISTS (
+              SELECT 1
+              FROM PEACH_AUTH_FUNCTION af
+              INNER JOIN PEACH_FUNCTION f
+                  ON f.TENANT_ID = af.TENANT_ID
+                 AND f.FUNC_CODE = af.FUNC_CODE
+              INNER JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = f.TENANT_ID
+              WHERE af.TENANT_ID = PEACH_AUTH_RESOURCE.TENANT_ID
+                AND af.ORG_ID = PEACH_AUTH_RESOURCE.ORG_ID
+                AND af.PARTY_CODE = PEACH_AUTH_RESOURCE.PARTY_CODE
+                AND af.FUNC_CODE = PEACH_AUTH_RESOURCE.FUNC_CODE
+                AND af.PARTY_TYPE = 'ROLE'
+                AND af.ROLE_ID IS NULL AND af.FUNC_ID IS NULL
+                AND tf.STATE = 'ENABLED'
+                AND COALESCE(tf.IS_DELETE, 0) = 0
+                AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND af.STATE IN ('ENABLE', 'ENABLED')
+                AND COALESCE(af.IS_DELETE, 0) = 0
+                AND COALESCE(f.IS_DELETE, 0) = 0
+                AND COALESCE(f.IS_DISABLE, 0) = 0
+          )
+          AND EXISTS (
+              SELECT 1
+              FROM PEACH_RESOURCE r
+              INNER JOIN PEACH_TENANT_RESOURCE tr ON tr.RESOURCE_ID = r.RESOURCE_ID AND tr.TENANT_ID = r.TENANT_ID
+              WHERE r.TENANT_ID = PEACH_AUTH_RESOURCE.TENANT_ID
+                AND tr.STATE = 'ENABLED'
+                AND COALESCE(tr.IS_DELETE, 0) = 0
+                AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND r.FUNC_CODE = PEACH_AUTH_RESOURCE.FUNC_CODE
+                AND r.RESOURCE_TYPE = PEACH_AUTH_RESOURCE.OP_TYPE
+                AND r.RESOURCE_CODE = PEACH_AUTH_RESOURCE.RESOURCE_CODE
+                AND COALESCE(r.IS_DELETE, 0) = 0
+                AND COALESCE(r.IS_DISABLE, 0) = 0
+          )
+        <choose>
+            <when test="partyCodes != null and partyCodes.size() > 0">
+                AND PARTY_CODE IN
+                <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
+                    #{item,jdbcType=VARCHAR}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+
+    <sql id="stableResourceJoins">
+        <include refid="com.peach.auth.dao.AuthFunctionDao.stableFunctionJoins" />
+        JOIN PEACH_RESOURCE d ON d.FUNC_ID = f.FUNC_ID
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = r.TENANT_ID AND tr.RESOURCE_ID = d.RESOURCE_ID
+        LEFT JOIN PEACH_AUTH_RESOURCE a ON a.ROLE_ID = r.ROLE_ID AND a.FUNC_ID = f.FUNC_ID
+          AND a.DEFINITION_RESOURCE_ID = d.RESOURCE_ID AND a.OP_TYPE = d.RESOURCE_TYPE
+          AND a.STATE = 'ENABLED' AND COALESCE(a.IS_DELETE, 0) = 0
+          AND (a.START_TIME IS NULL OR a.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (a.END_TIME IS NULL OR a.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+    </sql>
+
+    <sql id="stableResourceConditions">
+        <include refid="com.peach.auth.dao.AuthFunctionDao.stableFunctionConditions" />
+          AND d.TENANT_ID IS NULL AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED') AND d.IS_GRANTABLE = 1
+          AND d.RESOURCE_TYPE IN ('API', 'BUTTON')
+          AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+          AND tr.STATE = 'ENABLED' AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND ((r.ROLE_TYPE = 'SYSTEM' AND r.ROLE_KEY = 'TENANT_ADMIN' AND d.IS_PRIVILEGED = 0)
+            OR (af.ID IS NOT NULL AND a.RESOURCE_ID IS NOT NULL))
+    </sql>
+
+    <select id="selectStableByBinding" resultType="com.peach.auth.vo.AuthResourceVO">
+        SELECT DISTINCT
+        COALESCE(a.RESOURCE_ID, d.RESOURCE_ID) as resourceId, r.TENANT_ID as tenantId,                         r.ORG_ID as orgId,                               r.ROLE_CODE as partyCode,
+        r.ROLE_ID as roleId,                              f.FUNC_ID as funcId,                             d.RESOURCE_ID as definitionResourceId,
+        d.FUNC_CODE as funcCode,                          d.RESOURCE_TYPE as opType,                       d.RESOURCE_CODE as resourceCode,                  d.RESOURCE_NAME as resourceName,
+        a.CAN_DELEGATE as canDelegate
+        <include refid="stableResourceJoins" />
+        <include refid="stableResourceConditions" />
+    </select>
+    <select id="snapshotExpiry" resultType="string">
+        SELECT MIN(deadline) FROM (
+            SELECT END_DATE as deadline FROM PEACH_USER WHERE USER_ID = #{actor.userId}
+            UNION ALL SELECT INVLIDATE FROM PEACH_USER WHERE USER_ID = #{actor.userId}
+            UNION ALL SELECT END_TIME FROM PEACH_AUTH_PARTY WHERE USER_ID = #{actor.userId} AND TENANT_ID = #{actor.tenantId} AND STATUS = 'ENABLE' AND COALESCE(IS_DELETE, 0) = 0
+            UNION ALL SELECT END_TIME FROM PEACH_ROLE WHERE TENANT_ID = #{actor.tenantId} AND STATUS = 'ENABLE' AND COALESCE(IS_DELETE, 0) = 0
+            UNION ALL SELECT END_TIME FROM PEACH_AUTH_FUNCTION WHERE TENANT_ID = #{actor.tenantId} AND STATE IN ('ENABLE', 'ENABLED') AND COALESCE(IS_DELETE, 0) = 0
+            UNION ALL SELECT END_TIME FROM PEACH_AUTH_RESOURCE WHERE TENANT_ID = #{actor.tenantId} AND STATE = 'ENABLED' AND COALESCE(IS_DELETE, 0) = 0
+            UNION ALL SELECT END_TIME FROM PEACH_TENANT_FUNCTION WHERE TENANT_ID = #{actor.tenantId} AND STATE = 'ENABLED' AND COALESCE(IS_DELETE, 0) = 0
+            UNION ALL SELECT END_TIME FROM PEACH_TENANT_RESOURCE WHERE TENANT_ID = #{actor.tenantId} AND STATE = 'ENABLED' AND COALESCE(IS_DELETE, 0) = 0
+        ) deadlines WHERE deadline IS NOT NULL AND deadline &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
     </select>
 </mapper>

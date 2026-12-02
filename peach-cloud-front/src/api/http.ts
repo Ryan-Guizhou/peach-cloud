@@ -20,9 +20,19 @@ http.interceptors.request.use((config) => {
 })
 
 http.interceptors.response.use(
-  response => response,
+  (response) => {
+    const sentToken = response.config.headers.get('Authorization')
+    if (sentToken && sentToken !== readAuthSession()?.token) {
+      return Promise.reject(new axios.CanceledError('会话已切换，忽略旧请求结果'))
+    }
+    return response
+  },
   (error: unknown) => {
     if (axios.isAxiosError(error)) {
+      const sentToken = error.config?.headers.get('Authorization')
+      if (sentToken && sentToken !== readAuthSession()?.token) {
+        return Promise.reject(new axios.CanceledError('会话已切换，忽略旧请求结果'))
+      }
       if (error.response?.status === 401) {
         clearAuthSession()
         const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`

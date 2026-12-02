@@ -21,6 +21,11 @@
 
         <dependency>
             <groupId>com.peach</groupId>
+            <artifactId>peach-email-starter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.peach</groupId>
             <artifactId>peach-scheduler-starter</artifactId>
         </dependency>
 

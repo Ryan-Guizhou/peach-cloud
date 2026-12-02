@@ -14,6 +14,14 @@ sa-token:
   is-log: true
 
 peach:
+  security:
+    authorization-url: ${PEACH_AUTHORIZATION_URL:http://peach-auth:18081/auth/authorization/evaluate}
+  internal-service:
+    signing-key: ${PEACH_SERVICE_SIGNING_KEY:}
+    keys:
+      peach-auth: ${PEACH_AUTH_SERVICE_VERIFY_KEY:}
+    actions:
+      peach-auth: tenant.initialize,tenant.check,platform.loginConfig,identity.avatar.cleanup
   satoken:
     dao:
       enabled: true
@@ -34,52 +42,10 @@ peach:
       public-endpoints:
         - method: OPTIONS
           path: /**
-        - method: ANY
-          path: /login
-        - method: ANY
-          path: /logout
-        - method: ANY
-          path: /register
-        - method: ANY
-          path: /getCaptcha
-        - method: ANY
-          path: /checkCaptcha
-        - method: ANY
-          path: /init
-        - method: ANY
-          path: /doc.html
-        - method: ANY
-          path: /swagger-resources
-        - method: ANY
-          path: /swagger-resources/**
-        - method: ANY
-          path: /webjars
-        - method: ANY
-          path: /webjars/**
-        - method: ANY
-          path: /v3/api-docs
-        - method: ANY
-          path: /v3/api-docs/**
-        - method: ANY
-          path: /v2/api-docs
-        - method: ANY
-          path: /v2/api-docs/**
-        - method: ANY
-          path: /actuator
-        - method: ANY
-          path: /actuator/**
-        - method: ANY
-          path: /health
-        - method: ANY
-          path: health
-        - method: ANY
-          path: /sse
-        - method: ANY
-          path: /sse/**
-        - method: ANY
-          path: /favicon.ico
         - method: POST
           path: /auth/login
+        - method: POST
+          path: /auth/selectContext
         - method: POST
           path: /auth/logout
         - method: POST
@@ -94,51 +60,23 @@ peach:
           path: /auth/checkCaptcha
         - method: POST
           path: /auth/init
+        - method: POST
+          path: /auth/security/activation/start
+        - method: POST
+          path: /auth/security/activate
+        - method: POST
+          path: /auth/security/recovery/start
+        - method: POST
+          path: /auth/security/reset
         - method: GET
           path: /auth/rsa-public-key
-        - method: ANY
-          path: /doc.html
-        - method: ANY
-          path: /swagger-resources
-        - method: ANY
-          path: /swagger-resources/**
-        - method: ANY
-          path: /webjars
-        - method: ANY
-          path: /webjars/**
-        - method: ANY
-          path: /v3/api-docs
-        - method: ANY
-          path: /v3/api-docs/**
-        - method: ANY
-          path: /v2/api-docs
-        - method: ANY
-          path: /v2/api-docs/**
-        - method: ANY
-          path: /actuator
-        - method: ANY
-          path: /actuator/**
-        - method: ANY
+        - method: GET
           path: /health
-        - method: ANY
-          path: /sse
-        - method: ANY
-          path: /sse/**
-        - method: ANY
+        - method: GET
+          path: /actuator/health
+        - method: GET
+          path: /actuator/health/readiness
+        - method: GET
+          path: /actuator/health/liveness
+        - method: GET
           path: /favicon.ico
-        - method: GET
-          path: /auth/v3/api-docs
-        - method: GET
-          path: /file/v3/api-docs
-        - method: GET
-          path: /message/v3/api-docs
-        - method: GET
-          path: /setting/v3/api-docs
-        - method: GET
-          path: /generator/v3/api-docs
-        - method: GET
-          path: /monitor/v3/api-docs
-        - method: GET
-          path: /monitor/actuator/**
-        - method: GET
-          path: /monitor/health

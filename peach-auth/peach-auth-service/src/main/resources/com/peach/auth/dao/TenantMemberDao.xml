@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.TenantMemberDao">
+    <insert id="appointAdministrator">
+        INSERT INTO PEACH_AUTH_PARTY (ID, TENANT_ID, ROLE_ID, USER_ID, ROLE_CODE, ROLE_TYPE,
+            PARTY_CODE, PARTY_TYPE, SCOPE_TYPE, SCOPE_REF,
+                STATUS, VERSION, CREATED_TIME, CREATOR_ID,
+                IS_DELETE)
+        SELECT #{id,jdbcType=VARCHAR}, r.TENANT_ID, r.ROLE_ID, u.USER_ID,
+            r.ROLE_CODE, r.ROLE_TYPE,
+            u.USER_CODE, 'USER', 'TENANT', r.TENANT_ID,
+                'ENABLE', 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR},
+                0
+        FROM PEACH_ROLE r JOIN PEACH_USER u ON u.USER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE r.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND r.ROLE_KEY = 'TENANT_ADMIN'
+          AND r.ROLE_TYPE = 'SYSTEM' AND r.AUTH_DOMAIN = 'TENANT' AND r.STATUS = 'ENABLE' AND r.IS_DELETE = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+          AND (u.START_DATE IS NULL OR u.START_DATE = '' OR u.START_DATE &lt;= #{now,jdbcType=VARCHAR})
+          AND (u.END_DATE IS NULL OR u.END_DATE = '' OR u.END_DATE &gt; #{now,jdbcType=VARCHAR})
+          AND (r.START_TIME IS NULL OR r.START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (r.END_TIME IS NULL OR r.END_TIME &gt; #{now,jdbcType=VARCHAR})
+        ON DUPLICATE KEY UPDATE STATUS = 'ENABLE', IS_DELETE = 0, START_TIME = NULL, END_TIME = NULL,
+            VERSION = VERSION + 1, MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{actor,jdbcType=VARCHAR}
+    </insert>
+
+    <update id="revokeAdministrator">
+        UPDATE PEACH_AUTH_PARTY p JOIN PEACH_ROLE r ON r.ROLE_ID = p.ROLE_ID AND r.TENANT_ID = p.TENANT_ID
+        SET p.STATUS = 'DISABLE', p.VERSION = p.VERSION + 1,
+            p.MODIFY_TIME = #{now,jdbcType=VARCHAR}, p.MODIFIER_ID = #{actor,jdbcType=VARCHAR}
+        WHERE p.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND p.USER_ID = #{userId,jdbcType=VARCHAR}
+          AND p.PARTY_TYPE = 'USER' AND p.IS_DELETE = 0 AND p.STATUS = 'ENABLE'
+          AND r.ROLE_KEY = 'TENANT_ADMIN' AND r.ROLE_TYPE = 'SYSTEM' AND r.AUTH_DOMAIN = 'TENANT'
+    </update>
+    <sql id="readyOwnerInvitation">
+        FROM PEACH_TENANT_MEMBER m
+        JOIN PEACH_TENANT t ON t.TENANT_ID = m.TENANT_ID
+        JOIN PEACH_ORGANIZATION o ON o.ORG_ID = t.ROOT_ORG_ID AND o.TENANT_ID = t.TENANT_ID
+        JOIN PEACH_TENANT_INIT_TASK root_task
+          ON root_task.TENANT_ID = t.TENANT_ID AND root_task.TASK_CODE = 'AUTH_ROOT'
+        JOIN PEACH_TENANT_INIT_TASK role_task
+          ON role_task.TENANT_ID = t.TENANT_ID AND role_task.TASK_CODE = 'AUTH_ROLE'
+        JOIN PEACH_TENANT_INIT_TASK owner_task
+          ON owner_task.TENANT_ID = t.TENANT_ID AND owner_task.TASK_CODE = 'AUTH_OWNER'
+        WHERE m.USER_ID = #{userId,jdbcType=VARCHAR}
+          AND m.MEMBER_TYPE = 'OWNER'
+          AND m.STATUS = 'PENDING'
+          AND m.IS_DELETE = 0
+          AND t.DELETED = 0
+          AND t.STATUS = 'PENDING'
+          AND t.INIT_STATUS = 'RUNNING'
+          AND COALESCE(o.IS_DELETE, 0) = 0
+          AND o.ORG_TYPE = 'ROOT'
+          AND o.PARENT_ORG_ID IS NULL
+          AND o.ORG_LEVEL = 0
+          AND o.STATUS IN ('ENABLE', '1')
+          AND root_task.STATUS = 'SUCCESS' AND root_task.IS_DELETE = 0
+          AND role_task.STATUS = 'SUCCESS' AND role_task.IS_DELETE = 0
+          AND owner_task.STATUS = 'PENDING' AND owner_task.IS_DELETE = 0
+    </sql>
+
+    <sql id="invitationColumns">
+        m.MEMBER_ID AS memberId, m.VERSION AS version, t.TENANT_ID AS tenantId,
+        t.TENANT_NAME AS tenantName, o.ORG_ID AS orgId, o.ORG_NAME AS orgName
+    </sql>
+
+    <insert id="insertPendingOwner">
+        INSERT INTO PEACH_TENANT_MEMBER (
+            ID, MEMBER_ID, TENANT_ID, USER_ID,
+            MEMBER_TYPE, STATUS, VERSION, CREATED_TIME,
+            CREATOR_ID, IS_DELETE
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{memberId,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR},
+            'OWNER', 'PENDING', 0, #{now,jdbcType=VARCHAR},
+            #{actorId,jdbcType=VARCHAR}, 0
+        )
+    </insert>
+
+    <select id="selectReadyOwnerInvitations" resultType="com.peach.auth.vo.TenantOwnerInvitationVO">
+        SELECT <include refid="invitationColumns" />
+        <include refid="readyOwnerInvitation" />
+        ORDER BY m.CREATED_TIME, m.MEMBER_ID
+        LIMIT 100
+    </select>
+
+    <select id="selectReadyOwnerInvitation" resultType="com.peach.auth.vo.TenantOwnerInvitationVO">
+        SELECT <include refid="invitationColumns" />
+        <include refid="readyOwnerInvitation" />
+          AND m.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND m.MEMBER_ID = #{memberId,jdbcType=VARCHAR}
+          AND m.VERSION = #{version,jdbcType=BIGINT}
+    </select>
+
+    <update id="acceptOwner">
+        UPDATE PEACH_TENANT_MEMBER
+        SET STATUS = 'ENABLE',
+            JOIN_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND USER_ID = #{userId,jdbcType=VARCHAR}
+          AND MEMBER_ID = #{memberId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND MEMBER_TYPE = 'OWNER'
+          AND STATUS = 'PENDING'
+          AND IS_DELETE = 0
+    </update>
+    <sql id="memberColumns">
+        m.MEMBER_ID as memberId,                          m.USER_ID as userId,                              u.USER_CODE as userCode,                          u.USER_NAME as userName,
+        m.MEMBER_TYPE as memberType,                      m.STATUS as status,                               m.VERSION as version,                            m.MOBILE_PHONE as mobilePhone,
+        m.EMAIL as workEmail,                            m.TENANT_ID as tenantId,                          m.INVITE_STATE as invitationDeliveryState
+    </sql>
+
+    <sql id="memberPathConditions">
+        <choose>
+            <when test="path.scopeType == 'TENANT'">AND #{path.scopeRef,jdbcType=VARCHAR} = m.TENANT_ID</when>
+            <when test="path.scopeType == 'ORG'">AND o.ORG_ID = #{path.scopeRef,jdbcType=VARCHAR}</when>
+            <when test="path.scopeType == 'ORG_SUBTREE'">AND o.ORG_PATH LIKE CONCAT(#{path.anchorPath,jdbcType=VARCHAR}, '%')</when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+        <choose>
+            <when test="path.dataScope == 'TENANT_ALL'">AND 1 = 1</when>
+            <when test="path.dataScope == 'SELF'">AND m.USER_ID = #{path.userId,jdbcType=VARCHAR}</when>
+            <when test="path.dataScope == 'ORG'">
+                <choose>
+                    <when test="path.scopeType == 'TENANT'">AND o.ORG_ID = #{path.workOrgId,jdbcType=VARCHAR}</when>
+                    <otherwise>AND o.ORG_ID = #{path.scopeRef,jdbcType=VARCHAR}</otherwise>
+                </choose>
+            </when>
+            <when test="path.dataScope == 'ORG_AND_CHILDREN'">
+                <choose>
+                    <when test="path.scopeType == 'TENANT'">AND o.ORG_PATH LIKE CONCAT(#{path.workOrgPath,jdbcType=VARCHAR}, '%')</when>
+                    <otherwise>AND o.ORG_PATH LIKE CONCAT(#{path.anchorPath,jdbcType=VARCHAR}, '%')</otherwise>
+                </choose>
+            </when>
+            <when test="path.dataScope == 'CUSTOM' and path.policyCode == 'ORG_SET' and path.policyReferences != null and path.policyReferences.size() > 0">
+                AND o.ORG_ID IN
+                <foreach collection="path.policyReferences" item="reference" open="(" separator="," close=")">#{reference,jdbcType=VARCHAR}</foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectMemberRows" resultType="com.peach.auth.vo.MemberVO">
+        SELECT <include refid="memberColumns" />
+        FROM PEACH_TENANT_MEMBER m JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        WHERE m.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND m.IS_DELETE = 0 AND COALESCE(u.IS_DELETE, 0) = 0
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (u.USER_CODE LIKE CONCAT('%', #{query.keyword,jdbcType=VARCHAR}, '%')
+                OR u.USER_NAME LIKE CONCAT('%', #{query.keyword,jdbcType=VARCHAR}, '%'))
+        </if>
+        <if test="query.memberId != null and query.memberId != ''">AND m.MEMBER_ID = #{query.memberId,jdbcType=VARCHAR}</if>
+        <if test="query.userId != null and query.userId != ''">AND m.USER_ID = #{query.userId,jdbcType=VARCHAR}</if>
+        <if test="query.userIds != null">
+            <choose>
+                <when test="!query.userIds.isEmpty()">
+                    AND m.USER_ID IN <foreach collection="query.userIds" item="user" open="(" close=")" separator=",">#{user,jdbcType=VARCHAR}</foreach>
+                </when>
+                <otherwise>AND 1 = 0</otherwise>
+            </choose>
+        </if>
+        <if test="query.orgId != null and query.orgId != ''">
+            AND EXISTS (SELECT 1 FROM PEACH_USER_ORG requested_org
+                WHERE requested_org.TENANT_ID = m.TENANT_ID AND requested_org.USER_ID = m.USER_ID
+                  AND requested_org.ORG_ID = #{query.orgId,jdbcType=VARCHAR}
+                  AND requested_org.STATUS IN ('ENABLE', '1') AND requested_org.IS_DELETE = 0)
+        </if>
+        AND (
+            1 = 0
+            <foreach collection="authorization.paths" item="path">
+                OR (
+                    m.TENANT_ID = #{path.tenantId,jdbcType=VARCHAR}
+                    AND EXISTS (
+                        SELECT 1 FROM (SELECT 1 AS anchor) seed
+                        LEFT JOIN PEACH_USER_ORG uo ON uo.TENANT_ID = m.TENANT_ID AND uo.USER_ID = m.USER_ID
+                            AND uo.IS_DELETE = 0 AND uo.STATUS IN ('ENABLE', '1')
+                        LEFT JOIN PEACH_ORGANIZATION o ON o.TENANT_ID = uo.TENANT_ID AND o.ORG_ID = uo.ORG_ID
+                            AND o.IS_DELETE = 0 AND o.STATUS IN ('ENABLE', '1') AND o.ORG_TYPE != 'ROOT'
+                        WHERE 1 = 1 <include refid="memberPathConditions" />
+                    )
+                )
+            </foreach>
+        )
+        ORDER BY m.CREATED_TIME DESC, m.MEMBER_ID
+    </select>
+
+    <select id="lockMember" resultType="com.peach.auth.vo.MemberVO">
+        SELECT <include refid="memberColumns" />
+        FROM PEACH_TENANT_MEMBER m JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        WHERE m.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND m.MEMBER_ID = #{memberId,jdbcType=VARCHAR}
+          AND m.IS_DELETE = 0 AND COALESCE(u.IS_DELETE, 0) = 0 FOR UPDATE
+    </select>
+
+    <select id="selectActiveMember" resultType="com.peach.auth.vo.MemberVO">
+        SELECT m.MEMBER_ID as memberId, m.USER_ID as userId, m.TENANT_ID as tenantId, m.VERSION as version
+        FROM PEACH_TENANT_MEMBER m JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        WHERE m.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND m.USER_ID = #{userId,jdbcType=VARCHAR}
+          AND m.STATUS = 'ENABLE' AND m.IS_DELETE = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+    </select>
+
+    <insert id="insertPendingMember">
+        INSERT INTO PEACH_TENANT_MEMBER (ID, MEMBER_ID, TENANT_ID, USER_ID, MEMBER_TYPE,
+            STATUS, VERSION, CREATED_TIME, CREATOR_ID,
+                IS_DELETE)
+        VALUES (#{id,jdbcType=VARCHAR}, #{memberId,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR},
+            #{userId,jdbcType=VARCHAR}, 'MEMBER', 'PENDING', 0,
+                #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR}, 0)
+    </insert>
+
+    <select id="selectPendingMemberInvitations" resultType="com.peach.auth.vo.TenantOwnerInvitationVO">
+        SELECT m.MEMBER_ID as memberId, m.VERSION as version, t.TENANT_ID as tenantId,
+            t.TENANT_NAME as tenantName, NULL as orgId, NULL as orgName
+        FROM PEACH_TENANT_MEMBER m JOIN PEACH_TENANT t ON t.TENANT_ID = m.TENANT_ID
+        WHERE m.USER_ID = #{userId,jdbcType=VARCHAR} AND m.MEMBER_TYPE = 'MEMBER'
+          AND m.STATUS = 'PENDING' AND m.IS_DELETE = 0 AND t.STATUS = 'ACTIVE'
+          AND t.INIT_STATUS = 'SUCCESS' AND t.DELETED = 0
+        ORDER BY m.CREATED_TIME, m.MEMBER_ID LIMIT 100
+    </select>
+
+    <update id="acceptMember">
+        UPDATE PEACH_TENANT_MEMBER SET STATUS = 'ENABLE', JOIN_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{userId,jdbcType=VARCHAR}, VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND MEMBER_ID = #{memberId,jdbcType=VARCHAR}
+          AND USER_ID = #{userId,jdbcType=VARCHAR} AND VERSION = #{version,jdbcType=BIGINT}
+          AND MEMBER_TYPE = 'MEMBER' AND STATUS = 'PENDING' AND IS_DELETE = 0
+    </update>
+
+    <sql id="activeAdministrator">
+        FROM PEACH_TENANT_MEMBER m
+        JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        JOIN PEACH_AUTH_PARTY p ON p.USER_ID = m.USER_ID AND p.TENANT_ID = m.TENANT_ID
+        JOIN PEACH_ROLE r ON r.ROLE_ID = p.ROLE_ID AND r.TENANT_ID = m.TENANT_ID
+        WHERE m.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND m.STATUS = 'ENABLE' AND m.IS_DELETE = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+          AND (u.START_DATE IS NULL OR u.START_DATE = '' OR u.START_DATE &lt;= #{now,jdbcType=VARCHAR})
+          AND (u.END_DATE IS NULL OR u.END_DATE = '' OR u.END_DATE &gt; #{now,jdbcType=VARCHAR})
+          AND p.STATUS = 'ENABLE' AND p.IS_DELETE = 0 AND p.PARTY_TYPE = 'USER'
+          AND p.AUTH_DOMAIN = 'TENANT' AND r.AUTH_DOMAIN = 'TENANT'
+          AND p.SCOPE_TYPE = 'TENANT' AND p.SCOPE_REF = m.TENANT_ID
+          AND r.ROLE_KEY = 'TENANT_ADMIN' AND r.ROLE_TYPE = 'SYSTEM' AND r.STATUS = 'ENABLE' AND r.IS_DELETE = 0
+          AND (p.START_TIME IS NULL OR p.START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (p.END_TIME IS NULL OR p.END_TIME &gt; #{now,jdbcType=VARCHAR})
+          AND (r.START_TIME IS NULL OR r.START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (r.END_TIME IS NULL OR r.END_TIME &gt; #{now,jdbcType=VARCHAR})
+    </sql>
+
+    <select id="countActiveAdministrators" resultType="int">
+        SELECT COUNT(DISTINCT m.USER_ID) <include refid="activeAdministrator" />
+    </select>
+
+    <select id="countMemberAdministrator" resultType="int">
+        SELECT COUNT(DISTINCT m.USER_ID) <include refid="activeAdministrator" /> AND m.USER_ID = #{userId,jdbcType=VARCHAR}
+    </select>
+
+    <update id="changeMemberStatus">
+        UPDATE PEACH_TENANT_MEMBER SET STATUS = #{command.status,jdbcType=VARCHAR}, VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{actor,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND MEMBER_ID = #{command.memberId,jdbcType=VARCHAR}
+          AND VERSION = #{command.version,jdbcType=BIGINT} AND STATUS IN ('ENABLE', 'DISABLE') AND IS_DELETE = 0
+    </update>
+
+    <update id="updateWorkContacts">
+        UPDATE PEACH_TENANT_MEMBER SET VERSION = VERSION + 1,
+            <if test="command.mobilePhone != null">MOBILE_PHONE = #{mobile,jdbcType=VARCHAR},</if>
+            <if test="command.workEmail != null">EMAIL = #{email,jdbcType=VARCHAR},</if>
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{actor,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND MEMBER_ID = #{command.memberId,jdbcType=VARCHAR}
+          AND VERSION = #{command.version,jdbcType=BIGINT} AND STATUS = 'ENABLE' AND IS_DELETE = 0
+    </update>
+
+    <update id="advanceMemberVersion">
+        UPDATE PEACH_TENANT_MEMBER SET VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{actor,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND MEMBER_ID = #{memberId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT} AND STATUS IN ('PENDING', 'ENABLE') AND IS_DELETE = 0
+    </update>
+
+    <select id="selectMemberOrganizations" resultType="string">
+        SELECT uo.ORG_ID FROM PEACH_USER_ORG uo
+        JOIN PEACH_ORGANIZATION o ON o.TENANT_ID = uo.TENANT_ID AND o.ORG_ID = uo.ORG_ID
+        WHERE uo.TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND uo.USER_ID = #{userId,jdbcType=VARCHAR}
+          AND uo.STATUS IN ('ENABLE', '1') AND uo.IS_DELETE = 0
+          AND o.STATUS IN ('ENABLE', '1') AND o.IS_DELETE = 0 AND o.ORG_TYPE != 'ROOT'
+        ORDER BY uo.IS_DEFAULT DESC, uo.ORG_ID
+    </select>
+
+    <select id="countAssignableOrganizations" resultType="int">
+        SELECT COUNT(*) FROM PEACH_ORGANIZATION WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND STATUS IN ('ENABLE', '1') AND IS_DELETE = 0 AND ORG_TYPE != 'ROOT'
+          AND ORG_ID IN
+          <foreach collection="orgIds" item="orgId" open="(" separator="," close=")">#{orgId,jdbcType=VARCHAR}</foreach>
+    </select>
+
+    <select id="invitationDeliveries" resultType="com.peach.auth.vo.MemberInvitationDeliveryVO">
+        SELECT m.MEMBER_ID as memberId, m.TENANT_ID as tenantId, m.USER_ID as userId, u.USER_CODE as userCode,
+            m.VERSION as version, m.INVITE_ATTEMPTS as attempts, u.EMAIL as email
+        FROM PEACH_TENANT_MEMBER m JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        JOIN PEACH_TENANT t ON t.TENANT_ID = m.TENANT_ID
+        WHERE m.STATUS = 'PENDING' AND m.IS_DELETE = 0 AND m.INVITE_ATTEMPTS &lt; 10
+          AND m.INVITE_STATE IN ('PENDING', 'RUNNING')
+          AND (m.INVITE_NEXT_TIME IS NULL OR m.INVITE_NEXT_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND COALESCE(u.IS_DELETE, 0) = 0 AND u.STATUS IN ('PENDING', 'ENABLE', '1')
+          AND (u.STATUS = 'PENDING' OR u.EMAIL_VERIFIED = 1)
+          AND t.DELETED = 0 AND t.STATUS IN ('PENDING', 'ACTIVE')
+        ORDER BY m.CREATED_TIME, m.MEMBER_ID LIMIT 50
+    </select>
+
+    <update id="claimInvitationDelivery">
+        UPDATE PEACH_TENANT_MEMBER SET INVITE_STATE = 'RUNNING', INVITE_NEXT_TIME = #{lease,jdbcType=VARCHAR},
+            INVITE_ATTEMPTS = INVITE_ATTEMPTS + 1
+        WHERE MEMBER_ID = #{row.memberId,jdbcType=VARCHAR} AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND USER_ID = #{row.userId,jdbcType=VARCHAR} AND VERSION = #{row.version,jdbcType=BIGINT}
+          AND STATUS = 'PENDING' AND IS_DELETE = 0 AND INVITE_ATTEMPTS &lt; 10
+          AND INVITE_STATE IN ('PENDING', 'RUNNING')
+          AND (INVITE_NEXT_TIME IS NULL OR INVITE_NEXT_TIME &lt;= #{now,jdbcType=VARCHAR})
+    </update>
+
+    <update id="finishInvitationDelivery">
+        UPDATE PEACH_TENANT_MEMBER SET INVITE_STATE = #{state,jdbcType=VARCHAR}, INVITE_NEXT_TIME = #{next,jdbcType=VARCHAR}
+        WHERE MEMBER_ID = #{row.memberId,jdbcType=VARCHAR} AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND USER_ID = #{row.userId,jdbcType=VARCHAR} AND VERSION = #{row.version,jdbcType=BIGINT}
+          AND STATUS = 'PENDING' AND IS_DELETE = 0 AND INVITE_STATE = 'RUNNING'
+          AND INVITE_ATTEMPTS = #{row.attempts,jdbcType=INTEGER} + 1
+    </update>
+
+    <update id="resendInvitation">
+        UPDATE PEACH_TENANT_MEMBER SET INVITE_STATE = 'PENDING', INVITE_ATTEMPTS = 0, INVITE_NEXT_TIME = NULL,
+            VERSION = VERSION + 1, MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{actor,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND MEMBER_ID = #{memberId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT} AND STATUS = 'PENDING' AND IS_DELETE = 0
+    </update>
+</mapper>

@@ -8,6 +8,12 @@ import com.peach.common.util.StringUtil;
 import com.peach.config.StorageProperties;
 import com.peach.content.UploadContent;
 import com.peach.fileservice.dao.CloudStorageInstanceDao;
+import com.peach.fileservice.entity.CloudStorageInstanceDO;
+import com.peach.satoken.context.SecurityContextHolder;
+import com.peach.satoken.support.ButtonPermissionService;
+import com.peach.satoken.data.AuthorizationWriteGuard;
+import org.springframework.transaction.annotation.Transactional;
+import com.peach.common.exception.BusinessException;
 import com.peach.fileservice.dto.CloudStorageListDTO;
 import com.peach.fileservice.service.ICloudStorageBrowserService;
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
@@ -42,6 +48,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserService {
 
+    private final ButtonPermissionService permissions;
+
+    private final AuthorizationWriteGuard writeGuard;
+
     private final CloudStorageInstanceDao cloudStorageInstanceDao;
 
     private final CloudStorageInstanceSupport cloudStorageInstanceSupport;
@@ -55,7 +65,7 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
 
     @Override
     public boolean objectExists(String instanceId, String objectKey) {
-        return cloudStorageManagerService.objectExists(providerConfig(instanceId), objectKey);
+        return cloudStorageManagerService.objectExists(providerConfig(instanceId), scopedPath(objectKey));
     }
 
     @Override
@@ -63,11 +73,9 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         CloudStorageInstanceVO instanceVO = requireEnabledInstance(instanceId);
         StorageProperties.StorageProvider providerConfig = cloudStorageInstanceSupport.toProviderConfig(toInstanceDO(instanceVO));
         ListObjectsRequest.Builder builder = ListObjectsRequest.builder()
-                .maxKeys(data == null || data.getMaxKeys() == null ? 200 : data.getMaxKeys())
+                .maxKeys(data == null || data.getMaxKeys() == null ? 200 : Math.max(1, Math.min(1000, data.getMaxKeys())))
                 .recursive(data != null && Boolean.TRUE.equals(data.getRecursive()));
-        if (data != null && StringUtil.isNotBlank(data.getPath())) {
-            builder.prefix(data.getPath());
-        }
+        builder.prefix(scopedPath(data == null ? null : data.getPath()));
         if (data != null && StringUtil.isNotBlank(data.getContinuationToken())) {
             builder.continuationToken(data.getContinuationToken());
         }
@@ -95,12 +103,14 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
     public CloudStorageObjectNodeVO stat(String instanceId, String objectKey) {
         StorageProperties.StorageProvider providerConfig = providerConfig(instanceId);
         ObjectInfo objectInfo = cloudStorageManagerService.stat(providerConfig,
-                DownloadObjectRequest.builder().objectKey(objectKey).build());
+                DownloadObjectRequest.builder().objectKey(scopedPath(objectKey)).build());
         return toNode(objectInfo, Boolean.FALSE);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public CloudStorageUploadVO upload(String instanceId, String targetPath, MultipartFile file) {
+        writeGuard.requireCurrent();
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("upload file is empty");
         }
@@ -126,19 +136,29 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void createDirectory(String instanceId, String path) {
-        cloudStorageManagerService.createDirectory(providerConfig(instanceId), path);
+        writeGuard.requireCurrent();
+        cloudStorageManagerService.createDirectory(providerConfig(instanceId), scopedPath(path));
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteObject(String instanceId, String objectKey) {
+        writeGuard.requireCurrent();
         cloudStorageManagerService.deleteObject(providerConfig(instanceId),
                 DeleteObjectRequest.builder().objectKey(objectKey).build());
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteDirectory(String instanceId, String path) {
-        cloudStorageManagerService.deleteDirectory(providerConfig(instanceId), path);
+        writeGuard.requireCurrent();
+                String scoped = scopedPath(path);
+        if (scoped.equals(scopedPath(null))) {
+            throw new BusinessException("Domain storage root cannot be deleted");
+        }
+        cloudStorageManagerService.deleteDirectory(providerConfig(instanceId), scoped);
     }
 
     private StorageProperties.StorageProvider providerConfig(String instanceId) {
@@ -147,6 +167,9 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
     }
 
     private CloudStorageInstanceVO requireEnabledInstance(String instanceId) {
+        if (!permissions.has("storageBrowser:manage")) {
+            throw new BusinessException("Explicit raw storage management permission required");
+        }
         CloudStorageInstanceVO instanceVO = cloudStorageInstanceDao.selectById(instanceId);
         if (instanceVO == null) {
             throw new IllegalArgumentException("cloud storage instance not found");
@@ -185,10 +208,28 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         if (StringUtil.isBlank(originalFilename)) {
             throw new IllegalArgumentException("original file name is empty");
         }
-        if (StringUtil.isBlank(targetPath)) {
-            return originalFilename;
+        if (originalFilename.contains("/") || originalFilename.contains("\\") || originalFilename.contains("..")) {
+            throw new BusinessException("Invalid object filename");
         }
-        return targetPath + "/" + originalFilename;
+        return scopedPath(targetPath) + (scopedPath(targetPath).endsWith("/") ? "" : "/") + originalFilename;
+    }
+
+    /**
+     * 根据已验证的授权域约束对象路径，拒绝越界路径。
+     * @param requested 请求的对象路径
+     * @return 限定在授权域内的对象路径
+     */
+    private String scopedPath(String requested) {
+        var actor = SecurityContextHolder.get();
+        if (actor == null || actor.getAuthDomain() == null) {
+            throw new BusinessException("Verified storage domain required");
+        }
+        String prefix = "PLATFORM".equals(actor.getAuthDomain()) ? "platform/" : "tenant/" + actor.getTenantId() + "/";
+        String value = requested == null ? "" : requested;
+        if (value.contains("..") || value.contains("\\") || value.contains("%") || value.startsWith("/")) {
+            throw new BusinessException("Invalid domain object path");
+        }
+        return value.startsWith(prefix) ? value : prefix + value;
     }
 
     private String extractName(String path) {
@@ -199,8 +240,13 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return index < 0 ? path : path.substring(index + 1);
     }
 
-    private com.peach.fileservice.entity.CloudStorageInstanceDO toInstanceDO(CloudStorageInstanceVO instanceVO) {
-        com.peach.fileservice.entity.CloudStorageInstanceDO instanceDO = new com.peach.fileservice.entity.CloudStorageInstanceDO();
+    /**
+     * 将存储实例视图中的连接和配置属性转换为实体。
+     * @param instanceVO 存储实例视图
+     * @return 存储实例实体
+     */
+    private CloudStorageInstanceDO toInstanceDO(CloudStorageInstanceVO instanceVO) {
+        CloudStorageInstanceDO instanceDO = new CloudStorageInstanceDO();
         instanceDO.setInstanceId(instanceVO.getInstanceId());
         instanceDO.setInstanceName(instanceVO.getInstanceName());
         instanceDO.setStoreType(instanceVO.getStoreType());

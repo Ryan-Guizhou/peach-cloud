@@ -1,11 +1,7 @@
 package com.peach.auth.common;
 
 import com.peach.common.util.StringUtil;
-import com.peach.common.util.encrypt.EncryptConst;
-import com.peach.common.util.encrypt.EncryptFactory;
-import com.peach.common.util.encrypt.EncryptService;
-
-import java.security.GeneralSecurityException;
+import com.peach.common.security.VersionedSecretCipher;
 import java.util.regex.Pattern;
 
 /**
@@ -16,11 +12,6 @@ import java.util.regex.Pattern;
  * @CreateTime 2025/12/30 16:13
  */
 public final class SensitiveFieldCipher {
-
-    /**
-     * 敏感字段使用的 AES 加密实现。
-     */
-    private static final EncryptService AES = EncryptFactory.getEncrypt(EncryptConst.AES);
 
     /**
      * 匹配至少 32 位的十六进制密文。
@@ -62,7 +53,7 @@ public final class SensitiveFieldCipher {
             return false;
         }
         String normalized = StringUtil.trim(value);
-        if (VERSIONED_AES_CIPHER_PATTERN.matcher(normalized).matches()) {
+        if (normalized.startsWith("v2:") || VERSIONED_AES_CIPHER_PATTERN.matcher(normalized).matches()) {
             return true;
         }
         if (isPhone(normalized) || isEmail(normalized)) {
@@ -73,7 +64,7 @@ public final class SensitiveFieldCipher {
     }
 
     /**
-     * 加密敏感字段；已加密或空值原样返回。
+     * 加密敏感字段。写入入口仅接受明文，不允许外部传入存储密文。
      *
      * @param plainText 明文
      * @return 十六进制密文
@@ -84,29 +75,32 @@ public final class SensitiveFieldCipher {
         }
         String normalized = StringUtil.trim(plainText);
         if (isEncrypted(normalized)) {
-            return normalized;
+            throw new IllegalArgumentException("Stored ciphertext is not a valid field input");
         }
         try {
-            return AES.encrypt(normalized);
-        } catch (GeneralSecurityException exception) {
+            return VersionedSecretCipher.encrypt(normalized);
+        } catch (RuntimeException exception) {
             throw new IllegalStateException("Failed to encrypt sensitive field", exception);
         }
     }
 
     /**
-     * 解密敏感字段；历史明文或解密失败时原样返回，兼容存量数据。
+     * 解密已识别的存储密文；未知格式或解密失败时返回安全空值。
      *
      * @param cipherText 密文或历史明文
-     * @return 解密后的明文，或原值
+     * @return 解密后的明文；不可解密时返回 null
      */
     public static String decrypt(String cipherText) {
-        if (StringUtil.isBlank(cipherText) || !isEncrypted(cipherText)) {
-            return cipherText;
+        if (StringUtil.isBlank(cipherText)) {
+            return null;
+        }
+        if (!isEncrypted(cipherText)) {
+            return null;
         }
         try {
-            return AES.decrypt(StringUtil.trim(cipherText));
-        } catch (GeneralSecurityException exception) {
-            return cipherText;
+            return VersionedSecretCipher.decrypt(StringUtil.trim(cipherText));
+        } catch (RuntimeException exception) {
+            return null;
         }
     }
 

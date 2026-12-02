@@ -1,5 +1,7 @@
 package com.peach.log.core;
 
+import com.peach.satoken.support.ButtonPermissionService;
+
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,8 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
 
 
     private final UserOperLogDao userOperLogDao;
+
+    private final ButtonPermissionService permissions;
 
     private final SqlSessionFactory sqlSessionFactory;
 
@@ -83,10 +87,11 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
     private UserOperLogDO buildQuery(UserOperLogQO userOperLogQO) {
         UserOperLogDO userOperLogDO = new UserOperLogDO();
         var actor = SecurityContextHolder.get();
-        ThrowUtil.throwIf(actor == null || actor.getTenantId() == null || actor.getOrgId() == null,
+        ThrowUtil.throwIf(actor == null || !permissions.has("userOperLog:view"),
                 () -> new BusinessException("Login context is missing"));
         userOperLogDO.setTenantId(actor.getTenantId());
         userOperLogDO.setOrgId(actor.getOrgId());
+        userOperLogDO.setActorDomain(actor.getAuthDomain());
 
         if (userOperLogQO == null) {
             return userOperLogDO;

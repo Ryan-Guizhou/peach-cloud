@@ -4,25 +4,33 @@
     <sql id="allColumn">
         ORG_ID,                                           TENANT_ID,                                        ORG_CODE,                                         ORG_NAME,
         STATUS,                                           SORT_NUM,                                         IS_DELETE,                                        CREATED_TIME,
-        CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
+        CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID,                                      PARENT_ORG_ID,
+        ORG_TYPE,                                         ORG_PATH,                                         ORG_LEVEL,                                        MANAGER_USER_ID,
+        VERSION
     </sql>
 
     <sql id="allColumnAlias">
         ORG_ID as orgId,                                  TENANT_ID as tenantId,                            ORG_CODE as orgCode,                              ORG_NAME as orgName,
         STATUS as status,                                 SORT_NUM as sortNum,                              IS_DELETE as isDelete,                            CREATED_TIME as createdTime,
-        CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId,                        PARENT_ORG_ID as parentOrgId,
+        ORG_TYPE as orgType,                              ORG_PATH as orgPath,                              ORG_LEVEL as orgLevel,                            MANAGER_USER_ID as managerUserId,
+        VERSION as version
     </sql>
 
     <sql id="allColumnValue">
         #{orgId,jdbcType=VARCHAR},                        #{tenantId,jdbcType=VARCHAR},                     #{orgCode,jdbcType=VARCHAR},                      #{orgName,jdbcType=VARCHAR},
         #{status,jdbcType=VARCHAR},                       #{sortNum,jdbcType=INTEGER},                      #{isDelete,jdbcType=INTEGER},                     #{createdTime,jdbcType=VARCHAR},
-        #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR},                   #{parentOrgId,jdbcType=VARCHAR},
+        #{orgType,jdbcType=VARCHAR},                      #{orgPath,jdbcType=VARCHAR},                      #{orgLevel,jdbcType=INTEGER},                     #{managerUserId,jdbcType=VARCHAR},
+        #{version,jdbcType=BIGINT}
     </sql>
 
     <sql id="itemAllColumnValue">
         #{item.orgId,jdbcType=VARCHAR},                   #{item.tenantId,jdbcType=VARCHAR},                #{item.orgCode,jdbcType=VARCHAR},                 #{item.orgName,jdbcType=VARCHAR},
         #{item.status,jdbcType=VARCHAR},                  #{item.sortNum,jdbcType=INTEGER},                 #{item.isDelete,jdbcType=INTEGER},                #{item.createdTime,jdbcType=VARCHAR},
-        #{item.creatorId,jdbcType=VARCHAR},              #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR},              #{item.parentOrgId,jdbcType=VARCHAR},
+        #{item.orgType,jdbcType=VARCHAR},                 #{item.orgPath,jdbcType=VARCHAR},                 #{item.orgLevel,jdbcType=INTEGER},                #{item.managerUserId,jdbcType=VARCHAR},
+        #{item.version,jdbcType=BIGINT}
     </sql>
 
     <sql id="allColumnSet">
@@ -275,6 +283,13 @@
             <if test="tenantId != null and tenantId != ''">
                 AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
             </if>
+            <if test="parentOrgId != null and parentOrgId != ''">
+                AND PARENT_ORG_ID = #{parentOrgId,jdbcType=VARCHAR}
+            </if>
+            <if test="rootOnly != null and rootOnly">
+                AND ORG_TYPE = 'ROOT'
+                AND PARENT_ORG_ID IS NULL
+            </if>
             <if test="orgCode != null and orgCode != ''">
                 AND ORG_CODE = #{orgCode,jdbcType=VARCHAR}
             </if>
@@ -288,6 +303,133 @@
                 AND IS_DELETE = #{isDelete,jdbcType=INTEGER}
             </if>
         </where>
-        ORDER BY SORT_NUM ASC, MODIFY_TIME DESC
+        ORDER BY ORG_LEVEL ASC, SORT_NUM ASC, ORG_ID ASC
     </select>
+
+    <select id="selectScopedById" resultType="com.peach.auth.vo.OrganizationVO">
+        SELECT <include refid="allColumnAlias" />
+        FROM PEACH_ORGANIZATION
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+
+    <update id="updateScopedDetails">
+        UPDATE PEACH_ORGANIZATION
+        SET ORG_NAME = #{orgName,jdbcType=VARCHAR},
+            SORT_NUM = #{sortNum,jdbcType=INTEGER},
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
+            MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND ORG_TYPE != 'ROOT'
+          AND ORG_PATH IS NOT NULL
+          AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
+    <select id="countReferences" resultType="int">
+        SELECT CASE WHEN
+            EXISTS (SELECT 1 FROM PEACH_ORGANIZATION
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND PARENT_ORG_ID = #{orgId,jdbcType=VARCHAR}
+                  AND COALESCE(IS_DELETE, 0) = 0)
+            OR EXISTS (SELECT 1 FROM PEACH_USER_ORG
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+                  AND COALESCE(IS_DELETE, 0) = 0)
+            OR EXISTS (SELECT 1 FROM PEACH_USER
+                WHERE DEFAULT_ORG_ID = #{orgId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0)
+            OR EXISTS (SELECT 1 FROM PEACH_ROLE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_AUTH_PARTY
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_AUTH_FUNCTION
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_AUTH_RESOURCE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_CODE_RULE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_DICT_ITEM
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_DICT_TYPE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_FILE_OBJECT
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_FILE_RECORD
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_FILE_UPLOAD_SESSION
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_IP_WHITELIST
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_LANGUAGE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_MULTI_MESSAGE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_NOTICE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_NOTICE_READ_RECORD
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_SITE_MESSAGE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_STORAGE_INSTANCE
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_VALUE_SET
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+            OR EXISTS (SELECT 1 FROM PEACH_VALUE_SET_ITEM
+                WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR})
+        THEN 1 ELSE 0 END
+    </select>
+
+    <update id="deleteScoped">
+        UPDATE PEACH_ORGANIZATION
+        SET IS_DELETE = 1,
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
+            MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND ORG_TYPE != 'ROOT'
+          AND ORG_PATH IS NOT NULL
+          AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
+    <update id="renameRoot">
+        UPDATE PEACH_ORGANIZATION
+        SET ORG_NAME = #{name,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{actorId,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND ORG_TYPE = 'ROOT'
+          AND PARENT_ORG_ID IS NULL
+          AND ORG_LEVEL = 0
+          AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <select id="selectSubtree" resultType="com.peach.auth.vo.OrganizationVO">
+        SELECT <include refid="allColumnAlias" /> FROM PEACH_ORGANIZATION
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+          AND LEFT(ORG_PATH, CHAR_LENGTH(#{path,jdbcType=VARCHAR})) = #{path,jdbcType=VARCHAR}
+        ORDER BY ORG_LEVEL, ORG_ID
+    </select>
+    <select id="countOrganizationAssignments" resultType="int">
+        SELECT COUNT(*) FROM PEACH_AUTH_PARTY
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND AUTH_DOMAIN = 'TENANT'
+          AND SCOPE_TYPE IN ('ORG', 'ORG_SUBTREE') AND STATUS = 'ENABLE' AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <update id="moveScoped">
+        UPDATE PEACH_ORGANIZATION
+        SET PARENT_ORG_ID = #{parentOrgId,jdbcType=VARCHAR}, ORG_PATH = #{orgPath,jdbcType=VARCHAR},
+            ORG_LEVEL = #{orgLevel,jdbcType=INTEGER}, VERSION = VERSION + 1,
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}, MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT} AND COALESCE(IS_DELETE, 0) = 0 AND ORG_TYPE != 'ROOT'
+    </update>
+    <update id="statusScoped">
+        UPDATE PEACH_ORGANIZATION SET STATUS = #{status,jdbcType=VARCHAR}, VERSION = VERSION + 1,
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}, MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT} AND COALESCE(IS_DELETE, 0) = 0 AND ORG_TYPE != 'ROOT'
+    </update>
 </mapper>

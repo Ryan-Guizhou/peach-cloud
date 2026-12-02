@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.PlatformCatalogDao">
+    <sql id="functionColumns">
+        FUNC_ID AS funcId, FUNC_CODE AS funcCode, FUNC_NAME AS funcName,
+        FUNC_DESC AS funcDesc, PARENT_FUNC_ID AS parentFuncId, PARENT_FUNC_CODE AS parentFuncCode,
+        FUNC_SCOPE AS funcScope, IS_GRANTABLE AS isGrantable, IS_REQUIRED AS isRequired,
+        IS_DISABLE AS isDisable, VERSION AS version
+    </sql>
+
+    <sql id="resourceColumns">
+        RESOURCE_ID AS resourceId, FUNC_ID AS funcId, FUNC_CODE AS funcCode,
+        RESOURCE_TYPE AS resourceType, RESOURCE_CODE AS resourceCode, RESOURCE_NAME AS resourceName,
+        RESOURCE_SCOPE AS resourceScope, IS_GRANTABLE AS isGrantable, IS_REQUIRED AS isRequired,
+        IS_PRIVILEGED AS isPrivileged, IS_DISABLE AS isDisable, VERSION AS version
+    </sql>
+
+    <select id="selectFunctions" resultType="com.peach.auth.vo.FunctionVO">
+        SELECT <include refid="functionColumns"/> FROM PEACH_FUNCTION
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword}, FUNC_CODE) &gt; 0 OR LOCATE(#{keyword}, FUNC_NAME) &gt; 0)
+        </if>
+        <if test="scope != null">AND FUNC_SCOPE = #{scope}</if>
+        ORDER BY FUNC_CODE, FUNC_ID
+    </select>
+
+    <select id="selectResources" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT <include refid="resourceColumns"/> FROM PEACH_RESOURCE
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword}, RESOURCE_CODE) &gt; 0 OR LOCATE(#{keyword}, RESOURCE_NAME) &gt; 0)
+        </if>
+        <if test="scope != null">AND RESOURCE_SCOPE = #{scope}</if>
+        <if test="funcId != null and funcId != ''">AND FUNC_ID = #{funcId}</if>
+        ORDER BY FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE, RESOURCE_ID
+    </select>
+
+    <select id="lockFunction" resultType="com.peach.auth.vo.FunctionVO">
+        SELECT <include refid="functionColumns"/> FROM PEACH_FUNCTION
+        WHERE FUNC_ID = #{id} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+        FOR UPDATE
+    </select>
+
+    <select id="selectResource" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT <include refid="resourceColumns"/> FROM PEACH_RESOURCE
+        WHERE RESOURCE_ID = #{id} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+
+    <select id="lockResource" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT <include refid="resourceColumns"/> FROM PEACH_RESOURCE
+        WHERE RESOURCE_ID = #{id} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+        FOR UPDATE
+    </select>
+
+    <insert id="insertFunction">
+        INSERT INTO PEACH_FUNCTION (
+            FUNC_ID, FUNC_CODE, FUNC_NAME, FUNC_DESC,
+                PARENT_FUNC_ID, PARENT_FUNC_CODE,
+            FUNC_SCOPE, IS_GRANTABLE, IS_REQUIRED, IS_DISABLE,
+                IS_AUTHORIZE,
+            VERSION, CREATED_TIME, CREATOR_ID, IS_DELETE
+        ) VALUES (
+            #{funcId}, #{funcCode}, #{funcName}, #{funcDesc},
+                #{parentFuncId,jdbcType=VARCHAR}, #{parentFuncCode,jdbcType=VARCHAR},
+            #{funcScope}, #{isGrantable}, #{isRequired}, #{isDisable},
+                1,
+            0, #{createdTime}, #{creatorId}, 0
+        )
+    </insert>
+
+    <update id="updateFunction">
+        UPDATE PEACH_FUNCTION
+        SET FUNC_NAME = #{funcName}, FUNC_DESC = #{funcDesc,jdbcType=VARCHAR},
+            PARENT_FUNC_ID = #{parentFuncId,jdbcType=VARCHAR}, PARENT_FUNC_CODE = #{parentFuncCode,jdbcType=VARCHAR},
+            IS_GRANTABLE = #{isGrantable}, IS_REQUIRED = #{isRequired}, IS_DISABLE = #{isDisable},
+            IS_DELETE = #{isDelete}, MODIFY_TIME = #{modifyTime}, MODIFIER_ID = #{modifierId},
+            VERSION = VERSION + 1
+        WHERE FUNC_ID = #{funcId} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0 AND VERSION = #{version}
+    </update>
+
+    <insert id="insertResource">
+        INSERT INTO PEACH_RESOURCE (
+            RESOURCE_ID, FUNC_ID, FUNC_CODE, RESOURCE_TYPE,
+                RESOURCE_CODE, RESOURCE_NAME,
+            RESOURCE_SCOPE, IS_GRANTABLE, IS_REQUIRED, IS_PRIVILEGED,
+                IS_DISABLE,
+            VERSION, CREATED_TIME, CREATOR_ID, IS_DELETE
+        ) VALUES (
+            #{resourceId}, #{funcId}, #{funcCode}, #{resourceType},
+                #{resourceCode}, #{resourceName},
+            #{resourceScope}, #{isGrantable}, #{isRequired}, #{isPrivileged},
+                #{isDisable},
+            0, #{createdTime}, #{creatorId}, 0
+        )
+    </insert>
+
+    <update id="updateResource">
+        UPDATE PEACH_RESOURCE
+        SET RESOURCE_NAME = #{resourceName}, IS_GRANTABLE = #{isGrantable},
+            IS_REQUIRED = #{isRequired}, IS_PRIVILEGED = #{isPrivileged}, IS_DISABLE = #{isDisable},
+            IS_DELETE = #{isDelete}, MODIFY_TIME = #{modifyTime}, MODIFIER_ID = #{modifierId},
+            VERSION = VERSION + 1
+        WHERE RESOURCE_ID = #{resourceId} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0 AND VERSION = #{version}
+    </update>
+
+    <select id="countFunctionReferences" resultType="int">
+        SELECT (SELECT COUNT(*) FROM PEACH_FUNCTION WHERE PARENT_FUNC_ID = #{id} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0)
+            + (SELECT COUNT(*) FROM PEACH_RESOURCE WHERE FUNC_ID = #{id} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0)
+            + (SELECT COUNT(*) FROM PEACH_TENANT_FUNCTION WHERE FUNC_ID = #{id})
+            + (SELECT COUNT(*) FROM PEACH_MENU WHERE FUNC_ID = #{id,jdbcType=VARCHAR} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0)
+            + (SELECT COUNT(*) FROM PEACH_ROUTER WHERE FUNC_ID = #{id,jdbcType=VARCHAR} AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0)
+    </select>
+
+    <select id="countResourceReferences" resultType="int">
+        SELECT COUNT(*) FROM PEACH_TENANT_RESOURCE WHERE RESOURCE_ID = #{id}
+    </select>
+</mapper>

@@ -185,6 +185,20 @@
         </if>
     </sql>
 
+    <insert id="insertTenantOwner" parameterType="com.peach.auth.entity.AuthPartyDO">
+        INSERT INTO PEACH_AUTH_PARTY (
+            ID, TENANT_ID, ORG_ID, ROLE_CODE,
+            ROLE_TYPE, PARTY_CODE, PARTY_TYPE, SCOPE_TYPE,
+            SCOPE_REF, ROLE_ID, USER_ID, STATUS,
+            VERSION, IS_DELETE, CREATED_TIME, CREATOR_ID
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{orgId,jdbcType=VARCHAR}, #{roleCode,jdbcType=VARCHAR},
+            'SYSTEM', #{partyCode,jdbcType=VARCHAR}, 'USER', 'TENANT',
+            #{tenantId,jdbcType=VARCHAR}, #{roleId,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR}, 'ENABLE',
+            0, 0, #{createdTime,jdbcType=VARCHAR}, #{creatorId,jdbcType=VARCHAR}
+        )
+    </insert>
+
     <insert id="insert" parameterType="com.peach.auth.entity.AuthPartyDO">
         INSERT INTO PEACH_AUTH_PARTY (
             <include refid="allColumn" />
@@ -206,7 +220,8 @@
         UPDATE PEACH_AUTH_PARTY SET
             <include refid="allColumnSet" />
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
@@ -215,6 +230,7 @@
         UPDATE PEACH_AUTH_PARTY
         SET IS_DELETE = 1
         WHERE ID = #{value,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -225,6 +241,7 @@
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -232,7 +249,8 @@
         UPDATE PEACH_AUTH_PARTY
         SET IS_DELETE = 1
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
@@ -241,6 +259,7 @@
         UPDATE PEACH_AUTH_PARTY SET
             <include refid="allColumnSet" />
         WHERE ID =  #{id,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -249,6 +268,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_AUTH_PARTY
         WHERE ID = #{value,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
@@ -260,6 +280,7 @@
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
@@ -268,7 +289,8 @@
             <include refid="allColumnAlias" />
         FROM PEACH_AUTH_PARTY
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -277,7 +299,8 @@
         SELECT COUNT(1)
         FROM PEACH_AUTH_PARTY
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -286,7 +309,8 @@
         SELECT DISTINCT PARTY_CODE
         FROM PEACH_AUTH_PARTY
         <where>
-            (IS_DELETE IS NULL OR IS_DELETE != 1)
+            TENANT_ID IS NOT NULL
+            AND (IS_DELETE IS NULL OR IS_DELETE != 1)
             AND PARTY_TYPE = 'USER'
             <if test="tenantId != null and tenantId != ''">
                 AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}

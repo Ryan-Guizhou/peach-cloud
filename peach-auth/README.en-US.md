@@ -1,5 +1,7 @@
 # peach-auth
 
+The SaaS authorization refactoring covers verified identity, platform and tenant membership, same-path record/field permissions, reliable provisioning, and persistent authorization revision recovery. See the [SaaS delivery guide](../docs/saas-auth-delivery.md) for configuration, seed generators, migration boundaries, and pending T01–T44 evidence. Services, compilation, tests, and CI were not run for this delivery; source delivery does not imply acceptance.
+
 English | [中文](README.md)
 
 ## Purpose

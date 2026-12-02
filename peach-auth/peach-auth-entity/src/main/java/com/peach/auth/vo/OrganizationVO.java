@@ -26,4 +26,16 @@ public class OrganizationVO extends OrganizationDO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1906821786791816257L;
+
+    @Schema(description = "机构模式")
+    private String orgMode;
+
+    @Schema(description = "当前授权是否允许新增子机构")
+    private Boolean canCreateChild;
+
+    @Schema(description = "当前授权是否允许编辑机构资料")
+    private Boolean canUpdate;
+
+    @Schema(description = "当前授权是否允许申请删除机构")
+    private Boolean canDelete;
 }

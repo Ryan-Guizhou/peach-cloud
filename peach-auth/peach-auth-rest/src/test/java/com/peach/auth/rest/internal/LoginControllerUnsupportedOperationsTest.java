@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import com.peach.auth.service.IUserService;
+import com.peach.auth.service.impl.AccountSecurityService;
 import com.peach.captcha.service.CaptchaService;
 import com.peach.common.response.Response;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,11 +39,8 @@ class LoginControllerUnsupportedOperationsTest {
      * @return 操作名称与对应的方法引用
      */
     private static Stream<Arguments> operations() {
-        LoginController controller = new LoginController(mock(IUserService.class), mock(CaptchaService.class));
+        LoginController controller = new LoginController(mock(IUserService.class), mock(CaptchaService.class), mock(AccountSecurityService.class));
         return Stream.of(
-                Arguments.of("forget", (Supplier<Response>) controller::forget),
-                Arguments.of("reset", (Supplier<Response>) controller::reset),
-                Arguments.of("changePassword", (Supplier<Response>) controller::changePassword),
                 Arguments.of("changeInfo", (Supplier<Response>) controller::changeInfo),
                 Arguments.of("changeAvatar", (Supplier<Response>) controller::changeAvatar));
     }

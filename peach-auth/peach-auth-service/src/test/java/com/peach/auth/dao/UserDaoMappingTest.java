@@ -1,6 +1,8 @@
 package com.peach.auth.dao;
 
 import com.peach.auth.vo.UserVO;
+import org.junit.jupiter.api.Test;
+
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.io.Resources;
 import org.apache.ibatis.session.Configuration;
@@ -17,6 +19,25 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @CreateTime 2026/12/1 13:45
  */
 class UserDaoMappingTest {
+
+    /**
+     * 验证常规用户查询投影不读取密码凭证及联系方式登录索引。
+     * @throws Exception Mapper资源无法加载或解析时测试失败
+     */
+    @Test
+    void shouldNeverLoadPasswordOrLoginIndexesThroughTheGeneralUserProjection() throws Exception {
+        var configuration = new Configuration();
+        String resource = "com/peach/auth/dao/UserDao.xml";
+        try (var input = Resources.getResourceAsStream(resource)) {
+            new XMLMapperBuilder(input, configuration, resource, configuration.getSqlFragments()).parse();
+        }
+
+        var statement = configuration.getMappedStatement(UserDao.class.getName() + ".selectById");
+        String sql = statement.getBoundSql("account-fixture").getSql();
+
+        assertThat(sql).contains("USER_ID as userId", "USER_CODE as userCode", "WHERE USER_ID = ?");
+        assertThat(sql).doesNotContain("PASSWORD as password", "EMAIL_LOGIN_HASH", "MOBILE_LOGIN_HASH");
+    }
 
     /**
      * 解析打包后的 Mapper，让 MyBatis 自己解析结果类型。

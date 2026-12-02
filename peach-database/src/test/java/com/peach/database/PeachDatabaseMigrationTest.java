@@ -1,8 +1,12 @@
 package com.peach.database;
 
+import com.peach.code.CodeGeneratorException;
+import com.peach.code.autoconfigure.CodeProperties;
+import com.peach.code.autoconfigure.PeachCodeGenerator;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.DockerClientFactory;
@@ -69,34 +73,69 @@ class PeachDatabaseMigrationTest {
     }
     private Flyway flyway(DriverManagerDataSource source) { return PeachDatabaseAutoConfiguration.configure(Flyway.configure().dataSource(source)).load(); }
     private void migrate(DriverManagerDataSource source) { new PeachMigrationStrategy().migrate(flyway(source)); }
-    @Test void initializesCompleteFirstVersionAndKeepsRestartChanges() {
-        var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
-        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
-        assertEquals("1",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
-        assertEquals(27,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
-        assertEquals(257,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE",Integer.class));
-        assertEquals(4,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_CODE_RULE WHERE MAX_CODE_WIDTH=4",Integer.class));
-        for(String spec:List.of("PEACH_MENU:MENU_CODE:M","PEACH_FUNCTION:FUNC_CODE:F","PEACH_ROUTER:ROUTER_CODE:RT","PEACH_ROLE:ROLE_CODE:RL")) {
-            String[] p=spec.split(":");assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM "+p[0]+" WHERE "+p[1]+" NOT REGEXP '^"+p[2]+"[0-9]{4}$'",Integer.class));
+    /**
+     * 验证 SaaS 首版全局目录与平台模板完整初始化，不创建隐式账号、租户或授权；
+     * 同时校验独立发号命名空间、序号上限及重启不覆盖业务变更。
+     */
+    @Test
+    void initializesCompleteFirstVersionAndKeepsRestartChanges() {
+        var source = source();
+        migrate(source);
+        var jdbc = new JdbcTemplate(source);
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY", Integer.class));
+        assertEquals("1", jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1", String.class));
+        assertEquals(25, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER", Integer.class));
+        assertEquals(308, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE", Integer.class));
+        assertEquals(8, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_CODE_RULE WHERE MAX_CODE_WIDTH=4", Integer.class));
+        assertEquals(4, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_CODE_RULE WHERE CODE_NAMESPACE='GLOBAL' AND TENANT_ID IS NULL", Integer.class));
+        assertEquals(4, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_CODE_RULE WHERE CODE_NAMESPACE='PLATFORM' AND TENANT_ID IS NULL", Integer.class));
+        for (String spec : List.of("PEACH_MENU:MENU_CODE:M", "PEACH_FUNCTION:FUNC_CODE:F", "PEACH_ROUTER:ROUTER_CODE:RT")) {
+            String[] p = spec.split(":");
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM " + p[0] + " WHERE " + p[1]
+                    + " NOT REGEXP '^" + p[2] + "[0-9]{4}$'", Integer.class));
         }
-        assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE WHERE RESOURCE_CODE='POST:/api/auth/router/pageList'",Integer.class));
-        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_MENU m LEFT JOIN PEACH_FUNCTION f ON f.TENANT_ID=m.TENANT_ID AND f.FUNC_CODE=m.FUNC_CODE WHERE m.FUNC_CODE IS NOT NULL AND f.FUNC_ID IS NULL",Integer.class));
-        String tenant=jdbc.queryForObject("SELECT TENANT_ID FROM PEACH_TENANT LIMIT 1",String.class);
-        var generator=new com.peach.code.autoconfigure.PeachCodeGenerator(jdbc,new com.peach.code.autoconfigure.CodeProperties(),new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
-        for(String type:List.of("MENU","FUNCTION","ROUTER","ROLE")) assertTrue(generator.next(tenant,type).matches(Map.of("MENU","M","FUNCTION","F","ROUTER","RT","ROLE","RL").get(type)+"[0-9]{4}"));
-        jdbc.update("UPDATE PEACH_CODE_RULE SET CURRENT_VALUE=9999 WHERE CODE_TYPE='MENU'");assertThrows(com.peach.code.CodeGeneratorException.class,()->generator.next(tenant,"MENU"));
-        jdbc.update("UPDATE PEACH_ROLE SET ROLE_NAME='Custom name'");migrate(source);assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE WHERE ROLE_NAME='Custom name'",Integer.class));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE WHERE AUTH_DOMAIN='PLATFORM' "
+                + "AND TENANT_ID IS NULL AND ORG_ID IS NULL AND ROLE_KEY IN ('PLATFORM_SUPER_ADMIN','PLATFORM_ADMIN') "
+                + "AND ROLE_CODE=ROLE_KEY", Integer.class));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE", Integer.class));
+        for (String table : List.of("PEACH_TENANT", "PEACH_USER", "PEACH_PLATFORM_MEMBER", "PEACH_TENANT_MEMBER", "PEACH_AUTH_RESOURCE")) {
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class));
+        }
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE RESOURCE_CODE='POST:/api/auth/platform/catalog/router/pageList' "
+                + "AND RESOURCE_SCOPE='PLATFORM' AND IS_GRANTABLE=0", Integer.class));
+        for (String table : List.of("PEACH_MENU", "PEACH_ROUTER", "PEACH_RESOURCE")) {
+            assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " m LEFT JOIN PEACH_FUNCTION f "
+                    + "ON f.FUNC_ID=m.FUNC_ID AND f.FUNC_CODE=m.FUNC_CODE AND f.TENANT_ID IS NULL "
+                    + "WHERE m.FUNC_CODE IS NOT NULL AND f.FUNC_ID IS NULL", Integer.class));
+        }
+        var generator = new PeachCodeGenerator(jdbc, new CodeProperties(), new DataSourceTransactionManager(source));
+        for (String namespace : List.of("GLOBAL", "PLATFORM")) {
+            for (String type : List.of("MENU", "FUNCTION", "ROUTER", "ROLE")) {
+                String prefix = Map.of("MENU", "M", "FUNCTION", "F", "ROUTER", "RT", "ROLE", "RL").get(type);
+                assertTrue(generator.next(namespace, type).matches(prefix + "[0-9]{4}"));
+            }
+        }
+        jdbc.update("UPDATE PEACH_CODE_RULE SET CURRENT_VALUE=9999 WHERE CODE_NAMESPACE='GLOBAL' AND CODE_TYPE='MENU'");
+        assertThrows(CodeGeneratorException.class, () -> generator.next("GLOBAL", "MENU"));
+        assertTrue(generator.next("PLATFORM", "MENU").matches("M[0-9]{4}"));
+        jdbc.update("UPDATE PEACH_ROLE SET ROLE_NAME='Custom name'");
+        migrate(source);
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE WHERE ROLE_NAME='Custom name'", Integer.class));
     }
     @Test void refusesNonEmptyUnversionedSchemas() {
         var source=source();var jdbc=new JdbcTemplate(source);jdbc.execute("CREATE TABLE PEACH_USER(USER_ID INT)");assertThrows(Exception.class,()->migrate(source));
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()",Integer.class));
     }
-    @Test void rejectsLegacyHistoryRatherThanSkippingConsolidatedVersion() {
+    /**
+     * 验证历史版本记录无法跳过首版迁移，失败后全局目录和历史记录保持原状。
+     */
+    @Test
+    void rejectsLegacyHistoryRatherThanSkippingConsolidatedVersion() {
         for(String type:List.of("BASELINE","JDBC")) {
             var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
             jdbc.update("UPDATE PEACH_FLYWAY_HISTORY SET VERSION='14',TYPE=?",type);
             assertThrows(Exception.class,()->migrate(source));
-            assertEquals(27,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
+            assertEquals(25,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
             assertEquals("14",jdbc.queryForObject("SELECT DISTINCT VERSION FROM PEACH_FLYWAY_HISTORY",String.class));
         }
     }

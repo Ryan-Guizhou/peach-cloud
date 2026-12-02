@@ -36,6 +36,7 @@ export interface CaptchaCheckResult {
 }
 
 export interface LoginRequest {
+  loginType?: 'USER_CODE' | 'EMAIL' | 'MOBILE_PHONE'
   username: string
   password: string
   tenantId?: string
@@ -103,7 +104,12 @@ export interface AuthResourceInfo {
   resourceName?: string
 }
 
+export type AuthDomain = 'PLATFORM' | 'TENANT'
+
 export interface LoginInfo {
+  authDomain?: AuthDomain
+  memberId?: string
+  platformAvailable?: boolean
   defaultRoute?: string
   userId: string
   userName: string
@@ -124,7 +130,26 @@ export interface LoginInfo {
   permissionSnapshot?: LoginPermissionSnapshot
 }
 
+export interface LoginContextSelection {
+  loginState: 'CONTEXT_REQUIRED'
+  ticket: string
+  expiresInSeconds: number
+  choices: Array<{ authDomain?: AuthDomain; tenantId?: string | null; tenantName?: string; orgId?: string | null; orgName?: string; invitationId?: string; invitationVersion?: number }>
+}
+
+export type LoginResult = LoginInfo | LoginContextSelection
+
+export interface OwnerInvitationAccepted {
+  loginState: 'INVITATION_ACCEPTED'
+  tenantId: string
+  tenantName: string
+}
+
+export type ContextSelectionResult = LoginInfo | OwnerInvitationAccepted
+
 export interface AuthSession {
+  authDomain?: AuthDomain
+  memberId?: string
   token: string
   userId: string
   userName: string

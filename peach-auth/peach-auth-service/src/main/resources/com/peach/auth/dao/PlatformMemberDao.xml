@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.PlatformMemberDao">
+    <sql id="memberProjection">
+        m.ID as id,                                      m.USER_ID as userId,                              u.USER_CODE as userCode,                          u.USER_NAME as userName,
+        m.STATUS as status,                              m.VERSION as version,                            m.JOIN_TIME as joinTime
+    </sql>
+
+    <sql id="superAdminPath">
+        FROM PEACH_PLATFORM_MEMBER m
+        JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        JOIN PEACH_AUTH_PARTY p ON p.USER_ID = m.USER_ID
+        JOIN PEACH_ROLE r ON r.ROLE_ID = p.ROLE_ID
+        WHERE m.STATUS = 'ENABLE' AND m.IS_DELETE = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+          AND u.AUTH_MODE IN ('PASSWORD', 'LOCAL')
+          AND (u.START_DATE IS NULL OR u.START_DATE = '' OR u.START_DATE &lt;= #{now,jdbcType=VARCHAR})
+          AND (u.END_DATE IS NULL OR u.END_DATE = '' OR u.END_DATE &gt; #{now,jdbcType=VARCHAR})
+          AND (u.INVLIDATE IS NULL OR u.INVLIDATE = '' OR u.INVLIDATE &gt; #{now,jdbcType=VARCHAR})
+          AND p.AUTH_DOMAIN = 'PLATFORM' AND p.TENANT_ID IS NULL AND p.ORG_ID IS NULL
+          AND p.PARTY_TYPE = 'USER' AND p.ROLE_TYPE = 'SYSTEM'
+          AND p.SCOPE_TYPE = 'PLATFORM' AND p.SCOPE_REF = 'PLATFORM'
+          AND p.STATUS = 'ENABLE' AND p.IS_DELETE = 0
+          AND r.AUTH_DOMAIN = 'PLATFORM' AND r.TENANT_ID IS NULL AND r.ORG_ID IS NULL
+          AND r.ROLE_KEY = 'PLATFORM_SUPER_ADMIN' AND r.ROLE_SCOPE = 'PLATFORM'
+          AND r.ROLE_TYPE = 'SYSTEM' AND r.STATUS = 'ENABLE' AND r.IS_DELETE = 0
+    </sql>
+
+    <select id="selectSuperAdmin" resultType="com.peach.auth.vo.PlatformMemberVO">
+        SELECT <include refid="memberProjection" />,
+               r.ROLE_ID as roleId, r.ROLE_KEY as roleKey, r.ROLE_NAME as roleName
+        <include refid="superAdminPath" />
+          AND m.USER_ID = #{userId,jdbcType=VARCHAR}
+    </select>
+
+    <select id="lockSuperAdminRole" resultType="com.peach.auth.vo.RoleVO">
+        SELECT ROLE_ID as roleId, ROLE_KEY as roleKey, ROLE_NAME as roleName
+        FROM PEACH_ROLE
+        WHERE AUTH_DOMAIN = 'PLATFORM' AND TENANT_ID IS NULL AND ORG_ID IS NULL
+          AND ROLE_KEY = 'PLATFORM_SUPER_ADMIN' AND ROLE_SCOPE = 'PLATFORM'
+          AND ROLE_TYPE = 'SYSTEM' AND STATUS = 'ENABLE' AND IS_DELETE = 0
+        FOR UPDATE
+    </select>
+
+    <select id="lockMember" resultType="com.peach.auth.vo.PlatformMemberVO">
+        SELECT ID as id, USER_ID as userId, STATUS as status, VERSION as version
+        FROM PEACH_PLATFORM_MEMBER
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
+
+    <select id="countEnabledSuperAdmins" resultType="int">
+        SELECT COUNT(DISTINCT m.ID)
+        <include refid="superAdminPath" />
+    </select>
+
+    <select id="countAllMembers" resultType="int">
+        SELECT COUNT(*) FROM PEACH_PLATFORM_MEMBER
+    </select>
+
+    <select id="selectMembers" resultType="com.peach.auth.vo.PlatformMemberVO">
+        SELECT <include refid="memberProjection" />
+        FROM PEACH_PLATFORM_MEMBER m
+        JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        WHERE m.IS_DELETE = 0
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword,jdbcType=VARCHAR}, u.USER_CODE) &gt; 0
+              OR LOCATE(#{keyword,jdbcType=VARCHAR}, u.USER_NAME) &gt; 0)
+        </if>
+        ORDER BY m.JOIN_TIME DESC, m.ID
+    </select>
+
+    <insert id="insertMember">
+        INSERT INTO PEACH_PLATFORM_MEMBER (
+            ID, USER_ID, STATUS, JOIN_TIME,
+            VERSION, CREATED_TIME, CREATOR_ID, IS_DELETE
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR}, 'ENABLE', #{now,jdbcType=VARCHAR},
+            0, #{now,jdbcType=VARCHAR}, #{actorId,jdbcType=VARCHAR}, 0
+        )
+    </insert>
+
+    <insert id="assignSuperAdmin">
+        INSERT INTO PEACH_AUTH_PARTY (
+            ID, ROLE_ID, USER_ID, ROLE_CODE,
+            ROLE_TYPE, PARTY_CODE, PARTY_TYPE, SCOPE_TYPE,
+            SCOPE_REF, STATUS, VERSION, CREATED_TIME,
+            CREATOR_ID, IS_DELETE
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{roleId,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR}, 'PLATFORM_SUPER_ADMIN',
+            'SYSTEM', #{userId,jdbcType=VARCHAR}, 'USER', 'PLATFORM',
+            'PLATFORM', 'ENABLE', 0, #{now,jdbcType=VARCHAR},
+            #{actorId,jdbcType=VARCHAR}, 0
+        )
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE PEACH_PLATFORM_MEMBER
+        SET STATUS = #{status,jdbcType=VARCHAR},
+            VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE ID = #{id,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND STATUS != #{status,jdbcType=VARCHAR}
+          AND IS_DELETE = 0
+    </update>
+</mapper>

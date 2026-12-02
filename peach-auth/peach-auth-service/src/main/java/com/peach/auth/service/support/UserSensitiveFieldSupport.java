@@ -48,7 +48,13 @@ public final class UserSensitiveFieldSupport {
      * 解密后按展示规则脱敏。
      */
     public static void decryptAndMaskUserFields(UserVO user) {
-        decryptUserFields(user);
+        if (user == null) {
+            return;
+        }
+        user.setMobilePhone(SensitiveFieldCipher.decrypt(user.getMobilePhone()));
+        user.setEmail(SensitiveFieldCipher.decrypt(user.getEmail()));
         maskUserFields(user);
+        // 管理列表与详情默认不披露身份证信息；明文查看须独立字段授权。
+        user.setIdentityCode(null);
     }
 }

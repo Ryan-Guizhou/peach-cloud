@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.PlatformRoleDao">
+    <sql id="platformPath">
+        FROM PEACH_PLATFORM_MEMBER m JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        JOIN PEACH_AUTH_PARTY p ON p.USER_ID = m.USER_ID AND p.AUTH_DOMAIN = 'PLATFORM'
+        JOIN PEACH_ROLE r ON r.ROLE_ID = p.ROLE_ID AND r.AUTH_DOMAIN = 'PLATFORM'
+        WHERE m.USER_ID = #{userId} AND m.STATUS = 'ENABLE' AND m.IS_DELETE = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+          AND p.STATUS = 'ENABLE' AND COALESCE(p.IS_DELETE, 0) = 0 AND p.PARTY_TYPE = 'USER'
+          AND r.STATUS = 'ENABLE' AND COALESCE(r.IS_DELETE, 0) = 0 AND r.ROLE_SCOPE = 'PLATFORM'
+          AND (u.START_DATE IS NULL OR u.START_DATE = '' OR u.START_DATE &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (u.END_DATE IS NULL OR u.END_DATE = '' OR u.END_DATE &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (u.INVLIDATE IS NULL OR u.INVLIDATE = '' OR u.INVLIDATE &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (p.START_TIME IS NULL OR p.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (p.END_TIME IS NULL OR p.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (r.START_TIME IS NULL OR r.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (r.END_TIME IS NULL OR r.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+    </sql>
+    <sql id="resourcePath">
+        FROM PEACH_PLATFORM_MEMBER m JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        JOIN PEACH_AUTH_PARTY p ON p.USER_ID = m.USER_ID AND p.AUTH_DOMAIN = 'PLATFORM'
+        JOIN PEACH_ROLE r ON r.ROLE_ID = p.ROLE_ID AND r.AUTH_DOMAIN = 'PLATFORM'
+        JOIN PEACH_AUTH_FUNCTION af ON af.ROLE_ID = r.ROLE_ID
+        JOIN PEACH_FUNCTION f ON f.FUNC_ID = af.FUNC_ID AND f.TENANT_ID IS NULL
+        JOIN PEACH_AUTH_RESOURCE ar ON ar.ROLE_ID = r.ROLE_ID AND ar.FUNC_ID = f.FUNC_ID
+        JOIN PEACH_RESOURCE d ON d.RESOURCE_ID = ar.DEFINITION_RESOURCE_ID AND d.FUNC_ID = f.FUNC_ID AND d.TENANT_ID IS NULL
+        WHERE m.USER_ID = #{userId} AND m.STATUS = 'ENABLE' AND m.IS_DELETE = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+          AND p.STATUS = 'ENABLE' AND COALESCE(p.IS_DELETE, 0) = 0 AND p.PARTY_TYPE = 'USER'
+          AND r.STATUS = 'ENABLE' AND COALESCE(r.IS_DELETE, 0) = 0 AND r.ROLE_SCOPE = 'PLATFORM'
+          AND (p.START_TIME IS NULL OR p.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (p.END_TIME IS NULL OR p.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (r.START_TIME IS NULL OR r.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (r.END_TIME IS NULL OR r.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND af.STATE IN ('ENABLE', 'ENABLED') AND COALESCE(af.IS_DELETE, 0) = 0
+          AND ar.STATE = 'ENABLED' AND COALESCE(ar.IS_DELETE, 0) = 0
+          AND (af.START_TIME IS NULL OR af.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (af.END_TIME IS NULL OR af.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (ar.START_TIME IS NULL OR ar.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (ar.END_TIME IS NULL OR ar.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND f.FUNC_SCOPE IN ('PLATFORM', 'SHARED') AND COALESCE(f.IS_DISABLE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0
+          AND d.RESOURCE_SCOPE IN ('PLATFORM', 'SHARED') AND d.RESOURCE_TYPE IN ('API', 'BUTTON')
+          AND d.IS_PRIVILEGED = 0 AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+    </sql>
+    <select id="identity" resultType="com.peach.auth.vo.PlatformMemberVO">
+        SELECT m.ID as id, m.USER_ID as userId, m.STATUS as status, m.VERSION as version,
+               r.ROLE_ID as roleId, r.ROLE_KEY as roleKey, r.ROLE_NAME as roleName
+        <include refid="platformPath" />
+        ORDER BY CASE WHEN r.ROLE_KEY = 'PLATFORM_SUPER_ADMIN' THEN 0 ELSE 1 END, r.ROLE_ID LIMIT 1
+    </select>
+    <select id="roles" resultType="com.peach.auth.vo.RoleVO">
+        SELECT r.* FROM PEACH_ROLE r WHERE AUTH_DOMAIN = 'PLATFORM' AND COALESCE(IS_DELETE, 0) = 0 ORDER BY ROLE_CODE
+    </select>
+    <select id="role" resultType="com.peach.auth.vo.RoleVO">
+        SELECT r.* FROM PEACH_ROLE r WHERE ROLE_ID = #{id} AND AUTH_DOMAIN = 'PLATFORM'
+          AND ROLE_TYPE = 'CUSTOM' AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <insert id="insertRole">
+        INSERT INTO PEACH_ROLE (ROLE_ID, ROLE_CODE, ROLE_NAME, ROLE_TYPE, ROLE_SCOPE, STATUS, VERSION, IS_DELETE, CREATED_TIME, CREATOR_ID)
+        VALUES (#{id}, #{code}, #{name}, 'CUSTOM', 'PLATFORM', 'ENABLE', 0, 0, #{now}, #{actor})
+    </insert>
+    <update id="updateRole">
+        UPDATE PEACH_ROLE SET ROLE_NAME = #{name}, VERSION = VERSION + 1, MODIFY_TIME = #{now}, MODIFIER_ID = #{actor}
+        WHERE ROLE_ID = #{id} AND VERSION = #{version} AND AUTH_DOMAIN = 'PLATFORM' AND ROLE_TYPE = 'CUSTOM' AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <select id="resourceIds" resultType="string">
+        SELECT DEFINITION_RESOURCE_ID FROM PEACH_AUTH_RESOURCE WHERE ROLE_ID = #{id} AND STATE = 'ENABLED' AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <select id="userIds" resultType="string">
+        SELECT DISTINCT USER_ID FROM PEACH_AUTH_PARTY WHERE ROLE_ID = #{id} AND STATUS = 'ENABLE' AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <select id="targets" resultType="string">
+        SELECT DISTINCT SCOPE_REF FROM PEACH_AUTH_PARTY WHERE ROLE_ID = #{id} AND SCOPE_TYPE = 'TENANT'
+          AND STATUS = 'ENABLE' AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <select id="availableResources" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT d.* FROM PEACH_RESOURCE d JOIN PEACH_FUNCTION f ON f.FUNC_ID = d.FUNC_ID
+        WHERE d.TENANT_ID IS NULL AND f.TENANT_ID IS NULL AND d.RESOURCE_SCOPE IN ('PLATFORM', 'SHARED')
+          AND f.FUNC_SCOPE IN ('PLATFORM', 'SHARED') AND d.RESOURCE_TYPE IN ('API', 'BUTTON') AND d.IS_PRIVILEGED = 0
+          AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DISABLE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0 ORDER BY f.FUNC_CODE, d.RESOURCE_CODE
+    </select>
+    <select id="effectiveResources" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT DISTINCT d.* <include refid="resourcePath" />
+    </select>
+    <select id="permission" resultType="int">
+        SELECT COUNT(*) <include refid="resourcePath" />
+          AND d.RESOURCE_TYPE = 'BUTTON' AND d.RESOURCE_CODE = #{permission}
+        <choose>
+            <when test="tenantId != null">AND p.SCOPE_TYPE = 'TENANT' AND p.SCOPE_REF = #{tenantId}</when>
+            <otherwise>AND p.SCOPE_TYPE = 'PLATFORM' AND p.SCOPE_REF = 'PLATFORM'</otherwise>
+        </choose>
+    </select>
+    <select id="manageableTenants" resultType="string">
+        SELECT DISTINCT p.SCOPE_REF <include refid="resourcePath" />
+          AND d.RESOURCE_TYPE = 'BUTTON' AND d.RESOURCE_CODE = #{permission} AND p.SCOPE_TYPE = 'TENANT'
+    </select>
+    <update id="revokeFunctions">
+        UPDATE PEACH_AUTH_FUNCTION SET STATE = 'REVOKED', IS_DELETE = 1, VERSION = VERSION + 1,
+            MODIFY_TIME = #{now}, MODIFIER_ID = #{actor} WHERE ROLE_ID = #{id} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <update id="revokeResources">
+        UPDATE PEACH_AUTH_RESOURCE SET STATE = 'REVOKED', IS_DELETE = 1, VERSION = VERSION + 1,
+            MODIFY_TIME = #{now}, MODIFIER_ID = #{actor} WHERE ROLE_ID = #{id} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <update id="revokeAssignments">
+        UPDATE PEACH_AUTH_PARTY SET STATUS = 'DISABLE', IS_DELETE = 1, VERSION = VERSION + 1,
+            MODIFY_TIME = #{now}, MODIFIER_ID = #{actor} WHERE ROLE_ID = #{id} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <select id="tenantExists" resultType="int">
+        SELECT COUNT(*) FROM PEACH_TENANT WHERE TENANT_ID = #{id} AND DELETED = 0 AND STATUS != 'CLOSED'
+    </select>
+    <update id="deleteRole">
+        UPDATE PEACH_ROLE SET IS_DELETE = 1, STATUS = 'DISABLE', VERSION = VERSION + 1
+        WHERE ROLE_ID = #{id} AND VERSION = #{version} AND AUTH_DOMAIN = 'PLATFORM' AND ROLE_TYPE = 'CUSTOM' AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <insert id="assign">
+        INSERT INTO PEACH_AUTH_PARTY (ID, ROLE_ID, USER_ID, ROLE_CODE, ROLE_TYPE, PARTY_CODE, PARTY_TYPE, SCOPE_TYPE, SCOPE_REF,
+            STATUS, CREATED_TIME, CREATOR_ID, IS_DELETE)
+        VALUES (#{id}, #{role.roleId}, #{userId}, #{role.roleCode}, 'CUSTOM', #{userId}, 'USER', #{scopeType}, #{scopeRef}, 'ENABLE', #{now}, #{actor}, 0)
+        ON DUPLICATE KEY UPDATE STATUS = 'ENABLE', IS_DELETE = 0, VERSION = VERSION + 1, MODIFY_TIME = #{now},
+            MODIFIER_ID = #{actor}
+    </insert>
+    <select id="snapshotExpiry" resultType="string">
+        SELECT MIN(deadline) FROM (
+            SELECT END_DATE as deadline FROM PEACH_USER WHERE USER_ID = #{userId}
+            UNION ALL SELECT INVLIDATE FROM PEACH_USER WHERE USER_ID = #{userId}
+            UNION ALL SELECT END_TIME FROM PEACH_AUTH_PARTY WHERE USER_ID = #{userId} AND AUTH_DOMAIN = 'PLATFORM' AND STATUS = 'ENABLE' AND COALESCE(IS_DELETE, 0) = 0
+            UNION ALL SELECT r.END_TIME FROM PEACH_ROLE r JOIN PEACH_AUTH_PARTY p ON p.ROLE_ID = r.ROLE_ID WHERE p.USER_ID = #{userId} AND r.AUTH_DOMAIN = 'PLATFORM' AND p.STATUS = 'ENABLE' AND r.STATUS = 'ENABLE'
+            UNION ALL SELECT a.END_TIME FROM PEACH_AUTH_RESOURCE a JOIN PEACH_AUTH_PARTY p ON p.ROLE_ID = a.ROLE_ID WHERE p.USER_ID = #{userId} AND p.AUTH_DOMAIN = 'PLATFORM' AND a.STATE = 'ENABLED' AND COALESCE(a.IS_DELETE, 0) = 0
+            UNION ALL SELECT a.END_TIME FROM PEACH_AUTH_FUNCTION a JOIN PEACH_AUTH_PARTY p ON p.ROLE_ID = a.ROLE_ID WHERE p.USER_ID = #{userId} AND p.AUTH_DOMAIN = 'PLATFORM' AND a.STATE IN ('ENABLE', 'ENABLED') AND COALESCE(a.IS_DELETE, 0) = 0
+        ) deadlines WHERE deadline IS NOT NULL AND deadline &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+    </select>
+    <select id="navigationMenus" resultType="com.peach.auth.vo.MenuVO">
+        SELECT m.* FROM PEACH_MENU m JOIN PEACH_FUNCTION f ON f.FUNC_ID = m.FUNC_ID
+        WHERE m.TENANT_ID IS NULL AND f.TENANT_ID IS NULL AND f.FUNC_SCOPE IN ('PLATFORM', 'SHARED')
+          AND COALESCE(m.IS_DELETE, 0) = 0 AND COALESCE(m.IS_DISABLE, 0) = 0 AND m.IS_SHOW = 1
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+        ORDER BY m.SORT_NO, m.MENU_ID
+    </select>
+    <select id="navigationRoutes" resultType="com.peach.auth.vo.RouterVO">
+        SELECT route.* FROM PEACH_ROUTER route JOIN PEACH_FUNCTION f ON f.FUNC_ID = route.FUNC_ID
+        WHERE route.TENANT_ID IS NULL AND f.TENANT_ID IS NULL AND f.FUNC_SCOPE IN ('PLATFORM', 'SHARED')
+          AND route.IS_AUTH = 1 AND COALESCE(route.IS_DELETE, 0) = 0 AND COALESCE(route.IS_DISABLE, 0) = 0
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+          AND route.FUNC_ID IN <foreach collection="funcIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+    </select>
+</mapper>

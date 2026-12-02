@@ -102,6 +102,10 @@ public class UserDO extends PeachDO implements Serializable {
     @Schema(description = "邮箱")
     private String email;
 
+    @Column(name = "TENANT_ID")
+    @Schema(description = "历史默认租户ID，仅用于界面偏好")
+    private String defaultTenantId;
+
     @Column(name = "DEFAULT_ORG_ID")
     @Schema(description = "默认机构ID")
     private String defaultOrgId;
@@ -117,5 +121,10 @@ public class UserDO extends PeachDO implements Serializable {
     @Column(name = "PASSWD_MODIFY_TIME")
     @Schema(description = "密码修改时间")
     private String passwdModifyTime;
+
+    @Column(name = "AUTH_VERSION")
+    @JsonIgnore
+    @Schema(hidden = true, description = "全局身份授权版本，仅专用认证语句维护")
+    private Long authVersion;
 
 }

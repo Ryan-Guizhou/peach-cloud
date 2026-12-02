@@ -5,6 +5,7 @@ import com.peach.auth.dto.*;
 import com.peach.auth.entity.*;
 import com.peach.auth.qo.MenuQO;
 import com.peach.auth.service.impl.*;
+import com.peach.auth.service.support.AuthorizationChangeService;
 import com.peach.auth.vo.*;
 import com.peach.code.CodeGenerator;
 import com.peach.common.PeachGroup;
@@ -30,14 +31,16 @@ class BusinessCodeTest {
     @Mock RoleDao roles;
     @Mock RoleWorkspaceDao workspace;
     @Mock CodeGenerator generator;
+    @Mock AuthorizationChangeService changes;
     @InjectMocks MenuServiceImpl menuService;
     @InjectMocks FunctionServiceImpl functionService;
     @InjectMocks RoleServiceImpl roleService;
     AutoCloseable mocks;
     @BeforeEach void setup() {
         mocks = MockitoAnnotations.openMocks(this);
-        var actor = new UserContext(); actor.setTenantId("tenant"); actor.setOrgId("org"); actor.setUserId("actor");
+        var actor = new UserContext(); actor.setAuthDomain("TENANT"); actor.setTenantId("tenant"); actor.setOrgId("org"); actor.setUserId("actor");
         SecurityContextHolder.set(actor);
+        when(workspace.hasPermission(any(), anyString())).thenReturn(1);
         when(generator.next("tenant", "MENU")).thenReturn("M0001");
         when(generator.next("tenant", "FUNCTION")).thenReturn("F0001");
         when(generator.next("tenant", "ROLE")).thenReturn("RL0001");
@@ -50,7 +53,7 @@ class BusinessCodeTest {
         var function = new FunctionDTO(); function.setFuncCode("client"); function.setFuncId("client-id");
         functionService.add(function);
         verify(functions).insert(argThat((FunctionDO row) -> "F0001".equals(row.getFuncCode()) && row.getFuncId().length()==32 && "tenant".equals(row.getTenantId())));
-        var role = new RoleDTO(); role.setRoleCode("client"); role.setTenantId("other"); role.setOrgId("other");
+        var role = new RoleDTO(); role.setRoleCode("client"); role.setTenantId("other"); role.setOrgId("other"); role.setRoleScope("ORG");
         roleService.add(role);
         verify(roles).insert(argThat((RoleDO row) -> "RL0001".equals(row.getRoleCode()) && row.getRoleId().length()==32 && "tenant".equals(row.getTenantId()) && "org".equals(row.getOrgId())));
     }

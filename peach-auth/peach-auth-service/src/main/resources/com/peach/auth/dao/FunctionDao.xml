@@ -263,7 +263,8 @@
         UPDATE PEACH_FUNCTION SET
             <include refid="allColumnSet" />
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
@@ -272,6 +273,7 @@
         UPDATE PEACH_FUNCTION
         SET IS_DELETE = 1
         WHERE FUNC_ID = #{value,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -282,6 +284,7 @@
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -289,7 +292,8 @@
         UPDATE PEACH_FUNCTION
         SET IS_DELETE = 1
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
@@ -298,6 +302,7 @@
         UPDATE PEACH_FUNCTION SET
             <include refid="allColumnSet" />
         WHERE FUNC_ID =  #{funcId,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -306,6 +311,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_FUNCTION
         WHERE FUNC_ID = #{value,jdbcType=VARCHAR}
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
@@ -317,6 +323,7 @@
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+          AND TENANT_ID IS NOT NULL
           AND COALESCE(IS_DELETE, 0) = 0
     </select>
 
@@ -325,7 +332,8 @@
             <include refid="allColumnAlias" />
         FROM PEACH_FUNCTION
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -334,7 +342,8 @@
         SELECT COUNT(1)
         FROM PEACH_FUNCTION
         <where>
-            COALESCE(IS_DELETE, 0) = 0
+            TENANT_ID IS NOT NULL
+            AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>

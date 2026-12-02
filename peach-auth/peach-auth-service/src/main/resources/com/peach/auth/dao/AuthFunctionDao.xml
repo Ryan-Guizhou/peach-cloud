@@ -291,10 +291,89 @@
         FROM PEACH_AUTH_FUNCTION
         WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
           AND ORG_ID = #{orgId,jdbcType=VARCHAR}
-          AND IS_DELETE = 0
-          AND PARTY_CODE IN
-        <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
-            #{item,jdbcType=VARCHAR}
-        </foreach>
+          AND ROLE_ID IS NULL AND FUNC_ID IS NULL
+          AND COALESCE(IS_DELETE, 0) = 0
+          AND PARTY_TYPE = 'ROLE'
+          AND STATE IN ('ENABLE', 'ENABLED')
+          AND EXISTS (
+              SELECT 1
+              FROM PEACH_FUNCTION f
+              INNER JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = f.TENANT_ID
+              WHERE f.TENANT_ID = PEACH_AUTH_FUNCTION.TENANT_ID
+                AND tf.STATE = 'ENABLED'
+                AND COALESCE(tf.IS_DELETE, 0) = 0
+                AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND f.FUNC_CODE = PEACH_AUTH_FUNCTION.FUNC_CODE
+                AND COALESCE(f.IS_DELETE, 0) = 0
+                AND COALESCE(f.IS_DISABLE, 0) = 0
+          )
+        <choose>
+            <when test="partyCodes != null and partyCodes.size() > 0">
+                AND PARTY_CODE IN
+                <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
+                    #{item,jdbcType=VARCHAR}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+
+    <sql id="stableFunctionJoins">
+        FROM PEACH_ROLE r
+        JOIN PEACH_AUTH_PARTY p ON p.ROLE_ID = r.ROLE_ID AND p.TENANT_ID = r.TENANT_ID
+        JOIN PEACH_USER u ON u.USER_ID = p.USER_ID
+        JOIN PEACH_TENANT_MEMBER tm ON tm.TENANT_ID = r.TENANT_ID AND tm.USER_ID = u.USER_ID
+        JOIN PEACH_TENANT t ON t.TENANT_ID = r.TENANT_ID
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = r.TENANT_ID
+        JOIN PEACH_FUNCTION f ON f.FUNC_ID = tf.FUNC_ID
+        LEFT JOIN PEACH_AUTH_FUNCTION af ON af.ROLE_ID = r.ROLE_ID AND af.FUNC_ID = f.FUNC_ID
+          AND af.PARTY_TYPE = 'ROLE' AND af.STATE IN ('ENABLE', 'ENABLED') AND COALESCE(af.IS_DELETE, 0) = 0
+          AND (af.START_TIME IS NULL OR af.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (af.END_TIME IS NULL OR af.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+        LEFT JOIN PEACH_ORGANIZATION o ON o.TENANT_ID = r.TENANT_ID AND o.ORG_ID = p.SCOPE_REF
+          AND o.STATUS IN ('ENABLE', '1') AND COALESCE(o.IS_DELETE, 0) = 0
+    </sql>
+
+    <sql id="stableFunctionConditions">
+        WHERE r.TENANT_ID = #{actor.tenantId,jdbcType=VARCHAR}
+          AND p.USER_ID = #{actor.userId,jdbcType=VARCHAR}
+          AND r.AUTH_DOMAIN = 'TENANT' AND r.STATUS = 'ENABLE' AND COALESCE(r.IS_DELETE, 0) = 0
+          AND (r.START_TIME IS NULL OR r.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (r.END_TIME IS NULL OR r.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND p.AUTH_DOMAIN = 'TENANT' AND p.PARTY_TYPE = 'USER' AND p.STATUS = 'ENABLE' AND COALESCE(p.IS_DELETE, 0) = 0
+          AND (p.START_TIME IS NULL OR p.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (p.END_TIME IS NULL OR p.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND ((p.SCOPE_TYPE = 'TENANT' AND p.SCOPE_REF = r.TENANT_ID)
+            OR (t.ORG_MODE != 'NONE' AND p.SCOPE_TYPE IN ('ORG', 'ORG_SUBTREE') AND o.ORG_ID IS NOT NULL
+                AND (#{actor.orgId,jdbcType=VARCHAR} IS NULL OR #{actor.orgId,jdbcType=VARCHAR} = p.SCOPE_REF
+                    OR (p.SCOPE_TYPE = 'ORG_SUBTREE' AND EXISTS (
+                        SELECT 1 FROM PEACH_ORGANIZATION selected_org
+                        WHERE selected_org.TENANT_ID = r.TENANT_ID AND selected_org.ORG_ID = #{actor.orgId,jdbcType=VARCHAR}
+                          AND selected_org.ORG_PATH LIKE CONCAT(o.ORG_PATH, '%')
+                          AND selected_org.STATUS IN ('ENABLE', '1') AND COALESCE(selected_org.IS_DELETE, 0) = 0)))))
+          AND tm.STATUS = 'ENABLE' AND COALESCE(tm.IS_DELETE, 0) = 0
+          AND t.STATUS = 'ACTIVE' AND t.INIT_STATUS = 'SUCCESS' AND t.DELETED = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+          AND (u.START_DATE IS NULL OR u.START_DATE = '' OR u.START_DATE &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (u.END_DATE IS NULL OR u.END_DATE = '' OR u.END_DATE &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (u.INVLIDATE IS NULL OR u.INVLIDATE = '' OR u.INVLIDATE &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND f.TENANT_ID IS NULL AND f.FUNC_SCOPE IN ('TENANT', 'SHARED') AND f.IS_GRANTABLE = 1
+          AND COALESCE(f.IS_DISABLE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0
+          AND tf.STATE = 'ENABLED' AND COALESCE(tf.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND ((r.ROLE_TYPE = 'SYSTEM' AND r.ROLE_KEY = 'TENANT_ADMIN') OR af.ID IS NOT NULL)
+    </sql>
+
+    <select id="selectStableByBinding" resultType="com.peach.auth.vo.AuthFunctionVO">
+        SELECT DISTINCT
+        COALESCE(af.ID, r.ROLE_ID) as id,                   r.TENANT_ID as tenantId,                          r.ORG_ID as orgId,                                r.ROLE_CODE as partyCode,
+        r.ROLE_ID as roleId,                              f.FUNC_ID as funcId,                             f.FUNC_CODE as funcCode,                          af.PARTY_TYPE as partyType,
+        af.STATE as state,                                af.CAN_DELEGATE as canDelegate
+        <include refid="stableFunctionJoins" />
+        <include refid="stableFunctionConditions" />
     </select>
 </mapper>

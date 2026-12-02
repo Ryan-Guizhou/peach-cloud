@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.SecurityAuditDao">
+    <insert id="insert">
+        INSERT INTO PEACH_AUTH_LOG
+            (LOG_ID, TENANT_ID, ORG_ID, OPERATOR_USER_ID, OPERATOR_CODE, OPERATOR_NAME,
+             USER_ID, USER_CODE, USER_NAME, AUTH_DESCRIBE,
+                 OPERAT_TIME,
+             ACTOR_DOMAIN, TARGET_TENANT_ID, ACTION_CODE, FIELD_CODES,
+                 REASON_CODE, RESULT_CODE)
+        VALUES (#{id}, #{actor.tenantId}, #{actor.orgId}, #{actor.userId}, #{actor.userId}, #{actor.userId},
+                #{targetId}, #{targetId}, #{targetId}, #{action},
+                    #{now},
+                #{actor.authDomain}, #{targetTenantId}, #{action}, #{fields},
+                    #{reason}, 'ALLOW')
+    </insert>
+</mapper>

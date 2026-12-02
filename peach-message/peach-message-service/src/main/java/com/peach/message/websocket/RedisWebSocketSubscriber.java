@@ -11,7 +11,7 @@ import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Indexed;
 
-import java.nio.charset.StandardCharsets;
+
 import java.util.List;
 
 /**
@@ -36,30 +36,33 @@ public class RedisWebSocketSubscriber implements MessageListener {
         try {
             pushMessage = JSON.parseObject(message.getBody(), WebSocketMessageDTO.class);
         } catch (Exception e) {
-            log.error("Deserialize WebSocket push message failed, body={}",
-                    new String(message.getBody(), StandardCharsets.UTF_8), e);
+            log.error("Deserialize WebSocket push message failed, reason={}", e.getClass().getSimpleName());
             return;
         }
         if (pushMessage == null) {
             return;
         }
+        if (!"TENANT".equals(pushMessage.getAuthDomain()) || pushMessage.getTenantId() == null) {
+            return;
+        }
+        String scope = "TENANT:" + pushMessage.getTenantId() + ":";
         String jsonMsg = JSON.toJSONString(pushMessage);
         MessageEnum.WsPushMode mode = pushMessage.getMode() == null
                 ? MessageEnum.WsPushMode.SINGLE : pushMessage.getMode();
         if (MessageEnum.WsPushMode.BROADCAST.equals(mode)) {
-            sessionManager.broadcastAll(jsonMsg);
+            sessionManager.broadcastScope(scope, jsonMsg);
             return;
         }
         List<String> userIds = pushMessage.getUserIds();
         if (userIds != null && !userIds.isEmpty()) {
             for (String userId : userIds) {
-                sessionManager.pushToUser(userId, jsonMsg);
+                sessionManager.pushToUser(scope + userId, jsonMsg);
             }
         }
         List<String> channels = pushMessage.getChannels();
         if (channels != null && !channels.isEmpty()) {
             for (String channel : channels) {
-                sessionManager.pushToChannel(channel, jsonMsg);
+                sessionManager.pushToChannel(scope + channel, jsonMsg);
             }
         }
     }

@@ -51,6 +51,20 @@ public class TenantDTO implements Serializable {
     @Size(max = 32, message = "Tenant type must not exceed 32 characters")
     private String tenantType;
 
+    @Schema(description = "机构模式，仅创建时指定：NONE、FLAT、TREE")
+    @Size(max = 16, message = "Organization mode must not exceed 16 characters")
+    private String orgMode;
+
+    @Schema(description = "初始管理员已有全局登录账号，仅新增时填写，管理员本人登录后接受邀请")
+    @NotBlank(message = "Initial administrator account is required", groups = TenantGroup.InsertGroup.class)
+    @Size(max = 32, message = "Administrator account is too long")
+    private String ownerUserCode;
+
+    @Schema(description = "新管理员账号的激活邮箱；已有账号不覆盖原联系方式")
+    @Email(message = "Owner email is invalid")
+    @Size(max = 128, message = "Owner email is too long")
+    private String ownerEmail;
+
     @Schema(description = "租户说明")
     @Size(max = 500, message = "Description must not exceed 500 characters")
     private String description;

@@ -6,9 +6,11 @@ import type {
   CaptchaChallenge,
   CaptchaCheckResult,
   CaptchaRequestPayload,
-  LoginInfo,
   LoginInitInfo,
   LoginRequest,
+  LoginResult,
+  ContextSelectionResult,
+  AuthDomain,
 } from '../types/auth'
 
 function withCaptchaClient(payload: Partial<CaptchaRequestPayload>): CaptchaRequestPayload {
@@ -41,13 +43,31 @@ export async function verifyLoginCaptcha(request: {
   return unwrapApiResponse(data, '验证码校验失败', { requireData: true })
 }
 
-export async function submitLogin(request: LoginRequest): Promise<LoginInfo> {
+export async function submitLogin(request: LoginRequest): Promise<LoginResult> {
   const client = getCaptchaClientContext()
-  const { data } = await http.post<ApiResponse<LoginInfo>>('/auth/login', {
+  const { data } = await http.post<ApiResponse<LoginResult>>('/auth/login', {
     ...request,
     clientUid: request.clientUid ?? client.clientUid,
   })
   return unwrapApiResponse(data, '登录失败', { requireData: true })
+}
+
+export async function selectLoginContext(request: { ticket: string; authDomain?: AuthDomain; tenantId?: string; orgId?: string; acceptInvitation?: boolean }): Promise<ContextSelectionResult> {
+  const { data } = await http.post<ApiResponse<ContextSelectionResult>>('/auth/selectContext', request)
+  return unwrapApiResponse(data, '选择登录空间失败，请重新登录', { requireData: true })
+}
+
+export async function changePassword(request: {
+  oldPassword: string
+  newPassword: string
+  captchaVerification?: string
+}): Promise<void> {
+  const client = getCaptchaClientContext()
+  const { data } = await http.post<ApiResponse<unknown>>('/auth/changePassword', {
+    ...request,
+    clientUid: client.clientUid,
+  })
+  unwrapApiResponse(data, '密码修改失败')
 }
 
 export async function submitLogout(): Promise<void> {

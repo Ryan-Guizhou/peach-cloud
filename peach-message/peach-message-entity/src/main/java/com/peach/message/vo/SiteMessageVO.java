@@ -1,5 +1,7 @@
 package com.peach.message.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import java.io.Serial;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -23,6 +25,10 @@ import java.io.Serializable;
 @Schema(description = "站内信视图对象")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SiteMessageVO extends SiteMessageDO implements Serializable {
+
+    @JsonIgnore
+    @Schema(description = "消息所属机构层级路径", hidden = true)
+    private String orgPath;
 
     @Serial
     private static final long serialVersionUID = 2588880187843134569L;

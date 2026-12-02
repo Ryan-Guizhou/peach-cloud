@@ -87,6 +87,43 @@ public class UserContext implements Serializable {
      */
     private long contextVersion;
 
+    /** 全局账号授权版本；未恢复可信会话时为空。 */
+    private Long authVersion;
+
+    /** 权限域，平台与真实租户互斥。 */
+    private String authDomain;
+
+    /** 当前权限域内的成员业务标识。 */
+    private String memberId;
+
+    /** 持久成员版本。 */
+    private Long memberVersion;
+
+    public String getAuthDomain() {
+        return authDomain;
+    }
+
+    public void setAuthDomain(String authDomain) {
+        this.authDomain = authDomain;
+    }
+
+    public String getMemberId() {
+        return memberId;
+    }
+
+    public void setMemberId(String memberId) {
+        this.memberId = memberId;
+    }
+
+    public Long getMemberVersion() {
+        return memberVersion;
+    }
+
+    public void setMemberVersion(Long memberVersion) {
+        this.memberVersion = memberVersion;
+    }
+
+
 
     public String getUserId() {
         return userId;
@@ -174,6 +211,14 @@ public class UserContext implements Serializable {
 
     public void setContextVersion(long contextVersion) {
         this.contextVersion = contextVersion;
+    }
+
+    public Long getAuthVersion() {
+        return authVersion;
+    }
+
+    public void setAuthVersion(Long authVersion) {
+        this.authVersion = authVersion;
     }
 
     // 可选：为了完整性，可重写 toString、equals 和 hashCode（根据实际需求决定是否添加）

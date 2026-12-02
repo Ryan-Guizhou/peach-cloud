@@ -10,6 +10,7 @@ import com.peach.auth.service.support.LoginLogWriter;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
+import com.peach.satoken.support.ButtonPermissionService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -43,11 +44,12 @@ class LoginAuditTest {
 
     @Test void rejectsUnassignedScopeWithoutSeparatePlatformPermission() {
         var dao = mock(LoginLogDao.class);
-        var service = new LoginLogService(dao);
+        var permissions = mock(ButtonPermissionService.class);
+        when(permissions.has("loginLog:view")).thenReturn(true);
+        var service = new LoginLogService(dao, permissions);
         UserContext actor = new UserContext();
-        actor.setTenantId("tenant"); actor.setUserId("user"); actor.setOrgId("org");
+        actor.setAuthDomain("TENANT"); actor.setTenantId("tenant"); actor.setUserId("user"); actor.setOrgId("org");
         SecurityContextHolder.set(actor);
-        when(dao.hasPermission(eq(actor), eq("loginLog:view"))).thenReturn(1);
         LoginLogQO query = new LoginLogQO(); query.setScope("UNASSIGNED");
         assertThrows(BusinessException.class, () -> service.pageList(query));
         verify(dao, never()).selectByQO(any());
@@ -55,13 +57,16 @@ class LoginAuditTest {
 
     @Test void recordDetailCannotCrossTenantEvenWithPlatformPermission() {
         var dao = mock(LoginLogDao.class);
-        var service = new LoginLogService(dao);
-        UserContext actor = new UserContext(); actor.setTenantId("tenant"); actor.setUserId("user");
+        var permissions = mock(ButtonPermissionService.class);
+        when(permissions.has("loginLog:view")).thenReturn(true);
+        var service = new LoginLogService(dao, permissions);
+        UserContext actor = new UserContext(); actor.setAuthDomain("TENANT"); actor.setTenantId("tenant"); actor.setUserId("user");
         SecurityContextHolder.set(actor);
-        when(dao.hasPermission(eq(actor), eq("loginLog:view"))).thenReturn(1);
+        when(permissions.has("loginLog:platform")).thenReturn(true);
         LoginLogDO row = new LoginLogDO(); row.setTenantId("other"); row.setOccurredAt(com.peach.common.util.DateUtil.nowTime());
         when(dao.selectById("id")).thenReturn(row);
         assertThrows(BusinessException.class, () -> service.selectById("id"));
+        verify(dao).selectById("id");
     }
 
     @Test void writerFailureNeverChangesAuthenticationResponseAndContextIsCleared() throws Exception {

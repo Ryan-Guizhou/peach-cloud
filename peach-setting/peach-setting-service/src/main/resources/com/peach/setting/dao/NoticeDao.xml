@@ -5,28 +5,32 @@
         ID,                                               NOTICE_CODE,                                        TENANT_ID,                                        ORG_ID,                                      TITLE_MESSAGE_KEY,                                CONTENT_MESSAGE_KEY,
         NOTICE_TYPE,                                      PRIORITY,                                         PUBLISH_STATUS,                                   EFFECTIVE_FROM,
         EFFECTIVE_TO,                                     READ_COUNT,                                       INBOX_ENABLED,                                    STATUS,
-        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
+        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID,
+        IS_DELETE
     </sql>
 
     <sql id="allColumnAlias">
         ID as id,                                         NOTICE_CODE as noticeCode,                            TENANT_ID as tenantId,                            ORG_ID as orgId,                        TITLE_MESSAGE_KEY as titleMessageKey,             CONTENT_MESSAGE_KEY as contentMessageKey,
         NOTICE_TYPE as noticeType,                        PRIORITY as priority,                             PUBLISH_STATUS as publishStatus,                  EFFECTIVE_FROM as effectiveFrom,
         EFFECTIVE_TO as effectiveTo,                      READ_COUNT as readCount,                          INBOX_ENABLED as inboxEnabled,                    STATUS as status,
-        CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId,
+        IS_DELETE as isDelete
     </sql>
 
     <sql id="allColumnValue">
         #{id,jdbcType=VARCHAR},                           #{noticeCode,jdbcType=VARCHAR},                     #{tenantId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                   #{titleMessageKey,jdbcType=VARCHAR},              #{contentMessageKey,jdbcType=VARCHAR},
         #{noticeType,jdbcType=VARCHAR},                   #{priority,jdbcType=INTEGER},                     #{publishStatus,jdbcType=VARCHAR},                #{effectiveFrom,jdbcType=VARCHAR},
         #{effectiveTo,jdbcType=VARCHAR},                  #{readCount,jdbcType=INTEGER},                    #{inboxEnabled,jdbcType=INTEGER},                 #{status,jdbcType=INTEGER},
-        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR},
+        #{isDelete,jdbcType=INTEGER}
     </sql>
 
     <sql id="itemAllColumnValue">
         #{item.id,jdbcType=VARCHAR},                      #{item.noticeCode,jdbcType=VARCHAR},                #{item.tenantId,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},              #{item.titleMessageKey,jdbcType=VARCHAR},         #{item.contentMessageKey,jdbcType=VARCHAR},
         #{item.noticeType,jdbcType=VARCHAR},              #{item.priority,jdbcType=INTEGER},                #{item.publishStatus,jdbcType=VARCHAR},           #{item.effectiveFrom,jdbcType=VARCHAR},
         #{item.effectiveTo,jdbcType=VARCHAR},             #{item.readCount,jdbcType=INTEGER},               #{item.inboxEnabled,jdbcType=INTEGER},            #{item.status,jdbcType=INTEGER},
-        #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR},
+        #{item.isDelete,jdbcType=INTEGER}
     </sql>
 
     <sql id="allColumnSet">
@@ -260,84 +264,95 @@
     </insert>
 
     <update id="update" parameterType="com.peach.setting.entity.NoticeDO">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         UPDATE PEACH_NOTICE SET
             <include refid="allColumnSet" />
-        <where>
+        <where> TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_NOTICE
-        WHERE ID = #{value,jdbcType=VARCHAR}
-    </delete>
+    <update id="delById" parameterType="string">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        UPDATE PEACH_NOTICE SET IS_DELETE = 1
+        WHERE TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0 AND ID = #{value,jdbcType=VARCHAR}
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_NOTICE
-        WHERE ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        UPDATE PEACH_NOTICE SET IS_DELETE = 1
+        WHERE TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.setting.entity.NoticeDO">
-        DELETE FROM PEACH_NOTICE
-        <where>
+    <update id="del" parameterType="com.peach.setting.entity.NoticeDO">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        UPDATE PEACH_NOTICE SET IS_DELETE = 1
+        <where> TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
     <update id="updateById" parameterType="com.peach.setting.entity.NoticeDO">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         UPDATE PEACH_NOTICE SET
             <include refid="allColumnSet" />
-        WHERE ID =  #{id,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0 AND ID =  #{id,jdbcType=VARCHAR}
     </update>
 
     <update id="increaseReadCount">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         UPDATE PEACH_NOTICE
         SET READ_COUNT = COALESCE(READ_COUNT, 0) + #{count,jdbcType=INTEGER}
-        WHERE NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0 AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.NoticeVO">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
-        WHERE ID = #{value,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0 AND ID = #{value,jdbcType=VARCHAR}
     </select>
 
     <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.entity.NoticeDO">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
-        WHERE ID IN
+        WHERE TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
     </select>
 
     <select id="select" parameterType="com.peach.setting.entity.NoticeDO" resultType="com.peach.setting.entity.NoticeDO">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
-        <where>
+        <where> TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
 
     <select id="count" parameterType="com.peach.setting.entity.NoticeDO" resultType="java.lang.Integer">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         SELECT COUNT(1)
         FROM PEACH_NOTICE
-        <where>
+        <where> TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
 
     <select id="selectByQO" parameterType="com.peach.setting.qo.NoticeQO" resultType="com.peach.setting.vo.NoticeVO">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
-        <where>
+        <where> TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0
             <if test="tenantId != null and tenantId != ''">
                 AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
             </if>
@@ -349,12 +364,101 @@
     </select>
 
     <select id="selectByNoticeCode" resultType="com.peach.setting.vo.NoticeVO">
+        <bind name="_noticeTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
-        WHERE NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{_noticeTenant} AND COALESCE(IS_DELETE,0) = 0 AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
         LIMIT 1
     </select>
+    <sql id="authorizedScope">
+        AND (1 = 0
+        <foreach collection="auth.paths" item="p">
+            OR (n.TENANT_ID = #{p.tenantId}
+                <choose>
+                    <when test="p.scopeType == 'TENANT'">AND #{p.scopeRef} = n.TENANT_ID</when>
+                    <when test="p.scopeType == 'ORG'">AND n.ORG_ID = #{p.scopeRef}</when>
+                    <when test="p.scopeType == 'ORG_SUBTREE'">AND o.ORG_PATH LIKE CONCAT(#{p.anchorPath}, '%')</when>
+                    <otherwise>AND 1 = 0</otherwise>
+                </choose>
+                <choose>
+                    <when test="p.dataScope == 'TENANT_ALL'">AND 1 = 1</when>
+                    <when test="p.dataScope == 'SELF'">AND n.CREATOR_ID = #{p.userId}</when>
+                    <when test="p.dataScope == 'ORG'">
+                        <choose><when test="p.scopeType == 'TENANT'">AND n.ORG_ID = #{p.workOrgId}</when>
+                        <otherwise>AND n.ORG_ID = #{p.scopeRef}</otherwise></choose>
+                    </when>
+                    <when test="p.dataScope == 'ORG_AND_CHILDREN'">
+                        <choose><when test="p.scopeType == 'TENANT'">AND o.ORG_PATH LIKE CONCAT(#{p.workOrgPath}, '%')</when>
+                        <otherwise>AND o.ORG_PATH LIKE CONCAT(#{p.anchorPath}, '%')</otherwise></choose>
+                    </when>
+                    <when test="p.dataScope == 'CUSTOM' and p.policyCode == 'ORG_SET' and p.policyReferences != null and !p.policyReferences.isEmpty()">
+                        AND n.ORG_ID IN <foreach collection="p.policyReferences" item="org" open="(" close=")" separator=",">#{org}</foreach>
+                    </when>
+                    <otherwise>AND 1 = 0</otherwise>
+                </choose>
+            )
+        </foreach>)
+    </sql>
+    <select id="selectAuthorized" resultType="com.peach.setting.vo.NoticeVO">
+        SELECT n.ID as id, n.NOTICE_CODE as noticeCode, n.TENANT_ID as tenantId, n.ORG_ID as orgId,
+            n.TITLE_MESSAGE_KEY as titleMessageKey, n.CONTENT_MESSAGE_KEY as contentMessageKey, n.NOTICE_TYPE as noticeType, n.PRIORITY as priority,
+            n.PUBLISH_STATUS as publishStatus, n.EFFECTIVE_FROM as effectiveFrom, n.EFFECTIVE_TO as effectiveTo, n.READ_COUNT as readCount,
+            n.INBOX_ENABLED as inboxEnabled, n.STATUS as status, n.CREATED_TIME as createdTime, n.CREATOR_ID as creatorId,
+            n.MODIFY_TIME as modifyTime, n.MODIFIER_ID as modifierId, n.IS_DELETE as isDelete, o.ORG_PATH as orgPath
+        FROM PEACH_NOTICE n LEFT JOIN PEACH_ORGANIZATION o ON o.ORG_ID=n.ORG_ID AND o.TENANT_ID=n.TENANT_ID AND o.IS_DELETE=0
+        WHERE n.TENANT_ID = #{q.tenantId} AND COALESCE(n.IS_DELETE,0) = 0
+        <include refid="authorizedScope" />
+        <if test="q.orgId != null and q.orgId != ''">AND n.ORG_ID = #{q.orgId}</if>
+        ORDER BY n.PRIORITY DESC, n.MODIFY_TIME DESC, n.ID
+    </select>
+    <select id="selectScoped" resultType="com.peach.setting.vo.NoticeVO">
+        SELECT n.ID as id, n.NOTICE_CODE as noticeCode, n.TENANT_ID as tenantId, n.ORG_ID as orgId,
+            n.TITLE_MESSAGE_KEY as titleMessageKey, n.CONTENT_MESSAGE_KEY as contentMessageKey, n.NOTICE_TYPE as noticeType, n.PRIORITY as priority,
+            n.PUBLISH_STATUS as publishStatus, n.EFFECTIVE_FROM as effectiveFrom, n.EFFECTIVE_TO as effectiveTo, n.READ_COUNT as readCount,
+            n.INBOX_ENABLED as inboxEnabled, n.STATUS as status, n.CREATED_TIME as createdTime, n.CREATOR_ID as creatorId,
+            n.MODIFY_TIME as modifyTime, n.MODIFIER_ID as modifierId, n.IS_DELETE as isDelete, o.ORG_PATH as orgPath
+        FROM PEACH_NOTICE n LEFT JOIN PEACH_ORGANIZATION o ON o.ORG_ID=n.ORG_ID AND o.TENANT_ID=n.TENANT_ID AND o.IS_DELETE=0
+        WHERE n.ID = #{id} AND n.TENANT_ID = #{tenantId} AND COALESCE(n.IS_DELETE,0) = 0
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <select id="lockByCode" resultType="com.peach.setting.vo.NoticeVO">
+        SELECT n.ID as id, n.NOTICE_CODE as noticeCode, n.TENANT_ID as tenantId, n.ORG_ID as orgId,
+            n.TITLE_MESSAGE_KEY as titleMessageKey, n.CONTENT_MESSAGE_KEY as contentMessageKey, n.NOTICE_TYPE as noticeType, n.PRIORITY as priority,
+            n.PUBLISH_STATUS as publishStatus, n.EFFECTIVE_FROM as effectiveFrom, n.EFFECTIVE_TO as effectiveTo, n.READ_COUNT as readCount,
+            n.INBOX_ENABLED as inboxEnabled, n.STATUS as status, n.CREATED_TIME as createdTime, n.CREATOR_ID as creatorId,
+            n.MODIFY_TIME as modifyTime, n.MODIFIER_ID as modifierId, n.IS_DELETE as isDelete, o.ORG_PATH as orgPath
+        FROM PEACH_NOTICE n LEFT JOIN PEACH_ORGANIZATION o ON o.ORG_ID=n.ORG_ID AND o.TENANT_ID=n.TENANT_ID AND o.IS_DELETE=0
+        WHERE n.NOTICE_CODE = #{code} AND n.TENANT_ID = #{tenantId} AND COALESCE(n.IS_DELETE,0) = 0
+        FOR UPDATE
+    </select>
+    <select id="organizationPath" resultType="string">
+        SELECT ORG_PATH FROM PEACH_ORGANIZATION WHERE TENANT_ID = #{tenantId} AND ORG_ID = #{orgId}
+          AND IS_DELETE = 0 AND STATUS IN ('ENABLE','1')
+    </select>
+    <select id="countActiveRecipients" resultType="int">
+        SELECT COUNT(*) FROM PEACH_TENANT_MEMBER m
+        WHERE m.TENANT_ID = #{tenantId} AND m.STATUS = 'ENABLE' AND m.IS_DELETE = 0
+          AND m.USER_ID IN <foreach collection="users" item="u" open="(" close=")" separator=",">#{u}</foreach>
+          <if test="orgId != null">
+            AND EXISTS (SELECT 1 FROM PEACH_USER_ORG uo JOIN PEACH_ORGANIZATION o
+                ON o.ORG_ID=uo.ORG_ID AND o.TENANT_ID=uo.TENANT_ID
+                WHERE uo.USER_ID=m.USER_ID AND uo.TENANT_ID=m.TENANT_ID AND uo.ORG_ID=#{orgId}
+                  AND uo.IS_DELETE=0 AND uo.STATUS IN ('ENABLE','1') AND o.IS_DELETE=0 AND o.STATUS IN ('ENABLE','1'))
+          </if>
+    </select>
+    <insert id="recordRead">
+        INSERT INTO PEACH_NOTICE_READ_RECORD (ID, NOTICE_CODE, READ_USER_ID, READ_TIME, TENANT_ID, ORG_ID, CREATED_TIME, CREATOR_ID)
+        SELECT #{id}, #{row.noticeCode}, #{userId}, #{now},
+            #{row.tenantId}, #{row.orgId}, #{now}, #{userId}
+        FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM PEACH_NOTICE_READ_RECORD
+            WHERE TENANT_ID=#{row.tenantId} AND NOTICE_CODE=#{row.noticeCode} AND READ_USER_ID=#{userId}
+              AND ORG_ID &lt;=&gt; #{row.orgId})
+    </insert>
+    <update id="incrementReadById">
+        UPDATE PEACH_NOTICE SET READ_COUNT=COALESCE(READ_COUNT,0)+1
+        WHERE ID=#{id} AND TENANT_ID=#{tenantId} AND COALESCE(IS_DELETE,0)=0
+    </update>
 </mapper>
 
 

@@ -29,17 +29,18 @@ import java.time.format.DateTimeFormatter;
 public class PeachCodeGenerator implements CodeGenerator {
 
     private static final Pattern SAFE_PART = Pattern.compile("[A-Za-z0-9][A-Za-z0-9-]{0,31}");
-    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+    /** 业务编码流水记录使用的时间格式。 */
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final String RULE_SELECT_SQL = "SELECT CODE_PREFIX, MAX_CODE_WIDTH, CURRENT_VALUE, STATUS "
-            + "FROM PEACH_CODE_RULE WHERE TENANT_ID = ? AND CODE_TYPE = ? FOR UPDATE";
+            + "FROM PEACH_CODE_RULE WHERE CODE_NAMESPACE = ? AND CODE_TYPE = ? FOR UPDATE";
     private static final String LEDGER_MAX_SQL = "SELECT MAX(SEQUENCE_VALUE) FROM PEACH_CODE_ISSUED "
-            + "WHERE TENANT_ID = ? AND CODE_TYPE = ?";
+            + "WHERE CODE_NAMESPACE = ? AND CODE_TYPE = ?";
     private static final String RULE_UPDATE_SQL = "UPDATE PEACH_CODE_RULE SET CURRENT_VALUE = ?, "
             + "MODIFY_TIME = ? "
-            + "WHERE TENANT_ID = ? AND CODE_TYPE = ? AND STATUS = 'ENABLE' AND CURRENT_VALUE = ?";
+            + "WHERE CODE_NAMESPACE = ? AND CODE_TYPE = ? AND STATUS = 'ENABLE' AND CURRENT_VALUE = ?";
     private static final String LEDGER_INSERT_SQL = "INSERT INTO PEACH_CODE_ISSUED "
-            + "(TENANT_ID,CODE_TYPE,CODE_VALUE,SEQUENCE_VALUE,CREATED_TIME) "
-            + "VALUES (?,?,?,?,?)";
+            + "(CODE_NAMESPACE,TENANT_ID,CODE_TYPE,CODE_VALUE,SEQUENCE_VALUE,CREATED_TIME) "
+            + "VALUES (?,?,?,?,?,?)";
 
     private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate allocationTransaction;
@@ -81,11 +82,11 @@ public class PeachCodeGenerator implements CodeGenerator {
      */
     @Override
     public String next(String tenantId, String codeType) {
-        validatePart(tenantId, "tenantId");
+        String namespace = namespace(tenantId);
         validatePart(codeType, "codeType");
         String normalizedType = codeType.toUpperCase(Locale.ROOT);
         try {
-            return Objects.requireNonNull(allocationTransaction.execute(status -> allocate(tenantId, normalizedType)),
+            return Objects.requireNonNull(allocationTransaction.execute(status -> allocate(namespace, normalizedType)),
                     "MySQL code allocation returned null");
         } catch (CodeGeneratorException ex) {
             throw ex;
@@ -94,8 +95,15 @@ public class PeachCodeGenerator implements CodeGenerator {
         }
     }
 
-    private String allocate(String tenantId, String codeType) {
-        Map<String, Object> row = jdbcTemplate.queryForMap(RULE_SELECT_SQL, tenantId, codeType);
+    /**
+     * 在指定命名空间内锁定并校验编码规则，分配下一个编码。
+     * @param namespace 编码命名空间
+     * @param codeType 编码类型
+     * @return 分配的业务编码
+     */
+    private String allocate(String namespace, String codeType) {
+        String tenantId = namespace.startsWith("TENANT:") ? namespace.substring(7) : null;
+        Map<String, Object> row = jdbcTemplate.queryForMap(RULE_SELECT_SQL, namespace, codeType);
         if (!"ENABLE".equals(row.get("STATUS"))) {
             throw new CodeGeneratorException("Code rule is disabled: " + codeType);
         }
@@ -110,13 +118,13 @@ public class PeachCodeGenerator implements CodeGenerator {
         if (width < 1 || width > 18 || current < 0) {
             throw new CodeGeneratorException("Invalid code rule: " + codeType);
         }
-        Long issuedMaximum = jdbcTemplate.queryForObject(LEDGER_MAX_SQL, Long.class, tenantId, codeType);
+        Long issuedMaximum = jdbcTemplate.queryForObject(LEDGER_MAX_SQL, Long.class, namespace, codeType);
         long durable = Math.max(current, issuedMaximum == null ? 0 : issuedMaximum);
         long maximum = maxValue(width);
         if (durable >= maximum) {
             throw new CodeGeneratorException("Code sequence exceeds MAX_CODE_WIDTH: " + codeType);
         }
-        long next = coordinator == null ? durable + 1 : coordinator.next(tenantId, codeType, durable, maximum);
+        long next = coordinator == null ? durable + 1 : coordinator.next(namespace, codeType, durable, maximum);
         if (next <= durable || next > maximum) {
             throw new CodeGeneratorException("Code sequence exceeds MAX_CODE_WIDTH: " + codeType);
         }
@@ -124,11 +132,21 @@ public class PeachCodeGenerator implements CodeGenerator {
         String code = prefix + "0".repeat(width - number.length()) + number;
         String now = LocalDateTime.now().format(TIME_FORMAT);
         // 唯一账本约束同时保护跨类型前缀冲突及历史格式碰撞，冲突时整笔分配失败。
-        if (jdbcTemplate.update(LEDGER_INSERT_SQL, tenantId, codeType, code, next, now) != 1
-                || jdbcTemplate.update(RULE_UPDATE_SQL, next, now, tenantId, codeType, current) != 1) {
+        if (jdbcTemplate.update(LEDGER_INSERT_SQL, namespace, tenantId, codeType, code, next, now) != 1
+                || jdbcTemplate.update(RULE_UPDATE_SQL, next, now, namespace, codeType, current) != 1) {
             throw new CodeGeneratorException("Code rule changed during allocation: " + codeType);
         }
         return code;
+    }
+
+    /** 全局与平台使用显式命名空间，其他值只解释为真实租户标识。 */
+    private static String namespace(String value) {
+        if ("GLOBAL".equals(value) || "PLATFORM".equals(value)) {
+            return value;
+        }
+        String tenantId = value != null && value.startsWith("TENANT:") ? value.substring(7) : value;
+        validatePart(tenantId, "tenantId");
+        return "TENANT:" + tenantId;
     }
 
     private static long maxValue(int width) {

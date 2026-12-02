@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import com.github.pagehelper.PageInfo;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.auth.dto.OrganizationDTO;
+import com.peach.auth.dto.OrganizationChangeDTO;
+import com.peach.auth.service.impl.OrganizationLifecycleService;
 import com.peach.log.enums.UserLogEnum;
 import com.peach.auth.qo.OrganizationQO;
 import com.peach.auth.service.IOrganizationService;
@@ -43,6 +45,8 @@ import jakarta.validation.constraints.NotBlank;
 public class OrganizationController {
 
     private final IOrganizationService organizationService;
+
+    private final OrganizationLifecycleService lifecycleService;
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询机构")
@@ -100,6 +104,25 @@ public class OrganizationController {
     public Response update(@Validated({PeachGroup.UpdateGroup.class}) @RequestBody OrganizationDTO organizationDTO) {
         log.info("Updating organization, orgId={}", organizationDTO.getOrgId());
         organizationService.update(organizationDTO);
+        return Response.success();
+    }
+    @Operation(summary = "预览机构移动的影响范围")
+    @PostMapping("/move/preview")
+    public Response movePreview(@Validated @RequestBody OrganizationChangeDTO input) {
+        return Response.success(lifecycleService.preview(input));
+    }
+
+    @Operation(summary = "确认预览版本后移动机构子树")
+    @PostMapping("/move")
+    public Response move(@Validated @RequestBody OrganizationChangeDTO input) {
+        lifecycleService.move(input);
+        return Response.success();
+    }
+
+    @Operation(summary = "修改机构状态")
+    @PostMapping("/status")
+    public Response status(@Validated @RequestBody OrganizationChangeDTO input) {
+        lifecycleService.status(input);
         return Response.success();
     }
 }

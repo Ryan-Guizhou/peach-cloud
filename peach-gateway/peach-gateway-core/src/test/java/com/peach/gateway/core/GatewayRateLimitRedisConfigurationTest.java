@@ -1,8 +1,10 @@
 package com.peach.gateway.core;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.gateway.core.config.GatewayRedisProperties;
 import com.peach.gateway.core.dao.PeachSaTokenDao;
 import com.peach.gateway.core.filter.GatewayIpWhitelistGlobalFilter;
+import com.peach.gateway.core.security.GatewayTokenContextResolver;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
@@ -34,7 +36,9 @@ class GatewayRateLimitRedisConfigurationTest {
                     RedisReactiveAutoConfiguration.class))
             .withUserConfiguration(
                     GatewayRateLimitRedisConfiguration.class,
-                    GatewayIpWhitelistGlobalFilter.class)
+                    GatewayIpWhitelistGlobalFilter.class,
+                    GatewayTokenContextResolver.class)
+            .withBean(ObjectMapper.class, ObjectMapper::new)
             .withPropertyValues(
                     "peach.redis.mode=standalone",
                     "peach.redis.host=127.0.0.1:6379",
@@ -43,6 +47,9 @@ class GatewayRateLimitRedisConfigurationTest {
                     "spring.data.redis.host=127.0.0.1",
                     "spring.data.redis.port=6379");
 
+    /**
+     * 验证响应式 Redis、Sa-Token 及白名单策略共享唯一连接工厂，并能完成真实依赖装配。
+     */
     @Test
     void startsWithOneLettuceConnectionForReactiveAndSaToken() {
         contextRunner.run(context -> {

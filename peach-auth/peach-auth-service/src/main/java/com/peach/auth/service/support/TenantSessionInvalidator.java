@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.event.TenantUnavailableEvent;
 import com.peach.common.constant.SaTokenConstant;
+import com.peach.satoken.constant.SatokenConstant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
@@ -46,8 +47,10 @@ public class TenantSessionInvalidator {
                 }
 
                 String orgId = session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID);
+                redisTemplate.delete(SatokenConstant.userContextCacheKey(userId, event.tenantId(), orgId));
                 StpUtil.logoutByTokenValue(token);
                 redisTemplate.delete(SaTokenConstant.userApiResourceCacheKey(userId, event.tenantId(), orgId));
+                redisTemplate.delete(SatokenConstant.userButtonResourceCacheKey(userId, event.tenantId(), orgId));
             }
         }
     }

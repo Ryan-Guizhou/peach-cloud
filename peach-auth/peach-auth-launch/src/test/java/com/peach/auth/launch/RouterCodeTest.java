@@ -26,7 +26,7 @@ import static org.mockito.ArgumentMatchers.*;
 class RouterCodeTest {
     @AfterEach void clear() { SecurityContextHolder.clear(); }
     @Test void allocationIgnoresClientCodeAndUpdateRetainsHistory() {
-        var actor = new UserContext(); actor.setTenantId("tenant");actor.setOrgId("org");actor.setUserId("user");SecurityContextHolder.set(actor);
+        var actor = new UserContext(); actor.setAuthDomain("TENANT"); actor.setTenantId("tenant");actor.setOrgId("org");actor.setUserId("user");SecurityContextHolder.set(actor);
         var dao=mock(RouterDao.class);var functions=mock(FunctionDao.class);var generator=mock(CodeGenerator.class);
         when(generator.next("tenant","ROUTER")).thenReturn("RT0001");
         var service=new RouterServiceImpl(dao,functions,generator);

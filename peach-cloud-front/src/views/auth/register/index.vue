@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import AuthShell from '../../../components/auth/AuthShell.vue'
+import IdentityVerificationForm from '../../../components/auth/IdentityVerificationForm.vue'
 </script>
 
 <template>
@@ -10,10 +11,10 @@ import AuthShell from '../../../components/auth/AuthShell.vue'
       <RouterLink to="/register" class="segment__item is-active" aria-current="page">注册</RouterLink>
     </div>
     <header class="form-header">
-      <h2>创建账户</h2>
-      <p>当前暂未开放自助注册，请联系管理员创建账户并分配租户、机构和角色。</p>
+      <h2>激活受邀账号</h2>
+      <p>公共注册关闭。管理员邀请后，使用受邀账号和邀请邮箱验证码设置本人密码。</p>
     </header>
-    <a-alert type="info" show-icon message="自助注册暂未开放" description="如果已有账户，可以返回登录页面继续。" />
+    <IdentityVerificationForm mode="ACTIVATE" />
     <p class="return-line"><RouterLink to="/login" class="forgot-link">返回登录</RouterLink></p>
   </AuthShell>
 </template>

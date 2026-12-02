@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import com.peach.common.util.StringUtil;
+import com.peach.common.constant.SaTokenConstant;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -9,7 +10,14 @@ import lombok.RequiredArgsConstructor;
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.common.RsaPasswordUtil;
 import com.peach.auth.dto.RegisterDTO;
+import com.peach.auth.dto.ChangePasswordDTO;
+import com.peach.auth.dto.AccountChallengeDTO;
+import com.peach.auth.dto.AccountVerificationDTO;
+import com.peach.auth.service.impl.AccountSecurityService;
+import com.peach.log.annoation.UserOperLog;
+import com.peach.log.enums.UserLogEnum;
 import com.peach.auth.dto.SwitchContextDTO;
+import com.peach.auth.dto.SelectContextDTO;
 import com.peach.auth.service.IUserService;
 import com.peach.captcha.constant.CaptchaEnum;
 import com.peach.captcha.model.CaptchaVO;
@@ -40,14 +48,16 @@ import org.springframework.validation.annotation.Validated;
 @Indexed
 @Validated
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/auth")
 @Tag(name = "LoginController", description = "用户登录")
-@RequiredArgsConstructor
 public class LoginController {
 
     private final IUserService userService;
 
     private final CaptchaService captchaService;
+
+    private final AccountSecurityService accountSecurityService;
 
     /**
      * 将登录结果写入本次审计上下文，只有业务认证成功才标记登录成功。
@@ -57,13 +67,29 @@ public class LoginController {
     @Operation(summary = "用户登录")
     @PostMapping("/login")
     public Response login(@RequestBody @Validated(LoginGroup.Login.class) LoginDTO loginDTO) {
-        LoginAuditContext.account(loginDTO.getUsername());
+        if (loginDTO.getLoginType() == null || "USER_CODE".equals(loginDTO.getLoginType())) {
+            LoginAuditContext.account(loginDTO.getUsername());
+        }
         Response response = userService.login(loginDTO);
-        if (response.isSuccess()) {
+        if (response.isSuccess() && response.getData() instanceof LoginInfo info) {
             response.setMsg("Login succeeded");
-            if (response.getData() instanceof LoginInfo info) {
-                LoginAuditContext.identity(info.getUserId(), info.getTenantId(), info.getOrgId());
-            }
+            LoginAuditContext.identity(info.getUserId(), info.getTenantId(), info.getOrgId());
+            LoginAuditContext.success();
+        }
+        return response;
+    }
+
+    /**
+     * 按一次性票据选择已认证空间，仅成功签发登录信息后记录审计身份。
+     * @param input 登录空间选择请求
+     * @return 本次空间选择响应
+     */
+    @PostMapping("/selectContext")
+    @Operation(summary = "选择登录空间")
+    public Response selectContext(@RequestBody @Validated SelectContextDTO input) {
+        Response response = userService.selectContext(input);
+        if (response.isSuccess() && response.getData() instanceof LoginInfo info) {
+            LoginAuditContext.identity(info.getUserId(), info.getTenantId(), info.getOrgId());
             LoginAuditContext.success();
         }
         return response;
@@ -73,6 +99,18 @@ public class LoginController {
     @PostMapping("/switchContext")
     public Response switchContext(@RequestBody @Validated SwitchContextDTO switchContextDTO) {
         return userService.switchContext(switchContextDTO);
+    }
+
+    @GetMapping("/context")
+    @Operation(summary = "读取当前身份及可切换空间")
+    public Response context() {
+        return userService.context();
+    }
+
+    @GetMapping("/permissions")
+    @Operation(summary = "读取当前令牌已签发权限快照")
+    public Response permissions() {
+        return userService.permissions();
     }
 
     @Operation(summary = "获取登录密码加密公钥")
@@ -93,18 +131,20 @@ public class LoginController {
             LoginAuditContext.account(actor.getUserCode());
             LoginAuditContext.identity(actor.getUserId(), actor.getTenantId(), actor.getOrgId());
         }
-        Object userId = StpUtil.getLoginId();
-        if (actor == null) {
-            var session = StpUtil.getTokenSession();
-            LoginAuditContext.identity(String.valueOf(userId),
-                    session.getString(com.peach.common.constant.SaTokenConstant.TOKEN_SESSION_TENANT_ID),
-                    session.getString(com.peach.common.constant.SaTokenConstant.TOKEN_SESSION_ORG_ID));
-        }
-        if (StringUtil.isNotBlank(userId)) {
-            StpUtil.logout(userId);
+        Object userId = StpUtil.getLoginIdDefaultNull();
+        if (userId != null) {
+            if (actor == null) {
+                var session = StpUtil.getTokenSession();
+                LoginAuditContext.identity(String.valueOf(userId),
+                        session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID),
+                        session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
+            }
+
+            // 只退出当前请求对应的令牌，不撤销同账号其他设备的会话。
+            StpUtil.logout();
             log.info("User logout succeeded, userId={}", userId);
         } else {
-            log.info("logout skipped, no active session");
+            log.info("Logout skipped, no active session");
         }
         Response success = Response.success();
         success.setMsg("Logout succeeded");
@@ -120,20 +160,24 @@ public class LoginController {
 
     @PostMapping("/forget")
     @Operation(summary = "用户忘记密码")
-    public Response forget() {
-        return Response.fail("Password recovery is not available");
+    public Response forget(@Validated @RequestBody AccountChallengeDTO input) {
+        input.setPurpose("RECOVER");
+        return Response.success(accountSecurityService.challenge(input));
     }
 
     @PostMapping("/reset")
     @Operation(summary = "用户重置密码")
-    public Response reset() {
-        return Response.fail("Password reset is not available");
+    public Response reset(@Validated @RequestBody AccountVerificationDTO input) {
+        accountSecurityService.verify("RECOVER", input);
+        return Response.success();
     }
 
     @PostMapping("/changePassword")
     @Operation(summary = "用户修改密码")
-    public Response changePassword() {
-        return Response.fail("Password changes are not available");
+    @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
+            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'当前用户修改密码'")
+    public Response changePassword(@Validated @RequestBody ChangePasswordDTO input) {
+        return userService.changePassword(input);
     }
 
     @PostMapping("/changeInfo")

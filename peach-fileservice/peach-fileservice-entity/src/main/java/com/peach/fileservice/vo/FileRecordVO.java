@@ -31,6 +31,10 @@ import java.io.Serializable;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class FileRecordVO extends FileRecordDO implements Serializable {
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Schema(description = "文件所属机构层级路径", hidden = true)
+    private String orgPath;
+
     @Serial
     private static final long serialVersionUID = -5642364679587302553L;
 

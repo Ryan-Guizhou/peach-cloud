@@ -7,8 +7,8 @@
         CREATOR_NAME,                                     OPT_CONTENT,                                      CREATE_TIME,                                      OPT_LEVEL,
         PRIVATE_IP,                                       PUBLIC_IP,                                        DEVICE,                                           BROWSER,
         OS,                                               EXECUTION_TIME,                                   IS_SUCCESS,                                       ERROR_MSG,
-        RESPONSE_DATA,                                    ROLE_CODE,                                        REQUEST_URI,                                      REQUEST_METHOD
-
+        RESPONSE_DATA,                                    ROLE_CODE,                                        REQUEST_URI,                                      REQUEST_METHOD,
+        ACTOR_DOMAIN
     </sql>
 
     <sql id="allColumnAlias">
@@ -17,8 +17,8 @@
         CREATOR_NAME as creatorName,                      OPT_CONTENT as optContent,                        CREATE_TIME as createTime,                        OPT_LEVEL as optLevel,
         PRIVATE_IP as privateIp,                          PUBLIC_IP as publicIp,                            DEVICE as device,                                 BROWSER as browser,
         OS as os,                                         EXECUTION_TIME as executionTime,                  IS_SUCCESS as isSuccess,                          ERROR_MSG as errorMsg,
-        RESPONSE_DATA as responseData,                    ROLE_CODE as roleCode,                            REQUEST_URI as requestUri,                        REQUEST_METHOD as requestMethod
-
+        RESPONSE_DATA as responseData,                    ROLE_CODE as roleCode,                            REQUEST_URI as requestUri,                        REQUEST_METHOD as requestMethod,
+        ACTOR_DOMAIN as actorDomain
     </sql>
 
     <sql id="allColumnValue">
@@ -27,8 +27,8 @@
         #{creatorName,jdbcType=VARCHAR},                  #{optContent,jdbcType=VARCHAR},                   #{createTime,jdbcType=VARCHAR},                   #{optLevel,jdbcType=VARCHAR},
         #{privateIp,jdbcType=VARCHAR},                    #{publicIp,jdbcType=VARCHAR},                     #{device,jdbcType=VARCHAR},                       #{browser,jdbcType=VARCHAR},
         #{os,jdbcType=VARCHAR},                           #{executionTime,jdbcType=BIGINT},                 #{isSuccess,jdbcType=VARCHAR},                    #{errorMsg,jdbcType=VARCHAR},
-        #{responseData,jdbcType=VARCHAR},                 #{roleCode,jdbcType=VARCHAR},                     #{requestUri,jdbcType=VARCHAR},                   #{requestMethod,jdbcType=VARCHAR}
-
+        #{responseData,jdbcType=VARCHAR},                 #{roleCode,jdbcType=VARCHAR},                     #{requestUri,jdbcType=VARCHAR},                   #{requestMethod,jdbcType=VARCHAR},
+        #{actorDomain,jdbcType=VARCHAR}
     </sql>
 
 
@@ -38,8 +38,8 @@
         #{item.creatorName,jdbcType=VARCHAR},             #{item.optContent,jdbcType=VARCHAR},              #{item.createTime,jdbcType=VARCHAR},              #{item.optLevel,jdbcType=VARCHAR},
         #{item.privateIp,jdbcType=VARCHAR},               #{item.publicIp,jdbcType=VARCHAR},                #{item.device,jdbcType=VARCHAR},                  #{item.browser,jdbcType=VARCHAR},
         #{item.os,jdbcType=VARCHAR},                      #{item.executionTime,jdbcType=BIGINT},            #{item.isSuccess,jdbcType=VARCHAR},               #{item.errorMsg,jdbcType=VARCHAR},
-        #{item.responseData,jdbcType=VARCHAR},            #{item.roleCode,jdbcType=VARCHAR},                #{item.requestUri,jdbcType=VARCHAR},              #{item.requestMethod,jdbcType=VARCHAR}
-
+        #{item.responseData,jdbcType=VARCHAR},            #{item.roleCode,jdbcType=VARCHAR},                #{item.requestUri,jdbcType=VARCHAR},              #{item.requestMethod,jdbcType=VARCHAR},
+        #{item.actorDomain,jdbcType=VARCHAR}
     </sql>
 
 
@@ -231,6 +231,7 @@
     </sql>
 
     <sql id="allColumnCond">
+        <if test="actorDomain != null">AND ACTOR_DOMAIN = #{actorDomain}</if>
         <if test="tenantId != null">AND TENANT_ID = #{tenantId}</if>
         <if test="orgId != null">AND ORG_ID = #{orgId}</if>
         <if test="id != null and id != ''">

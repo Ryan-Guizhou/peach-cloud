@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import AuthShell from '../../../components/auth/AuthShell.vue'
+import IdentityVerificationForm from '../../../components/auth/IdentityVerificationForm.vue'
 </script>
 
 <template>
@@ -11,9 +12,9 @@ import AuthShell from '../../../components/auth/AuthShell.vue'
     </div>
     <header class="form-header">
       <h2>找回密码</h2>
-      <p>当前暂未开放自助找回密码，请联系管理员协助恢复账户访问。</p>
+      <p>使用本人已验证的邮箱恢复账号，成功后所有旧设备需要重新登录。</p>
     </header>
-    <a-alert type="info" show-icon message="自助找回密码暂未开放" description="此页面不会发送重置邮件。" />
+    <IdentityVerificationForm mode="RECOVER" />
     <p class="return-line"><RouterLink to="/login" class="forgot-link">返回登录</RouterLink></p>
   </AuthShell>
 </template>

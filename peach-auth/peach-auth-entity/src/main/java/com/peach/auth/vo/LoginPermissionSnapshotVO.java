@@ -43,4 +43,7 @@ public class LoginPermissionSnapshotVO implements Serializable {
 
     @Schema(description = "BUTTON 资源编码")
     private List<String> buttonResourceCodes;
+
+    @Schema(description = "快照最迟有效时间，空表示无授权时效限制")
+    private String expiresAt;
 }

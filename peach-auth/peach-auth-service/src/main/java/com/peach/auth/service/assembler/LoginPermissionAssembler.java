@@ -23,7 +23,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -46,6 +45,7 @@ public class LoginPermissionAssembler {
                                               List<RoleVO> roleList) {
         LoginPermissionSnapshotVO snapshot = new LoginPermissionSnapshotVO();
         snapshot.setRoleList(roleList == null ? List.of() : roleList);
+        snapshot.setExpiresAt(authResourceDao.snapshotExpiry(currentUserOrg));
 
         Set<String> roleCodes = collectRoleCodes(roleList);
 
@@ -61,11 +61,43 @@ public class LoginPermissionAssembler {
 
         String tenantId = currentUserOrg.getTenantId();
         String orgId = currentUserOrg.getOrgId();
-        Set<String> funcCodes = loadAuthorizedFunctionCodes(tenantId, orgId, roleCodes);
-        List<AuthResourceVO> resources = loadAuthorizedResources(tenantId, orgId, roleCodes);
-        List<MenuVO> menus = loadMenus(tenantId, funcCodes);
-        List<RouterVO> routers = loadRouters(tenantId, funcCodes);
+        // 新会话只接受稳定ID授权，历史编码关系须经显式迁移后才会产生权限。
+        List<AuthResourceVO> resources = new ArrayList<>();
+        List<MenuVO> menus = new ArrayList<>();
+        List<RouterVO> routers = new ArrayList<>();
+        if (StringUtil.isNotBlank(currentUserOrg.getUserId())) {
+            List<AuthResourceVO> stableResources = authResourceDao.selectStableByBinding(currentUserOrg);
+            if (!CollectionUtils.isEmpty(stableResources)) {
+                resources.addAll(stableResources);
+            }
 
+            List<AuthFunctionVO> stableFunctions = authFunctionDao.selectStableByBinding(currentUserOrg);
+            if (!CollectionUtils.isEmpty(stableFunctions)) {
+                Set<String> stableIds = stableFunctions.stream()
+                        .map(AuthFunctionVO::getFuncId)
+                        .filter(StringUtil::isNotBlank)
+                        .collect(Collectors.toCollection(LinkedHashSet::new));
+                if (!stableIds.isEmpty()) {
+                    menus.addAll(menuDao.selectGlobalByFuncIds(stableIds));
+                    routers.addAll(routerDao.selectGlobalByFuncIds(stableIds));
+                }
+            }
+        }
+
+        Map<String, AuthResourceVO> distinct = new LinkedHashMap<>();
+        for (AuthResourceVO resource : resources) {
+            if (resource != null && StringUtil.isNotBlank(resource.getResourceCode())) {
+                distinct.putIfAbsent(resource.getOpType() + ":" + resource.getResourceCode(), resource);
+            }
+        }
+        resources = new ArrayList<>(distinct.values());
+        if (currentUserOrg.getOrgId() == null) {
+            Set<String> organizationFunctions = menus.stream().filter(menu -> "/organization".equals(menu.getMenuUrl()))
+                    .map(MenuVO::getFuncId).collect(Collectors.toSet());
+            menus.removeIf(menu -> "/organization".equals(menu.getMenuUrl()));
+            routers.removeIf(route -> "system/organization".equals(route.getFilePath())
+                    || organizationFunctions.contains(route.getFuncId()));
+        }
         snapshot.setResourceList(resources);
         snapshot.setMenuList(menus);
         snapshot.setRouterList(routers);

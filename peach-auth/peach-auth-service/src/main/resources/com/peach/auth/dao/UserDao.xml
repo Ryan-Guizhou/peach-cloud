@@ -13,13 +13,13 @@
     </sql>
 
     <sql id="allColumnAlias">
-        USER_ID as userId,                                USER_CODE as userCode,                            PASSWORD as password,                             USER_NAME as userName,
-        IDENTITY_CODE as identityCode,                    INVLIDATE as invlidate,                           AUTH_MODE as authMode,                            STATUS as status,
-        UNLOCK_TIME as unlockTime,                        MENU_STYLE as menuStyle,                          MENU_ROLE as menuRole,                            LASTEST_LOGIN as lastestLogin,
-        ERROR_COUNT as errorCount,                        START_DATE as startDate,                          END_DATE as endDate,                              MOBILE_PHONE as mobilePhone,
-        EMAIL as email,                                   TENANT_ID as defaultTenantId,                     DEFAULT_ORG_ID as defaultOrgId,                   IS_DELETE as isDelete,
-        IS_MODIFY as isModify,                            PASSWD_MODIFY_TIME as passwdModifyTime,           CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        USER_ID as userId,                                USER_CODE as userCode,                            USER_NAME as userName,                            IDENTITY_CODE as identityCode,
+        INVLIDATE as invlidate,                           AUTH_MODE as authMode,                            STATUS as status,                                 UNLOCK_TIME as unlockTime,
+        MENU_STYLE as menuStyle,                          MENU_ROLE as menuRole,                            LASTEST_LOGIN as lastestLogin,                    ERROR_COUNT as errorCount,
+        START_DATE as startDate,                          END_DATE as endDate,                              MOBILE_PHONE as mobilePhone,                      EMAIL as email,
+        TENANT_ID as defaultTenantId,                     DEFAULT_ORG_ID as defaultOrgId,                   IS_DELETE as isDelete,                            IS_MODIFY as isModify,
+        PASSWD_MODIFY_TIME as passwdModifyTime,           CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
+        MODIFIER_ID as modifierId
 
     </sql>
 
@@ -466,16 +466,90 @@
         </where>
     </select>
 
-    <select id="login" resultType="com.peach.auth.vo.UserVO">
-        SELECT <include refid="allColumnAlias" />
+    <sql id="activeLocalCredential">
+        AND STATUS IN ('ENABLE', '1')
+        AND AUTH_MODE IN ('PASSWORD', 'LOCAL')
+        AND COALESCE(IS_DELETE, 0) = 0
+        AND (START_DATE IS NULL OR START_DATE = '' OR START_DATE &lt;= #{now,jdbcType=VARCHAR})
+        AND (END_DATE IS NULL OR END_DATE = '' OR END_DATE &gt; #{now,jdbcType=VARCHAR})
+        AND (INVLIDATE IS NULL OR INVLIDATE = '' OR INVLIDATE &gt; #{now,jdbcType=VARCHAR})
+    </sql>
+
+    <select id="selectLoginCredential" resultType="com.peach.auth.vo.UserCredentialVO">
+        SELECT USER_ID as userId, PASSWORD as password, AUTH_VERSION as authVersion
         FROM PEACH_USER
-        WHERE (USER_CODE = #{username,jdbcType=VARCHAR}
-            OR MOBILE_PHONE = #{username,jdbcType=VARCHAR}
-            OR EMAIL = #{username,jdbcType=VARCHAR})
-          AND PASSWORD = #{password,jdbcType=VARCHAR}
-          AND (STATUS IS NULL OR STATUS = 'ENABLE' OR STATUS = '1')
-          AND COALESCE(IS_DELETE, 0) = 0
+        WHERE USER_CODE = #{username,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
     </select>
+
+    <select id="selectInvitableUserId" resultType="string">
+        SELECT USER_ID
+        FROM PEACH_USER
+        WHERE USER_CODE = #{username,jdbcType=VARCHAR}
+          AND PASSWORD IS NOT NULL
+          AND PASSWORD != ''
+        <include refid="activeLocalCredential" />
+    </select>
+
+    <select id="lockLoginCredential" resultType="com.peach.auth.vo.UserCredentialVO">
+        SELECT USER_ID AS userId, PASSWORD AS password, AUTH_VERSION AS authVersion
+        FROM PEACH_USER
+        WHERE USER_CODE = #{username,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
+        FOR UPDATE
+    </select>
+
+    <update id="upgradeCredential">
+        UPDATE PEACH_USER
+        SET PASSWORD = #{password,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR}
+          AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
+    </update>
+
+    <update id="changeCredential">
+        UPDATE PEACH_USER
+        SET PASSWORD = #{password,jdbcType=VARCHAR},
+            AUTH_VERSION = AUTH_VERSION + 1,
+            IS_MODIFY = 1,
+            PASSWD_MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR}
+          AND AUTH_VERSION = #{previousVersion,jdbcType=BIGINT}
+          AND AUTH_VERSION &lt; 9223372036854775807
+          AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
+    </update>
+
+    <update id="recoverCredential">
+        UPDATE PEACH_USER
+        SET PASSWORD = #{password,jdbcType=VARCHAR}, AUTH_VERSION = AUTH_VERSION + 1,
+            IS_MODIFY = 1, INVLIDATE = NULL, ERROR_COUNT = '0', UNLOCK_TIME = NULL,
+            PASSWD_MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND AUTH_VERSION = #{previousVersion,jdbcType=BIGINT}
+          AND AUTH_VERSION &lt; 9223372036854775807 AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
+          AND STATUS IN ('ENABLE', '1') AND COALESCE(IS_DELETE, 0) = 0
+          AND (AUTH_MODE IS NULL OR AUTH_MODE = '' OR AUTH_MODE = 'LOCAL')
+          AND EMAIL_VERIFIED = 1
+          AND (START_DATE IS NULL OR START_DATE = '' OR START_DATE &lt;= #{now,jdbcType=VARCHAR})
+          AND (END_DATE IS NULL OR END_DATE = '' OR END_DATE &gt; #{now,jdbcType=VARCHAR})
+    </update>
+
+    <update id="advanceAuthVersion">
+        UPDATE PEACH_USER
+        SET AUTH_VERSION = AUTH_VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR}
+          AND AUTH_VERSION = #{previousVersion,jdbcType=BIGINT}
+          AND AUTH_VERSION &lt; 9223372036854775807
+          AND BINARY PASSWORD = BINARY #{previousPassword,jdbcType=VARCHAR}
+        <include refid="activeLocalCredential" />
+    </update>
 
     <select id="selectByQO" parameterType="com.peach.auth.qo.UserQO" resultType="com.peach.auth.vo.UserVO">
         SELECT <include refid="allColumnAlias" />
@@ -506,14 +580,77 @@
         </where>
     </select>
 
+
     <update id="updateProfileBasic">
         UPDATE PEACH_USER
         SET USER_NAME = #{userName,jdbcType=VARCHAR},
-            MOBILE_PHONE = #{mobilePhone,jdbcType=VARCHAR},
-            EMAIL = #{email,jdbcType=VARCHAR},
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
         WHERE USER_ID = #{userId,jdbcType=VARCHAR}
           AND IS_DELETE = 0
+    </update>
+    <sql id="securityAccountColumns">
+        USER_ID as userId,                                USER_CODE as userCode,                            STATUS as status,                                 PASSWORD as password,
+        EMAIL as email,                                   MOBILE_PHONE as mobilePhone,                      AUTH_VERSION as authVersion,                     EMAIL_VERIFIED as emailVerified,
+        MOBILE_VERIFIED as mobileVerified,               EMAIL_LOGIN_ENABLED as emailLoginEnabled,         MOBILE_LOGIN_ENABLED as mobileLoginEnabled
+    </sql>
+
+    <select id="selectSecurityAccount" resultType="com.peach.auth.vo.AccountSecurityVO">
+        SELECT <include refid="securityAccountColumns" />
+        FROM PEACH_USER WHERE USER_CODE = #{username,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+
+    <select id="lockSecurityAccount" resultType="com.peach.auth.vo.AccountSecurityVO">
+        SELECT <include refid="securityAccountColumns" />
+        FROM PEACH_USER WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+        FOR UPDATE
+    </select>
+
+    <select id="resolveLoginCode" resultType="string">
+        SELECT USER_CODE FROM PEACH_USER
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND STATUS IN ('ENABLE', '1')
+        <choose>
+            <when test="type == 'EMAIL'">
+                AND EMAIL_LOGIN_HASH = #{hash,jdbcType=VARCHAR} AND EMAIL_VERIFIED = 1 AND EMAIL_LOGIN_ENABLED = 1
+            </when>
+            <when test="type == 'MOBILE_PHONE'">
+                AND MOBILE_LOGIN_HASH = #{hash,jdbcType=VARCHAR} AND MOBILE_VERIFIED = 1 AND MOBILE_LOGIN_ENABLED = 1
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+    </select>
+
+    <insert id="insertInvitedAccount">
+        INSERT INTO PEACH_USER (USER_ID, USER_CODE, USER_NAME, EMAIL, STATUS, AUTH_MODE,
+            IS_DELETE, IS_MODIFY, AUTH_VERSION, CREATED_TIME,
+                CREATOR_ID)
+        VALUES (#{id,jdbcType=VARCHAR}, #{username,jdbcType=VARCHAR}, #{username,jdbcType=VARCHAR},
+            #{email,jdbcType=VARCHAR}, 'PENDING', 'LOCAL', 0,
+                0, 0, #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR})
+    </insert>
+
+    <update id="activateInvitedAccount">
+        UPDATE PEACH_USER SET PASSWORD = #{password,jdbcType=VARCHAR}, STATUS = 'ENABLE',
+            EMAIL_VERIFIED = 1, AUTH_VERSION = AUTH_VERSION + 1, IS_MODIFY = 1,
+            PASSWD_MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND STATUS = 'PENDING' AND PASSWORD IS NULL
+          AND AUTH_VERSION = #{version,jdbcType=BIGINT} AND AUTH_VERSION &lt; 9223372036854775807 AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
+    <update id="changeVerifiedContact">
+        UPDATE PEACH_USER SET
+        <choose>
+            <when test="type == 'EMAIL'">
+                EMAIL = #{cipher,jdbcType=VARCHAR}, EMAIL_VERIFIED = 1,
+                EMAIL_LOGIN_ENABLED = #{enabled,jdbcType=BOOLEAN}, EMAIL_LOGIN_HASH = #{hash,jdbcType=VARCHAR},
+            </when>
+            <otherwise>
+                MOBILE_PHONE = #{cipher,jdbcType=VARCHAR}, MOBILE_VERIFIED = 1,
+                MOBILE_LOGIN_ENABLED = #{enabled,jdbcType=BOOLEAN}, MOBILE_LOGIN_HASH = #{hash,jdbcType=VARCHAR},
+            </otherwise>
+        </choose>
+            AUTH_VERSION = AUTH_VERSION + 1, MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE USER_ID = #{userId,jdbcType=VARCHAR} AND AUTH_VERSION = #{version,jdbcType=BIGINT}
+          AND AUTH_VERSION &lt; 9223372036854775807 AND STATUS IN ('ENABLE', '1') AND COALESCE(IS_DELETE, 0) = 0
     </update>
 </mapper>

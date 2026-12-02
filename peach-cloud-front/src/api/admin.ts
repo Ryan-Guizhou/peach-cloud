@@ -1,6 +1,6 @@
 import http from './http'
 import { unwrapApiResponse } from './http'
-import type { ApiResponse, LoginInfo } from '../types/auth'
+import type { ApiResponse, AuthDomain, LoginInfo } from '../types/auth'
 
 export type PrimitiveValue = string | number | boolean | null | undefined
 export type DataRecord = Record<string, PrimitiveValue | PrimitiveValue[]>
@@ -88,7 +88,7 @@ export async function deleteById(
   unwrapApiResponse(data)
 }
 
-export async function switchContext(request: { tenantId: string; orgId: string }): Promise<LoginInfo> {
+export async function switchContext(request: { authDomain?: AuthDomain; tenantId?: string; orgId?: string }): Promise<LoginInfo> {
   const { data } = await http.post<ApiResponse<LoginInfo>>('/auth/switchContext', request)
   return unwrapApiResponse(data, '切换机构失败', { requireData: true })
 }

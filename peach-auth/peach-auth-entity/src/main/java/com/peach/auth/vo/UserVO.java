@@ -27,4 +27,13 @@ public class UserVO extends UserDO implements Serializable {
     @Serial
     private static final long serialVersionUID = 9114274293498807264L;
 
+    @Schema(description = "当前租户成员ID，仅成员目录返回")
+    private String memberId;
+
+    @Schema(description = "当前租户成员类型")
+    private String memberType;
+
+    @Schema(description = "当前租户成员状态")
+    private String memberStatus;
+
 }

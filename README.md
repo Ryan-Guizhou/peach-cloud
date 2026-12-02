@@ -109,3 +109,7 @@ npm run build
 ## 首次数据库初始化
 
 七个 JDBC 应用通过共享 Flyway V1 完成全新空库的结构与系统数据初始化，包含统一业务编码及管理权限。首次初始化和已有开发库的处理边界见 [Peach Database](peach-database/README.md)。
+## SaaS 权限改造交付入口
+
+[Issue #273 的实现差异、初始化及迁移说明](docs/saas-auth-delivery.md)包含本次源码交付、预置数据脚本与 T01–T44 待验收范围。依本次约定未启动服务、运行编译、测试或 CI。
+

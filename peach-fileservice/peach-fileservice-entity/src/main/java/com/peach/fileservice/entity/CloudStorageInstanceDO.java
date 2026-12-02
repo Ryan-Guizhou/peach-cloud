@@ -1,5 +1,9 @@
 package com.peach.fileservice.entity;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.ToString;
+
 import java.io.Serial;
 
 import com.peach.common.PeachDO;
@@ -26,6 +30,22 @@ import java.io.Serializable;
 @Schema(description = "云存储实例实体")
 @EqualsAndHashCode(callSuper = true)
 public class CloudStorageInstanceDO extends PeachDO implements Serializable {
+
+    @Column(name = "AUTH_DOMAIN")
+    @Schema(description = "权限域")
+    private String authDomain;
+
+    @Column(name = "DOMAIN_KEY")
+    @Schema(description = "服务端构造的非空域键")
+    private String domainKey;
+
+    @Column(name = "SCOPE_REF")
+    @Schema(description = "域级或明确机构范围")
+    private String scopeRef;
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "逻辑删除标记")
+    private Integer isDelete;
 
     @Serial
     private static final long serialVersionUID = -9033902583602867366L;
@@ -69,10 +89,14 @@ public class CloudStorageInstanceDO extends PeachDO implements Serializable {
 
     @Column(name = "ACCESS_KEY")
     @Schema(description = "访问密钥")
+    @ToString.Exclude
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String accessKey;
 
     @Column(name = "SECRET_KEY")
     @Schema(description = "加密后的私密密钥")
+    @ToString.Exclude
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String secretKey;
 
     @Column(name = "ROOT_PATH")
@@ -93,6 +117,8 @@ public class CloudStorageInstanceDO extends PeachDO implements Serializable {
 
     @Column(name = "EXTRA_JSON")
     @Schema(description = "服务商扩展配置JSON")
+    @ToString.Exclude
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String extraJson;
 
     @Column(name = "ENABLED")

@@ -3,6 +3,7 @@ package com.peach.auth.entity;
 import jakarta.persistence.Version;
 import com.peach.common.PeachDO;
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -57,6 +58,18 @@ public class TenantDO extends PeachDO implements Serializable {
     @Schema(description = "租户状态")
     private String status;
 
+    @Column(name = "INIT_STATUS")
+    @Schema(description = "初始化状态")
+    private String initStatus = "PENDING";
+
+    @Column(name = "ORG_MODE")
+    @Schema(description = "机构模式")
+    private String orgMode = "NONE";
+
+    @Column(name = "ROOT_ORG_ID")
+    @Schema(description = "技术根机构业务ID")
+    private String rootOrgId;
+
     @Column(name = "DESCRIPTION")
     @Schema(description = "备注")
     private String description;
@@ -67,10 +80,12 @@ public class TenantDO extends PeachDO implements Serializable {
 
     @Column(name = "CONTACT_PHONE")
     @Schema(description = "联系人电话")
+    @JsonIgnore
     private String contactPhone;
 
     @Column(name = "CONTACT_EMAIL")
     @Schema(description = "联系人邮箱")
+    @JsonIgnore
     private String contactEmail;
 
     @Column(name = "ACTIVATED_TIME")
@@ -123,4 +138,7 @@ public class TenantDO extends PeachDO implements Serializable {
     private String deleteTime;
 
 
+    @Column(name = "AUTH_VERSION")
+    @Schema(description = "租户授权持久版本")
+    private Long authVersion;
 }

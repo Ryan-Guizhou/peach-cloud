@@ -7,6 +7,8 @@ import com.peach.openfeign.support.PeachFeignFallbackValidator;
 import com.peach.openfeign.support.PeachOpenfeignRetryPolicy;
 import com.peach.openfeign.support.PeachOpenfeignRetryer;
 import com.peach.openfeign.support.PeachOpenfeignRequestInterceptor;
+import com.peach.openfeign.support.TrustedServiceRequestInterceptor;
+import org.springframework.core.env.Environment;
 import feign.Request;
 import feign.RequestInterceptor;
 import feign.Retryer;
@@ -149,5 +151,11 @@ public class PeachOpenfeignClientAutoConfiguration {
 
     private int normalizeTimeout(int timeoutMillis) {
         return Math.max(1, timeoutMillis);
+    }
+    /** ??????????????????????? */
+    @Bean
+    @ConditionalOnMissingBean(TrustedServiceRequestInterceptor.class)
+    public TrustedServiceRequestInterceptor trustedServiceRequestInterceptor(Environment environment) {
+        return new TrustedServiceRequestInterceptor(environment);
     }
 }

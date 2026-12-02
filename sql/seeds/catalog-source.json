@@ -1,0 +1,2238 @@
+{
+  "PEACH_FUNCTION": [
+    {
+      "FUNC_CODE": "F0001",
+      "PARENT_FUNC_CODE": "F0030",
+      "FUNC_NAME": "系统设置",
+      "FUNC_DESC": "系统设置根功能",
+      "FUNC_URL": "/system-setting",
+      "FUNC_SEQ": "001"
+    },
+    {
+      "FUNC_CODE": "F0002",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "工作台",
+      "FUNC_DESC": "系统概览工作台",
+      "FUNC_URL": "/workspace",
+      "FUNC_SEQ": "001001"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "用户管理",
+      "FUNC_DESC": "用户及所属机构维护",
+      "FUNC_URL": "/user",
+      "FUNC_SEQ": "001002"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "角色管理",
+      "FUNC_DESC": "机构角色维护",
+      "FUNC_URL": "/role",
+      "FUNC_SEQ": "001003"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "菜单管理",
+      "FUNC_DESC": "菜单定义维护",
+      "FUNC_URL": "/menu",
+      "FUNC_SEQ": "001004"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "功能定义",
+      "FUNC_DESC": "功能定义维护",
+      "FUNC_URL": "/function",
+      "FUNC_SEQ": "001005"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "路由管理",
+      "FUNC_DESC": "前端路由维护",
+      "FUNC_URL": "/router",
+      "FUNC_SEQ": "001006"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "机构管理",
+      "FUNC_DESC": "组织机构维护",
+      "FUNC_URL": "/organization",
+      "FUNC_SEQ": "001007"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "资源管理",
+      "FUNC_DESC": "按钮和接口资源维护",
+      "FUNC_URL": "/resource",
+      "FUNC_SEQ": "001008"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "角色授权",
+      "FUNC_DESC": "角色、菜单和资源授权",
+      "FUNC_URL": "/authorization",
+      "FUNC_SEQ": "001009"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "公告管理",
+      "FUNC_DESC": "系统公告维护",
+      "FUNC_URL": "/notice",
+      "FUNC_SEQ": "001010"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "消息中心",
+      "FUNC_DESC": "站内消息和待办处理",
+      "FUNC_URL": "/message-center",
+      "FUNC_SEQ": "001011"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "字典管理",
+      "FUNC_DESC": "数据字典维护",
+      "FUNC_URL": "/dict",
+      "FUNC_SEQ": "001012"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "值集管理",
+      "FUNC_DESC": "值集和值集项维护",
+      "FUNC_URL": "/value-set",
+      "FUNC_SEQ": "001013"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "多语言管理",
+      "FUNC_DESC": "多语言文案维护",
+      "FUNC_URL": "/multi-message",
+      "FUNC_SEQ": "001014"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "IP 白名单",
+      "FUNC_DESC": "网关 IP 白名单维护",
+      "FUNC_URL": "/ip-whitelist",
+      "FUNC_SEQ": "001015"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "PARENT_FUNC_CODE": "F0026",
+      "FUNC_NAME": "文件管理",
+      "FUNC_DESC": "业务文件记录查询",
+      "FUNC_URL": "/file-record",
+      "FUNC_SEQ": "003016"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "PARENT_FUNC_CODE": "F0026",
+      "FUNC_NAME": "存储实例",
+      "FUNC_DESC": "云存储实例维护",
+      "FUNC_URL": "/storage-instance",
+      "FUNC_SEQ": "003017"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "PARENT_FUNC_CODE": "F0026",
+      "FUNC_NAME": "对象浏览",
+      "FUNC_DESC": "存储对象浏览和目录维护",
+      "FUNC_URL": "/object-browser",
+      "FUNC_SEQ": "003018"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "运行监控",
+      "FUNC_DESC": "运行时监控快照",
+      "FUNC_URL": "/runtime-monitor",
+      "FUNC_SEQ": "001019"
+    },
+    {
+      "FUNC_CODE": "F0021",
+      "PARENT_FUNC_CODE": "F0032",
+      "FUNC_NAME": "授权日志",
+      "FUNC_DESC": "授权操作日志查询",
+      "FUNC_URL": "/auth-log",
+      "FUNC_SEQ": "002020"
+    },
+    {
+      "FUNC_CODE": "F0022",
+      "PARENT_FUNC_CODE": "F0032",
+      "FUNC_NAME": "操作日志",
+      "FUNC_DESC": "用户操作日志查询",
+      "FUNC_URL": "/operation-log",
+      "FUNC_SEQ": "002021"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "个人中心",
+      "FUNC_DESC": "个人资料和头像维护",
+      "FUNC_URL": "/profile",
+      "FUNC_SEQ": "001022"
+    },
+    {
+      "FUNC_CODE": "F0024",
+      "PARENT_FUNC_CODE": "F0032",
+      "FUNC_NAME": "登录日志",
+      "FUNC_DESC": null,
+      "FUNC_URL": "/login-log",
+      "FUNC_SEQ": "002001"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "PARENT_FUNC_CODE": "F0001",
+      "FUNC_NAME": "租户管理",
+      "FUNC_DESC": null,
+      "FUNC_URL": "/tenant",
+      "FUNC_SEQ": "001020"
+    },
+    {
+      "FUNC_CODE": "F0026",
+      "PARENT_FUNC_CODE": "F0030",
+      "FUNC_NAME": "文件与存储",
+      "FUNC_DESC": null,
+      "FUNC_URL": null,
+      "FUNC_SEQ": "003"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "PARENT_FUNC_CODE": "F0031",
+      "FUNC_NAME": "调度任务管理",
+      "FUNC_DESC": null,
+      "FUNC_URL": null,
+      "FUNC_SEQ": "004000"
+    },
+    {
+      "FUNC_CODE": "F0028",
+      "PARENT_FUNC_CODE": "F0031",
+      "FUNC_NAME": "调度执行管理",
+      "FUNC_DESC": null,
+      "FUNC_URL": null,
+      "FUNC_SEQ": "004000"
+    },
+    {
+      "FUNC_CODE": "F0029",
+      "PARENT_FUNC_CODE": "F0031",
+      "FUNC_NAME": "调度 Handler 查询",
+      "FUNC_DESC": null,
+      "FUNC_URL": null,
+      "FUNC_SEQ": "004000"
+    },
+    {
+      "FUNC_CODE": "F0030",
+      "PARENT_FUNC_CODE": null,
+      "FUNC_NAME": "功能列表",
+      "FUNC_DESC": null,
+      "FUNC_URL": null,
+      "FUNC_SEQ": "000"
+    },
+    {
+      "FUNC_CODE": "F0031",
+      "PARENT_FUNC_CODE": "F0030",
+      "FUNC_NAME": "任务调度",
+      "FUNC_DESC": null,
+      "FUNC_URL": null,
+      "FUNC_SEQ": "004"
+    },
+    {
+      "FUNC_CODE": "F0032",
+      "PARENT_FUNC_CODE": "F0030",
+      "FUNC_NAME": "日志审计",
+      "FUNC_DESC": null,
+      "FUNC_URL": null,
+      "FUNC_SEQ": "002"
+    }
+  ],
+  "PEACH_RESOURCE": [
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "ipWhitelist:delete",
+      "RESOURCE_NAME": "ipWhitelist:delete"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/file/internal/storage/instance/*",
+      "RESOURCE_NAME": "API DELETE *"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "tenant:add",
+      "RESOURCE_NAME": "新增租户"
+    },
+    {
+      "FUNC_CODE": "F0028",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/scheduler/executions/*",
+      "RESOURCE_NAME": "查询执行详情"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/message/announcement",
+      "RESOURCE_NAME": "API GET announcement"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/message/todo/unread-count",
+      "RESOURCE_NAME": "API GET unread-count"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/organization/add",
+      "RESOURCE_NAME": "API POST add"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/role/calibrate",
+      "RESOURCE_NAME": "预览角色授权校准"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/changeInfo",
+      "RESOURCE_NAME": "API POST changeInfo"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/resource/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/role/add",
+      "RESOURCE_NAME": "API POST add"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/multipart/complete",
+      "RESOURCE_NAME": "API POST complete"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/*/restore",
+      "RESOURCE_NAME": "API POST restore"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/valueSet/item/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "multiMessage:view",
+      "RESOURCE_NAME": "multiMessage:view"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "objectBrowser:delete",
+      "RESOURCE_NAME": "objectBrowser:delete"
+    },
+    {
+      "FUNC_CODE": "F0024",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/loginLog/pageList",
+      "RESOURCE_NAME": "查询登录日志"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/valueSet/item/save",
+      "RESOURCE_NAME": "API POST save"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/scheduler/jobs/*",
+      "RESOURCE_NAME": "查询任务详情"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/user/add",
+      "RESOURCE_NAME": "API POST add"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/browser/*/list",
+      "RESOURCE_NAME": "API POST list"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "ipWhitelist:add",
+      "RESOURCE_NAME": "ipWhitelist:add"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/function/delById",
+      "RESOURCE_NAME": "API DELETE delById"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/menu/add",
+      "RESOURCE_NAME": "API POST add"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/tenant/update",
+      "RESOURCE_NAME": "租户管理"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/valueSet/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/scheduler/jobs/*/run",
+      "RESOURCE_NAME": "手动触发任务"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/function/list",
+      "RESOURCE_NAME": "API POST list"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "multiMessage:add",
+      "RESOURCE_NAME": "multiMessage:add"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/valueSet/item/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "resource:update",
+      "RESOURCE_NAME": "resource:update"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/setting/multiMessage/language/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/notice/save",
+      "RESOURCE_NAME": "API POST save"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/monitor/roleInfo/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/file/internal/*/url",
+      "RESOURCE_NAME": "API GET url"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/resource/add",
+      "RESOURCE_NAME": "API POST add"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/file/internal/storage/browser/*/object-exists",
+      "RESOURCE_NAME": "API GET object-exists"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/message/unread-count",
+      "RESOURCE_NAME": "API GET unread-count"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/instance/*/enable",
+      "RESOURCE_NAME": "API POST enable"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/dict/type/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "PUT:/api/file/internal/storage/instance",
+      "RESOURCE_NAME": "API PUT instance"
+    },
+    {
+      "FUNC_CODE": "F0024",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "loginLog:view",
+      "RESOURCE_NAME": "查看登录日志"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/setting/multiMessage/message/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0021",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "authLog:view",
+      "RESOURCE_NAME": "authLog:view"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/file/url",
+      "RESOURCE_NAME": "API POST url"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/scheduler/jobs",
+      "RESOURCE_NAME": "新增任务"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/monitor/jvm",
+      "RESOURCE_NAME": "API GET jvm"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/ipWhitelist/save",
+      "RESOURCE_NAME": "API POST save"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "notice:view",
+      "RESOURCE_NAME": "notice:view"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/user/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "storageInstance:update",
+      "RESOURCE_NAME": "storageInstance:update"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/profile/avatar",
+      "RESOURCE_NAME": "API POST avatar"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/monitor/snapshot",
+      "RESOURCE_NAME": "API GET snapshot"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "resource:delete",
+      "RESOURCE_NAME": "resource:delete"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/scheduler/jobs/*",
+      "RESOURCE_NAME": "删除任务"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/role/members",
+      "RESOURCE_NAME": "查询角色成员"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "user:view",
+      "RESOURCE_NAME": "查看用户"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "user:add",
+      "RESOURCE_NAME": "新增用户"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "user:update",
+      "RESOURCE_NAME": "修改用户"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "dict:update",
+      "RESOURCE_NAME": "dict:update"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "user:delete",
+      "RESOURCE_NAME": "删除用户"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "role:view",
+      "RESOURCE_NAME": "查看角色"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "role:add",
+      "RESOURCE_NAME": "新增角色"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "role:update",
+      "RESOURCE_NAME": "修改角色"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "role:delete",
+      "RESOURCE_NAME": "删除角色"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "menu:view",
+      "RESOURCE_NAME": "查看菜单"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "menu:add",
+      "RESOURCE_NAME": "新增菜单"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "menu:update",
+      "RESOURCE_NAME": "修改菜单"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "menu:delete",
+      "RESOURCE_NAME": "删除菜单"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "router:view",
+      "RESOURCE_NAME": "查看路由"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "router:add",
+      "RESOURCE_NAME": "新增路由"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "router:update",
+      "RESOURCE_NAME": "修改路由"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "router:delete",
+      "RESOURCE_NAME": "删除路由"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "organization:view",
+      "RESOURCE_NAME": "查看机构"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "organization:add",
+      "RESOURCE_NAME": "新增机构"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "organization:update",
+      "RESOURCE_NAME": "修改机构"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "organization:delete",
+      "RESOURCE_NAME": "删除机构"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/monitor/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "tenant:delete",
+      "RESOURCE_NAME": "删除租户"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/notice/selectById/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authParty/saveUserRoles",
+      "RESOURCE_NAME": "API POST saveUserRoles"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/monitor/database",
+      "RESOURCE_NAME": "API GET database"
+    },
+    {
+      "FUNC_CODE": "F0024",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/loginLog/selectById",
+      "RESOURCE_NAME": "查询登录日志详情"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "valueSet:add",
+      "RESOURCE_NAME": "valueSet:add"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/file/internal/*",
+      "RESOURCE_NAME": "API DELETE *"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/scheduler/jobs/cron/preview",
+      "RESOURCE_NAME": "预览 Cron"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/multiMessage/message/save",
+      "RESOURCE_NAME": "API POST save"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/multiMessage/language/selectById/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/file/internal/storage/instance/listEnabled",
+      "RESOURCE_NAME": "API GET listEnabled"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/notice/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/file/internal/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "function:view",
+      "RESOURCE_NAME": "功能查看"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "function:add",
+      "RESOURCE_NAME": "功能新增"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "function:update",
+      "RESOURCE_NAME": "功能修改"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "function:delete",
+      "RESOURCE_NAME": "功能删除"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authFunction/pageList",
+      "RESOURCE_NAME": "分页查询角色功能授权"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "authorization:view",
+      "RESOURCE_NAME": "authorization:view"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/message/read-all",
+      "RESOURCE_NAME": "API POST read-all"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/tenant/delete",
+      "RESOURCE_NAME": "租户管理"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/instance/testConnection",
+      "RESOURCE_NAME": "API POST testConnection"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/setting/dict/item/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/scheduler/jobs/*/disable",
+      "RESOURCE_NAME": "禁用任务"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/user/selectById",
+      "RESOURCE_NAME": "API GET selectById"
+    },
+    {
+      "FUNC_CODE": "F0024",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "loginLog:platform",
+      "RESOURCE_NAME": "审计未归属登录事件"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/multiMessage/message/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/file/upload",
+      "RESOURCE_NAME": "API POST upload"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/multiMessage/language/save",
+      "RESOURCE_NAME": "API POST save"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/multipart/abort/*",
+      "RESOURCE_NAME": "API POST *"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/message/*/read",
+      "RESOURCE_NAME": "API POST read"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/scheduler/jobs/*/enable",
+      "RESOURCE_NAME": "启用任务"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/setting/dict/type/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/user/delById",
+      "RESOURCE_NAME": "API DELETE delById"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/browser/*/delete-directory",
+      "RESOURCE_NAME": "API POST delete-directory"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "notice:update",
+      "RESOURCE_NAME": "notice:update"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/ipWhitelist/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authFunction/saveRoleFunctions",
+      "RESOURCE_NAME": "API POST saveRoleFunctions"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/function/selectById",
+      "RESOURCE_NAME": "API GET selectById"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "objectBrowser:add",
+      "RESOURCE_NAME": "objectBrowser:add"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/monitor/middleware",
+      "RESOURCE_NAME": "API GET middleware"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authFunction/list",
+      "RESOURCE_NAME": "API POST list"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/notice/publish",
+      "RESOURCE_NAME": "API POST publish"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/instance",
+      "RESOURCE_NAME": "API POST instance"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "notice:add",
+      "RESOURCE_NAME": "notice:add"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/dict/item/save",
+      "RESOURCE_NAME": "API POST save"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/message/todo/read-all",
+      "RESOURCE_NAME": "API POST read-all"
+    },
+    {
+      "FUNC_CODE": "F0022",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/operLog/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/message/message",
+      "RESOURCE_NAME": "API GET message"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/multiMessage/message/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/instance/list",
+      "RESOURCE_NAME": "API POST list"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "ipWhitelist:view",
+      "RESOURCE_NAME": "ipWhitelist:view"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/function/add",
+      "RESOURCE_NAME": "API POST add"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "multiMessage:delete",
+      "RESOURCE_NAME": "multiMessage:delete"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "dict:delete",
+      "RESOURCE_NAME": "dict:delete"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "storageInstance:add",
+      "RESOURCE_NAME": "storageInstance:add"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/valueSet/save",
+      "RESOURCE_NAME": "API POST save"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/menu/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/role/saveGrants",
+      "RESOURCE_NAME": "保存角色功能与资源授权"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/file/sha256",
+      "RESOURCE_NAME": "API POST sha256"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/notice/message/read/*",
+      "RESOURCE_NAME": "API POST *"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/profile/avatar/*/select",
+      "RESOURCE_NAME": "API POST select"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/valueSet/item/selectById/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "tenant:view",
+      "RESOURCE_NAME": "查看租户"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/tenant/pageList",
+      "RESOURCE_NAME": "租户管理"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "runtimeMonitor:view",
+      "RESOURCE_NAME": "runtimeMonitor:view"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/message/query",
+      "RESOURCE_NAME": "API GET query"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/role/selectById",
+      "RESOURCE_NAME": "API GET selectById"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "authorization:update",
+      "RESOURCE_NAME": "authorization:update"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "dict:view",
+      "RESOURCE_NAME": "dict:view"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/instance/*/disable",
+      "RESOURCE_NAME": "API POST disable"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/changeAvatar",
+      "RESOURCE_NAME": "API POST changeAvatar"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "valueSet:delete",
+      "RESOURCE_NAME": "valueSet:delete"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/dict/type/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/dict/type/selectById/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/browser/*/mkdir",
+      "RESOURCE_NAME": "API POST mkdir"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/profile",
+      "RESOURCE_NAME": "API GET profile"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/ipWhitelist/selectById/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/resource/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/organization/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/setting/valueSet/item/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/ipWhitelist/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/dict/item/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/notice/revoke/*",
+      "RESOURCE_NAME": "API POST *"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/role/saveDefault",
+      "RESOURCE_NAME": "设置角色默认菜单"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/router/delById",
+      "RESOURCE_NAME": "API DELETE delById"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/function/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/valueSet/item/list/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0022",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "operationLog:view",
+      "RESOURCE_NAME": "operationLog:view"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "PUT:/api/scheduler/jobs/*",
+      "RESOURCE_NAME": "修改任务"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/setting/ipWhitelist/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/multiMessage/message/selectById/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/message/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/menu/selectById",
+      "RESOURCE_NAME": "API GET selectById"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/role/saveMembers",
+      "RESOURCE_NAME": "保存角色成员"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/message/announcement/read-all",
+      "RESOURCE_NAME": "API POST read-all"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/role/delById",
+      "RESOURCE_NAME": "API DELETE delById"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/multipart/init",
+      "RESOURCE_NAME": "API POST init"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/tenant/add",
+      "RESOURCE_NAME": "租户管理"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/scheduler/jobs/*/resume",
+      "RESOURCE_NAME": "恢复任务"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "ipWhitelist:update",
+      "RESOURCE_NAME": "ipWhitelist:update"
+    },
+    {
+      "FUNC_CODE": "F0006",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/function/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/multipart/part-url",
+      "RESOURCE_NAME": "API POST part-url"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/tenant/status",
+      "RESOURCE_NAME": "租户管理"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/tenant/selectById",
+      "RESOURCE_NAME": "租户管理"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/multiMessage/message/list/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/router/selectById",
+      "RESOURCE_NAME": "API GET selectById"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/notice/message/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0028",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/scheduler/executions/*/cancel",
+      "RESOURCE_NAME": "取消执行"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authResource/saveRoleResources",
+      "RESOURCE_NAME": "API POST saveRoleResources"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/file/internal/storage/instance/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/message/message/read-all",
+      "RESOURCE_NAME": "API POST read-all"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/dict/item/selectById/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0021",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authLog/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/file/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/menu/delById",
+      "RESOURCE_NAME": "API DELETE delById"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/organization/selectById",
+      "RESOURCE_NAME": "API GET selectById"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/monitor/host",
+      "RESOURCE_NAME": "API GET host"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/profile/basic",
+      "RESOURCE_NAME": "API POST basic"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "objectBrowser:view",
+      "RESOURCE_NAME": "objectBrowser:view"
+    },
+    {
+      "FUNC_CODE": "F0016",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/ipWhitelist/warmUp",
+      "RESOURCE_NAME": "API POST warmUp"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/upload/check",
+      "RESOURCE_NAME": "API POST check"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "dict:add",
+      "RESOURCE_NAME": "dict:add"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/organization/delById",
+      "RESOURCE_NAME": "API DELETE delById"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/scheduler/jobs",
+      "RESOURCE_NAME": "查询任务列表"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/valueSet/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "resource:view",
+      "RESOURCE_NAME": "resource:view"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/router/add",
+      "RESOURCE_NAME": "API POST add"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/message/todo",
+      "RESOURCE_NAME": "API GET todo"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/router/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/setting/valueSet/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/dict/type/save",
+      "RESOURCE_NAME": "API POST save"
+    },
+    {
+      "FUNC_CODE": "F0029",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/scheduler/handlers",
+      "RESOURCE_NAME": "查询 Handler 列表"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/message/announcement/unread-count",
+      "RESOURCE_NAME": "API GET unread-count"
+    },
+    {
+      "FUNC_CODE": "F0007",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/router/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "messageCenter:view",
+      "RESOURCE_NAME": "messageCenter:view"
+    },
+    {
+      "FUNC_CODE": "F0027",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/scheduler/jobs/*/pause",
+      "RESOURCE_NAME": "暂停任务"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "valueSet:update",
+      "RESOURCE_NAME": "valueSet:update"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/browser/*/delete-object",
+      "RESOURCE_NAME": "API POST delete-object"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/storage/browser/*/upload",
+      "RESOURCE_NAME": "API POST upload"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/dict/item/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/setting/notice/delete",
+      "RESOURCE_NAME": "API DELETE delete"
+    },
+    {
+      "FUNC_CODE": "F0013",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/dict/item/list/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "tenant:update",
+      "RESOURCE_NAME": "修改租户"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/file/internal/storage/browser/*/bucket-exists",
+      "RESOURCE_NAME": "API GET bucket-exists"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authResource/list",
+      "RESOURCE_NAME": "API POST list"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authResource/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0008",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/organization/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0028",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/scheduler/executions",
+      "RESOURCE_NAME": "查询执行列表"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/notice/read/*/*",
+      "RESOURCE_NAME": "API POST *"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/user/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/resource/selectById",
+      "RESOURCE_NAME": "API GET selectById"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "storageInstance:view",
+      "RESOURCE_NAME": "storageInstance:view"
+    },
+    {
+      "FUNC_CODE": "F0010",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/authParty/listUserRoles",
+      "RESOURCE_NAME": "API POST listUserRoles"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/notice/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0020",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/monitor/routerInfo/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0025",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "tenant:status",
+      "RESOURCE_NAME": "变更租户状态"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "fileRecord:view",
+      "RESOURCE_NAME": "fileRecord:view"
+    },
+    {
+      "FUNC_CODE": "F0012",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/message/message/unread-count",
+      "RESOURCE_NAME": "API GET unread-count"
+    },
+    {
+      "FUNC_CODE": "F0011",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "notice:delete",
+      "RESOURCE_NAME": "notice:delete"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "valueSet:view",
+      "RESOURCE_NAME": "valueSet:view"
+    },
+    {
+      "FUNC_CODE": "F0018",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "storageInstance:delete",
+      "RESOURCE_NAME": "storageInstance:delete"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/multiMessage/language/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/tools/sha256",
+      "RESOURCE_NAME": "API POST sha256"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/switchContext",
+      "RESOURCE_NAME": "API POST switchContext"
+    },
+    {
+      "FUNC_CODE": "F0005",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/menu/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "multiMessage:update",
+      "RESOURCE_NAME": "multiMessage:update"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/role/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0015",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/setting/multiMessage/language/update",
+      "RESOURCE_NAME": "API POST update"
+    },
+    {
+      "FUNC_CODE": "F0019",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/file/internal/storage/browser/*/stat",
+      "RESOURCE_NAME": "API GET stat"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/auth/role/workspace",
+      "RESOURCE_NAME": "查询角色授权快照"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "DELETE:/api/auth/resource/delById",
+      "RESOURCE_NAME": "API DELETE delById"
+    },
+    {
+      "FUNC_CODE": "F0009",
+      "RESOURCE_TYPE": "BUTTON",
+      "RESOURCE_CODE": "resource:add",
+      "RESOURCE_NAME": "resource:add"
+    },
+    {
+      "FUNC_CODE": "F0028",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/scheduler/executions/*/retry",
+      "RESOURCE_NAME": "重试执行"
+    },
+    {
+      "FUNC_CODE": "F0023",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/changePassword",
+      "RESOURCE_NAME": "API POST changePassword"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/upload",
+      "RESOURCE_NAME": "API POST upload"
+    },
+    {
+      "FUNC_CODE": "F0014",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "GET:/api/setting/valueSet/selectById/*",
+      "RESOURCE_NAME": "API GET *"
+    },
+    {
+      "FUNC_CODE": "F0017",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/file/internal/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0004",
+      "RESOURCE_TYPE": "API",
+      "RESOURCE_CODE": "POST:/api/auth/role/pageList",
+      "RESOURCE_NAME": "API POST pageList"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "FIELD",
+      "RESOURCE_CODE": "tenantMember:LIST:MOBILE_PHONE",
+      "RESOURCE_NAME": "工作手机号列表"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "FIELD",
+      "RESOURCE_CODE": "tenantMember:LIST:EMAIL",
+      "RESOURCE_NAME": "工作邮箱列表"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "FIELD",
+      "RESOURCE_CODE": "tenantMember:DETAIL:MOBILE_PHONE",
+      "RESOURCE_NAME": "工作手机号详情"
+    },
+    {
+      "FUNC_CODE": "F0003",
+      "RESOURCE_TYPE": "FIELD",
+      "RESOURCE_CODE": "tenantMember:DETAIL:EMAIL",
+      "RESOURCE_NAME": "工作邮箱详情"
+    }
+  ],
+  "PEACH_ROUTER": [
+    {
+      "ROUTER_CODE": "RT0001",
+      "ROUTER_NAME": "工作台",
+      "ROUTER_URL": "/workspace",
+      "FUNC_CODE": "F0002",
+      "FILE_PATH": "workspace/overview"
+    },
+    {
+      "ROUTER_CODE": "RT0002",
+      "ROUTER_NAME": "用户管理",
+      "ROUTER_URL": "/user",
+      "FUNC_CODE": "F0003",
+      "FILE_PATH": "system/user"
+    },
+    {
+      "ROUTER_CODE": "RT0003",
+      "ROUTER_NAME": "角色管理",
+      "ROUTER_URL": "/role",
+      "FUNC_CODE": "F0004",
+      "FILE_PATH": "system/role"
+    },
+    {
+      "ROUTER_CODE": "RT0004",
+      "ROUTER_NAME": "菜单管理",
+      "ROUTER_URL": "/menu",
+      "FUNC_CODE": "F0005",
+      "FILE_PATH": "system/menu"
+    },
+    {
+      "ROUTER_CODE": "RT0005",
+      "ROUTER_NAME": "功能定义",
+      "ROUTER_URL": "/function",
+      "FUNC_CODE": "F0006",
+      "FILE_PATH": "system/function"
+    },
+    {
+      "ROUTER_CODE": "RT0006",
+      "ROUTER_NAME": "路由管理",
+      "ROUTER_URL": "/router",
+      "FUNC_CODE": "F0007",
+      "FILE_PATH": "system/router"
+    },
+    {
+      "ROUTER_CODE": "RT0007",
+      "ROUTER_NAME": "机构管理",
+      "ROUTER_URL": "/organization",
+      "FUNC_CODE": "F0008",
+      "FILE_PATH": "system/organization"
+    },
+    {
+      "ROUTER_CODE": "RT0008",
+      "ROUTER_NAME": "资源管理",
+      "ROUTER_URL": "/resource",
+      "FUNC_CODE": "F0009",
+      "FILE_PATH": "system/resource"
+    },
+    {
+      "ROUTER_CODE": "RT0009",
+      "ROUTER_NAME": "角色授权",
+      "ROUTER_URL": "/authorization",
+      "FUNC_CODE": "F0010",
+      "FILE_PATH": "system/authorization"
+    },
+    {
+      "ROUTER_CODE": "RT0010",
+      "ROUTER_NAME": "公告管理",
+      "ROUTER_URL": "/notice",
+      "FUNC_CODE": "F0011",
+      "FILE_PATH": "setting/notice"
+    },
+    {
+      "ROUTER_CODE": "RT0011",
+      "ROUTER_NAME": "消息中心",
+      "ROUTER_URL": "/message-center",
+      "FUNC_CODE": "F0012",
+      "FILE_PATH": "message/center"
+    },
+    {
+      "ROUTER_CODE": "RT0012",
+      "ROUTER_NAME": "字典管理",
+      "ROUTER_URL": "/dict",
+      "FUNC_CODE": "F0013",
+      "FILE_PATH": "setting/dict"
+    },
+    {
+      "ROUTER_CODE": "RT0013",
+      "ROUTER_NAME": "值集管理",
+      "ROUTER_URL": "/value-set",
+      "FUNC_CODE": "F0014",
+      "FILE_PATH": "setting/value-set"
+    },
+    {
+      "ROUTER_CODE": "RT0014",
+      "ROUTER_NAME": "多语言管理",
+      "ROUTER_URL": "/multi-message",
+      "FUNC_CODE": "F0015",
+      "FILE_PATH": "setting/multi-message"
+    },
+    {
+      "ROUTER_CODE": "RT0015",
+      "ROUTER_NAME": "IP 白名单",
+      "ROUTER_URL": "/ip-whitelist",
+      "FUNC_CODE": "F0016",
+      "FILE_PATH": "setting/ip-whitelist"
+    },
+    {
+      "ROUTER_CODE": "RT0016",
+      "ROUTER_NAME": "文件管理",
+      "ROUTER_URL": "/file-record",
+      "FUNC_CODE": "F0017",
+      "FILE_PATH": "file/record"
+    },
+    {
+      "ROUTER_CODE": "RT0017",
+      "ROUTER_NAME": "存储实例",
+      "ROUTER_URL": "/storage-instance",
+      "FUNC_CODE": "F0018",
+      "FILE_PATH": "file/storage-instance"
+    },
+    {
+      "ROUTER_CODE": "RT0018",
+      "ROUTER_NAME": "对象浏览",
+      "ROUTER_URL": "/object-browser",
+      "FUNC_CODE": "F0019",
+      "FILE_PATH": "file/object-browser"
+    },
+    {
+      "ROUTER_CODE": "RT0019",
+      "ROUTER_NAME": "运行监控",
+      "ROUTER_URL": "/runtime-monitor",
+      "FUNC_CODE": "F0020",
+      "FILE_PATH": "monitor/runtime"
+    },
+    {
+      "ROUTER_CODE": "RT0020",
+      "ROUTER_NAME": "授权日志",
+      "ROUTER_URL": "/auth-log",
+      "FUNC_CODE": "F0021",
+      "FILE_PATH": "log/auth"
+    },
+    {
+      "ROUTER_CODE": "RT0021",
+      "ROUTER_NAME": "操作日志",
+      "ROUTER_URL": "/operation-log",
+      "FUNC_CODE": "F0022",
+      "FILE_PATH": "log/operation"
+    },
+    {
+      "ROUTER_CODE": "RT0022",
+      "ROUTER_NAME": "个人中心",
+      "ROUTER_URL": "/profile",
+      "FUNC_CODE": "F0023",
+      "FILE_PATH": "user/profile"
+    },
+    {
+      "ROUTER_CODE": "RT0023",
+      "ROUTER_NAME": "任务管理",
+      "ROUTER_URL": "/scheduler/jobs",
+      "FUNC_CODE": "F0027",
+      "FILE_PATH": "scheduler/job"
+    },
+    {
+      "ROUTER_CODE": "RT0024",
+      "ROUTER_NAME": "Handler 列表",
+      "ROUTER_URL": "/scheduler/handlers",
+      "FUNC_CODE": "F0029",
+      "FILE_PATH": "scheduler/handler"
+    },
+    {
+      "ROUTER_CODE": "RT0025",
+      "ROUTER_NAME": "租户管理",
+      "ROUTER_URL": "/tenant",
+      "FUNC_CODE": "F0025",
+      "FILE_PATH": "system/tenant"
+    },
+    {
+      "ROUTER_CODE": "RT0026",
+      "ROUTER_NAME": "登录日志",
+      "ROUTER_URL": "/login-log",
+      "FUNC_CODE": "F0024",
+      "FILE_PATH": "log/login"
+    },
+    {
+      "ROUTER_CODE": "RT0027",
+      "ROUTER_NAME": "执行记录",
+      "ROUTER_URL": "/scheduler/executions",
+      "FUNC_CODE": "F0028",
+      "FILE_PATH": "scheduler/execution"
+    }
+  ],
+  "PEACH_MENU": [
+    {
+      "MENU_NAME": "任务调度",
+      "MENU_CODE": "M0001",
+      "MENU_URL": null,
+      "FUNC_CODE": "F0031",
+      "MENU_ICON": null
+    },
+    {
+      "MENU_NAME": "系统设置",
+      "MENU_CODE": "M0002",
+      "MENU_URL": "/workspace",
+      "FUNC_CODE": "F0001",
+      "MENU_ICON": "Setting"
+    },
+    {
+      "MENU_NAME": "工作台",
+      "MENU_CODE": "M0003",
+      "MENU_URL": "/workspace",
+      "FUNC_CODE": "F0002",
+      "MENU_ICON": "Dashboard"
+    },
+    {
+      "MENU_NAME": "用户管理",
+      "MENU_CODE": "M0004",
+      "MENU_URL": "/user",
+      "FUNC_CODE": "F0003",
+      "MENU_ICON": "User"
+    },
+    {
+      "MENU_NAME": "角色管理",
+      "MENU_CODE": "M0005",
+      "MENU_URL": "/role",
+      "FUNC_CODE": "F0004",
+      "MENU_ICON": "UserSwitch"
+    },
+    {
+      "MENU_NAME": "菜单管理",
+      "MENU_CODE": "M0006",
+      "MENU_URL": "/menu",
+      "FUNC_CODE": "F0005",
+      "MENU_ICON": "Menu"
+    },
+    {
+      "MENU_NAME": "功能定义",
+      "MENU_CODE": "M0007",
+      "MENU_URL": "/function",
+      "FUNC_CODE": "F0006",
+      "MENU_ICON": "Grid"
+    },
+    {
+      "MENU_NAME": "路由管理",
+      "MENU_CODE": "M0008",
+      "MENU_URL": "/router",
+      "FUNC_CODE": "F0007",
+      "MENU_ICON": "Link"
+    },
+    {
+      "MENU_NAME": "机构管理",
+      "MENU_CODE": "M0009",
+      "MENU_URL": "/organization",
+      "FUNC_CODE": "F0008",
+      "MENU_ICON": "Cluster"
+    },
+    {
+      "MENU_NAME": "资源管理",
+      "MENU_CODE": "M0010",
+      "MENU_URL": "/resource",
+      "FUNC_CODE": "F0009",
+      "MENU_ICON": "Pointer"
+    },
+    {
+      "MENU_NAME": "角色授权",
+      "MENU_CODE": "M0011",
+      "MENU_URL": "/authorization",
+      "FUNC_CODE": "F0010",
+      "MENU_ICON": "SafetyCertificate"
+    },
+    {
+      "MENU_NAME": "公告管理",
+      "MENU_CODE": "M0012",
+      "MENU_URL": "/notice",
+      "FUNC_CODE": "F0011",
+      "MENU_ICON": "Notification"
+    },
+    {
+      "MENU_NAME": "消息中心",
+      "MENU_CODE": "M0013",
+      "MENU_URL": "/message-center",
+      "FUNC_CODE": "F0012",
+      "MENU_ICON": "Message"
+    },
+    {
+      "MENU_NAME": "字典管理",
+      "MENU_CODE": "M0014",
+      "MENU_URL": "/dict",
+      "FUNC_CODE": "F0013",
+      "MENU_ICON": "Book"
+    },
+    {
+      "MENU_NAME": "值集管理",
+      "MENU_CODE": "M0015",
+      "MENU_URL": "/value-set",
+      "FUNC_CODE": "F0014",
+      "MENU_ICON": "Database"
+    },
+    {
+      "MENU_NAME": "多语言管理",
+      "MENU_CODE": "M0016",
+      "MENU_URL": "/multi-message",
+      "FUNC_CODE": "F0015",
+      "MENU_ICON": "Translation"
+    },
+    {
+      "MENU_NAME": "IP 白名单",
+      "MENU_CODE": "M0017",
+      "MENU_URL": "/ip-whitelist",
+      "FUNC_CODE": "F0016",
+      "MENU_ICON": "Global"
+    },
+    {
+      "MENU_NAME": "文件管理",
+      "MENU_CODE": "M0018",
+      "MENU_URL": "/file-record",
+      "FUNC_CODE": "F0017",
+      "MENU_ICON": "File"
+    },
+    {
+      "MENU_NAME": "存储实例",
+      "MENU_CODE": "M0019",
+      "MENU_URL": "/storage-instance",
+      "FUNC_CODE": "F0018",
+      "MENU_ICON": "CloudServer"
+    },
+    {
+      "MENU_NAME": "对象浏览",
+      "MENU_CODE": "M0020",
+      "MENU_URL": "/object-browser",
+      "FUNC_CODE": "F0019",
+      "MENU_ICON": "FolderOpen"
+    },
+    {
+      "MENU_NAME": "运行监控",
+      "MENU_CODE": "M0021",
+      "MENU_URL": "/runtime-monitor",
+      "FUNC_CODE": "F0020",
+      "MENU_ICON": "Monitor"
+    },
+    {
+      "MENU_NAME": "授权日志",
+      "MENU_CODE": "M0022",
+      "MENU_URL": "/auth-log",
+      "FUNC_CODE": "F0021",
+      "MENU_ICON": "Audit"
+    },
+    {
+      "MENU_NAME": "操作日志",
+      "MENU_CODE": "M0023",
+      "MENU_URL": "/operation-log",
+      "FUNC_CODE": "F0022",
+      "MENU_ICON": "Profile"
+    },
+    {
+      "MENU_NAME": "个人中心",
+      "MENU_CODE": "M0024",
+      "MENU_URL": "/profile",
+      "FUNC_CODE": "F0023",
+      "MENU_ICON": "Idcard"
+    },
+    {
+      "MENU_NAME": "租户管理",
+      "MENU_CODE": "M0025",
+      "MENU_URL": "/tenant",
+      "FUNC_CODE": "F0025",
+      "MENU_ICON": "Global"
+    },
+    {
+      "MENU_NAME": "执行记录",
+      "MENU_CODE": "M0026",
+      "MENU_URL": "/scheduler/executions",
+      "FUNC_CODE": "F0028",
+      "MENU_ICON": null
+    },
+    {
+      "MENU_NAME": "文件与存储",
+      "MENU_CODE": "M0027",
+      "MENU_URL": null,
+      "FUNC_CODE": "F0026",
+      "MENU_ICON": null
+    },
+    {
+      "MENU_NAME": "登录日志",
+      "MENU_CODE": "M0028",
+      "MENU_URL": "/login-log",
+      "FUNC_CODE": "F0024",
+      "MENU_ICON": null
+    },
+    {
+      "MENU_NAME": "Handler 列表",
+      "MENU_CODE": "M0029",
+      "MENU_URL": "/scheduler/handlers",
+      "FUNC_CODE": "F0029",
+      "MENU_ICON": null
+    },
+    {
+      "MENU_NAME": "任务管理",
+      "MENU_CODE": "M0030",
+      "MENU_URL": "/scheduler/jobs",
+      "FUNC_CODE": "F0027",
+      "MENU_ICON": null
+    },
+    {
+      "MENU_NAME": "日志审计",
+      "MENU_CODE": "M0031",
+      "MENU_URL": null,
+      "FUNC_CODE": "F0032",
+      "MENU_ICON": null
+    }
+  ]
+}

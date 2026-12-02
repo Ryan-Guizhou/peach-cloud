@@ -30,6 +30,15 @@ public class LoginInfo {
     private String userName;
 
 
+    @Schema(description = "可信权限域")
+    private String authDomain;
+
+    @Schema(description = "当前成员稳定ID，平台身份使用平台成员记录主键")
+    private String memberId;
+
+    @Schema(description = "当前账号具有可切换的平台身份")
+    private Boolean platformAvailable;
+
     @Schema(description = "当前租户ID")
     private String tenantId;
 

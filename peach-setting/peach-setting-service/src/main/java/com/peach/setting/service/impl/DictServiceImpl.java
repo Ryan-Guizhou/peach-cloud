@@ -7,9 +7,13 @@ import lombok.RequiredArgsConstructor;
 import com.github.pagehelper.PageInfo;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.PageResult;
-import com.peach.common.audit.AuditContext;
+import com.peach.setting.service.support.SettingScope;
+import com.peach.satoken.data.AuthorizationWriteGuard;
+import java.util.Objects;
+import org.springframework.transaction.annotation.Isolation;
 import com.peach.common.util.DateUtil;
-import com.peach.setting.common.enums.SettingConst;
+import com.peach.common.util.ThrowUtil;
+import com.peach.common.exception.BusinessException;
 import com.peach.setting.dao.DictItemDao;
 import com.peach.setting.dao.DictTypeDao;
 import com.peach.setting.dto.DictItemDTO;
@@ -23,9 +27,6 @@ import com.peach.setting.vo.DictItemVO;
 import com.peach.setting.vo.DictTypeVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +47,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DictServiceImpl implements IDictService {
 
+    private final AuthorizationWriteGuard writeGuard;
+
     private final DictTypeDao dictTypeDao;
 
     private final DictItemDao dictItemDao;
@@ -59,51 +62,58 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
+
     public DictTypeVO typeSelectById(String id) {
-        return dictTypeDao.selectById(id);
+        var row = dictTypeDao.selectById(id);
+        ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
+        return row;
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-    @Transactional(rollbackFor = Exception.class)
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveType(DictTypeDTO data) {
+        writeGuard.requireCurrent();
         DictTypeDO dictTypeDO = new DictTypeDO();
         BeanUtils.copyProperties(data, dictTypeDO);
-        dictTypeDO.setId(UniqueIdFacade.nextId());
-        dictTypeDO.fillCreateTime();
+        dictTypeDO.setId(UniqueIdFacade.generateUuid());
+        dictTypeDO.fillCreateTime(SettingScope.actor().getUserId());
         dictTypeDao.insert(dictTypeDO);
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-    @Transactional(rollbackFor = Exception.class)
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateType(DictTypeDTO data) {
+        writeGuard.requireCurrent();
         DictTypeDO dictTypeDO = new DictTypeDO();
         BeanUtils.copyProperties(data, dictTypeDO);
         dictTypeDO.setModifyTime(DateUtil.nowTime());
+        ThrowUtil.throwIfNull(dictTypeDao.selectById(dictTypeDO.getId()),
+                () -> new BusinessException("Setting record does not exist in current scope"));
+        DictTypeVO existing = dictTypeDao.selectById(dictTypeDO.getId());
+        ThrowUtil.throwIf(data.getDictCode() != null && !Objects.equals(data.getDictCode(), existing.getDictCode()),
+                () -> new BusinessException("Dictionary business code is immutable"));
         dictTypeDao.updateById(dictTypeDO);
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-    @Transactional(rollbackFor = Exception.class)
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteType(List<String> ids) {
+        writeGuard.requireCurrent();
+        ThrowUtil.throwIf(ids == null || ids.isEmpty() || ids.size() > 100,
+                () -> new BusinessException("Select a bounded set of dictionary records"));
         for (String id : ids) {
             DictTypeVO type = dictTypeDao.selectById(id);
             if (type != null && type.getDictCode() != null) {
                 dictItemDao.delByDictCode(type.getDictCode());
             }
         }
+        ThrowUtil.throwIf(ids == null || ids.isEmpty() || ids.size() > 100
+                        || ids.stream().distinct().count() != ids.size()
+                        || dictTypeDao.selectByIds(ids).size() != ids.size(),
+                () -> new BusinessException("Setting selection contains inaccessible records"));
         dictTypeDao.delByIds(ids);
     }
 
@@ -116,42 +126,57 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", key = "'code:' + #dictCode", unless = "#result == null")
+
     public List<DictItemVO> itemListByDictCode(String dictCode) {
         return dictItemDao.selectByDictCode(dictCode);
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
+
     public DictItemVO itemSelectById(String id) {
-        return dictItemDao.selectById(id);
+        var row = dictItemDao.selectById(id);
+        ThrowUtil.throwIfNull(row, () -> new BusinessException("Setting record does not exist in current scope"));
+        return row;
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveItem(DictItemDTO data) {
+        writeGuard.requireCurrent();
         DictItemDO dictItemDO = new DictItemDO();
         BeanUtils.copyProperties(data, dictItemDO);
-        dictItemDO.setId(UniqueIdFacade.nextId());
-        dictItemDO.fillCreateTime();
+        requireDictionary(data.getDictCode());
+        dictItemDO.setId(UniqueIdFacade.generateUuid());
+        dictItemDO.fillCreateTime(SettingScope.actor().getUserId());
         dictItemDao.insert(dictItemDO);
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateItem(DictItemDTO data) {
+        writeGuard.requireCurrent();
         DictItemDO dictItemDO = new DictItemDO();
         BeanUtils.copyProperties(data, dictItemDO);
         dictItemDO.setModifyTime(DateUtil.nowTime());
-        dictItemDao.update(dictItemDO);
+        ThrowUtil.throwIfNull(dictItemDao.selectById(dictItemDO.getId()),
+                () -> new BusinessException("Setting record does not exist in current scope"));
+        var existing = dictItemDao.selectById(dictItemDO.getId());
+        ThrowUtil.throwIf(data.getDictCode() != null && !Objects.equals(data.getDictCode(), existing.getDictCode()),
+                () -> new BusinessException("Dictionary item cannot change its parent"));
+        dictItemDao.updateById(dictItemDO);
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteItem(List<String> ids) {
+        writeGuard.requireCurrent();
+        ThrowUtil.throwIf(ids == null || ids.isEmpty() || ids.size() > 100
+                        || ids.stream().distinct().count() != ids.size()
+                        || dictItemDao.selectByIds(ids).size() != ids.size(),
+                () -> new BusinessException("Setting selection contains inaccessible records"));
         dictItemDao.delByIds(ids);
     }
 
@@ -165,11 +190,22 @@ public class DictServiceImpl implements IDictService {
         qo.setOrgId(requireOrgId());
     }
 
+    /**
+     * 要求父级字典在当前作用域内唯一且可用。
+     * @param code 父级字典编码
+     */
+    private void requireDictionary(String code) {
+        DictTypeDO query = new DictTypeDO();
+        query.setDictCode(code);
+        ThrowUtil.throwIf(code == null || code.isBlank() || dictTypeDao.select(query).size() != 1,
+                () -> new BusinessException("Parent dictionary is unavailable in the current scope"));
+    }
+
     private String requireTenantId() {
-        return AuditContext.requireTenantId();
+        return SettingScope.tenantId();
     }
 
     private String requireOrgId() {
-        return AuditContext.requireOrgId();
+        return SettingScope.orgId();
     }
 }

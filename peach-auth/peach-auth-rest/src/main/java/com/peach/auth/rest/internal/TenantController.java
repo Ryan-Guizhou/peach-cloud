@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.*;
 @Validated
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/auth/tenant")
+@RequestMapping("/auth/platform/tenant")
 @Tag(name = "TenantController", description = "租户管理")
 public class TenantController {
 
@@ -57,7 +57,7 @@ public class TenantController {
     @PostMapping("/add")
     @Operation(summary = "新增租户", description = "创建新租户，入参按新增分组校验")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
-            optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'新增租户,租户信息为:['+#p0+']'")
+            optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'新增租户'")
     public Response add(@Validated(TenantGroup.InsertGroup.class) @RequestBody TenantDTO input) {
         tenantService.add(input);
         return Response.success();
@@ -73,7 +73,7 @@ public class TenantController {
     }
 
     @PostMapping("/status")
-    @Operation(summary = "变更租户状态", description = "根据ID与版本号（乐观锁）变更租户状态，可选值：PENDING/ACTIVE/SUSPENDED/CLOSED")
+    @Operation(summary = "变更租户状态", description = "根据ID与版本号（乐观锁）变更租户状态，可选值：PENDING/ACTIVE/SUSPENDED/CLOSED；待激活且初始化失败时，提交PENDING重新执行失败步骤")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'变更租户状态,租户ID:['+#p0.id+']'")
     public Response status(@Validated @RequestBody StatusCommand input) {

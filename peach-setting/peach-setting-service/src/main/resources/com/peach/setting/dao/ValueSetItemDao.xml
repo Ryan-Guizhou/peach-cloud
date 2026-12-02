@@ -2,6 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.setting.dao.ValueSetItemDao">
     <sql id="allColumn">
+        AUTH_DOMAIN, DOMAIN_KEY, SCOPE_REF, IS_DELETE,
         ID,                                               VALUE_SET_CODE,                                        TENANT_ID,                                        ORG_ID,                                   ITEM_CODE,                                        ITEM_VALUE,
         MESSAGE_KEY,                                      SOURCE_TYPE,                                      SORT_ORDER,                                       STATUS,
         VISIBLE_FLAG,                                     EXTRA_JSON,                                       CREATED_TIME,                                     CREATOR_ID,
@@ -9,6 +10,7 @@
     </sql>
 
     <sql id="allColumnAlias">
+        AUTH_DOMAIN as authDomain, DOMAIN_KEY as domainKey, SCOPE_REF as scopeRef, IS_DELETE as isDelete,
         ID as id,                                         VALUE_SET_CODE as valueSetCode,                            TENANT_ID as tenantId,                            ORG_ID as orgId,                   ITEM_CODE as itemCode,                            ITEM_VALUE as itemValue,
         MESSAGE_KEY as messageKey,                        SOURCE_TYPE as sourceType,                        SORT_ORDER as sortOrder,                          STATUS as status,
         VISIBLE_FLAG as visibleFlag,                      EXTRA_JSON as extraJson,                          CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
@@ -16,14 +18,16 @@
     </sql>
 
     <sql id="allColumnValue">
-        #{id,jdbcType=VARCHAR},                           #{valueSetCode,jdbcType=VARCHAR},                     #{tenantId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                 #{itemCode,jdbcType=VARCHAR},                     #{itemValue,jdbcType=VARCHAR},
+        #{_settingDomain,jdbcType=VARCHAR}, #{_settingKey,jdbcType=VARCHAR}, #{_settingScope,jdbcType=VARCHAR}, 0,
+        #{id,jdbcType=VARCHAR},                           #{valueSetCode,jdbcType=VARCHAR},                     #{_settingTenant,jdbcType=VARCHAR},                     #{_settingOrg,jdbcType=VARCHAR},                 #{itemCode,jdbcType=VARCHAR},                     #{itemValue,jdbcType=VARCHAR},
         #{messageKey,jdbcType=VARCHAR},                   #{sourceType,jdbcType=VARCHAR},                   #{sortOrder,jdbcType=INTEGER},                    #{status,jdbcType=INTEGER},
         #{visibleFlag,jdbcType=INTEGER},                  #{extraJson,jdbcType=VARCHAR},                    #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},
         #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
-        #{item.id,jdbcType=VARCHAR},                      #{item.valueSetCode,jdbcType=VARCHAR},                #{item.tenantId,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},            #{item.itemCode,jdbcType=VARCHAR},                #{item.itemValue,jdbcType=VARCHAR},
+        #{_settingDomain,jdbcType=VARCHAR}, #{_settingKey,jdbcType=VARCHAR}, #{_settingScope,jdbcType=VARCHAR}, 0,
+        #{item.id,jdbcType=VARCHAR},                      #{item.valueSetCode,jdbcType=VARCHAR},                #{_settingTenant,jdbcType=VARCHAR},                #{_settingOrg,jdbcType=VARCHAR},            #{item.itemCode,jdbcType=VARCHAR},                #{item.itemValue,jdbcType=VARCHAR},
         #{item.messageKey,jdbcType=VARCHAR},              #{item.sourceType,jdbcType=VARCHAR},              #{item.sortOrder,jdbcType=INTEGER},               #{item.status,jdbcType=INTEGER},
         #{item.visibleFlag,jdbcType=INTEGER},             #{item.extraJson,jdbcType=VARCHAR},               #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},
         #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
@@ -32,10 +36,10 @@
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
             <if test="tenantId != null and tenantId != ''">
-                TENANT_ID = #{tenantId,jdbcType=VARCHAR},
+                TENANT_ID = #{_settingTenant,jdbcType=VARCHAR},
             </if>
             <if test="orgId != null and orgId != ''">
-                ORG_ID = #{orgId,jdbcType=VARCHAR},
+                ORG_ID = #{_settingOrg,jdbcType=VARCHAR},
             </if>
             <if test="valueSetCode != null and valueSetCode != ''">
                 VALUE_SET_CODE = #{valueSetCode,jdbcType=VARCHAR},
@@ -169,10 +173,10 @@
 
     <sql id="allColumnCond">
         <if test="tenantId != null and tenantId != ''">
-            AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+            AND TENANT_ID = #{_settingTenant,jdbcType=VARCHAR}
         </if>
         <if test="orgId != null and orgId != ''">
-            AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+            AND ORG_ID = #{_settingOrg,jdbcType=VARCHAR}
         </if>
         <if test="id != null and id != ''">
             AND ID = #{id,jdbcType=VARCHAR}
@@ -219,6 +223,11 @@
     </sql>
 
     <insert id="insert" parameterType="com.peach.setting.entity.ValueSetItemDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         INSERT INTO PEACH_VALUE_SET_ITEM (
             <include refid="allColumn" />
         ) VALUES (
@@ -227,6 +236,11 @@
     </insert>
 
     <insert id="batchInsert" parameterType="com.peach.setting.entity.ValueSetItemDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         INSERT INTO PEACH_VALUE_SET_ITEM (
             <include refid="allColumn" />
         ) VALUES
@@ -236,88 +250,153 @@
     </insert>
 
     <update id="update" parameterType="com.peach.setting.entity.ValueSetItemDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         UPDATE PEACH_VALUE_SET_ITEM SET
             <include refid="allColumnSet" />
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_VALUE_SET_ITEM
-        WHERE ID = #{value,jdbcType=VARCHAR}
-    </delete>
+    <update id="delById" parameterType="string">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
+        UPDATE PEACH_VALUE_SET_ITEM SET IS_DELETE = 1
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID = #{value,jdbcType=VARCHAR}
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_VALUE_SET_ITEM
-        WHERE ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
+        UPDATE PEACH_VALUE_SET_ITEM SET IS_DELETE = 1
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.setting.entity.ValueSetItemDO">
-        DELETE FROM PEACH_VALUE_SET_ITEM
+    <update id="del" parameterType="com.peach.setting.entity.ValueSetItemDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
+        UPDATE PEACH_VALUE_SET_ITEM SET IS_DELETE = 1
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
-    <delete id="delByValueSetCode">
-        DELETE FROM PEACH_VALUE_SET_ITEM
-        WHERE VALUE_SET_CODE = #{valueSetCode,jdbcType=VARCHAR}
-    </delete>
+    <update id="delByValueSetCode">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
+        UPDATE PEACH_VALUE_SET_ITEM SET IS_DELETE = 1
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND VALUE_SET_CODE = #{valueSetCode,jdbcType=VARCHAR}
+    </update>
 
     <update id="updateById" parameterType="com.peach.setting.entity.ValueSetItemDO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         UPDATE PEACH_VALUE_SET_ITEM SET
             <include refid="allColumnSet" />
-        WHERE ID =  #{id,jdbcType=VARCHAR}
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID =  #{id,jdbcType=VARCHAR}
     </update>
 
-    <select id="selectById" parameterType="string" resultType="com.peach.setting.entity.ValueSetItemDO">
+    <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.ValueSetItemVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_VALUE_SET_ITEM
-        WHERE ID = #{value,jdbcType=VARCHAR}
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID = #{value,jdbcType=VARCHAR}
     </select>
 
-    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.entity.ValueSetItemDO">
+    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.vo.ValueSetItemVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_VALUE_SET_ITEM
-        WHERE ID IN
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
     </select>
 
-    <select id="select" parameterType="com.peach.setting.entity.ValueSetItemDO" resultType="com.peach.setting.entity.ValueSetItemDO">
+    <select id="select" parameterType="com.peach.setting.entity.ValueSetItemDO" resultType="com.peach.setting.vo.ValueSetItemVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_VALUE_SET_ITEM
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
 
     <select id="count" parameterType="com.peach.setting.entity.ValueSetItemDO" resultType="java.lang.Integer">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT COUNT(1)
         FROM PEACH_VALUE_SET_ITEM
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
 
     <select id="selectByQO" parameterType="com.peach.setting.qo.ValueSetItemQO" resultType="com.peach.setting.vo.ValueSetItemVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_VALUE_SET_ITEM
         <where>
+            DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR}
+            AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
             <if test="tenantId != null and tenantId != ''">
-                AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+                AND TENANT_ID = #{_settingTenant,jdbcType=VARCHAR}
             </if>
             <if test="orgId != null and orgId != ''">
-                AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+                AND ORG_ID = #{_settingOrg,jdbcType=VARCHAR}
             </if>
             <if test="valueSetCode != null and valueSetCode != ''">
                 AND VALUE_SET_CODE = #{valueSetCode,jdbcType=VARCHAR}
@@ -327,11 +406,23 @@
     </select>
 
     <select id="selectByValueSetCode" resultType="com.peach.setting.vo.ValueSetItemVO">
+        <bind name="_settingTenant" value="@com.peach.setting.service.support.SettingScope@tenantId()" />
+        <bind name="_settingOrg" value="@com.peach.setting.service.support.SettingScope@orgId()" />
+        <bind name="_settingDomain" value="@com.peach.setting.service.support.SettingScope@actor().authDomain" />
+        <bind name="_settingKey" value="@com.peach.setting.service.support.SettingScope@domainKey()" />
+        <bind name="_settingScope" value="@com.peach.setting.service.support.SettingScope@scopeRef()" />
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_VALUE_SET_ITEM
-        WHERE VALUE_SET_CODE = #{valueSetCode,jdbcType=VARCHAR}
+        WHERE DOMAIN_KEY = #{_settingKey,jdbcType=VARCHAR} AND SCOPE_REF = #{_settingScope,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0 AND VALUE_SET_CODE = #{valueSetCode,jdbcType=VARCHAR}
         ORDER BY SORT_ORDER ASC, MODIFY_TIME DESC
+    </select>
+    <select id="selectPlatformLoginConfig" resultType="com.peach.setting.vo.ValueSetItemVO">
+        SELECT ITEM_CODE as itemCode, ITEM_VALUE as itemValue, STATUS as status
+        FROM PEACH_VALUE_SET_ITEM WHERE AUTH_DOMAIN = 'PLATFORM' AND DOMAIN_KEY = 'PLATFORM'
+          AND SCOPE_REF = 'PLATFORM' AND VALUE_SET_CODE = 'AUTH_LOGIN_CONFIG' AND STATUS = 1 AND IS_DELETE = 0
+          AND ITEM_CODE IN ('SYSTEM_NAME', 'SYSTEM_DESCRIPTION', 'ENCRYPTION_ALGORITHM', 'CAPTCHA_ENABLED', 'CAPTCHA_TYPE')
+        ORDER BY ITEM_CODE
     </select>
 </mapper>
 

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.AvatarCleanupTaskDao">
+    <insert id="register">
+        INSERT INTO PEACH_AVATAR_CLEANUP_TASK (ID, USER_ID, FILE_ID, NEXT_RETRY_TIME, CREATED_TIME, CREATOR_ID)
+        VALUES (#{id,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR}, #{fileId,jdbcType=VARCHAR},
+            #{next,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR}, #{userId,jdbcType=VARCHAR})
+        ON DUPLICATE KEY UPDATE NEXT_RETRY_TIME = IF(STATUS = 'CANCELLED', VALUES(NEXT_RETRY_TIME), NEXT_RETRY_TIME),
+            STATUS = IF(STATUS = 'CANCELLED', 'PENDING', STATUS)
+    </insert>
+
+    <select id="candidates" resultType="com.peach.auth.vo.AvatarCleanupTaskVO">
+        SELECT ID as id, USER_ID as userId, FILE_ID as fileId, VERSION as version,
+            ATTEMPTS as attempts
+        FROM PEACH_AVATAR_CLEANUP_TASK
+        WHERE STATUS IN ('PENDING', 'RUNNING') AND NEXT_RETRY_TIME &lt;= #{now,jdbcType=VARCHAR} AND IS_DELETE = 0
+        ORDER BY NEXT_RETRY_TIME, ID LIMIT 50
+    </select>
+
+    <select id="orphanFiles" resultType="com.peach.auth.vo.AvatarCleanupTaskVO">
+        SELECT f.ID as fileId, f.USER_ID as userId
+        FROM PEACH_IDENTITY_FILE f
+        WHERE f.IS_DELETE = 0 AND f.CREATED_TIME &lt; #{cutoff,jdbcType=VARCHAR}
+          AND NOT EXISTS (SELECT 1 FROM PEACH_USER_AVATAR_HISTORY h
+              WHERE h.FILE_ID = f.ID AND h.USER_ID = f.USER_ID AND h.IS_DELETE = 0)
+          AND NOT EXISTS (SELECT 1 FROM PEACH_AVATAR_CLEANUP_TASK t
+              WHERE t.FILE_ID = f.ID AND t.STATUS IN ('PENDING', 'RUNNING', 'SUCCESS') AND t.IS_DELETE = 0)
+        ORDER BY f.CREATED_TIME, f.ID LIMIT 50
+    </select>
+
+    <update id="claim">
+        UPDATE PEACH_AVATAR_CLEANUP_TASK SET STATUS = 'RUNNING', VERSION = VERSION + 1,
+            NEXT_RETRY_TIME = #{lease,jdbcType=VARCHAR}, MODIFY_TIME = #{now,jdbcType=VARCHAR}
+        WHERE ID = #{task.id,jdbcType=VARCHAR} AND VERSION = #{task.version,jdbcType=BIGINT}
+          AND STATUS IN ('PENDING', 'RUNNING') AND NEXT_RETRY_TIME &lt;= #{now,jdbcType=VARCHAR} AND IS_DELETE = 0
+    </update>
+
+    <update id="finish">
+        UPDATE PEACH_AVATAR_CLEANUP_TASK SET STATUS = #{state,jdbcType=VARCHAR}, VERSION = VERSION + 1,
+            ATTEMPTS = ATTEMPTS + 1, NEXT_RETRY_TIME = #{next,jdbcType=VARCHAR}, MODIFY_TIME = #{now,jdbcType=VARCHAR}
+        WHERE ID = #{task.id,jdbcType=VARCHAR} AND VERSION = #{task.version,jdbcType=BIGINT} + 1
+          AND STATUS = 'RUNNING' AND IS_DELETE = 0
+    </update>
+</mapper>

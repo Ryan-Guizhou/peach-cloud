@@ -23,6 +23,29 @@ import java.util.List;
 public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
 
     /**
+     * 撤销前在当前租户锁定来源记录的真实所有权，拒绝超出批次上限。
+     * @param sourceType 消息来源业务类型
+     * @param sourceCode 消息来源业务编码
+     * @return 已锁定的同来源消息记录
+     */
+    List<SiteMessageVO> lockSource(@Param("sourceType") String sourceType, @Param("sourceCode") String sourceCode);
+
+    /**
+     * 核对当前真实租户的站内消息数据范围。
+     * @param tenantId 目标真实租户业务ID
+     * @return 目标租户范围内的记录数
+     */
+    long countForTenant(@Param("tenantId") String tenantId);
+
+    /**
+     * 统计指定租户中仍然有效的目标收件人账号。
+     * @param tenantId 目标真实租户业务ID
+     * @param users 待校验的收件人账号ID集合
+     * @return 当前有效收件人数量
+     */
+    int countActiveReceivers(@Param("tenantId") String tenantId, @Param("users") List<String> users);
+
+    /**
      * 根据查询参数对象查询站内信列表
      *
      * @param qo 站内信查询参数对象

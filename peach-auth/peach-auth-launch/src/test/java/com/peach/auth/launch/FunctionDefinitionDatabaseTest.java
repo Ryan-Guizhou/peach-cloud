@@ -60,6 +60,7 @@ class FunctionDefinitionDatabaseTest {
             connection.setAutoCommit(false);
             try (var session = new SqlSessionFactoryBuilder().build(config).openSession(connection)) {
                 UserContext user = new UserContext();
+                user.setAuthDomain("TENANT");
                 user.setTenantId(UUID.randomUUID().toString().replace("-", "")); user.setUserId("smoke");
                 SecurityContextHolder.set(user);
                 try {

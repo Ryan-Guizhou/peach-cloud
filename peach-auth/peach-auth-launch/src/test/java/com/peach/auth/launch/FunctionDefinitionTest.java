@@ -31,6 +31,7 @@ class FunctionDefinitionTest {
 
     @BeforeEach void context() {
         UserContext user = new UserContext();
+        user.setAuthDomain("TENANT");
         user.setTenantId("tenant");
         user.setUserId("user");
         SecurityContextHolder.set(user);

@@ -1,20 +1,23 @@
 package com.peach.auth.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
+import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.parameter.SaLoginParameter;
-import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.PageInfo;
-import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.service.support.LoginAuditContext;
+import com.peach.auth.service.support.AdminScope;
+import com.peach.auth.service.support.LoginTicketService;
 import com.peach.auth.common.RsaPasswordUtil;
+import com.peach.auth.common.PasswordCredentialSupport;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.dto.LoginDTO;
+import com.peach.auth.dto.ChangePasswordDTO;
+import com.peach.auth.dto.SelectContextDTO;
 import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.SwitchContextDTO;
 import com.peach.auth.dto.UserDTO;
-import com.peach.auth.entity.UserDO;
 import com.peach.auth.qo.RoleQO;
 import com.peach.auth.qo.UserQO;
 import com.peach.auth.service.IRoleService;
@@ -23,30 +26,46 @@ import com.peach.auth.service.LoginLockService;
 import com.peach.auth.service.assembler.LoginPermissionAssembler;
 import com.peach.auth.service.support.LoginPermissionCacheRefresher;
 import com.peach.auth.service.support.LoginInitConfigSupport;
-import com.peach.auth.service.support.UserSensitiveFieldSupport;
+import com.peach.auth.service.support.TenantLoginAvailability;
+import com.peach.auth.service.support.RoleDefaultRouteSupport;
 import com.peach.auth.vo.LoginInitVO;
+import com.peach.auth.vo.LoginContextSelectionVO;
+import com.peach.auth.vo.OwnerInvitationAcceptedVO;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.auth.vo.LoginPermissionSnapshotVO;
 import com.peach.auth.vo.RoleVO;
 import com.peach.auth.vo.UserOrgVO;
 import com.peach.auth.vo.UserVO;
+import com.peach.auth.vo.UserCredentialVO;
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.service.CaptchaService;
-import com.peach.common.constant.PubCommonConst;
 import com.peach.common.constant.SaTokenConstant;
 import com.peach.common.response.Response;
-import com.peach.common.util.Base64Util;
+import com.peach.common.util.DateUtil;
+import com.peach.common.exception.BusinessException;
+import com.peach.common.util.ThrowUtil;
 import com.peach.common.util.StringUtil;
+import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import com.peach.auth.service.support.AuthorizationChangeService;
+import com.peach.satoken.context.SecurityContextHolder;
 
+import java.time.Instant;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * 维护用户基础信息，并在登录或切换上下文时组装用户机构与权限快照。
@@ -60,7 +79,11 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements IUserService {
-    private final com.peach.auth.service.support.TenantLoginAvailability tenantLoginAvailability;
+
+    /** 同一账号的登录签发、上下文切换和凭证变更必须串行，沿用已有锁命名空间。 */
+    private static final String ACCOUNT_SESSION_LOCK = "AUTH_CONTEXT_SWITCH";
+
+    private final TenantLoginAvailability tenantLoginAvailability;
 
     private final UserDao userDao;
 
@@ -78,20 +101,85 @@ public class UserServiceImpl implements IUserService {
 
     private final LoginPermissionCacheRefresher loginPermissionCacheRefresher;
 
+    private final DistributedLockTemplate distributedLockTemplate;
+
+    private final Environment environment;
+
+    private final LoginTicketService loginTicketService;
+
+    private final TenantOwnerInvitationService ownerInvitationService;
+
+    private final PlatformMemberService platformMemberService;
+
+    private final AccountSecurityService accountSecurityService;
+
+    private final PlatformTransactionManager transactionManager;
+
+    private final AuthorizationChangeService authorizationChanges;
+
+    private final MemberService memberService;
+
 
     @Override
     public PageInfo<UserVO> pageList(UserQO userQO) {
-        PageInfo<UserVO> pageInfo = PageMethod.startPage(userQO.getPageNum(), userQO.getPageSize())
-                .doSelectPageInfo(() -> userDao.selectByQO(userQO));
-        Optional.ofNullable(pageInfo).ifPresent(
-                page -> page
-                        .getList()
-                        .forEach(UserSensitiveFieldSupport::decryptAndMaskUserFields)
-        );
-        return pageInfo;
+        ThrowUtil.throwIf(StringUtil.isNotBlank(userQO.getPhone()),
+                () -> new BusinessException("Phone search requires verified identity lookup"));
+        return memberService.legacyUserPage(userQO);
     }
 
     @Override
+    public Response context() {
+        SaSession session = currentSnapshot();
+        var actor = SecurityContextHolder.get();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("authDomain", actor.getAuthDomain());
+        result.put("domainKey", "PLATFORM".equals(actor.getAuthDomain()) ? "PLATFORM" : "TENANT:" + actor.getTenantId());
+        result.put("userId", actor.getUserId());
+        result.put("memberId", session.getString(SaTokenConstant.TOKEN_SESSION_MEMBER_ID));
+        result.put("tenantId", actor.getTenantId());
+        result.put("orgId", actor.getOrgId());
+        result.put("contextVersion", session.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION));
+        result.put("userOrgList", userOrgDao.selectByUserId(actor.getUserId()));
+        result.put("platformAvailable", platformMemberService.activePlatformIdentity(actor.getUserId()) != null);
+        return Response.success(result);
+    }
+
+    @Override
+    public Response permissions() {
+        SaSession session = currentSnapshot();
+        Object navigation = session.get("peach:snapshot:navigation");
+        ThrowUtil.throwIf(navigation == null, () -> new BusinessException("Permission snapshot is unavailable; sign in again"));
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("navigation", navigation);
+        result.put("apiResourceCodes", session.get(SaTokenConstant.TOKEN_SESSION_API_PERMISSIONS));
+        result.put("buttonResourceCodes", session.get(SaTokenConstant.TOKEN_SESSION_BUTTON_PERMISSIONS));
+        result.put("contextVersion", session.getString(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION));
+        result.put("validUntil", session.getString(SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL));
+        return Response.success(result);
+    }
+
+    /** 仅允许读取与当前已验证身份相同且尚未到期的已就绪会话。 */
+    private SaSession currentSnapshot() {
+        var actor = SecurityContextHolder.get();
+        ThrowUtil.throwIf(actor == null || actor.getUserId() == null
+                        || !actor.getUserId().equals(StpUtil.getLoginIdDefaultNull()),
+                () -> new BusinessException("Login context is unavailable"));
+        SaSession session = StpUtil.getTokenSession();
+        ThrowUtil.throwIf(!"READY".equals(session.getString(SaTokenConstant.TOKEN_SESSION_SNAPSHOT_READY))
+                        || !Objects.equals(actor.getAuthDomain(), session.getString(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN))
+                        || !Objects.equals(actor.getTenantId(), session.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID)),
+                () -> new BusinessException("Permission context changed; sign in again"));
+        try {
+            ThrowUtil.throwIf(Long.parseLong(session.getString(SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL)) <= System.currentTimeMillis(),
+                    () -> new BusinessException("Permission snapshot expired; sign in again"));
+        } catch (NumberFormatException exception) {
+            throw new BusinessException("Permission snapshot is unavailable; sign in again");
+        }
+        return session;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.NEVER)
     public Response login(LoginDTO loginDTO) {
         Response captchaResponse = verifyLoginCaptcha(loginDTO.getCaptchaVerification(), loginDTO.getClientUid());
         if (!captchaResponse.isSuccess()) {
@@ -99,7 +187,9 @@ public class UserServiceImpl implements IUserService {
             return captchaResponse;
         }
 
-        String username = loginDTO.getUsername().trim();
+        String username = loginDTO.getLoginType() == null || "USER_CODE".equals(loginDTO.getLoginType())
+                ? loginDTO.getUsername().trim() : accountSecurityService.resolveLoginCode(loginDTO.getLoginType(), loginDTO.getUsername());
+        username = StringUtil.isBlank(username) ? "__unavailable_identity__" : username;
         LoginLockStatusVO lockStatus = loginLockService.checkLock(username);
         if (lockStatus.isLocked()) {
             LoginAuditContext.reason("ACCOUNT_LOCKED");
@@ -120,12 +210,14 @@ public class UserServiceImpl implements IUserService {
             return Response.fail("Password decryption failed");
         }
 
-        String base64Password = Base64Util.encodeToString(decryptPassword.getBytes(StandardCharsets.UTF_8));
-        UserVO userVO = userDao.login(username, base64Password);
-        // 数据库排序规则可能忽略大小写，存储的 Base64 凭证须精确匹配。
-        if (userVO == null || !base64Password.equals(userVO.getPassword())) {
+        String now = DateUtil.nowTime();
+        UserCredentialVO credential = userDao.selectLoginCredential(username, now);
+        String stored = credential == null ? null : credential.getPassword();
+        boolean legacyAllowed = PasswordCredentialSupport.isLegacyUpgradeAllowed(
+                environment.getProperty("peach.auth.legacy-password-upgrade-until"), Instant.now());
+        if (!PasswordCredentialSupport.matches(decryptPassword, stored, legacyAllowed)) {
             LoginAuditContext.reason("BAD_CREDENTIALS");
-            log.warn("Username or password validation failed, username={}", username);
+            log.warn("Username or password validation failed");
             LoginLockStatusVO failureStatus = loginLockService.recordFailure(username);
             if (failureStatus.isLocked()) {
                 LoginAuditContext.reason("ACCOUNT_LOCKED");
@@ -133,89 +225,460 @@ public class UserServiceImpl implements IUserService {
             }
             return Response.fail("Username or password is incorrect");
         }
-        loginLockService.clearOnSuccess(username);
-        UserSensitiveFieldSupport.decryptUserFields(userVO);
+        String userId = credential.getUserId();
+        Long authVersion = credential.getAuthVersion();
+        if (authVersion == null || authVersion < 0) {
+            LoginAuditContext.reason("CREDENTIAL_VERSION_UNAVAILABLE");
+            return Response.fail("Authentication service unavailable");
+        }
 
-        String userId = userVO.getUserId();
+        if (!PasswordCredentialSupport.isHashed(stored)) {
+            String upgraded = PasswordCredentialSupport.encode(decryptPassword);
+            if (userDao.upgradeCredential(userId, stored, upgraded, now) != 1) {
+                LoginAuditContext.reason("CREDENTIAL_CHANGED");
+                return Response.fail("Credentials changed, sign in again");
+            }
+            stored = upgraded;
+        }
+
+        UserVO userVO = userDao.selectById(userId);
+        if (userVO == null) {
+            LoginAuditContext.reason("BAD_CREDENTIALS");
+            return Response.fail("Username or password is incorrect");
+        }
+
+        loginLockService.clearOnSuccess(username);
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
-        if (CollectionUtils.isEmpty(userOrgList)) {
+        List<LoginContextSelectionVO.Choice> invitations = new ArrayList<>(ownerInvitationService.pendingChoices(userId));
+        if (memberService != null) {
+            invitations.addAll(memberService.pendingChoices(userId));
+        }
+        var platform = platformMemberService.activePlatformIdentity(userId);
+        if (CollectionUtils.isEmpty(userOrgList) && CollectionUtils.isEmpty(invitations) && platform == null) {
             LoginAuditContext.reason("NO_MEMBERSHIP");
             return Response.fail("The current user is not bound to a tenant or organization");
         }
 
-        UserOrgVO currentUserOrg = resolveUserOrg(loginDTO, userVO, userOrgList);
-        if (currentUserOrg == null) {
+        UserOrgVO currentUserOrg = CollectionUtils.isEmpty(userOrgList)
+                ? null : resolveUserOrg(loginDTO, userVO, userOrgList);
+        if (!CollectionUtils.isEmpty(userOrgList) && currentUserOrg == null) {
             LoginAuditContext.reason("CONTEXT_UNAVAILABLE");
             return Response.fail("No matching tenant or organization was found");
         }
 
-        StpUtil.login(userId, new SaLoginParameter().setIsConcurrent(true).setIsShare(false));
-        refreshTokenSessionContext(currentUserOrg);
-        if (!tenantLoginAvailability.isAvailable(userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId())) {
-            StpUtil.logout();
+        // 邀请不能作为已激活业务空间进入；即使只有一条邀请也必须由账号本人明确确认。
+        if (platform != null || !CollectionUtils.isEmpty(invitations)
+                || (!CollectionUtils.isEmpty(userOrgList) && userOrgList.size() > 1)) {
+            List<LoginContextSelectionVO.Choice> choices = new ArrayList<>();
+            if (platform != null) {
+                choices.add(LoginContextSelectionVO.Choice.platform(platform.getId(), platform.getVersion()));
+            }
+            if (!CollectionUtils.isEmpty(userOrgList)) {
+                choices.addAll(userOrgList.stream()
+                        .map(binding -> new LoginContextSelectionVO.Choice(binding.getTenantId(),
+                                binding.getTenantName(), binding.getOrgId(), binding.getOrgName()))
+                        .distinct().toList());
+            }
+
+            if (!CollectionUtils.isEmpty(invitations)) {
+                choices.addAll(invitations);
+            }
+
+            String ticket = loginTicketService.issue(userId, stored, authVersion, choices);
+            LoginAuditContext.identity(userId, null, null);
+            LoginAuditContext.reason("CONTEXT_REQUIRED");
+            return Response.success(new LoginContextSelectionVO(ticket, LoginTicketService.TTL_SECONDS, choices));
+        }
+
+        LoginInfo info = establishAuthenticatedSession(userVO, currentUserOrg, userOrgList, stored, authVersion, null);
+        if (info == null) {
             LoginAuditContext.reason("TENANT_UNAVAILABLE");
             return Response.fail("The current tenant is disabled or the binding changed, sign in again");
         }
-        String token = StpUtil.getTokenValue();
+
         log.info("User login succeeded, userId={}, tenantId={}, orgId={}", userId,
                 currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+        return Response.success(info);
+    }
 
-        RoleQO roleQO = new RoleQO();
-        roleQO.setUserCode(userVO.getUserCode());
-        roleQO.setTenantId(currentUserOrg.getTenantId());
-        roleQO.setOrgId(currentUserOrg.getOrgId());
-        List<RoleVO> roleList = iRoleService.selectByUserCode(roleQO);
-        LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
-                currentUserOrg, roleList);
-        refreshLoginPermissionCache(userVO, currentUserOrg, snapshot);
+    @Override
+    @Transactional(propagation = Propagation.NEVER)
+    public Response selectContext(SelectContextDTO input) {
+        var binding = loginTicketService.consume(input.getTicket());
+        if (binding == null || binding.authVersion() == null || binding.authVersion() < 0
+                || binding.choices() == null || StringUtil.isBlank(binding.credentialDigest())
+                || StringUtil.isBlank(binding.userId())) {
+            LoginAuditContext.reason("INVALID_LOGIN_TICKET");
+            return Response.fail("Login ticket is invalid or expired, sign in again");
+        }
 
-        LoginInfo loginInfo = buildLoginInfo(userVO, currentUserOrg, token, userOrgList, snapshot);
-        return Response.success(loginInfo);
+        boolean acceptInvitation = Boolean.TRUE.equals(input.getAcceptInvitation());
+        boolean platformTarget = "PLATFORM".equals(input.getAuthDomain());
+        if (!validTarget(input.getAuthDomain(), input.getTenantId(), input.getOrgId())
+                || (platformTarget && acceptInvitation)) {
+            return Response.fail("Invalid authorization domain or target context");
+        }
+
+        LoginContextSelectionVO.Choice chosen = binding.choices().stream()
+                .filter(Objects::nonNull)
+                .filter(choice -> platformTarget == choice.isPlatform())
+                .filter(choice -> Objects.equals(input.getTenantId(), choice.tenantId())
+                        && Objects.equals(input.getOrgId(), choice.orgId())
+                        && acceptInvitation == choice.isInvitation())
+                .findFirst().orElse(null);
+        if (chosen == null) {
+            LoginAuditContext.reason("INVALID_LOGIN_TICKET");
+            return Response.fail("Login ticket does not permit this action, sign in again");
+        }
+
+        UserVO user = userDao.selectById(binding.userId());
+        UserCredentialVO credential = user == null ? null
+                : userDao.selectLoginCredential(user.getUserCode(), DateUtil.nowTime());
+        if (credential == null || credential.getPassword() == null
+                || !binding.userId().equals(credential.getUserId())
+                || !Objects.equals(binding.authVersion(), credential.getAuthVersion())
+                || !binding.credentialDigest().equals(LoginTicketService.digest(credential.getPassword()))
+                || loginLockService.checkLock(user.getUserCode()).isLocked()) {
+            LoginAuditContext.reason("CREDENTIAL_CHANGED");
+            return Response.fail("Credentials changed, sign in again");
+        }
+
+        if (chosen.isPlatform()) {
+            List<UserOrgVO> tenantBindings = userOrgDao.selectByUserId(user.getUserId());
+            LoginInfo info = establishAuthenticatedSession(user, null, tenantBindings, credential.getPassword(),
+                    credential.getAuthVersion(), chosen);
+            if (info == null) {
+                return Response.fail("Platform membership changed, sign in again");
+            }
+            LoginAuditContext.account(user.getUserCode());
+            return Response.success(info);
+        }
+
+        if (chosen.isInvitation()) {
+            return distributedLockTemplate.call(ACCOUNT_SESSION_LOCK, user.getUserId(), () -> {
+                if (loginLockService.checkLock(user.getUserCode()).isLocked()) {
+                    LoginAuditContext.reason("ACCOUNT_LOCKED");
+                    return Response.fail("Account is locked, sign in again");
+                }
+
+                if (memberService != null && memberService.isMemberInvitation(user.getUserId(), chosen)) {
+                    memberService.accept(user.getUserId(), user.getUserCode(), binding.credentialDigest(), binding.authVersion(), chosen);
+                } else {
+                    ownerInvitationService.accept(user.getUserId(), user.getUserCode(),
+                            binding.credentialDigest(), binding.authVersion(), chosen);
+                }
+                LoginAuditContext.account(user.getUserCode());
+                LoginAuditContext.identity(user.getUserId(), chosen.tenantId(), chosen.orgId());
+                LoginAuditContext.invitationAccepted();
+                return Response.success(new OwnerInvitationAcceptedVO(chosen.tenantId(), chosen.tenantName()));
+            });
+        }
+
+        List<UserOrgVO> bindings = userOrgDao.selectByUserId(user.getUserId());
+        if (CollectionUtils.isEmpty(bindings)) {
+            LoginAuditContext.reason("NO_MEMBERSHIP");
+            return Response.fail("Login context is unavailable, sign in again");
+        }
+        UserOrgVO selected = bindings.stream()
+                .filter(item -> input.getTenantId().equals(item.getTenantId())
+                        && Objects.equals(input.getOrgId(), item.getOrgId()))
+                .findFirst().orElse(null);
+        if (selected == null) {
+            LoginAuditContext.reason("CONTEXT_UNAVAILABLE");
+            return Response.fail("Login context is unavailable, sign in again");
+        }
+
+        LoginInfo info = establishAuthenticatedSession(user, selected, bindings, credential.getPassword(), credential.getAuthVersion(), null);
+        if (info == null) {
+            LoginAuditContext.reason("TENANT_UNAVAILABLE");
+            return Response.fail("Login context is unavailable, sign in again");
+        }
+        LoginAuditContext.account(user.getUserCode());
+        return Response.success(info);
     }
 
     @Override
     public Response switchContext(SwitchContextDTO switchContextDTO) {
         String userId = StpUtil.getLoginIdAsString();
-        UserVO userVO = userDao.selectById(userId);
-        if (ObjectUtil.isNull(userVO)) {
-            return Response.fail("The current user does not exist");
+        String previousToken = StpUtil.getTokenValue();
+        if (StringUtil.isBlank(previousToken) || switchContextDTO == null
+                || !validTarget(switchContextDTO.getAuthDomain(), switchContextDTO.getTenantId(), switchContextDTO.getOrgId())) {
+            return Response.fail("A valid session and target context are required");
         }
-        UserSensitiveFieldSupport.decryptUserFields(userVO);
-        List<UserOrgVO> userOrgList = userOrgDao.selectByUserIdAndTenantId(userId, switchContextDTO.getTenantId());
-        if (CollectionUtils.isEmpty(userOrgList)) {
-            return Response.fail("The current user is not bound to the target tenant");
-        }
-        UserOrgVO currentUserOrg = null;
-        for (UserOrgVO userOrgVO : userOrgList) {
-            if (userOrgVO != null && switchContextDTO.getOrgId().equals(userOrgVO.getOrgId())) {
-                currentUserOrg = userOrgVO;
-                break;
+
+        return distributedLockTemplate.call(ACCOUNT_SESSION_LOCK, userId, () -> {
+            // 等待锁期间旧令牌可能已被另一个切换请求撤销。
+            if (!userId.equals(StpUtil.getLoginIdDefaultNull())
+                    || !previousToken.equals(StpUtil.getTokenValue())) {
+                return Response.fail("The session has changed, sign in again");
             }
-        }
-        if (currentUserOrg == null) {
-            return Response.fail("The current user is not bound to the target organization");
+
+            UserVO userVO = userDao.selectById(userId);
+            UserCredentialVO credential = userVO == null ? null
+                    : userDao.selectLoginCredential(userVO.getUserCode(), DateUtil.nowTime());
+            if (credential == null || !userId.equals(credential.getUserId())
+                    || credential.getAuthVersion() == null
+                    || !isCurrentSessionVersion(userId, credential.getAuthVersion())) {
+                return Response.fail("The session has changed, sign in again");
+            }
+
+            var actor = SecurityContextHolder.get();
+            if (actor != null && "PLATFORM".equals(actor.getAuthDomain())) {
+                platformMemberService.requireSuperAdmin();
+            }
+
+            List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
+            if ("PLATFORM".equals(switchContextDTO.getAuthDomain())) {
+                var platform = platformMemberService.activePlatformIdentity(userId);
+                if (platform == null) {
+                    return Response.fail("Platform membership is unavailable");
+                }
+
+                LoginInfo info = platformMemberService.establishSession(userVO, userOrgList,
+                        platform.getId(), platform.getVersion(), credential.getAuthVersion(), previousToken);
+                return info == null ? Response.fail("Platform membership changed, sign in again") : Response.success(info);
+            }
+
+            if (CollectionUtils.isEmpty(userOrgList)) {
+                return Response.fail("The current user is not bound to the target tenant");
+            }
+
+            UserOrgVO currentUserOrg = userOrgList.stream()
+                    .filter(binding -> binding != null
+                            && switchContextDTO.getTenantId().equals(binding.getTenantId())
+                            && Objects.equals(switchContextDTO.getOrgId(), binding.getOrgId()))
+                    .findFirst().orElse(null);
+            if (currentUserOrg == null) {
+                return Response.fail("The current user is not bound to the target organization");
+            }
+
+            LoginInfo info = establishSession(userVO, currentUserOrg, userOrgList, previousToken, credential.getAuthVersion());
+            if (info == null) {
+                return Response.fail("The current tenant is disabled or the binding changed, sign in again");
+            }
+
+            log.info("User context switched, userId={}, tenantId={}, orgId={}",
+                    userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+            return Response.success(info);
+        });
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.NEVER)
+    public Response changePassword(ChangePasswordDTO input) {
+        String userId = SecurityContextHolder.currentUserId();
+        if (input == null || StringUtil.isBlank(userId) || !userId.equals(StpUtil.getLoginIdDefaultNull())) {
+            return Response.fail("Login required");
         }
 
-        RoleQO roleQO = new RoleQO();
-        roleQO.setUserCode(userVO.getUserCode());
-        roleQO.setTenantId(currentUserOrg.getTenantId());
-        roleQO.setOrgId(currentUserOrg.getOrgId());
-        List<RoleVO> roleList = iRoleService.selectByUserCode(roleQO);
-        LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
-                currentUserOrg, roleList);
-        refreshLoginPermissionCache(userVO, currentUserOrg, snapshot);
-        refreshTokenSessionContext(currentUserOrg);
-        if (!tenantLoginAvailability.isAvailable(userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId())) {
-            StpUtil.logout();
-            return Response.fail("The current tenant is disabled or the binding changed, sign in again");
+        Response captchaResponse = verifyLoginCaptcha(input.getCaptchaVerification(), input.getClientUid());
+        if (!captchaResponse.isSuccess()) {
+            return captchaResponse;
         }
 
-        log.info("User context switched, userId={}, tenantId={}, orgId={}",
-                userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+        String currentPassword;
+        String newPassword;
+        try {
+            currentPassword = RsaPasswordUtil.decrypt(input.getOldPassword());
+            newPassword = RsaPasswordUtil.decrypt(input.getNewPassword());
+        } catch (Exception exception) {
+            return Response.fail("Password decryption failed");
+        }
 
-        LoginInfo loginInfo = buildLoginInfo(userVO, currentUserOrg,
-                StpUtil.getTokenValue(), userOrgDao.selectByUserId(userId), snapshot);
-        return Response.success(loginInfo);
+        if (StringUtil.isBlank(newPassword) || newPassword.codePointCount(0, newPassword.length()) < 12
+                || newPassword.getBytes(StandardCharsets.UTF_8).length > 62) {
+            return Response.fail("New password must contain at least 12 characters and at most 62 UTF-8 bytes");
+        }
+        if (newPassword.equals(currentPassword)) {
+            return Response.fail("New password must be different");
+        }
+
+        return distributedLockTemplate.call(ACCOUNT_SESSION_LOCK, userId, () -> {
+            if (!userId.equals(StpUtil.getLoginIdDefaultNull())) {
+                return Response.fail("Login required");
+            }
+
+            UserVO user = userDao.selectById(userId);
+            if (user == null || StringUtil.isBlank(user.getUserCode())) {
+                return Response.fail("Account is unavailable");
+            }
+
+            String username = user.getUserCode();
+            LoginLockStatusVO lockStatus = loginLockService.checkLock(username);
+            if (lockStatus.isLocked()) {
+                return Response.fail(formatLockMessage(lockStatus));
+            }
+
+            UserCredentialVO credential = userDao.selectLoginCredential(username, DateUtil.nowTime());
+            if (credential == null || !userId.equals(credential.getUserId()) || credential.getAuthVersion() == null
+                    || credential.getAuthVersion() < 0 || credential.getAuthVersion() == Long.MAX_VALUE
+                    || !isCurrentSessionVersion(userId, credential.getAuthVersion())) {
+                return Response.fail("The session has changed, sign in again");
+            }
+
+            boolean legacyAllowed = PasswordCredentialSupport.isLegacyUpgradeAllowed(
+                    environment.getProperty("peach.auth.legacy-password-upgrade-until"), Instant.now());
+            if (!PasswordCredentialSupport.matches(currentPassword, credential.getPassword(), legacyAllowed)) {
+                loginLockService.recordFailure(username);
+                return Response.fail("Current password is incorrect");
+            }
+
+            String replacement = PasswordCredentialSupport.encode(newPassword);
+            long version = credential.getAuthVersion();
+            // 阻断和撤销在数据库写入之前执行。任一步失败都保留安全阻断，不允许旧会话继续。
+            if (!loginPermissionCacheRefresher.blockUserVersion(userId, version)) {
+                return Response.fail("Authorization service unavailable");
+            }
+
+            StpUtil.logout(userId);
+            // 当前入口禁止外层事务；MyBatis单语句提交后才发布递增版本。
+            if (userDao.changeCredential(userId, credential.getPassword(), version, replacement, DateUtil.nowTime()) != 1) {
+                log.warn("Password change conflict; account remains blocked, userId={}", userId);
+                return Response.fail("Credentials changed, sign in again");
+            }
+
+            // 数据库已提交。发布失败时仍保持旧版本阻断，下一次已验证的新密码登录可发布更高版本。
+            try {
+                if (!loginPermissionCacheRefresher.publishUserVersion(userId, version + 1)) {
+                    log.warn("Committed credential version awaits recovery, userId={}", userId);
+                }
+                loginLockService.clearOnSuccess(username);
+            } catch (RuntimeException exception) {
+                log.warn("Committed credential version awaits recovery, userId={}, errorType={}",
+                        userId, exception.getClass().getSimpleName());
+            }
+
+            log.info("Password changed, userId={}", userId);
+            return Response.success();
+        });
+    }
+
+    /**
+     * 在共享账号锁内复核密码和持久版本；旧认证请求不得在密码变更后创建新会话。
+     * @param user 已完成初次认证的用户
+     * @param selected 所选租户机构
+     * @param bindings 已查询的可用绑定
+     * @param password 初次认证时验证的存储凭证
+     * @param authVersion 初次认证时的持久版本
+     * @param platformChoice 服务端票据绑定的平台成员；租户登录为空
+     * @return 正式会话或空
+     */
+    private LoginInfo establishAuthenticatedSession(UserVO user, UserOrgVO selected, List<UserOrgVO> bindings,
+                                                     String password, long authVersion,
+                                                     LoginContextSelectionVO.Choice platformChoice) {
+        String userId = user.getUserId();
+        return distributedLockTemplate.call(ACCOUNT_SESSION_LOCK, userId, () -> {
+            UserCredentialVO latest = userDao.selectLoginCredential(user.getUserCode(), DateUtil.nowTime());
+            if (latest == null || !userId.equals(latest.getUserId())
+                    || !Objects.equals(latest.getAuthVersion(), authVersion)
+                    || !Objects.equals(latest.getPassword(), password)
+                    || loginLockService.checkLock(user.getUserCode()).isLocked()) {
+                return null;
+            }
+
+            long sessionVersion = authVersion;
+            if (loginPermissionCacheRefresher.prepareUserVersionRecovery(userId, authVersion)) {
+                if (authVersion == Long.MAX_VALUE) {
+                    return null;
+                }
+
+                // 缓存缺失或上次写入未完成时，旧版本可能仍存在于其他设备。
+                // 阻断之后先撤销所有会话，再提交新的持久版本。
+                StpUtil.logout(userId);
+                if (userDao.advanceAuthVersion(userId, password, authVersion, DateUtil.nowTime()) != 1) {
+                    return null;
+                }
+
+                sessionVersion = authVersion + 1;
+            }
+
+            if (!loginPermissionCacheRefresher.publishUserVersion(userId, sessionVersion)) {
+                return null;
+            }
+
+            if (platformChoice != null) {
+                return platformMemberService.establishSession(user, bindings, platformChoice.memberId(),
+                        platformChoice.memberVersion(), sessionVersion, null);
+            }
+
+            return establishSession(user, selected, bindings, null, sessionVersion);
+        });
+    }
+
+    /**
+     * 同时校验令牌内的账号版本和Redis已提交版本，禁止旧令牌切换或修改凭证。
+     * @param userId 当前认证用户
+     * @param authVersion 数据库当前账号授权版本
+     * @return 当前会话仍有效时返回true
+     */
+    private boolean isCurrentSessionVersion(String userId, long authVersion) {
+        var session = StpUtil.getTokenSession();
+        return session != null
+                && Long.toString(authVersion).equals(session.getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION))
+                && loginPermissionCacheRefresher.isUserVersionCurrent(userId, authVersion);
+    }
+
+    /**
+     * 先生成可信权限快照，再签发独立会话；上下文发布后复核绑定。
+     * 切换成功只撤销被替换令牌，失败时撤销新令牌而不退出其他设备。
+     * @param userVO 已认证用户
+     * @param currentUserOrg 已匹配的租户机构
+     * @param userOrgList 当前有效绑定
+     * @param previousToken 切换时的旧令牌，初次登录为空
+     * @param authVersion 已复核的持久账号版本
+     * @return 已完成权限初始化的新会话；目标绑定失效时返回 null
+     */
+    private LoginInfo establishSession(UserVO userVO, UserOrgVO currentUserOrg,
+                                       List<UserOrgVO> userOrgList, String previousToken, long authVersion) {
+        return new TransactionTemplate(transactionManager).execute(status ->
+                establishSessionInTransaction(userVO, currentUserOrg, userOrgList, previousToken, authVersion));
+    }
+
+    /** 在版本锁所覆盖的事务内编译快照并发布新会话，防止旧快照绑定新版本。 */
+    private LoginInfo establishSessionInTransaction(UserVO userVO, UserOrgVO currentUserOrg,
+                                                    List<UserOrgVO> userOrgList, String previousToken, long authVersion) {
+        String userId = userVO.getUserId();
+        String tenantId = currentUserOrg.getTenantId();
+        String orgId = currentUserOrg.getOrgId();
+        if (!tenantLoginAvailability.isAvailable(userId, tenantId, orgId)
+                || !loginPermissionCacheRefresher.isUserVersionCurrent(userId, authVersion)) {
+            return null;
+        }
+
+        StpUtil.login(userId, new SaLoginParameter().setIsConcurrent(true).setIsShare(false));
+        String token = StpUtil.getTokenValue();
+        try {
+            authorizationChanges.captureTenantVersion(StpUtil.getTokenSession(), tenantId);
+            RoleQO roleQO = new RoleQO();
+            roleQO.setUserCode(userVO.getUserCode());
+            roleQO.setTenantId(tenantId);
+            roleQO.setOrgId(orgId);
+            List<RoleVO> roleList = iRoleService.selectByUserCode(roleQO);
+            LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(currentUserOrg, roleList);
+            loginPermissionCacheRefresher.writeCache(userVO, currentUserOrg, snapshot);
+
+            refreshTokenSessionContext(currentUserOrg, userId, authVersion);
+            if (!tenantLoginAvailability.isAvailable(userId, tenantId, orgId)
+                    || !loginPermissionCacheRefresher.isUserVersionCurrent(userId, authVersion)) {
+                StpUtil.logoutByTokenValue(token);
+                return null;
+            }
+
+            LoginInfo info = buildLoginInfo(userVO, currentUserOrg, token, userOrgList, snapshot);
+            if (StringUtil.isNotBlank(previousToken)) {
+                StpUtil.logoutByTokenValue(previousToken);
+            }
+
+            return info;
+        } catch (RuntimeException exception) {
+            try {
+                StpUtil.logoutByTokenValue(token);
+            } catch (RuntimeException cleanupException) {
+                exception.addSuppressed(cleanupException);
+            }
+
+            throw exception;
+        }
     }
 
     @Override
@@ -264,23 +727,25 @@ public class UserServiceImpl implements IUserService {
         return "The account is locked, try again in " + minutes + " minute(s)";
     }
 
-    private void refreshLoginPermissionCache(UserVO userVO, UserOrgVO currentUserOrg,
-                                             LoginPermissionSnapshotVO snapshot) {
-        loginPermissionCacheRefresher.writeCache(userVO, currentUserOrg, snapshot);
-    }
-
     /**
-     * 将当前租户和机构写入当前 Token 专属 Session。
-     *
-     * <p>Token Session 按登录凭证隔离，避免同一用户在不同设备切换租户时相互覆盖。</p>
-     *
+     * 将当前租户、机构及版本写入新令牌专属会话，版本最后写入。
      * @param currentUserOrg 当前租户机构
+     * @param authVersion 持久账号授权版本
      */
-    private void refreshTokenSessionContext(UserOrgVO currentUserOrg) {
+    private void refreshTokenSessionContext(UserOrgVO currentUserOrg, String userId, long authVersion) {
+        var member = memberService.activeIdentity(currentUserOrg.getTenantId(), userId);
+        ThrowUtil.throwIf(member == null || member.getMemberId() == null || member.getVersion() == null,
+                () -> new BusinessException("Current tenant member is unavailable"));
         var tokenSession = StpUtil.getTokenSession();
+        tokenSession.set(SaTokenConstant.TOKEN_SESSION_AUTH_DOMAIN, "TENANT");
+        tokenSession.set(SaTokenConstant.TOKEN_SESSION_MEMBER_ID, member.getMemberId());
+        tokenSession.set(SaTokenConstant.TOKEN_SESSION_MEMBER_VERSION, member.getVersion().toString());
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, currentUserOrg.getTenantId());
-        tokenSession.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, currentUserOrg.getOrgId());
-        tokenSession.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, System.currentTimeMillis());
+        if (currentUserOrg.getOrgId() != null) {
+            tokenSession.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, currentUserOrg.getOrgId());
+        }
+        tokenSession.set(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION, Long.toString(authVersion));
+        tokenSession.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, String.valueOf(System.currentTimeMillis()));
     }
 
     /**
@@ -299,6 +764,9 @@ public class UserServiceImpl implements IUserService {
                                      List<UserOrgVO> userOrgList,
                                      LoginPermissionSnapshotVO snapshot) {
         LoginInfo loginInfo = new LoginInfo();
+        loginInfo.setAuthDomain("TENANT");
+        loginInfo.setMemberId(StpUtil.getTokenSession().getString(SaTokenConstant.TOKEN_SESSION_MEMBER_ID));
+        loginInfo.setPlatformAvailable(platformMemberService.activePlatformIdentity(userVO.getUserId()) != null);
         loginInfo.setUserId(userVO.getUserId());
         loginInfo.setUserName(userVO.getUserName());
         loginInfo.setTenantId(currentUserOrg.getTenantId());
@@ -316,8 +784,23 @@ public class UserServiceImpl implements IUserService {
         loginInfo.setPermissionList(snapshot.getPermissionList());
         loginInfo.setPermissionSnapshot(snapshot);
         loginInfo.setToken(token);
-        loginInfo.setDefaultRoute(com.peach.auth.service.support.RoleDefaultRouteSupport.resolve(snapshot));
+        loginInfo.setDefaultRoute(RoleDefaultRouteSupport.resolve(snapshot));
         return loginInfo;
+    }
+
+    /**
+     * 平台目标不携带租户机构，租户目标必须明确且非空；禁止未知域。
+     * @param domain 目标域，旧租户客户端允许缺省
+     * @param tenantId 目标租户
+     * @param orgId 目标机构
+     * @return 合法目标形态返回true
+     */
+    private boolean validTarget(String domain, String tenantId, String orgId) {
+        if ("PLATFORM".equals(domain)) {
+            return tenantId == null && orgId == null;
+        }
+        return (domain == null || "TENANT".equals(domain))
+                && StringUtil.isNotBlank(tenantId) && (orgId == null || StringUtil.isNotBlank(orgId));
     }
 
     /**
@@ -334,7 +817,7 @@ public class UserServiceImpl implements IUserService {
     }
 
     /**
-     * 依次使用请求选择、用户默认机构、默认绑定和首个可用绑定确定登录上下文。
+     * 显式指定范围必须精确匹配；未指定时才使用默认机构、默认绑定和首个可用绑定。
      *
      * @param loginDTO 客户端请求选择的租户机构
      * @param userVO 包含默认机构的用户
@@ -342,11 +825,11 @@ public class UserServiceImpl implements IUserService {
      * @return 用于建立会话的机构绑定
      */
     private UserOrgVO resolveUserOrg(LoginDTO loginDTO, UserVO userVO, List<UserOrgVO> userOrgList) {
-        UserOrgVO matched = matchUserOrgByLoginSelection(loginDTO, userOrgList);
-        if (matched != null) {
-            return matched;
+        if (StringUtil.isNotBlank(loginDTO.getTenantId()) || StringUtil.isNotBlank(loginDTO.getOrgId())) {
+            return matchUserOrgByLoginSelection(loginDTO, userOrgList);
         }
-        matched = matchUserOrgByDefaultOrgId(userVO, userOrgList);
+
+        UserOrgVO matched = matchUserOrgByDefaultOrgId(userVO, userOrgList);
         if (matched != null) {
             return matched;
         }
@@ -369,6 +852,10 @@ public class UserServiceImpl implements IUserService {
             return null;
         }
         for (UserOrgVO userOrgVO : userOrgList) {
+            if (userOrgVO == null) {
+                continue;
+            }
+
             boolean tenantMatch = StringUtil.isBlank(loginDTO.getTenantId())
                     || loginDTO.getTenantId().equals(userOrgVO.getTenantId());
             boolean orgMatch = StringUtil.isBlank(loginDTO.getOrgId())
@@ -421,39 +908,25 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public UserVO selectUserById(String id) {
-        UserVO userVO = userDao.selectById(id);
-        UserSensitiveFieldSupport.decryptUserFields(userVO);
-        return userVO;
+        return memberService.legacyUserById(id);
     }
 
     @Override
     public void add(UserDTO userDTO) {
-        UserDO userDO = new UserDO();
-        BeanUtils.copyProperties(userDTO, userDO);
-        UserSensitiveFieldSupport.encryptUserFields(userDO);
-        userDO.fillCreateTime(null);
-        if (userDO.getIsDelete() == null) {
-            userDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
-        }
-        userDao.insert(userDO);
+        AdminScope.actor();
+        throw new BusinessException("Global account creation requires the invitation workflow");
     }
 
     @Override
     public void delById(String id) {
-        if (StringUtil.isBlank(id)) {
-            log.info("id is blank");
-            return;
-        }
-        userDao.delById(id);
+        AdminScope.actor();
+        throw new BusinessException("Global accounts cannot be deleted by a tenant; use member management");
     }
 
     @Override
     public void update(UserDTO userDTO) {
-        UserDO userDO = new UserDO();
-        BeanUtils.copyProperties(userDTO, userDO);
-        UserSensitiveFieldSupport.encryptUserFields(userDO);
-        userDO.fillModifyTime(null);
-        userDao.updateById(userDO);
+        AdminScope.actor();
+        throw new BusinessException("Global account changes require the dedicated account workflow");
     }
 
 }

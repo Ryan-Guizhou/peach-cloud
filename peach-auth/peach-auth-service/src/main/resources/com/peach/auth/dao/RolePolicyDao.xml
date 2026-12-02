@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.RolePolicyDao">
+    <select id="role" resultType="com.peach.auth.vo.RoleVO">
+        SELECT r.* FROM PEACH_ROLE r WHERE ROLE_ID = #{id} AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <select id="lockRole" resultType="com.peach.auth.vo.RoleVO">
+        SELECT r.* FROM PEACH_ROLE r WHERE ROLE_ID = #{id} AND COALESCE(IS_DELETE, 0) = 0 FOR UPDATE
+    </select>
+    <select id="dataPolicies" resultType="com.peach.auth.dto.RoleDataPolicyDTO">
+        SELECT BUSINESS_CODE as businessCode, OPERATION_CODE as operationCode,
+               DATA_SCOPE as dataScope, POLICY_CODE as policyCode
+        FROM PEACH_ROLE_DATA_SCOPE WHERE ROLE_ID = #{id} AND STATUS = 'ENABLE' AND IS_DELETE = 0
+        ORDER BY BUSINESS_CODE, OPERATION_CODE
+    </select>
+    <select id="fieldPolicies" resultType="com.peach.auth.dto.RoleFieldPolicyDTO">
+        SELECT BUSINESS_CODE as businessCode, OPERATION_CODE as operationCode, FIELD_CODE as fieldCode,
+               VIEW_MODE as viewMode, IS_EDITABLE as editable, CAN_DELEGATE as canDelegate, END_TIME as endTime
+        FROM PEACH_ROLE_FIELD_AUTH WHERE ROLE_ID = #{id} AND STATE = 'ENABLED' AND IS_DELETE = 0
+        ORDER BY BUSINESS_CODE, OPERATION_CODE, FIELD_CODE
+    </select>
+    <select id="assignments" resultType="com.peach.auth.dto.RoleAssignmentDTO">
+        SELECT USER_ID as userId, SCOPE_TYPE as scopeType, SCOPE_REF as scopeRef,
+               START_TIME as startTime, END_TIME as endTime
+        FROM PEACH_AUTH_PARTY WHERE ROLE_ID = #{id} AND STATUS = 'ENABLE' AND COALESCE(IS_DELETE, 0) = 0
+        ORDER BY USER_ID, SCOPE_TYPE, SCOPE_REF
+    </select>
+    <select id="actorAssigned" resultType="int">
+        SELECT COUNT(*) FROM PEACH_AUTH_PARTY WHERE ROLE_ID = #{roleId} AND USER_ID = #{userId}
+          AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <select id="activeMember" resultType="int">
+        SELECT COUNT(*) FROM PEACH_TENANT_MEMBER m JOIN PEACH_USER u ON u.USER_ID = m.USER_ID
+        WHERE m.TENANT_ID = #{tenantId} AND m.USER_ID = #{userId} AND m.STATUS = 'ENABLE'
+          AND COALESCE(m.IS_DELETE, 0) = 0 AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+    </select>
+    <select id="organizationPath" resultType="string">
+        SELECT ORG_PATH FROM PEACH_ORGANIZATION WHERE TENANT_ID = #{tenantId} AND ORG_ID = #{orgId}
+          AND ORG_TYPE != 'ROOT' AND STATUS IN ('ENABLE', '1') AND COALESCE(IS_DELETE, 0) = 0
+    </select>
+    <select id="organizationMode" resultType="string">
+        SELECT ORG_MODE FROM PEACH_TENANT WHERE TENANT_ID = #{tenantId} AND STATUS = 'ACTIVE' AND DELETED = 0
+    </select>
+    <update id="revokePolicies">
+        UPDATE PEACH_ROLE_DATA_SCOPE SET STATUS = 'DISABLE', IS_DELETE = 1,
+            VERSION = VERSION + 1, MODIFIER_ID = #{actor}, MODIFY_TIME = #{now}
+        WHERE ROLE_ID = #{id} AND IS_DELETE = 0;
+    </update>
+    <update id="revokeFieldPolicies">
+        UPDATE PEACH_ROLE_FIELD_AUTH SET STATE = 'REVOKED', IS_DELETE = 1, CAN_DELEGATE = 0,
+            VERSION = VERSION + 1, MODIFIER_ID = #{actor}, MODIFY_TIME = #{now}
+        WHERE ROLE_ID = #{id} AND IS_DELETE = 0
+    </update>
+    <insert id="saveData">
+        INSERT INTO PEACH_ROLE_DATA_SCOPE
+            (ID, ROLE_ID, BUSINESS_CODE, OPERATION_CODE, DATA_SCOPE, POLICY_CODE, POLICY_CONFIG,
+             STATUS, CREATED_TIME, CREATOR_ID, IS_DELETE)
+        VALUES (#{id}, #{roleId}, #{row.businessCode}, #{row.operationCode}, #{row.dataScope},
+                #{row.policyCode}, #{config}, 'ENABLE', #{now},
+                    #{actor}, 0)
+        ON DUPLICATE KEY UPDATE DATA_SCOPE = VALUES(DATA_SCOPE), POLICY_CODE = VALUES(POLICY_CODE),
+            POLICY_CONFIG = VALUES(POLICY_CONFIG), STATUS = 'ENABLE', IS_DELETE = 0, VERSION = VERSION + 1,
+            MODIFIER_ID = #{actor}, MODIFY_TIME = #{now}
+    </insert>
+    <insert id="saveField">
+        INSERT INTO PEACH_ROLE_FIELD_AUTH
+            (ID, ROLE_ID, BUSINESS_CODE, OPERATION_CODE, FIELD_CODE, VIEW_MODE, IS_EDITABLE, CAN_DELEGATE,
+             STATE, END_TIME, CREATED_TIME, CREATOR_ID,
+                 IS_DELETE)
+        VALUES (#{id}, #{roleId}, #{row.businessCode}, #{row.operationCode}, #{row.fieldCode}, #{row.viewMode},
+                #{row.editable}, #{row.canDelegate}, 'ENABLED', #{row.endTime},
+                    #{now}, #{actor}, 0)
+        ON DUPLICATE KEY UPDATE VIEW_MODE = VALUES(VIEW_MODE), IS_EDITABLE = VALUES(IS_EDITABLE),
+            CAN_DELEGATE = VALUES(CAN_DELEGATE), STATE = 'ENABLED', END_TIME = VALUES(END_TIME),
+            IS_DELETE = 0, VERSION = VERSION + 1, MODIFIER_ID = #{actor}, MODIFY_TIME = #{now}
+    </insert>
+    <select id="fieldEntitled" resultType="int">
+        SELECT COUNT(*) FROM PEACH_RESOURCE d JOIN PEACH_FUNCTION f ON f.FUNC_ID = d.FUNC_ID
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = #{tenantId}
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.RESOURCE_ID = d.RESOURCE_ID AND tr.TENANT_ID = tf.TENANT_ID
+        WHERE d.TENANT_ID IS NULL AND d.RESOURCE_TYPE = 'FIELD'
+          AND d.RESOURCE_CODE = CONCAT(#{business}, ':', #{field}) AND d.IS_GRANTABLE = 1
+          AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED') AND f.FUNC_SCOPE IN ('TENANT', 'SHARED')
+          AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+          AND f.TENANT_ID IS NULL AND f.IS_GRANTABLE = 1 AND COALESCE(f.IS_DISABLE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0
+          AND tf.STATE = 'ENABLED' AND COALESCE(tf.IS_DELETE, 0) = 0 AND tr.STATE = 'ENABLED' AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+    </select>
+    <update id="revokeAssignments">
+        UPDATE PEACH_AUTH_PARTY SET STATUS = 'DISABLE', IS_DELETE = 1, VERSION = VERSION + 1,
+            MODIFY_TIME = #{now}, MODIFIER_ID = #{actor}
+        WHERE ROLE_ID = #{id} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <insert id="saveAssignment">
+        INSERT INTO PEACH_AUTH_PARTY
+            (ID, TENANT_ID, ORG_ID, ROLE_ID, USER_ID, ROLE_CODE, ROLE_TYPE, PARTY_CODE, PARTY_TYPE,
+             SCOPE_TYPE, SCOPE_REF, STATUS, START_TIME,
+                 END_TIME, CREATED_TIME, CREATOR_ID, IS_DELETE)
+        SELECT #{id}, r.TENANT_ID, r.ORG_ID, r.ROLE_ID,
+            u.USER_ID, r.ROLE_CODE, r.ROLE_TYPE,
+               u.USER_CODE, 'USER', #{row.scopeType}, #{row.scopeRef},
+                   'ENABLE', #{row.startTime}, #{row.endTime}, #{now},
+                   #{actor}, 0
+        FROM PEACH_ROLE r JOIN PEACH_USER u ON u.USER_ID = #{row.userId}
+        WHERE r.ROLE_ID = #{role.roleId} AND r.TENANT_ID = #{role.tenantId}
+        ON DUPLICATE KEY UPDATE STATUS = 'ENABLE', IS_DELETE = 0, START_TIME = VALUES(START_TIME),
+            END_TIME = VALUES(END_TIME), VERSION = VERSION + 1, MODIFY_TIME = #{now}, MODIFIER_ID = #{actor}
+    </insert>
+    <select id="operationResources" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT d.* FROM PEACH_RESOURCE d JOIN PEACH_FUNCTION f ON f.FUNC_ID = d.FUNC_ID
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = #{tenantId}
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.RESOURCE_ID = d.RESOURCE_ID AND tr.TENANT_ID = tf.TENANT_ID
+        WHERE d.TENANT_ID IS NULL AND d.RESOURCE_TYPE = 'API' AND d.IS_GRANTABLE = 1
+          AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED') AND f.FUNC_SCOPE IN ('TENANT', 'SHARED')
+          AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+          AND f.TENANT_ID IS NULL AND f.IS_GRANTABLE = 1 AND COALESCE(f.IS_DISABLE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0
+          AND tf.STATE = 'ENABLED' AND COALESCE(tf.IS_DELETE, 0) = 0 AND tr.STATE = 'ENABLED' AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND d.RESOURCE_CODE IN <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>
+    </select>
+    <update id="advanceVersion">
+        UPDATE PEACH_ROLE SET VERSION = VERSION + 1, MODIFY_TIME = #{now}, MODIFIER_ID = #{actor}
+        WHERE ROLE_ID = #{id} AND VERSION = #{version} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <select id="privilegedGrantCount" resultType="int">
+        SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE a JOIN PEACH_RESOURCE d ON d.RESOURCE_ID = a.DEFINITION_RESOURCE_ID
+        WHERE a.ROLE_ID = #{roleId} AND a.STATE = 'ENABLED' AND COALESCE(a.IS_DELETE, 0) = 0 AND d.IS_PRIVILEGED = 1
+    </select>
+    <select id="privilegedResources" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT d.* FROM PEACH_RESOURCE d JOIN PEACH_FUNCTION f ON f.FUNC_ID = d.FUNC_ID
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = #{tenantId}
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.RESOURCE_ID = d.RESOURCE_ID AND tr.TENANT_ID = tf.TENANT_ID
+        WHERE d.TENANT_ID IS NULL AND d.RESOURCE_TYPE IN ('API', 'BUTTON') AND d.IS_PRIVILEGED = 1
+          AND d.IS_GRANTABLE = 1 AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED')
+          AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+          AND f.TENANT_ID IS NULL AND f.IS_GRANTABLE = 1 AND f.FUNC_SCOPE IN ('TENANT', 'SHARED')
+          AND COALESCE(f.IS_DISABLE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0
+          AND tf.STATE = 'ENABLED' AND COALESCE(tf.IS_DELETE, 0) = 0 AND tr.STATE = 'ENABLED' AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND d.RESOURCE_ID IN <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+    </select>
+</mapper>

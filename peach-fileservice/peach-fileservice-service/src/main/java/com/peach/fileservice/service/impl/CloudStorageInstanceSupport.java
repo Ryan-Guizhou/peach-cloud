@@ -1,13 +1,12 @@
 package com.peach.fileservice.service.impl;
 
+import com.peach.common.security.VersionedSecretCipher;
+
 import org.springframework.stereotype.Indexed;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.TypeReference;
 import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.common.util.StringUtil;
-import com.peach.common.util.encrypt.EncryptConst;
-import com.peach.common.util.encrypt.EncryptFactory;
-import com.peach.common.util.encrypt.EncryptService;
 import com.peach.config.StorageProperties;
 import com.peach.enums.StorageType;
 import com.peach.fileservice.entity.CloudStorageInstanceDO;
@@ -111,14 +110,11 @@ public class CloudStorageInstanceSupport {
         result.setRegion(instanceDO.getRegion());
         result.setBucketName(instanceDO.getBucketName());
         result.setPrefix(instanceDO.getPrefix());
-        result.setAccessKey(instanceDO.getAccessKey());
-        result.setSecretKey(instanceDO.getSecretKey());
         result.setSecretKeyMasked(DesensitizeUtil.maskSecret(instanceDO.getSecretKey()));
         result.setRootPath(instanceDO.getRootPath());
         result.setDomain(instanceDO.getDomain());
         result.setPathStyleAccess(instanceDO.getPathStyleAccess());
         result.setPublicRead(instanceDO.getPublicRead());
-        result.setExtraJson(instanceDO.getExtraJson());
         result.setEnabled(instanceDO.getEnabled());
         result.setRemark(instanceDO.getRemark());
         result.setCreatedTime(instanceDO.getCreatedTime());
@@ -144,8 +140,7 @@ public class CloudStorageInstanceSupport {
             return secretKey;
         }
         try {
-            EncryptService encryptService = EncryptFactory.getEncrypt(EncryptConst.AES);
-            return encryptService.encrypt(secretKey);
+            return VersionedSecretCipher.encrypt(secretKey);
         } catch (Exception ex) {
             throw new RuntimeException("Failed to encrypt secret key", ex);
         }
@@ -174,8 +169,7 @@ public class CloudStorageInstanceSupport {
      *
      * <p>
      * 如果密钥为空，则直接返回；
-     * 如果解密失败，则认为当前数据可能为历史明文数据，
-     * 直接返回原始值，保证历史数据兼容。
+     * 历史密文只在显式迁移窗口内读取；解密失败禁止向存储服务发送原值。
      * </p>
      *
      * @param secretKey 存储密钥
@@ -186,10 +180,9 @@ public class CloudStorageInstanceSupport {
             return secretKey;
         }
         try {
-            EncryptService encryptService = EncryptFactory.getEncrypt(EncryptConst.AES);
-            return encryptService.decrypt(secretKey);
+            return VersionedSecretCipher.decrypt(secretKey);
         } catch (Exception ex) {
-            return secretKey;
+            throw new IllegalStateException("Storage credential decryption failed", ex);
         }
     }
 
@@ -208,7 +201,23 @@ public class CloudStorageInstanceSupport {
         if (StringUtil.isBlank(extraJson)) {
             return Map.of();
         }
-        return JSON.parseObject(extraJson, EXTRA_MAP_TYPE);
+        Map<String, String> wrapper = JSON.parseObject(extraJson, EXTRA_MAP_TYPE);
+        if (wrapper.size() != 1 || !wrapper.containsKey("encrypted")) {
+            throw new IllegalStateException("Legacy storage extension configuration requires explicit re-entry");
+        }
+        return JSON.parseObject(VersionedSecretCipher.decrypt(wrapper.get("encrypted")), EXTRA_MAP_TYPE);
+    }
+
+    /** 扩展配置可能包含令牌或私钥，整体加密且不通过通用展示接口回传。 */
+    public String encryptExtra(String extraJson) {
+        if (StringUtil.isBlank(extraJson)) {
+            return null;
+        }
+        Map<String, String> values = JSON.parseObject(extraJson, EXTRA_MAP_TYPE);
+        if (values == null || values.size() > 100 || values.keySet().stream().anyMatch(key -> key == null || key.isBlank())) {
+            throw new IllegalArgumentException("Storage extension configuration is invalid");
+        }
+        return JSON.toJSONString(Map.of("encrypted", VersionedSecretCipher.encrypt(JSON.toJSONString(values))));
     }
 
     /**

@@ -14,6 +14,13 @@ import {
 const REMEMBER_DURATION = 7 * 24 * 60 * 60 * 1000
 const TAB_DURATION = 12 * 60 * 60 * 1000
 
+// 平台会话的租户机构在服务端为null；本地空字符串仅用于兼容现有展示字段。
+function normalizeScope(info: LoginInfo): LoginInfo {
+  return info.authDomain === 'PLATFORM'
+    ? { ...info, tenantId: '', orgId: '' }
+    : { ...info, authDomain: 'TENANT', memberId: undefined }
+}
+
 interface AuthState {
   session: AuthSession | null
   loginInfo: LoginInfo | null
@@ -31,22 +38,23 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     ensureValidSession() {
       const session = readAuthSession()
-      if (!session) {
+      const loginInfo = readAuthLoginInfo()
+      if (!session || !loginInfo || loginInfo.token !== session.token) {
         this.session = null
         this.loginInfo = null
         clearAuthSession()
         return false
       }
       this.session = session
-      const loginInfo = readAuthLoginInfo()
-      if (loginInfo?.token === session.token) {
-        this.loginInfo = loginInfo
-      }
+      this.loginInfo = loginInfo
       return true
     },
-    establishSession(loginInfo: LoginInfo, remember: boolean) {
+    establishSession(info: LoginInfo, remember: boolean) {
+      const loginInfo = normalizeScope(info)
       const session: AuthSession = {
         token: loginInfo.token,
+        authDomain: loginInfo.authDomain,
+        memberId: loginInfo.memberId,
         userId: loginInfo.userId,
         userName: loginInfo.userName,
         tenantId: loginInfo.tenantId,
@@ -60,10 +68,13 @@ export const useAuthStore = defineStore('auth', {
       writeAuthSession(session, remember)
       writeAuthLoginInfo(loginInfo, remember)
     },
-    replaceLoginInfo(loginInfo: LoginInfo) {
+    replaceLoginInfo(info: LoginInfo) {
+      const loginInfo = normalizeScope(info)
       const expiresAt = this.session?.expiresAt ?? Date.now() + TAB_DURATION
       const session: AuthSession = {
         token: loginInfo.token,
+        authDomain: loginInfo.authDomain,
+        memberId: loginInfo.memberId,
         userId: loginInfo.userId,
         userName: loginInfo.userName,
         tenantId: loginInfo.tenantId,

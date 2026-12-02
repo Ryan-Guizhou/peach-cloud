@@ -1,11 +1,15 @@
 package com.peach.satoken.filter;
 
+import com.peach.common.constant.InternalEndpointPolicy;
+
 import cn.dev33.satoken.stp.StpUtil;
+import com.peach.common.constant.PlatformEndpointPolicy;
 import com.peach.satoken.config.UserContextProperties;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 import com.peach.satoken.security.SatokenEndpointMatcher;
 import com.peach.satoken.support.UserContextSupport;
+import com.peach.satoken.internal.TrustedServiceContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -16,12 +20,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
- * 用户上下文过滤器。
- * <p>该过滤器只作用于引入 {@code peach-satoken-starter} 的 Servlet 业务服务。公开端点直接放行；
- * 非公开端点必须先存在 Sa-Token 登录态，再按 loginId 从 Redis 用户上下文 Hash 中恢复
- * {@link UserContext}，并绑定到 {@link SecurityContextHolder} 供当前请求链路使用。</p>
- * <p>过滤器不会写入 Redis，也不会刷新用户上下文缓存。登录、切换租户/机构或用户资料变更后的缓存写入，
- * 必须由认证服务按 {@link UserContextSupport} 约定的字段完成。</p>
+ * Servlet 业务服务的用户上下文过滤器。受保护请求从已认证令牌及对应范围的缓存恢复上下文，
+ * 不允许用户级缓存改变当前租户机构，并在请求结束时清理线程上下文。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -55,6 +55,14 @@ public class UserContextFilter extends OncePerRequestFilter {
 
         SecurityContextHolder.clear();
 
+        if (InternalEndpointPolicy.requiresServiceIdentity(path)) {
+            if (!TrustedServiceContext.isVerified()) {
+                response.sendError(HttpServletResponse.SC_FORBIDDEN, "Verified service identity required");
+                return;
+            }
+            filterChain.doFilter(request, response);
+            return;
+        }
         if (isPublic(method, path)) {
             log.debug("User context loading skipped for public endpoint, method={}, path={}", method, path);
             filterChain.doFilter(request, response);
@@ -82,6 +90,18 @@ public class UserContextFilter extends OncePerRequestFilter {
             return;
         }
 
+        // 平台令牌不得直连客户业务接口；租户令牌也不能进入独立平台治理入口。
+        boolean platform = "PLATFORM".equals(context.getAuthDomain());
+        if ((platform && !PlatformEndpointPolicy.allows(method, path))
+                || (!platform && PlatformEndpointPolicy.isGovernancePath(path))) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "Permission domain denied");
+            return;
+        }
+
+        if (!userContextSupport.isApiAllowed(context, method, path)) {
+            response.sendError(HttpServletResponse.SC_FORBIDDEN, "API permission denied");
+            return;
+        }
         context.setRequestPath(path);
         try {
             SecurityContextHolder.set(context);

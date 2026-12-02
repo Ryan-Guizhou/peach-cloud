@@ -20,6 +20,12 @@ import java.util.List;
 @Data
 public class WebSocketMessageDTO implements Serializable {
 
+    @Schema(description = "消息发送者所属权限域")
+    private String authDomain;
+
+    @Schema(description = "消息所属租户ID")
+    private String tenantId;
+
     @Serial
     private static final long serialVersionUID = -1383956385113101596L;
 

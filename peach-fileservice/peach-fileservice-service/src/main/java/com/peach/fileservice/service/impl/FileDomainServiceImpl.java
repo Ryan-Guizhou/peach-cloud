@@ -1,5 +1,11 @@
 package com.peach.fileservice.service.impl;
 
+import com.peach.common.constant.SaTokenConstant;
+
+import cn.dev33.satoken.stp.StpUtil;
+
+import java.time.Duration;
+
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
@@ -53,6 +59,12 @@ import com.peach.response.UploadPartResult;
 import com.peach.response.UploadResult;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
+import com.peach.satoken.data.DataAuthorization;
+import com.peach.satoken.data.DataAuthorizationProvider;
+import com.peach.satoken.data.AuthorizationWriteGuard;
+import com.peach.satoken.data.RecordOwnership;
+import com.peach.common.exception.BusinessException;
+import java.util.Objects;
 import com.peach.service.MultiZoneStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -108,6 +120,10 @@ import java.util.Locale;
 public class FileDomainServiceImpl implements IFileDomainService {
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(DateUtil.TIME_PATTERN);
+
+    private final DataAuthorizationProvider authorizationProvider;
+
+    private final AuthorizationWriteGuard writeGuard;
 
     private final FileObjectDao fileObjectDao;
 
@@ -178,6 +194,8 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FileUploadCheckVO uploadCheck(FileUploadCheckDTO data) {
+        writeGuard.requireCurrent();
+        authorizeTarget("UPLOAD");
         validateCheckData(data);
         FileObjectVO objectVO = fileObjectDao.selectActiveBySha256AndSize(data.getSha256(), data.getFileSize());
         FileUploadCheckVO result = new FileUploadCheckVO();
@@ -199,6 +217,8 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FileUploadVO upload(FileUploadCheckDTO data, MultipartFile file) {
+        writeGuard.requireCurrent();
+        authorizeTarget("UPLOAD");
         validateCheckData(data);
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("upload file is empty");
@@ -240,6 +260,8 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FileMultipartInitVO initMultipartUpload(FileMultipartInitDTO data) {
+        writeGuard.requireCurrent();
+        authorizeTarget("UPLOAD");
         validateCheckData(data);
         FileObjectVO objectVO = fileObjectDao.selectActiveBySha256AndSize(data.getSha256(), data.getFileSize());
         if (objectVO != null) {
@@ -278,7 +300,9 @@ public class FileDomainServiceImpl implements IFileDomainService {
         sessionDO.setSessionStatus(FileDomainConstant.SessionStatus.INITIATED);
         sessionDO.setExpireTime(format(LocalDateTime.now(ZoneId.systemDefault()).plusMinutes(fileDomainProperties.getUploadSessionExpireMinutes())));
         sessionDO.setIsDelete(FileDomainConstant.LogicDelete.NO);
-        sessionDO.fillCreateTime();
+        sessionDO.fillCreateTime(currentOperator());
+        sessionDO.setTenantId(requireTenantId());
+        sessionDO.setOrgId(requireOrgId());
         fileUploadSessionDao.insert(sessionDO);
 
         FileMultipartInitVO result = new FileMultipartInitVO();
@@ -296,6 +320,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FileMultipartPartVO prepareMultipartPart(FileMultipartPartUrlDTO data) {
+        writeGuard.requireCurrent();
         FileUploadSessionVO sessionVO = requireActiveSession(data.getSessionId());
         UploadPartResult uploadPartResult = preparePart(sessionVO, data.getPartNumber());
         fileUploadSessionDao.updateSessionStatus(sessionVO.getSessionId(), FileDomainConstant.SessionStatus.UPLOADING,
@@ -312,6 +337,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public FileUploadVO completeMultipartUpload(FileMultipartCompleteDTO data) {
+        writeGuard.requireCurrent();
         FileUploadSessionVO sessionVO = requireSession(data.getSessionId());
         if (FileDomainConstant.SessionStatus.COMPLETED.equals(sessionVO.getSessionStatus())) {
             FileUploadVO result = new FileUploadVO();
@@ -346,7 +372,9 @@ public class FileDomainServiceImpl implements IFileDomainService {
             objectDO.setUploadTime(DateUtil.nowTime());
             objectDO.setLastAccessTime(DateUtil.nowTime());
             objectDO.setIsDelete(FileDomainConstant.LogicDelete.NO);
-            objectDO.fillCreateTime(sessionVO.getTenantId(), sessionVO.getOrgId());
+            objectDO.fillCreateTime(currentOperator());
+        objectDO.setTenantId(sessionVO.getTenantId());
+        objectDO.setOrgId(sessionVO.getOrgId());
             fileObjectDao.insert(objectDO);
 
             FileRecordDO recordDO = buildFileRecord(sessionVO, sessionVO.getObjectId(), sessionVO.getFileSize());
@@ -367,6 +395,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void abortMultipartUpload(String sessionId) {
+        writeGuard.requireCurrent();
         FileUploadSessionVO sessionVO = requireSession(sessionId);
         if (FileDomainConstant.SessionStatus.COMPLETED.equals(sessionVO.getSessionStatus())
                 || FileDomainConstant.SessionStatus.ABORTED.equals(sessionVO.getSessionStatus())) {
@@ -388,16 +417,18 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     @Override
     public FileRecordVO selectByFileId(String fileId) {
-        return fileRecordDao.selectDetailByFileId(fileId);
+        return requireRecord(fileId);
     }
 
     @Override
     public FileDownloadUrlVO getDownloadUrl(String fileId) {
         FileRecordVO recordVO = requireActiveRecord(fileId);
+        int validity = signedValidity("DOWNLOAD", new RecordOwnership(recordVO.getTenantId(), recordVO.getOrgId(),
+                recordVO.getOrgPath(), recordVO.getOwnerId()), fileDomainProperties.getDownloadUrlExpireSeconds());
         PresignedUrlRequest request = PresignedUrlRequest.builder()
                 .bucketName(recordVO.getBucketName())
                 .objectKey(recordVO.getObjectKey())
-                .expireSeconds(fileDomainProperties.getDownloadUrlExpireSeconds())
+                .expireSeconds(validity)
                 .build();
         PresignedUrlResult urlResult = StringUtil.isBlank(recordVO.getStorageProvider())
                 ? multiZoneStorage.generatePresignedUrl(request)
@@ -413,8 +444,9 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     public PageResult<FileRecordVO> pageList(FileQueryQO qo) {
         fillCurrentTenantOrg(qo);
+        DataAuthorization authorization = authorizationProvider.authorize("FILE", "LIST");
         PageInfo<FileRecordVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
-                .doSelectPageInfo(() -> fileRecordDao.selectByQO(qo));
+                .doSelectPageInfo(() -> fileRecordDao.selectAuthorized(qo, authorization));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
     }
 
@@ -422,7 +454,8 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void logicalDelete(String fileId) {
-        FileRecordVO recordVO = requireRecord(fileId);
+        writeGuard.requireCurrent();
+        FileRecordVO recordVO = requireRecord(fileId, "DELETE");
         if (FileDomainConstant.LogicDelete.YES.equals(recordVO.getIsDelete())) {
             return;
         }
@@ -441,7 +474,8 @@ public class FileDomainServiceImpl implements IFileDomainService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void restore(String fileId) {
-        FileRecordVO recordVO = requireRecord(fileId);
+        writeGuard.requireCurrent();
+        FileRecordVO recordVO = requireRecord(fileId, "RESTORE");
         if (!FileDomainConstant.LogicDelete.YES.equals(recordVO.getIsDelete())) {
             return;
         }
@@ -540,7 +574,9 @@ public class FileDomainServiceImpl implements IFileDomainService {
         objectDO.setUploadTime(DateUtil.nowTime());
         objectDO.setLastAccessTime(DateUtil.nowTime());
         objectDO.setIsDelete(FileDomainConstant.LogicDelete.NO);
-        objectDO.fillCreateTime();
+        objectDO.fillCreateTime(currentOperator());
+        objectDO.setTenantId(requireTenantId());
+        objectDO.setOrgId(requireOrgId());
         return objectDO;
     }
 
@@ -559,7 +595,10 @@ public class FileDomainServiceImpl implements IFileDomainService {
         recordDO.setFileStatus(FileDomainConstant.FileStatus.ACTIVE);
         recordDO.setRemark(data.getRemark());
         recordDO.setIsDelete(FileDomainConstant.LogicDelete.NO);
-        recordDO.fillCreateTime();
+        recordDO.fillCreateTime(currentOperator());
+        recordDO.setTenantId(requireTenantId());
+        recordDO.setOrgId(requireOrgId());
+        recordDO.setOwnerId(currentOperator());
         return recordDO;
     }
 
@@ -578,7 +617,10 @@ public class FileDomainServiceImpl implements IFileDomainService {
         recordDO.setFileStatus(FileDomainConstant.FileStatus.ACTIVE);
         recordDO.setRemark(sessionVO.getRemark());
         recordDO.setIsDelete(FileDomainConstant.LogicDelete.NO);
-        recordDO.fillCreateTime(sessionVO.getTenantId(), sessionVO.getOrgId());
+        recordDO.fillCreateTime(currentOperator());
+        recordDO.setTenantId(sessionVO.getTenantId());
+        recordDO.setOrgId(sessionVO.getOrgId());
+        recordDO.setOwnerId(sessionVO.getCreatorId());
         return recordDO;
     }
 
@@ -601,15 +643,26 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     private FileRecordVO requireRecord(String fileId) {
+        return requireRecord(fileId, "DETAIL");
+    }
+
+    /**
+     * 读取文件记录并校验指定操作对该记录的访问权限。
+     * @param fileId 文件标识
+     * @param operation 待校验操作
+     * @return 已授权文件记录
+     */
+    private FileRecordVO requireRecord(String fileId, String operation) {
         FileRecordVO recordVO = fileRecordDao.selectDetailByFileId(fileId);
         if (recordVO == null) {
             throw new IllegalArgumentException("file not found");
         }
+        authorizeRecord(operation, recordVO);
         return recordVO;
     }
 
     private FileRecordVO requireActiveRecord(String fileId) {
-        FileRecordVO recordVO = requireRecord(fileId);
+        FileRecordVO recordVO = requireRecord(fileId, "DOWNLOAD");
         if (FileDomainConstant.LogicDelete.YES.equals(recordVO.getIsDelete())
                 || !FileDomainConstant.FileStatus.ACTIVE.equals(recordVO.getFileStatus())) {
             throw new IllegalArgumentException("file is unavailable");
@@ -622,6 +675,14 @@ public class FileDomainServiceImpl implements IFileDomainService {
         if (sessionVO == null) {
             throw new IllegalArgumentException("upload session not found");
         }
+        var actor = SecurityContextHolder.get();
+        if (actor == null || !Objects.equals(actor.getTenantId(), sessionVO.getTenantId())
+                || !Objects.equals(actor.getUserId(), sessionVO.getCreatorId())
+                || (sessionVO.getExpireTime() != null && sessionVO.getExpireTime().compareTo(DateUtil.nowTime()) <= 0)) {
+            throw new BusinessException("Upload session is not owned by the current active member");
+        }
+        authorizationProvider.authorize("FILE", "UPLOAD").requireRecord(new RecordOwnership(
+                sessionVO.getTenantId(), sessionVO.getOrgId(), fileRecordDao.organizationPath(sessionVO.getTenantId(), sessionVO.getOrgId()), sessionVO.getCreatorId()));
         return sessionVO;
     }
 
@@ -657,12 +718,20 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     private UploadPartResult preparePart(FileUploadSessionVO sessionVO, Integer partNumber) {
+        int validity = signedValidity("UPLOAD", new RecordOwnership(sessionVO.getTenantId(), sessionVO.getOrgId(),
+                fileRecordDao.organizationPath(sessionVO.getTenantId(), sessionVO.getOrgId()), sessionVO.getCreatorId()),
+                fileDomainProperties.getPartUrlExpireSeconds());
+        long remaining = Duration.between(LocalDateTime.now(),
+                LocalDateTime.parse(sessionVO.getExpireTime(), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))).getSeconds();
+        if (remaining <= 0) {
+            throw new BusinessException("Upload session has expired");
+        }
         UploadPartRequest request = UploadPartRequest.builder()
                 .bucketName(sessionVO.getBucketName())
                 .objectKey(sessionVO.getObjectKey())
                 .uploadId(sessionVO.getUploadId())
                 .partNumber(partNumber)
-                .expireSeconds(fileDomainProperties.getPartUrlExpireSeconds())
+                .expireSeconds((int) Math.min(validity, remaining))
                 .build();
         if (StringUtil.isBlank(sessionVO.getStorageProvider())) {
             return multiZoneStorage.prepareUploadPart(request);
@@ -773,7 +842,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
         String ext = extractExtension(fileName);
         String datePart = LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(FileDomainConstant.OBJECT_KEY_DATE_PATTERN));
         StringBuilder key = new StringBuilder();
-        key.append(fileDomainProperties.getObjectKeyPrefix()).append(FileDomainConstant.OBJECT_KEY_SEPARATOR)
+        key.append("tenant/").append(requireTenantId()).append("/").append(fileDomainProperties.getObjectKeyPrefix()).append(FileDomainConstant.OBJECT_KEY_SEPARATOR)
                 .append(normalizePathSegment(bizType)).append(FileDomainConstant.OBJECT_KEY_SEPARATOR)
                 .append(datePart).append(FileDomainConstant.OBJECT_KEY_SEPARATOR)
                 .append(UniqueIdFacade.nextId());
@@ -797,7 +866,9 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     private byte[] readFileBytes(MultipartFile file) {
         try {
-            return file.getInputStream().readAllBytes();
+            try (InputStream input = file.getInputStream()) {
+                return input.readAllBytes();
+            }
         } catch (IOException ex) {
             throw new IllegalStateException("failed to read upload file bytes", ex);
         }
@@ -831,7 +902,37 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     private void fillCurrentTenantOrg(FileQueryQO qo) {
         qo.setTenantId(requireTenantId());
-        qo.setOrgId(requireOrgId());
+        // 空机构范围由完整角色路径决定，不默认扩展为全租户。
+    }
+
+    private void authorizeTarget(String operation) {
+        authorizationProvider.authorize("FILE", operation).requireRecord(new RecordOwnership(
+                requireTenantId(), requireOrgId(), fileRecordDao.organizationPath(requireTenantId(), requireOrgId()), currentOperator()));
+    }
+
+    private void authorizeRecord(String operation, FileRecordVO record) {
+        authorizationProvider.authorize("FILE", operation).requireRecord(new RecordOwnership(
+                record.getTenantId(), record.getOrgId(), record.getOrgPath(), record.getOwnerId()));
+    }
+
+    /** 签名 URL 不超过允许该记录的完整授权路径和当前令牌快照有效期。 */
+    private int signedValidity(String operation, RecordOwnership record, long configured) {
+        var authorization = authorizationProvider.authorize("FILE", operation);
+        authorization.requireRecord(record);
+        long seconds = Math.min(60, configured);
+        for (var path : authorization.paths()) {
+            if (path.allows(record) && path.expiresAt() != null) {
+                seconds = Math.min(seconds, Duration.between(LocalDateTime.now(), LocalDateTime.parse(
+                        path.expiresAt(), DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))).getSeconds());
+            }
+        }
+        String deadline = StpUtil.getTokenSession().getString(
+                SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL);
+        seconds = Math.min(seconds, (Long.parseLong(deadline) - System.currentTimeMillis()) / 1000);
+        if (seconds <= 0) {
+            throw new BusinessException("Authorization has expired");
+        }
+        return (int) seconds;
     }
 
     private String requireTenantId() {
@@ -839,7 +940,8 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     private String requireOrgId() {
-        return AuditContext.requireOrgId();
+        UserContext actor = SecurityContextHolder.get();
+        return actor == null ? null : actor.getOrgId();
     }
 
     private String format(LocalDateTime localDateTime) {

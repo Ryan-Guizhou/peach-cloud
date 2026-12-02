@@ -31,6 +31,12 @@ public class OrganizationQO extends PeachEntity implements Serializable {
     @Schema(description = "租户ID")
     private String tenantId;
 
+    @Schema(description = "父机构ID")
+    private String parentOrgId;
+
+    @Schema(description = "仅查询技术根")
+    private Boolean rootOnly;
+
     @Schema(description = "机构编码")
     private String orgCode;
 

@@ -33,12 +33,13 @@ public final class TransferUtil {
     /** 在请求线程捕获上下文，异步写入线程不再读取线程本地身份。 */
     public static UserOperLogVO transferToOperLog(MethodInvocation invocation, UserOperLog annotation, long elapsed, Object result, Throwable failure) {
         var actor = SecurityContextHolder.get();
-        if (actor == null || actor.getTenantId() == null || actor.getOrgId() == null) {
+        if (actor == null || actor.getAuthDomain() == null) {
             return null;
         }
 
         var record = new UserOperLogVO();
         record.setId(UniqueIdFacade.generateUuid());
+        record.setActorDomain(actor.getAuthDomain());
         record.setTenantId(actor.getTenantId());
         record.setOrgId(actor.getOrgId());
         record.setCreatorCode(bound(actor.getUserCode(), 50));

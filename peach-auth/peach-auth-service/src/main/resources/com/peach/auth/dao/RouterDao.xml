@@ -406,4 +406,99 @@
           AND COALESCE(IS_DELETE, 0) = 0
           AND IS_AUTH = 0
     </select>
+
+    <select id="selectGlobalByFuncIds" resultType="com.peach.auth.vo.RouterVO">
+        SELECT <include refid="allColumnAlias" />,
+               FUNC_ID as funcId, VERSION as version, IS_DISABLE as isDisable
+        FROM PEACH_ROUTER
+        WHERE TENANT_ID IS NULL
+          AND IS_AUTH = 1 AND IS_DISABLE = 0 AND COALESCE(IS_DELETE, 0) = 0
+          AND EXISTS (
+              SELECT 1 FROM PEACH_FUNCTION f
+              WHERE f.FUNC_ID = PEACH_ROUTER.FUNC_ID AND f.FUNC_CODE = PEACH_ROUTER.FUNC_CODE
+                AND f.TENANT_ID IS NULL AND f.FUNC_SCOPE IN ('TENANT', 'SHARED')
+                AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+          )
+        <choose>
+            <when test="funcIds != null and funcIds.size() > 0">
+                AND FUNC_ID IN
+                <foreach collection="funcIds" item="item" open="(" separator="," close=")">
+                    #{item,jdbcType=VARCHAR}
+                </foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+        ORDER BY ROUTER_ID
+    </select>
+
+    <select id="selectGlobalPage" resultType="com.peach.auth.vo.RouterVO">
+        SELECT <include refid="allColumnAlias"/>,
+               FUNC_ID as funcId, VERSION as version, IS_DISABLE as isDisable
+        FROM PEACH_ROUTER
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword}, ROUTER_NAME) &gt; 0 OR LOCATE(#{keyword}, ROUTER_CODE) &gt; 0)
+        </if>
+        <if test="funcId != null and funcId != ''">
+            AND FUNC_ID = #{funcId,jdbcType=VARCHAR}
+        </if>
+        <if test="scope != null and scope != ''">
+            AND EXISTS (
+                SELECT 1 FROM PEACH_FUNCTION f
+                WHERE f.FUNC_ID = PEACH_ROUTER.FUNC_ID AND f.TENANT_ID IS NULL
+                  AND COALESCE(f.IS_DELETE, 0) = 0 AND f.FUNC_SCOPE = #{scope,jdbcType=VARCHAR}
+            )
+        </if>
+        ORDER BY ROUTER_CODE, ROUTER_ID
+    </select>
+
+    <select id="selectGlobalById" resultType="com.peach.auth.vo.RouterVO">
+        SELECT <include refid="allColumnAlias"/>,
+               FUNC_ID as funcId, VERSION as version, IS_DISABLE as isDisable
+        FROM PEACH_ROUTER
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND ROUTER_ID = #{id,jdbcType=VARCHAR}
+    </select>
+
+    <select id="lockGlobalById" resultType="com.peach.auth.vo.RouterVO">
+        SELECT <include refid="allColumnAlias"/>,
+               FUNC_ID as funcId, VERSION as version, IS_DISABLE as isDisable
+        FROM PEACH_ROUTER
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND ROUTER_ID = #{id,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertGlobal" parameterType="com.peach.auth.entity.RouterDO">
+        INSERT INTO PEACH_ROUTER (
+            <include refid="allColumn"/>,
+            FUNC_ID, VERSION, IS_DISABLE
+        ) VALUES (
+            <include refid="allColumnValue"/>,
+            #{funcId,jdbcType=VARCHAR}, 0, #{isDisable,jdbcType=INTEGER}
+        )
+    </insert>
+
+    <update id="updateGlobal" parameterType="com.peach.auth.entity.RouterDO">
+        UPDATE PEACH_ROUTER
+        SET ROUTER_NAME = #{routerName,jdbcType=VARCHAR},
+            IS_CACHE = #{isCache,jdbcType=INTEGER},
+            IS_DISABLE = #{isDisable,jdbcType=INTEGER},
+            IS_DELETE = #{isDelete,jdbcType=INTEGER},
+            MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE ROUTER_ID = #{routerId,jdbcType=VARCHAR}
+          AND TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND VERSION = #{version,jdbcType=BIGINT}
+    </update>
+
+    <select id="lockGlobalByUrl" resultType="com.peach.auth.vo.RouterVO">
+        SELECT <include refid="allColumnAlias"/>,
+               FUNC_ID as funcId, VERSION as version, IS_DISABLE as isDisable
+        FROM PEACH_ROUTER
+        WHERE TENANT_ID IS NULL AND COALESCE(IS_DELETE, 0) = 0
+          AND ROUTER_URL = #{url,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
 </mapper>

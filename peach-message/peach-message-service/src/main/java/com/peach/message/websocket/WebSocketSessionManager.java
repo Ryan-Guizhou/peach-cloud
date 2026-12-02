@@ -1,6 +1,10 @@
 package com.peach.message.websocket;
 
 import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
+import cn.dev33.satoken.stp.StpUtil;
+import com.peach.common.constant.SaTokenConstant;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Indexed;
@@ -23,7 +27,10 @@ import java.util.concurrent.CopyOnWriteArraySet;
 @Slf4j
 @Indexed
 @Component
+@RequiredArgsConstructor
 public class WebSocketSessionManager {
+
+    private final StringRedisTemplate redis;
 
     private static final int MAX_CHANNELS_PER_SESSION = 5;
 
@@ -41,6 +48,53 @@ public class WebSocketSessionManager {
 
     private final ConcurrentHashMap<String, CopyOnWriteArraySet<String>> channelSessions =
             new ConcurrentHashMap<String, CopyOnWriteArraySet<String>>();
+
+    /**
+     * 向指定作用域内匹配的用户会话广播消息。
+     * @param scope 广播作用域前缀
+     * @param jsonMsg 序列化消息
+     */
+    public void broadcastScope(String scope, String jsonMsg) {
+        userSessions.forEach((key, sessions) -> {
+            if (key.startsWith(scope)) {
+                pushToUser(key, jsonMsg);
+            }
+        });
+    }
+
+    /**
+     * 重新校验 WebSocket 会话绑定的令牌身份与授权快照。
+     * @param sessionId WebSocket 会话标识
+     * @return 会话授权是否仍有效
+     */
+    private boolean sessionCurrent(String sessionId) {
+        var socket = sessionMap.get(sessionId);
+        if (socket == null || !(socket.getAttributes().get("peachToken") instanceof String token)) {
+            return false;
+        }
+        try {
+            Object userId = StpUtil.getLoginIdByToken(token);
+            var identity = StpUtil.getStpLogic().getTokenSessionByToken(token, false);
+            if (userId == null || identity == null) {
+                return false;
+            }
+            String validUntil = identity.getString(SaTokenConstant.TOKEN_SESSION_AUTH_VALID_UNTIL);
+            if (!"READY".equals(identity.getString(SaTokenConstant.TOKEN_SESSION_SNAPSHOT_READY))
+                    || validUntil == null || Long.parseLong(validUntil) <= System.currentTimeMillis()) {
+                return false;
+            }
+            String tenantId = identity.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID);
+            String global = identity.getString(SaTokenConstant.TOKEN_SESSION_GLOBAL_REVISION);
+            String tenant = identity.getString(SaTokenConstant.TOKEN_SESSION_TENANT_REVISION);
+            String account = identity.getString(SaTokenConstant.TOKEN_SESSION_USER_AUTH_VERSION);
+            return tenantId != null && global != null && tenant != null && account != null
+                    && global.equals(redis.opsForValue().get(SaTokenConstant.AUTH_REVISION_PREFIX + "GLOBAL"))
+                    && tenant.equals(redis.opsForValue().get(SaTokenConstant.AUTH_REVISION_PREFIX + "TENANT:" + tenantId))
+                    && account.equals(redis.opsForValue().get(SaTokenConstant.userAuthVersionKey(userId.toString())));
+        } catch (RuntimeException exception) {
+            return false;
+        }
+    }
 
     public void register(String userId, WebSocketSession session) {
         userSessions.compute(userId, (key, sessions) -> {
@@ -104,10 +158,13 @@ public class WebSocketSessionManager {
         if (jsonMsg == null || sessionSinks.isEmpty()) {
             return;
         }
-        sessionSinks.forEach((sessionId, sink) -> emit(sessionId, sink, jsonMsg));
+        sessionSinks.forEach((sessionId, sink) -> pushToSession(sessionId, jsonMsg));
     }
 
     public void pushToSession(String sessionId, String jsonMsg) {
+        if (!sessionCurrent(sessionId)) {
+            return;
+        }
         Sinks.Many<String> sink = sessionSinks.get(sessionId);
         if (sink == null || jsonMsg == null) {
             return;

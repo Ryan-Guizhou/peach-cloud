@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.TenantInitTaskDao">
+    <sql id="allColumnAlias">
+        ID as id,                                         TENANT_ID as tenantId,                            TASK_CODE as taskCode,                            TASK_NAME as taskName,
+        TASK_SEQ as taskSeq,                              STATUS as status,                                 RETRY_COUNT as retryCount,                        MAX_RETRY as maxRetry,
+        NEXT_RETRY_TIME as nextRetryTime,                 START_TIME as startTime,                          END_TIME as endTime,                              ERROR_CODE as errorCode,
+        VERSION as version
+    </sql>
+
+    <sql id="runnableStep">
+        AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE', 'ENTITLEMENT', 'SETTING', 'CODE_RULE', 'MODULE_CHECK', 'ACTIVATE')
+        AND IS_DELETE = 0
+        AND RETRY_COUNT &lt; MAX_RETRY
+        AND (
+            STATUS = 'PENDING'
+            OR (STATUS = 'FAILED' AND NEXT_RETRY_TIME IS NOT NULL
+                AND NEXT_RETRY_TIME &lt;= #{now,jdbcType=VARCHAR})
+            OR (STATUS = 'RUNNING' AND LEASE_EXPIRE_TIME IS NOT NULL
+                AND LEASE_EXPIRE_TIME &lt;= #{now,jdbcType=VARCHAR})
+        )
+    </sql>
+
+    <sql id="previousStepsComplete">
+        AND (SELECT COUNT(*) FROM PEACH_TENANT_INIT_TASK required_step
+             WHERE required_step.TENANT_ID = PEACH_TENANT_INIT_TASK.TENANT_ID
+               AND required_step.IS_DELETE = 0 AND required_step.STATUS = 'SUCCESS'
+               AND required_step.TASK_SEQ &lt; PEACH_TENANT_INIT_TASK.TASK_SEQ) = TASK_SEQ - 1
+        AND NOT EXISTS (
+            SELECT 1
+            FROM PEACH_TENANT_INIT_TASK previous_step
+            WHERE previous_step.TENANT_ID = PEACH_TENANT_INIT_TASK.TENANT_ID
+              AND previous_step.TASK_SEQ &lt; PEACH_TENANT_INIT_TASK.TASK_SEQ
+              AND previous_step.IS_DELETE = 0
+              AND previous_step.STATUS != 'SUCCESS'
+        )
+        AND (
+            TASK_CODE = 'AUTH_ROOT'
+            OR EXISTS (
+                SELECT 1 FROM PEACH_TENANT_INIT_TASK root_step
+                WHERE root_step.TENANT_ID = PEACH_TENANT_INIT_TASK.TENANT_ID
+                  AND root_step.TASK_CODE = 'AUTH_ROOT'
+                  AND root_step.STATUS = 'SUCCESS'
+                  AND root_step.IS_DELETE = 0
+            )
+        )
+    </sql>
+
+    <insert id="insertStep">
+        INSERT INTO PEACH_TENANT_INIT_TASK (
+            ID, TENANT_ID, TASK_CODE, TASK_NAME,
+            TASK_SEQ, STATUS, CREATED_TIME, CREATOR_ID
+        ) VALUES (
+            #{row.id,jdbcType=VARCHAR}, #{row.tenantId,jdbcType=VARCHAR},
+            #{row.taskCode,jdbcType=VARCHAR}, #{row.taskName,jdbcType=VARCHAR},
+            #{row.taskSeq,jdbcType=INTEGER}, 'PENDING',
+            #{now,jdbcType=VARCHAR}, #{actor,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <select id="runnableSteps" resultType="com.peach.auth.vo.TenantInitTaskVO">
+        SELECT <include refid="allColumnAlias" />
+        FROM PEACH_TENANT_INIT_TASK
+        WHERE EXISTS (
+            SELECT 1 FROM PEACH_TENANT t
+            WHERE t.TENANT_ID = PEACH_TENANT_INIT_TASK.TENANT_ID
+              AND t.DELETED = 0
+              AND t.STATUS = 'PENDING'
+              AND t.INIT_STATUS IN ('PENDING', 'RUNNING')
+        )
+        <include refid="runnableStep" />
+        <include refid="previousStepsComplete" />
+        ORDER BY CREATED_TIME, TASK_SEQ, ID
+        LIMIT 50
+    </select>
+
+    <select id="lockRunnableStep" resultType="com.peach.auth.vo.TenantInitTaskVO">
+        SELECT <include refid="allColumnAlias" />
+        FROM PEACH_TENANT_INIT_TASK
+        WHERE ID = #{row.id,jdbcType=VARCHAR}
+          AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
+          AND VERSION = #{row.version,jdbcType=BIGINT}
+        <include refid="runnableStep" />
+        <include refid="previousStepsComplete" />
+        FOR UPDATE
+    </select>
+
+    <update id="claimStep">
+        UPDATE PEACH_TENANT_INIT_TASK
+        SET STATUS = 'RUNNING',
+            LEASE_OWNER = #{owner,jdbcType=VARCHAR},
+            LEASE_EXPIRE_TIME = #{leaseExpire,jdbcType=VARCHAR},
+            START_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE ID = #{row.id,jdbcType=VARCHAR}
+          AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
+          AND VERSION = #{row.version,jdbcType=BIGINT}
+        <include refid="runnableStep" />
+    </update>
+
+    <update id="completeStep">
+        UPDATE PEACH_TENANT_INIT_TASK
+        SET STATUS = 'SUCCESS',
+            LEASE_OWNER = NULL,
+            LEASE_EXPIRE_TIME = NULL,
+            NEXT_RETRY_TIME = NULL,
+            ERROR_CODE = NULL,
+            ERROR_MSG = NULL,
+            END_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE ID = #{row.id,jdbcType=VARCHAR}
+          AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
+          AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE', 'ENTITLEMENT', 'SETTING', 'CODE_RULE', 'MODULE_CHECK', 'ACTIVATE')
+          AND STATUS = 'RUNNING'
+          AND LEASE_OWNER = #{owner,jdbcType=VARCHAR}
+          AND VERSION = #{row.version,jdbcType=BIGINT} + 1
+          AND IS_DELETE = 0
+    </update>
+
+    <update id="recordStepFailure">
+        UPDATE PEACH_TENANT_INIT_TASK
+        SET STATUS = 'FAILED',
+            RETRY_COUNT = RETRY_COUNT + 1,
+            NEXT_RETRY_TIME = #{nextRetry,jdbcType=VARCHAR},
+            LEASE_OWNER = NULL,
+            LEASE_EXPIRE_TIME = NULL,
+            ERROR_CODE = CONCAT(#{row.taskCode,jdbcType=VARCHAR}, '_FAILED'),
+            ERROR_MSG = 'Tenant initialization step failed',
+            END_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE ID = #{row.id,jdbcType=VARCHAR}
+          AND TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = #{row.taskCode,jdbcType=VARCHAR}
+          AND VERSION = #{row.version,jdbcType=BIGINT}
+        <include refid="runnableStep" />
+    </update>
+
+    <select id="selectByTenantId" resultType="com.peach.auth.vo.TenantInitTaskVO">
+        SELECT <include refid="allColumnAlias" />
+        FROM PEACH_TENANT_INIT_TASK
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND IS_DELETE = 0
+        ORDER BY TASK_SEQ, ID
+    </select>
+
+    <update id="completeOwnerInvitation">
+        UPDATE PEACH_TENANT_INIT_TASK
+        SET STATUS = 'SUCCESS',
+            START_TIME = #{now,jdbcType=VARCHAR},
+            END_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE = 'AUTH_OWNER'
+          AND STATUS = 'PENDING'
+          AND IS_DELETE = 0
+    </update>
+
+    <update id="cancelUnfinished">
+        UPDATE PEACH_TENANT_INIT_TASK
+        SET STATUS = 'CANCELLED',
+            NEXT_RETRY_TIME = NULL,
+            LEASE_OWNER = NULL,
+            LEASE_EXPIRE_TIME = NULL,
+            END_TIME = #{now,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND STATUS IN ('PENDING', 'RUNNING', 'FAILED')
+          AND IS_DELETE = 0
+    </update>
+    <update id="retryExhausted">
+        UPDATE PEACH_TENANT_INIT_TASK
+        SET STATUS = 'PENDING',
+            RETRY_COUNT = 0,
+            NEXT_RETRY_TIME = NULL,
+            LEASE_OWNER = NULL,
+            LEASE_EXPIRE_TIME = NULL,
+            START_TIME = NULL,
+            END_TIME = NULL,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND TASK_CODE IN ('AUTH_ROOT', 'AUTH_ROLE', 'ENTITLEMENT', 'SETTING', 'CODE_RULE', 'MODULE_CHECK', 'ACTIVATE')
+          AND STATUS = 'FAILED'
+          AND RETRY_COUNT &gt;= MAX_RETRY
+          AND NEXT_RETRY_TIME IS NULL
+          AND IS_DELETE = 0
+    </update>
+</mapper>

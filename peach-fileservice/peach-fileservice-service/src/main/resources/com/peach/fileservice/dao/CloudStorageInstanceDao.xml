@@ -7,7 +7,8 @@
         SECRET_KEY,                                       ROOT_PATH,                                        DOMAIN,                                           PATH_STYLE_ACCESS,
         PUBLIC_READ,                                      EXTRA_JSON,                                       ENABLED,                                          BUILT_IN,
         REMARK,                                           CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
-        MODIFIER_ID
+        MODIFIER_ID,
+        AUTH_DOMAIN, DOMAIN_KEY, SCOPE_REF, IS_DELETE
     </sql>
 
     <sql id="allColumnAlias">
@@ -16,7 +17,8 @@
         SECRET_KEY as secretKey,                          ROOT_PATH as rootPath,                            DOMAIN as domain,                                 PATH_STYLE_ACCESS as pathStyleAccess,
         PUBLIC_READ as publicRead,                        EXTRA_JSON as extraJson,                          ENABLED as enabled,                               BUILT_IN as builtIn,
         REMARK as remark,                                 CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
-        MODIFIER_ID as modifierId
+        MODIFIER_ID as modifierId,
+        AUTH_DOMAIN as authDomain, DOMAIN_KEY as domainKey, SCOPE_REF as scopeRef, IS_DELETE as isDelete
     </sql>
 
     <sql id="allColumnValue">
@@ -25,7 +27,8 @@
         #{secretKey,jdbcType=VARCHAR},                   #{rootPath,jdbcType=VARCHAR},                    #{domain,jdbcType=VARCHAR},                      #{pathStyleAccess,jdbcType=INTEGER},
         #{publicRead,jdbcType=INTEGER},                  #{extraJson,jdbcType=VARCHAR},                   #{enabled,jdbcType=INTEGER},                    #{builtIn,jdbcType=INTEGER},
         #{remark,jdbcType=VARCHAR},                      #{createdTime,jdbcType=VARCHAR},                 #{creatorId,jdbcType=VARCHAR},                  #{modifyTime,jdbcType=VARCHAR},
-        #{modifierId,jdbcType=VARCHAR}
+        #{modifierId,jdbcType=VARCHAR},
+        #{authDomain}, #{domainKey}, #{scopeRef}, #{isDelete}
     </sql>
 
     <sql id="itemAllColumnValue">
@@ -34,7 +37,8 @@
         #{item.secretKey,jdbcType=VARCHAR},              #{item.rootPath,jdbcType=VARCHAR},               #{item.domain,jdbcType=VARCHAR},                #{item.pathStyleAccess,jdbcType=INTEGER},
         #{item.publicRead,jdbcType=INTEGER},             #{item.extraJson,jdbcType=VARCHAR},              #{item.enabled,jdbcType=INTEGER},               #{item.builtIn,jdbcType=INTEGER},
         #{item.remark,jdbcType=VARCHAR},                 #{item.createdTime,jdbcType=VARCHAR},           #{item.creatorId,jdbcType=VARCHAR},             #{item.modifyTime,jdbcType=VARCHAR},
-        #{item.modifierId,jdbcType=VARCHAR}
+        #{item.modifierId,jdbcType=VARCHAR},
+        #{item.authDomain}, #{item.domainKey}, #{item.scopeRef}, #{item.isDelete}
     </sql>
 
     <sql id="allColumnSet">
@@ -109,6 +113,7 @@
     </sql>
 
     <sql id="allColumnCond">
+        <include refid="trustedScope"/>
         <if test="tenantId != null and tenantId != ''">
             AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
         </if>
@@ -161,12 +166,14 @@
         UPDATE PEACH_STORAGE_INSTANCE SET
             <include refid="allColumnSet" />
         WHERE INSTANCE_ID = #{instanceId,jdbcType=VARCHAR}
+        <include refid="trustedScope"/>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_STORAGE_INSTANCE
+    <update id="delById" parameterType="string">
+        UPDATE PEACH_STORAGE_INSTANCE SET IS_DELETE = 1
         WHERE INSTANCE_ID = #{value,jdbcType=VARCHAR}
-    </delete>
+        <include refid="trustedScope"/>
+    </update>
 
     <delete id="delByIds" parameterType="java.util.List">
         DELETE FROM PEACH_STORAGE_INSTANCE
@@ -188,6 +195,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_STORAGE_INSTANCE
         WHERE INSTANCE_ID = #{value,jdbcType=VARCHAR}
+        <include refid="trustedScope"/>
     </select>
 
     <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.fileservice.vo.CloudStorageInstanceVO">
@@ -222,6 +230,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_STORAGE_INSTANCE
         <where>
+            <include refid="trustedScope"/>
             <if test="tenantId != null and tenantId != ''">
                 AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
             </if>
@@ -252,6 +261,13 @@
         <include refid="allColumnAlias" />
         FROM PEACH_STORAGE_INSTANCE
         WHERE ENABLED = 1
+        <include refid="trustedScope"/>
         ORDER BY CREATED_TIME DESC
     </select>
+    <sql id="trustedScope">
+        <bind name="actor" value="@com.peach.satoken.context.SecurityContextHolder@get()"/>
+        <bind name="trustedDomain" value="actor.authDomain == 'PLATFORM' ? 'PLATFORM' : 'TENANT:' + actor.tenantId"/>
+        AND DOMAIN_KEY = #{trustedDomain} AND IS_DELETE = 0
+        AND (SCOPE_REF = 'DOMAIN' OR SCOPE_REF = #{actor.orgId})
+    </sql>
 </mapper>

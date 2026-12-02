@@ -1,5 +1,7 @@
 package com.peach.satoken.constant;
 
+import com.peach.common.constant.SaTokenConstant;
+
 /**
  * Satoken常量。
  *
@@ -14,9 +16,37 @@ public final class SatokenConstant {
     }
 
     /**
-     * 用户上下文 Hash 缓存 Key 前缀。
+     * 全局用户基础资料 Hash 缓存 Key 前缀，不保存权限作用域。
      */
     public static final String USER_PROFILE_CACHE_PREFIX = "peach:security:user:profile:";
+
+    /** 按用户、租户及机构隔离的上下文缓存 Key 前缀。 */
+    public static final String USER_CONTEXT_CACHE_PREFIX = SaTokenConstant.USER_CONTEXT_CACHE_PREFIX;
+
+    /** 按用户、租户及机构隔离的按钮授权缓存 Key 前缀。 */
+    public static final String USER_BUTTON_RESOURCE_CACHE_PREFIX = "peach:security:user:button-resources:";
+
+    /**
+     * 生成已验证用户及租户机构范围的上下文缓存键。
+     * @param userId 用户业务 ID
+     * @param tenantId 租户业务 ID
+     * @param orgId 机构业务 ID
+     * @return 当前作用域缓存键
+     */
+    public static String userContextCacheKey(String userId, String tenantId, String orgId) {
+        return SaTokenConstant.userContextCacheKey(userId, tenantId, orgId);
+    }
+
+    /**
+     * 生成已验证用户及租户机构范围的按钮权限缓存键。
+     * @param userId 用户业务 ID
+     * @param tenantId 租户业务 ID
+     * @param orgId 机构业务 ID
+     * @return 当前作用域按钮授权键
+     */
+    public static String userButtonResourceCacheKey(String userId, String tenantId, String orgId) {
+        return USER_BUTTON_RESOURCE_CACHE_PREFIX + userId + ":" + tenantId + ":" + orgId;
+    }
 
     /**
      * 用户上下文 Hash 字段：用户ID。

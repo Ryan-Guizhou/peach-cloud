@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.AuthorizationDao">
+    <select id="paths" resultType="com.peach.auth.vo.AuthorizationPathVO">
+        SELECT DISTINCT
+            p.ID as assignmentId, r.ROLE_ID as roleId, r.TENANT_ID as tenantId, p.USER_ID as userId,
+            p.SCOPE_TYPE as scopeType, p.SCOPE_REF as scopeRef, anchor.ORG_PATH as anchorPath,
+            LEAST(COALESCE(p.END_TIME, '9999-12-31 23:59:59'), COALESCE(r.END_TIME, '9999-12-31 23:59:59'),
+                COALESCE(af.END_TIME, '9999-12-31 23:59:59'), COALESCE(ar.END_TIME, '9999-12-31 23:59:59'),
+                COALESCE(tf.END_TIME, '9999-12-31 23:59:59'), COALESCE(tr.END_TIME, '9999-12-31 23:59:59')) as expiresAt,
+            CASE WHEN r.ROLE_KEY = 'TENANT_ADMIN' AND r.ROLE_TYPE = 'SYSTEM' THEN 'TENANT_ALL'
+                 ELSE ds.DATA_SCOPE END as dataScope,
+            work_org.ORG_PATH as workOrgPath, ds.POLICY_CODE as policyCode, ds.POLICY_CONFIG as policyConfig,
+            CASE WHEN r.ROLE_KEY = 'TENANT_ADMIN' AND r.ROLE_TYPE = 'SYSTEM' AND d.IS_PRIVILEGED = 0 THEN 1
+                 WHEN af.CAN_DELEGATE = 1 AND ar.CAN_DELEGATE = 1 THEN 1 ELSE 0 END as canDelegate
+        FROM PEACH_AUTH_PARTY p
+        JOIN PEACH_ROLE r ON r.ROLE_ID = p.ROLE_ID AND r.TENANT_ID = p.TENANT_ID
+        JOIN PEACH_USER u ON u.USER_ID = p.USER_ID
+        JOIN PEACH_TENANT_MEMBER m ON m.TENANT_ID = r.TENANT_ID AND m.USER_ID = u.USER_ID
+        JOIN PEACH_TENANT t ON t.TENANT_ID = r.TENANT_ID
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = t.TENANT_ID
+        JOIN PEACH_FUNCTION f ON f.FUNC_ID = tf.FUNC_ID AND f.TENANT_ID IS NULL
+        JOIN PEACH_RESOURCE d ON d.FUNC_ID = f.FUNC_ID AND d.TENANT_ID IS NULL
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = t.TENANT_ID AND tr.RESOURCE_ID = d.RESOURCE_ID
+        LEFT JOIN PEACH_AUTH_FUNCTION af ON af.ROLE_ID = r.ROLE_ID AND af.FUNC_ID = f.FUNC_ID
+          AND af.STATE IN ('ENABLE', 'ENABLED') AND COALESCE(af.IS_DELETE, 0) = 0
+          AND (af.START_TIME IS NULL OR af.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (af.END_TIME IS NULL OR af.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+        LEFT JOIN PEACH_AUTH_RESOURCE ar ON ar.ROLE_ID = r.ROLE_ID AND ar.FUNC_ID = f.FUNC_ID
+          AND ar.DEFINITION_RESOURCE_ID = d.RESOURCE_ID AND ar.OP_TYPE = 'API'
+          AND ar.STATE = 'ENABLED' AND COALESCE(ar.IS_DELETE, 0) = 0
+          AND (ar.START_TIME IS NULL OR ar.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (ar.END_TIME IS NULL OR ar.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+        LEFT JOIN PEACH_ROLE_DATA_SCOPE ds ON ds.ROLE_ID = r.ROLE_ID AND ds.BUSINESS_CODE = #{business}
+          AND ds.OPERATION_CODE = #{operation} AND ds.STATUS = 'ENABLE' AND ds.IS_DELETE = 0
+        LEFT JOIN PEACH_ORGANIZATION anchor ON anchor.TENANT_ID = r.TENANT_ID AND anchor.ORG_ID = p.SCOPE_REF
+          AND anchor.STATUS IN ('ENABLE', '1') AND COALESCE(anchor.IS_DELETE, 0) = 0
+        LEFT JOIN PEACH_ORGANIZATION work_org ON work_org.TENANT_ID = r.TENANT_ID AND work_org.ORG_ID = #{actor.orgId}
+          AND work_org.STATUS IN ('ENABLE', '1') AND COALESCE(work_org.IS_DELETE, 0) = 0
+        WHERE p.USER_ID = #{actor.userId} AND r.TENANT_ID = #{actor.tenantId}
+          AND p.AUTH_DOMAIN = 'TENANT' AND p.PARTY_TYPE = 'USER' AND p.STATUS = 'ENABLE' AND COALESCE(p.IS_DELETE, 0) = 0
+          AND (p.START_TIME IS NULL OR p.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (p.END_TIME IS NULL OR p.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND r.STATUS = 'ENABLE' AND COALESCE(r.IS_DELETE, 0) = 0
+          AND (r.START_TIME IS NULL OR r.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (r.END_TIME IS NULL OR r.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND m.STATUS = 'ENABLE' AND COALESCE(m.IS_DELETE, 0) = 0
+          AND u.STATUS IN ('ENABLE', '1') AND COALESCE(u.IS_DELETE, 0) = 0
+          AND (u.START_DATE IS NULL OR u.START_DATE = '' OR u.START_DATE &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (u.END_DATE IS NULL OR u.END_DATE = '' OR u.END_DATE &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (u.INVLIDATE IS NULL OR u.INVLIDATE = '' OR u.INVLIDATE &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND t.STATUS = 'ACTIVE' AND t.INIT_STATUS = 'SUCCESS' AND t.DELETED = 0
+          AND ((p.SCOPE_TYPE = 'TENANT' AND p.SCOPE_REF = t.TENANT_ID)
+            OR (t.ORG_MODE != 'NONE' AND p.SCOPE_TYPE IN ('ORG', 'ORG_SUBTREE') AND anchor.ORG_ID IS NOT NULL))
+          AND f.FUNC_SCOPE IN ('TENANT', 'SHARED') AND f.IS_GRANTABLE = 1
+          AND COALESCE(f.IS_DISABLE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0
+          AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED') AND d.IS_GRANTABLE = 1 AND d.RESOURCE_TYPE = 'API'
+          AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+          AND tf.STATE = 'ENABLED' AND COALESCE(tf.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND tr.STATE = 'ENABLED' AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND ((r.ROLE_KEY = 'TENANT_ADMIN' AND r.ROLE_TYPE = 'SYSTEM' AND d.IS_PRIVILEGED = 0)
+            OR (af.ID IS NOT NULL AND ar.RESOURCE_ID IS NOT NULL AND ds.ID IS NOT NULL))
+          AND d.RESOURCE_CODE IN
+          <foreach collection="resources" item="code" open="(" separator="," close=")">#{code}</foreach>
+        LIMIT 1025
+    </select>
+
+    <select id="fields" resultType="com.peach.satoken.data.FieldGrant">
+        SELECT fa.FIELD_CODE as fieldCode, fa.VIEW_MODE as viewMode,
+               fa.IS_EDITABLE as editable, fa.CAN_DELEGATE as delegable, fa.END_TIME as endTime
+        FROM PEACH_ROLE_FIELD_AUTH fa
+        JOIN PEACH_RESOURCE d ON d.RESOURCE_TYPE = 'FIELD'
+          AND d.RESOURCE_CODE = CONCAT(fa.BUSINESS_CODE, ':', fa.FIELD_CODE)
+          AND d.TENANT_ID IS NULL AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED')
+        JOIN PEACH_FUNCTION f ON f.FUNC_ID = d.FUNC_ID AND f.TENANT_ID IS NULL
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = f.FUNC_ID AND tf.TENANT_ID = #{tenantId}
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.RESOURCE_ID = d.RESOURCE_ID AND tr.TENANT_ID = tf.TENANT_ID
+        WHERE fa.ROLE_ID = #{roleId} AND fa.BUSINESS_CODE = #{business} AND fa.OPERATION_CODE = #{operation}
+          AND fa.STATE = 'ENABLED' AND fa.IS_DELETE = 0
+          AND (fa.START_TIME IS NULL OR fa.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (fa.END_TIME IS NULL OR fa.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND d.IS_GRANTABLE = 1 AND COALESCE(d.IS_DISABLE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+          AND f.IS_GRANTABLE = 1 AND COALESCE(f.IS_DISABLE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0
+          AND tf.STATE = 'ENABLED' AND COALESCE(tf.IS_DELETE, 0) = 0
+          AND tr.STATE = 'ENABLED' AND COALESCE(tr.IS_DELETE, 0) = 0
+          AND (tf.START_TIME IS NULL OR tf.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tf.END_TIME IS NULL OR tf.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.START_TIME IS NULL OR tr.START_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+          AND (tr.END_TIME IS NULL OR tr.END_TIME &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+    </select>
+
+    <select id="countOrganizations" resultType="int">
+        SELECT COUNT(*) FROM PEACH_ORGANIZATION
+        WHERE TENANT_ID = #{tenantId} AND STATUS IN ('ENABLE', '1') AND COALESCE(IS_DELETE, 0) = 0
+          AND ORG_ID IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+</mapper>

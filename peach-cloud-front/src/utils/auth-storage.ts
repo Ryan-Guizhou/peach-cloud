@@ -1,4 +1,4 @@
-import type { AuthSession, LoginInfo } from '../types/auth'
+import type { AuthDomain, AuthSession, LoginInfo } from '../types/auth'
 
 const SESSION_KEY = 'peach.auth.session.v1'
 const LOGIN_INFO_KEY = 'peach.auth.loginInfo.v1'
@@ -46,6 +46,18 @@ function parsePermissionSnapshot(value: unknown): LoginInfo['permissionSnapshot'
   }
 }
 
+function readScope(value: Record<string, unknown>): { authDomain: AuthDomain; memberId?: string; tenantId: string; orgId: string } | null {
+  if (value.authDomain === 'PLATFORM') {
+    if (!isRequiredString(value.memberId) || (value.tenantId != null && value.tenantId !== '')
+      || (value.orgId != null && value.orgId !== '')) return null
+    return { authDomain: 'PLATFORM', memberId: value.memberId as string, tenantId: '', orgId: '' }
+  }
+  if (value.authDomain != null && value.authDomain !== 'TENANT') return null
+  const tenantId = normalizeRequiredString(value.tenantId)
+  const orgId = normalizeRequiredString(value.orgId)
+  return tenantId && orgId ? { authDomain: 'TENANT', tenantId, orgId } : null
+}
+
 function parseSession(raw: string | null): AuthSession | null {
   if (!raw) {
     return null
@@ -58,9 +70,8 @@ function parseSession(raw: string | null): AuthSession | null {
     const token = normalizeRequiredString(value.token)
     const userId = normalizeRequiredString(value.userId)
     const userName = normalizeRequiredString(value.userName)
-    const tenantId = normalizeRequiredString(value.tenantId)
-    const orgId = normalizeRequiredString(value.orgId)
-    if (!token || !userId || !userName || !tenantId || !orgId) {
+    const scope = readScope(value)
+    if (!token || !userId || !userName || !scope) {
       return null
     }
     if (value.expiresAt <= Date.now()) {
@@ -70,9 +81,8 @@ function parseSession(raw: string | null): AuthSession | null {
       token,
       userId,
       userName,
-      tenantId,
+      ...scope,
       tenantName: normalizeOptionalString(value.tenantName),
-      orgId,
       orgName: normalizeOptionalString(value.orgName),
       expiresAt: value.expiresAt,
     }
@@ -97,7 +107,8 @@ export function readAuthSession(): AuthSession | null {
 }
 
 export function readAuthLoginInfo(): LoginInfo | null {
-  if (!readAuthSession()) {
+  const session = readAuthSession()
+  if (!session) {
     return null
   }
   const raw = window.localStorage.getItem(LOGIN_INFO_KEY) ?? window.sessionStorage.getItem(LOGIN_INFO_KEY)
@@ -106,22 +117,28 @@ export function readAuthLoginInfo(): LoginInfo | null {
   }
   try {
     const value: unknown = JSON.parse(raw)
-    if (!isRecord(value)
+    if (!isRecord(value)) return null
+    const scope = readScope(value)
+    if (!scope
       || !isRequiredString(value.token)
       || !isRequiredString(value.userId)
       || !isRequiredString(value.userName)
-      || !isRequiredString(value.tenantId)
-      || !isRequiredString(value.orgId)) {
+      || value.token !== session.token
+      || value.userId !== session.userId
+      || scope.authDomain !== session.authDomain
+      || scope.memberId !== session.memberId
+      || scope.tenantId !== session.tenantId
+      || scope.orgId !== session.orgId) {
       return null
     }
     return {
       defaultRoute: normalizeOptionalString(value.defaultRoute),
       userId: value.userId,
-      userName: value.userName,
-      tenantId: value.tenantId,
+      userName: value.userName as string,
+      ...scope,
+      platformAvailable: value.platformAvailable === true,
       tenantCode: normalizeOptionalString(value.tenantCode),
       tenantName: normalizeOptionalString(value.tenantName),
-      orgId: value.orgId,
       orgCode: normalizeOptionalString(value.orgCode),
       orgName: normalizeOptionalString(value.orgName),
       token: value.token,

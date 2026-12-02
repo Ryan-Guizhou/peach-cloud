@@ -1,7 +1,9 @@
 package com.peach.auth.service.support;
 
 import com.peach.auth.dao.UserOrgDao;
+import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
+import java.util.Objects;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Indexed;
 import org.springframework.transaction.annotation.Isolation;
@@ -30,7 +32,11 @@ public class TenantLoginAvailability {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, readOnly = true)
     public boolean isAvailable(String userId, String tenantId, String orgId) {
+        if (StringUtil.isBlank(userId) || StringUtil.isBlank(tenantId)) {
+            return false;
+        }
         var bindings = userOrgDao.selectByUserIdAndTenantId(userId, tenantId);
-        return bindings != null && bindings.stream().anyMatch(binding -> orgId.equals(binding.getOrgId()));
+        return bindings != null && bindings.stream().anyMatch(binding -> binding != null
+                && tenantId.equals(binding.getTenantId()) && Objects.equals(orgId, binding.getOrgId()));
     }
 }

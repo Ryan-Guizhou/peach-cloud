@@ -14,6 +14,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 基于 Redis Lua 的登录失败锁定实现。
@@ -110,7 +111,7 @@ public class LoginLockServiceImpl implements LoginLockService {
     public LoginLockStatusVO checkLock(String account) {
         LoginLockStatusVO status = new LoginLockStatusVO();
         if (StringUtil.isBlank(account)) {
-            return status;
+            throw new IllegalArgumentException("Login account is required");
         }
         List<?> result = stringRedisTemplate.execute(
                 CHECK_LOCK_SCRIPT,
@@ -124,7 +125,7 @@ public class LoginLockServiceImpl implements LoginLockService {
     public LoginLockStatusVO recordFailure(String account) {
         LoginLockStatusVO status = new LoginLockStatusVO();
         if (StringUtil.isBlank(account)) {
-            return status;
+            throw new IllegalArgumentException("Login account is required");
         }
         List<?> result = stringRedisTemplate.execute(
                 RECORD_FAILURE_SCRIPT,
@@ -144,44 +145,93 @@ public class LoginLockServiceImpl implements LoginLockService {
         }
     }
 
+    /**
+     * 解析明确的Redis脚本返回协议。未知结果属于基础设施故障，不允许继续认证。
+     * @param status 待返回的锁定状态
+     * @param result Redis脚本结果
+     * @param afterFailure 是否为登记失败的结果
+     */
     private void populateStatus(LoginLockStatusVO status, List<?> result, boolean afterFailure) {
         if (result == null || result.isEmpty()) {
-            return;
+            throw new IllegalStateException("Login lock status is unavailable");
         }
-        if ("LOCKED".equals(String.valueOf(result.get(0)))) {
-            status.setLocked(true);
-            if ("PERMANENT".equals(String.valueOf(result.get(1)))) {
-                status.setPermanent(true);
-                status.setFailCount(PERMANENT_THRESHOLD);
-            } else {
-                long lockUntil = Long.parseLong(String.valueOf(result.get(2)));
-                status.setLockUntilEpochMs(lockUntil);
-                status.setRemainingLockSeconds(Math.max(0L, (lockUntil - System.currentTimeMillis()) / 1000L));
-                if (result.size() > 3) {
-                    status.setFailCount(Integer.parseInt(String.valueOf(result.get(3))));
-                }
-            }
-            return;
-        }
-        if (afterFailure && result.size() >= 3) {
-            status.setFailCount(Integer.parseInt(String.valueOf(result.get(0))));
-            int permanentFlag = Integer.parseInt(String.valueOf(result.get(2)));
-            if (permanentFlag == 1) {
-                status.setLocked(true);
-                status.setPermanent(true);
+
+        if (!afterFailure) {
+            if (result.size() == 1 && "OK".equals(result.get(0))) {
                 return;
             }
-            long lockUntil = Long.parseLong(String.valueOf(result.get(1)));
-            if (lockUntil > 0) {
-                status.setLocked(true);
-                status.setLockUntilEpochMs(lockUntil);
-                status.setRemainingLockSeconds(Math.max(0L, (lockUntil - System.currentTimeMillis()) / 1000L));
+            if (result.size() != 4 || !"LOCKED".equals(result.get(0))) {
+                throw new IllegalStateException("Invalid login lock status");
             }
+
+            String lockType = String.valueOf(result.get(1));
+            if ("PERMANENT".equals(lockType)) {
+                status.setLocked(true);
+                status.setPermanent(true);
+                status.setFailCount(PERMANENT_THRESHOLD);
+                return;
+            }
+            if (!"TEMPORARY".equals(lockType)) {
+                throw new IllegalStateException("Invalid login lock type");
+            }
+
+            long lockUntil = Long.parseLong(String.valueOf(result.get(2)));
+            int failCount = Integer.parseInt(String.valueOf(result.get(3)));
+            if (lockUntil <= 0 || failCount < LOCK_THRESHOLD || failCount >= PERMANENT_THRESHOLD) {
+                throw new IllegalStateException("Invalid temporary login lock");
+            }
+            status.setFailCount(failCount);
+            applyTemporaryLock(status, lockUntil);
+            return;
+        }
+
+        if (result.size() != 3) {
+            throw new IllegalStateException("Invalid login failure result");
+        }
+        int failCount = Integer.parseInt(String.valueOf(result.get(0)));
+        long lockUntil = Long.parseLong(String.valueOf(result.get(1)));
+        int permanentFlag = Integer.parseInt(String.valueOf(result.get(2)));
+        if (failCount <= 0 || (permanentFlag != 0 && permanentFlag != 1)) {
+            throw new IllegalStateException("Invalid login failure status");
+        }
+
+        status.setFailCount(failCount);
+        if (permanentFlag == 1) {
+            if (failCount < PERMANENT_THRESHOLD || lockUntil != -1) {
+                throw new IllegalStateException("Invalid permanent login lock");
+            }
+            status.setLocked(true);
+            status.setPermanent(true);
+            return;
+        }
+
+        if (failCount >= PERMANENT_THRESHOLD || (failCount < LOCK_THRESHOLD && lockUntil != 0)
+                || (failCount >= LOCK_THRESHOLD && lockUntil <= 0)) {
+            throw new IllegalStateException("Invalid login failure lock");
+        }
+        if (lockUntil > 0) {
+            applyTemporaryLock(status, lockUntil);
         }
     }
 
+    /**
+     * 设置已验证的临时锁定截止时间。
+     * @param status 锁定状态
+     * @param lockUntil 截止毫秒时间戳
+     */
+    private void applyTemporaryLock(LoginLockStatusVO status, long lockUntil) {
+        status.setLocked(true);
+        status.setLockUntilEpochMs(lockUntil);
+        status.setRemainingLockSeconds(Math.max(0L, (lockUntil - System.currentTimeMillis()) / 1000L));
+    }
+
+    /**
+     * 构造与进程默认语言环境无关的账号锁键。
+     * @param account 登录账号
+     * @return Redis键
+     */
     private String buildKey(String account) {
-        return KEY_PREFIX + sha256(StringUtil.trim(account).toLowerCase());
+        return KEY_PREFIX + sha256(StringUtil.trim(account).toLowerCase(Locale.ROOT));
     }
 
     private static String sha256(String value) {

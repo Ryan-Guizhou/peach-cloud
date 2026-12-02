@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.TenantEntitlementDao">
+    <select id="lockRequiredFunctions" resultType="com.peach.auth.vo.FunctionVO">
+        SELECT FUNC_ID as funcId, FUNC_CODE as funcCode,
+               PARENT_FUNC_ID as parentFuncId, FUNC_SCOPE as funcScope,
+               IS_GRANTABLE as isGrantable, IS_REQUIRED as isRequired,
+               IS_DISABLE as isDisable, IS_DELETE as isDelete, VERSION as version
+        FROM PEACH_FUNCTION
+        WHERE TENANT_ID IS NULL AND IS_REQUIRED = 1 AND COALESCE(IS_DELETE, 0) = 0
+        ORDER BY FUNC_ID
+        FOR UPDATE
+    </select>
+
+    <select id="lockRequiredResources" resultType="com.peach.auth.vo.ResourceVO">
+        SELECT RESOURCE_ID as resourceId, FUNC_ID as funcId, FUNC_CODE as funcCode,
+               RESOURCE_TYPE as resourceType, RESOURCE_CODE as resourceCode,
+               RESOURCE_NAME as resourceName, RESOURCE_SCOPE as resourceScope, IS_GRANTABLE as isGrantable,
+               IS_REQUIRED as isRequired, IS_PRIVILEGED as isPrivileged,
+               IS_DISABLE as isDisable, IS_DELETE as isDelete, VERSION as version
+        FROM PEACH_RESOURCE
+        WHERE TENANT_ID IS NULL AND IS_REQUIRED = 1 AND COALESCE(IS_DELETE, 0) = 0
+        ORDER BY RESOURCE_ID
+        FOR UPDATE
+    </select>
+
+    <insert id="insertInitialFunction">
+        INSERT INTO PEACH_TENANT_FUNCTION (
+            ID, TENANT_ID, FUNC_ID, STATE,
+                GRANT_SOURCE, GRANT_TIME, CREATED_TIME
+        )
+        SELECT #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{funcId,jdbcType=VARCHAR},
+               'ENABLED', 'INIT', #{now,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR}
+        FROM DUAL
+        WHERE NOT EXISTS (
+            SELECT 1 FROM PEACH_TENANT_FUNCTION
+            WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND FUNC_ID = #{funcId,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <insert id="insertInitialResource">
+        INSERT INTO PEACH_TENANT_RESOURCE (
+            ID, TENANT_ID, RESOURCE_ID, STATE,
+                GRANT_SOURCE, GRANT_TIME, CREATED_TIME
+        )
+        SELECT #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{resourceId,jdbcType=VARCHAR},
+               'ENABLED', 'INIT', #{now,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR}
+        FROM DUAL
+        WHERE NOT EXISTS (
+            SELECT 1 FROM PEACH_TENANT_RESOURCE
+            WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND RESOURCE_ID = #{resourceId,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <select id="countEnabledFunction" resultType="int">
+        SELECT COUNT(*) FROM PEACH_TENANT_FUNCTION
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND FUNC_ID = #{funcId,jdbcType=VARCHAR}
+          AND STATE = 'ENABLED' AND IS_DELETE = 0
+          AND (START_TIME IS NULL OR START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (END_TIME IS NULL OR END_TIME &gt; #{now,jdbcType=VARCHAR})
+    </select>
+
+    <select id="countEnabledResource" resultType="int">
+        SELECT COUNT(*) FROM PEACH_TENANT_RESOURCE
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND RESOURCE_ID = #{resourceId,jdbcType=VARCHAR}
+          AND STATE = 'ENABLED' AND IS_DELETE = 0
+          AND (START_TIME IS NULL OR START_TIME &lt;= #{now,jdbcType=VARCHAR})
+          AND (END_TIME IS NULL OR END_TIME &gt; #{now,jdbcType=VARCHAR})
+    </select>
+
+    <select id="selectFunctionCapabilities" resultType="com.peach.auth.vo.TenantCapabilityVO">
+        SELECT
+        d.FUNC_ID as definitionId,                        d.FUNC_CODE as definitionCode,                    d.FUNC_NAME as definitionName,                    d.PARENT_FUNC_ID as parentDefinitionId,
+        d.FUNC_SCOPE as definitionScope,                  d.IS_GRANTABLE as isGrantable,                    d.IS_REQUIRED as isRequired,                      d.IS_DISABLE as isDisable,
+        d.IS_DELETE as isDelete,                          d.TENANT_ID as definitionTenantId,                g.ID as entitlementId,                            g.STATE as state,
+        g.VERSION as version,                             g.GRANT_SOURCE as grantSource,                    g.START_TIME as startTime,                        g.END_TIME as endTime,
+        g.GRANT_TIME as grantTime,                        g.IS_DELETE as entitlementDeleted
+        FROM PEACH_FUNCTION d
+        LEFT JOIN PEACH_TENANT_FUNCTION g
+          ON g.FUNC_ID = d.FUNC_ID AND g.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+        WHERE ((d.TENANT_ID IS NULL AND COALESCE(d.IS_DELETE, 0) = 0 AND d.FUNC_SCOPE IN ('TENANT', 'SHARED'))
+            OR (g.ID IS NOT NULL AND (d.TENANT_ID IS NULL OR d.TENANT_ID = #{tenantId,jdbcType=VARCHAR})))
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword,jdbcType=VARCHAR}, d.FUNC_CODE) &gt; 0
+              OR LOCATE(#{keyword,jdbcType=VARCHAR}, d.FUNC_NAME) &gt; 0)
+        </if>
+        ORDER BY d.FUNC_CODE, d.FUNC_ID
+    </select>
+
+    <select id="lockFunctionEntitlement" resultType="com.peach.auth.vo.TenantCapabilityVO">
+        SELECT ID as entitlementId, STATE as state, VERSION as version, IS_DELETE as entitlementDeleted,
+               START_TIME as startTime, END_TIME as endTime
+        FROM PEACH_TENANT_FUNCTION
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND FUNC_ID = #{definitionId,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertManualFunction">
+        INSERT INTO PEACH_TENANT_FUNCTION (
+            ID, TENANT_ID, FUNC_ID, STATE,
+            GRANT_SOURCE, GRANT_TIME, GRANT_USER_ID, CREATED_TIME,
+            CREATOR_ID, VERSION, IS_DELETE
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{definitionId,jdbcType=VARCHAR}, 'ENABLED',
+            'MANUAL', #{now,jdbcType=VARCHAR}, #{actorId,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR},
+            #{actorId,jdbcType=VARCHAR}, 0, 0
+        )
+    </insert>
+
+    <update id="updateFunctionEntitlement">
+        UPDATE PEACH_TENANT_FUNCTION
+        SET STATE = #{state,jdbcType=VARCHAR},
+            <if test="state == 'ENABLED'">
+                GRANT_SOURCE = 'MANUAL',
+                GRANT_USER_ID = #{actorId,jdbcType=VARCHAR},
+                GRANT_TIME = #{now,jdbcType=VARCHAR},
+                START_TIME = NULL,
+                END_TIME = NULL,
+            </if>
+            VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND FUNC_ID = #{definitionId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND IS_DELETE = 0
+    </update>
+
+    <select id="selectResourceCapabilities" resultType="com.peach.auth.vo.TenantCapabilityVO">
+        SELECT
+        d.RESOURCE_ID as definitionId,                    d.RESOURCE_CODE as definitionCode,                d.RESOURCE_NAME as definitionName,                d.FUNC_ID as parentDefinitionId,
+        d.RESOURCE_SCOPE as definitionScope,              d.RESOURCE_TYPE as resourceType,                  d.IS_PRIVILEGED as isPrivileged,                  d.IS_GRANTABLE as isGrantable,
+        d.IS_REQUIRED as isRequired,                      d.IS_DISABLE as isDisable,                        d.IS_DELETE as isDelete,                          d.TENANT_ID as definitionTenantId,
+        g.ID as entitlementId,                            g.STATE as state,                                 g.VERSION as version,                             g.GRANT_SOURCE as grantSource,
+        g.START_TIME as startTime,                        g.END_TIME as endTime,                            g.GRANT_TIME as grantTime,                        g.IS_DELETE as entitlementDeleted
+        FROM PEACH_RESOURCE d
+        LEFT JOIN PEACH_TENANT_RESOURCE g
+          ON g.RESOURCE_ID = d.RESOURCE_ID AND g.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+        WHERE ((d.TENANT_ID IS NULL AND COALESCE(d.IS_DELETE, 0) = 0 AND d.RESOURCE_SCOPE IN ('TENANT', 'SHARED'))
+            OR (g.ID IS NOT NULL AND (d.TENANT_ID IS NULL OR d.TENANT_ID = #{tenantId,jdbcType=VARCHAR})))
+        <if test="keyword != null and keyword != ''">
+            AND (LOCATE(#{keyword,jdbcType=VARCHAR}, d.RESOURCE_CODE) &gt; 0
+              OR LOCATE(#{keyword,jdbcType=VARCHAR}, d.RESOURCE_NAME) &gt; 0)
+        </if>
+        ORDER BY d.RESOURCE_CODE, d.RESOURCE_ID
+    </select>
+
+    <select id="lockResourceEntitlement" resultType="com.peach.auth.vo.TenantCapabilityVO">
+        SELECT ID as entitlementId, STATE as state, VERSION as version, IS_DELETE as entitlementDeleted,
+               START_TIME as startTime, END_TIME as endTime
+        FROM PEACH_TENANT_RESOURCE
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND RESOURCE_ID = #{definitionId,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertManualResource">
+        INSERT INTO PEACH_TENANT_RESOURCE (
+            ID, TENANT_ID, RESOURCE_ID, STATE,
+            GRANT_SOURCE, GRANT_TIME, GRANT_USER_ID, CREATED_TIME,
+            CREATOR_ID, VERSION, IS_DELETE
+        ) VALUES (
+            #{id,jdbcType=VARCHAR}, #{tenantId,jdbcType=VARCHAR}, #{definitionId,jdbcType=VARCHAR}, 'ENABLED',
+            'MANUAL', #{now,jdbcType=VARCHAR}, #{actorId,jdbcType=VARCHAR}, #{now,jdbcType=VARCHAR},
+            #{actorId,jdbcType=VARCHAR}, 0, 0
+        )
+    </insert>
+
+    <update id="updateResourceEntitlement">
+        UPDATE PEACH_TENANT_RESOURCE
+        SET STATE = #{state,jdbcType=VARCHAR},
+            <if test="state == 'ENABLED'">
+                GRANT_SOURCE = 'MANUAL',
+                GRANT_USER_ID = #{actorId,jdbcType=VARCHAR},
+                GRANT_TIME = #{now,jdbcType=VARCHAR},
+                START_TIME = NULL,
+                END_TIME = NULL,
+            </if>
+            VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR},
+            MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND RESOURCE_ID = #{definitionId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT}
+          AND IS_DELETE = 0
+    </update>
+
+    <select id="countEnabledDependents" resultType="int">
+        SELECT (
+            SELECT COUNT(*)
+            FROM PEACH_TENANT_FUNCTION tf
+            JOIN PEACH_FUNCTION f ON f.FUNC_ID = tf.FUNC_ID
+            WHERE tf.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+              AND f.PARENT_FUNC_ID = #{definitionId,jdbcType=VARCHAR}
+              AND f.TENANT_ID IS NULL
+              AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+        ) + (
+            SELECT COUNT(*)
+            FROM PEACH_TENANT_RESOURCE tr
+            JOIN PEACH_RESOURCE r ON r.RESOURCE_ID = tr.RESOURCE_ID
+            WHERE tr.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+              AND r.FUNC_ID = #{definitionId,jdbcType=VARCHAR}
+              AND r.TENANT_ID IS NULL
+              AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
+        )
+    </select>
+
+    <sql id="initialRoleFunctionIdentity">
+        af.TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+        AND af.ORG_ID = #{row.orgId,jdbcType=VARCHAR}
+        AND af.ROLE_ID = #{row.roleId,jdbcType=VARCHAR}
+        AND af.FUNC_ID = #{row.funcId,jdbcType=VARCHAR}
+    </sql>
+
+    <sql id="initialRoleFunctionEffective">
+        AND af.PARTY_CODE = #{row.partyCode,jdbcType=VARCHAR}
+        AND af.FUNC_CODE = #{row.funcCode,jdbcType=VARCHAR}
+        AND af.PARTY_TYPE = 'ROLE'
+        AND af.STATE = 'ENABLE'
+        AND af.CAN_DELEGATE = 0
+        AND COALESCE(af.IS_DELETE, 0) = 0
+        AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+        AND tf.START_TIME IS NULL AND tf.END_TIME IS NULL
+    </sql>
+
+    <insert id="insertInitialRoleFunction">
+        INSERT INTO PEACH_AUTH_FUNCTION (
+            ID, TENANT_ID, ORG_ID, PARTY_CODE,
+            PARTY_TYPE, ROLE_ID, FUNC_ID, FUNC_CODE,
+            STATE, CAN_DELEGATE, IS_DELETE, CREATED_TIME,
+            CREATOR_ID
+        )
+        SELECT
+            #{row.id,jdbcType=VARCHAR}, #{row.tenantId,jdbcType=VARCHAR}, #{row.orgId,jdbcType=VARCHAR}, #{row.partyCode,jdbcType=VARCHAR},
+            'ROLE', #{row.roleId,jdbcType=VARCHAR}, #{row.funcId,jdbcType=VARCHAR}, #{row.funcCode,jdbcType=VARCHAR},
+            'ENABLE', 0, 0, #{row.createdTime,jdbcType=VARCHAR},
+            #{row.creatorId,jdbcType=VARCHAR}
+        FROM PEACH_TENANT_FUNCTION tf
+        WHERE tf.TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND tf.FUNC_ID = #{row.funcId,jdbcType=VARCHAR}
+          AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+          AND tf.START_TIME IS NULL AND tf.END_TIME IS NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM PEACH_AUTH_FUNCTION af
+              WHERE <include refid="initialRoleFunctionIdentity" />
+          )
+    </insert>
+
+    <select id="countInitialRoleFunction" resultType="int">
+        SELECT COUNT(*) FROM PEACH_AUTH_FUNCTION af
+        JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = af.TENANT_ID AND tf.FUNC_ID = af.FUNC_ID
+        WHERE <include refid="initialRoleFunctionIdentity" />
+        <include refid="initialRoleFunctionEffective" />
+    </select>
+
+    <sql id="initialRoleResourceIdentity">
+        a.TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+        AND a.ORG_ID = #{row.orgId,jdbcType=VARCHAR}
+        AND a.ROLE_ID = #{row.roleId,jdbcType=VARCHAR}
+        AND a.FUNC_ID = #{row.funcId,jdbcType=VARCHAR}
+        AND a.DEFINITION_RESOURCE_ID = #{row.definitionResourceId,jdbcType=VARCHAR}
+    </sql>
+
+    <insert id="insertInitialRoleResource">
+        INSERT INTO PEACH_AUTH_RESOURCE (
+            RESOURCE_ID, TENANT_ID, ORG_ID, PARTY_CODE,
+            ROLE_ID, FUNC_ID, DEFINITION_RESOURCE_ID, FUNC_CODE,
+            OP_TYPE, RESOURCE_CODE, RESOURCE_NAME, CAN_DELEGATE,
+            IS_DELETE, CREATED_TIME, CREATOR_ID
+        )
+        SELECT
+            #{row.resourceId,jdbcType=VARCHAR}, #{row.tenantId,jdbcType=VARCHAR}, #{row.orgId,jdbcType=VARCHAR}, #{row.partyCode,jdbcType=VARCHAR},
+            #{row.roleId,jdbcType=VARCHAR}, #{row.funcId,jdbcType=VARCHAR}, #{row.definitionResourceId,jdbcType=VARCHAR}, #{row.funcCode,jdbcType=VARCHAR},
+            #{row.opType,jdbcType=VARCHAR}, #{row.resourceCode,jdbcType=VARCHAR}, #{row.resourceName,jdbcType=VARCHAR}, 0,
+            0, #{row.createdTime,jdbcType=VARCHAR}, #{row.creatorId,jdbcType=VARCHAR}
+        FROM PEACH_TENANT_RESOURCE tr
+        WHERE tr.TENANT_ID = #{row.tenantId,jdbcType=VARCHAR}
+          AND tr.RESOURCE_ID = #{row.definitionResourceId,jdbcType=VARCHAR}
+          AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
+          AND tr.START_TIME IS NULL AND tr.END_TIME IS NULL
+          AND EXISTS (
+              SELECT 1 FROM PEACH_AUTH_FUNCTION af
+              JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = af.TENANT_ID AND tf.FUNC_ID = af.FUNC_ID
+              WHERE <include refid="initialRoleFunctionIdentity" />
+              <include refid="initialRoleFunctionEffective" />
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM PEACH_AUTH_RESOURCE a
+              WHERE <include refid="initialRoleResourceIdentity" />
+          )
+    </insert>
+
+    <select id="countInitialRoleResource" resultType="int">
+        SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE a
+        JOIN PEACH_TENANT_RESOURCE tr ON tr.TENANT_ID = a.TENANT_ID AND tr.RESOURCE_ID = a.DEFINITION_RESOURCE_ID
+        WHERE <include refid="initialRoleResourceIdentity" />
+          AND a.PARTY_CODE = #{row.partyCode,jdbcType=VARCHAR}
+          AND a.FUNC_CODE = #{row.funcCode,jdbcType=VARCHAR}
+          AND a.OP_TYPE = #{row.opType,jdbcType=VARCHAR}
+          AND a.RESOURCE_CODE = #{row.resourceCode,jdbcType=VARCHAR}
+          AND a.CAN_DELEGATE = 0 AND COALESCE(a.IS_DELETE, 0) = 0
+          AND tr.STATE = 'ENABLED' AND tr.IS_DELETE = 0
+          AND tr.START_TIME IS NULL AND tr.END_TIME IS NULL
+          AND EXISTS (
+              SELECT 1 FROM PEACH_AUTH_FUNCTION af
+              JOIN PEACH_TENANT_FUNCTION tf ON tf.TENANT_ID = af.TENANT_ID AND tf.FUNC_ID = af.FUNC_ID
+              WHERE <include refid="initialRoleFunctionIdentity" />
+              <include refid="initialRoleFunctionEffective" />
+          )
+    </select>
+    <update id="setSensitiveExpiry">
+        UPDATE PEACH_TENANT_RESOURCE SET END_TIME = #{endTime,jdbcType=VARCHAR},
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, VERSION = VERSION + 1
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND RESOURCE_ID = #{definitionId,jdbcType=VARCHAR}
+          AND VERSION = #{version,jdbcType=BIGINT} AND STATE = 'ENABLED' AND IS_DELETE = 0
+          AND EXISTS (SELECT 1 FROM PEACH_RESOURCE r JOIN PEACH_TENANT_FUNCTION tf ON tf.FUNC_ID = r.FUNC_ID
+              WHERE r.RESOURCE_ID = #{definitionId,jdbcType=VARCHAR} AND tf.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+                AND tf.STATE = 'ENABLED' AND tf.IS_DELETE = 0
+                AND (tf.END_TIME IS NULL OR tf.END_TIME &gt;= #{endTime,jdbcType=VARCHAR}))
+    </update>
+    <update id="revokeResourceGrants">
+        UPDATE PEACH_AUTH_RESOURCE SET STATE = 'REVOKED', VERSION = VERSION + 1,
+            MODIFY_TIME = #{now,jdbcType=VARCHAR}, MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR} AND DEFINITION_RESOURCE_ID = #{definitionId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0 AND STATE != 'REVOKED'
+    </update>
+    <update id="revokeFieldGrants">
+        UPDATE PEACH_ROLE_FIELD_AUTH fa JOIN PEACH_ROLE role_row ON role_row.ROLE_ID = fa.ROLE_ID
+        JOIN PEACH_RESOURCE resource_row ON resource_row.RESOURCE_CODE = CONCAT(fa.BUSINESS_CODE, ':', fa.FIELD_CODE)
+        SET fa.STATE = 'REVOKED', fa.VERSION = fa.VERSION + 1,
+            fa.MODIFY_TIME = #{now,jdbcType=VARCHAR}, fa.MODIFIER_ID = #{actorId,jdbcType=VARCHAR}
+        WHERE role_row.TENANT_ID = #{tenantId,jdbcType=VARCHAR}
+          AND resource_row.RESOURCE_ID = #{definitionId,jdbcType=VARCHAR} AND resource_row.RESOURCE_TYPE = 'FIELD'
+          AND fa.IS_DELETE = 0 AND fa.STATE != 'REVOKED'
+    </update>
+</mapper>

@@ -118,10 +118,10 @@ jobs:
             echo "MySQL initialization iteration: $iteration"
             deploy-pipline/scripts/init/init-mysql.sh
           done
-          docker exec peach-mysql sh -c 'mysql --default-character-set=utf8mb4 -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SET FOREIGN_KEY_CHECKS=0; DROP TABLE PEACH_LANGUAGE; DELETE FROM PEACH_DEPLOY_SCHEMA_HISTORY WHERE VERSION = '\''baseline-v1'\''; SET FOREIGN_KEY_CHECKS=1;"'
+          docker exec peach-mysql sh -c 'mysql --default-character-set=utf8mb4 -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "SET FOREIGN_KEY_CHECKS=0; DROP TABLE PEACH_VALUE_SET_ITEM; DELETE FROM PEACH_DEPLOY_SCHEMA_HISTORY WHERE VERSION = '\''baseline-v1'\''; SET FOREIGN_KEY_CHECKS=1;"'
           echo "MySQL partial baseline recovery iteration"
           deploy-pipline/scripts/init/init-mysql.sh
-          recovery_result=$(docker exec peach-mysql sh -c 'mysql --default-character-set=utf8mb4 -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -Nse "SELECT COUNT(*) FROM PEACH_LANGUAGE WHERE LANGUAGE_CODE = '\''zh_CN'\''; SELECT COUNT(*) FROM PEACH_DEPLOY_SCHEMA_HISTORY WHERE VERSION = '\''baseline-v1'\'';"')
+          recovery_result=$(docker exec peach-mysql sh -c 'mysql --default-character-set=utf8mb4 -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -Nse "SELECT COUNT(*) FROM PEACH_VALUE_SET_ITEM WHERE VALUE_SET_CODE = '\''AUTH_LOGIN_CONFIG'\'' AND ITEM_CODE = '\''SYSTEM_NAME'\'' AND DOMAIN_KEY = '\''PLATFORM'\'' AND SCOPE_REF = '\''PLATFORM'\''; SELECT COUNT(*) FROM PEACH_DEPLOY_SCHEMA_HISTORY WHERE VERSION = '\''baseline-v1'\'';"')
           [ "$(printf '%s\n' "$recovery_result" | sed -n '1p')" = "1" ]
           [ "$(printf '%s\n' "$recovery_result" | sed -n '2p')" = "1" ]
       - name: Verify MongoDB user initialization is idempotent

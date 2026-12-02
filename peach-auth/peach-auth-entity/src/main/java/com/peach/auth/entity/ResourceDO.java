@@ -59,4 +59,32 @@ public class ResourceDO extends PeachDO implements Serializable {
     @Schema(description = "租户ID")
     private String tenantId;
 
+    @Column(name = "FUNC_ID")
+    @Schema(description = "全局功能ID")
+    private String funcId;
+
+    @Column(name = "RESOURCE_SCOPE")
+    @Schema(description = "资源权限范围")
+    private String resourceScope;
+
+    @Column(name = "IS_GRANTABLE")
+    @Schema(description = "允许租户授权")
+    private Integer isGrantable;
+
+    @Column(name = "IS_REQUIRED")
+    @Schema(description = "租户必需资源")
+    private Integer isRequired;
+
+    @Column(name = "IS_PRIVILEGED")
+    @Schema(description = "敏感治理资源")
+    private Integer isPrivileged;
+
+    @Column(name = "IS_DISABLE")
+    @Schema(description = "是否禁用")
+    private Integer isDisable;
+
+    @Column(name = "VERSION")
+    @Schema(description = "定义版本")
+    private Long version;
+
 }
