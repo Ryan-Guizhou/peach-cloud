@@ -70,7 +70,7 @@ class AdminWorkspaceDatabaseTest {
         }
         SqlSessionFactory factory = new SqlSessionFactoryBuilder().build(config);
         String tenant = uuid(), org = uuid();
-        UserContext actor = new UserContext(); actor.setUserId("fixture"); actor.setUserCode("fixture"); actor.setTenantId(tenant); actor.setOrgId(org);
+        UserContext actor = new UserContext(); actor.setAuthDomain("TENANT"); actor.setUserId("fixture"); actor.setUserCode("fixture"); actor.setTenantId(tenant); actor.setOrgId(org);
         SecurityContextHolder.set(actor);
         try (SqlSession session = factory.openSession(false)) {
             try {
@@ -112,11 +112,11 @@ class AdminWorkspaceDatabaseTest {
                 delegable.setOpType("BUTTON");
                 delegable.setResourceCode("fixture:read");
                 doReturn(List.of(delegable)).when(workspaceDao).delegableResources(any());
-                var roles = new RoleServiceImpl(roleDao,(tenantId, type) -> "RL0001",workspaceDao);
-                RoleDTO create = new RoleDTO(); create.setRoleCode("FIXTURE_ROLE"); create.setRoleName("角色筛选样例"); create.setRoleType("CUSTOM"); roles.add(create);
+                var roles = new RoleServiceImpl(roleDao,(tenantId, type) -> "RL0001",workspaceDao, mock(AuthorizationChangeService.class));
+                RoleDTO create = new RoleDTO(); create.setRoleCode("FIXTURE_ROLE"); create.setRoleName("角色筛选样例"); create.setRoleType("CUSTOM"); create.setRoleScope("ORG"); roles.add(create);
                 RoleQO roleQuery = new RoleQO(); roleQuery.setKeyword("筛选"); var rolePage = roles.pageList(roleQuery); assertEquals(1,rolePage.getTotal());
                 RoleVO role = rolePage.getList().getFirst();
-                var service = new RoleWorkspaceService(roleDao,workspaceDao,functionDao,resourceDao,mock(LoginPermissionCacheRefresher.class),mock(AuthLogSupport.class));
+                var service = new RoleWorkspaceService(roleDao,workspaceDao,functionDao,resourceDao,mock(LoginPermissionCacheRefresher.class),mock(AuthLogSupport.class),mock(AuthorizationChangeService.class));
                 var initial = service.get(role.getRoleId());
                 RoleWorkspaceDTO grant = new RoleWorkspaceDTO(); grant.setRoleId(role.getRoleId()); grant.setRevision(initial.getRevision()); grant.setFuncCodes(List.of("FIXTURE")); grant.setResourceKeys(List.of(RoleWorkspaceService.key("FIXTURE","BUTTON","fixture:read")));
                 service.saveGrants(grant);

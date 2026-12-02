@@ -23,7 +23,7 @@ import static org.mockito.ArgumentMatchers.*;
 class OperationLogRegressionTest {
     @BeforeEach void context() {
         var actor = new com.peach.satoken.context.UserContext();
-        actor.setTenantId("tenant"); actor.setOrgId("org"); actor.setUserCode("fixture-user");
+        actor.setAuthDomain("TENANT"); actor.setTenantId("tenant"); actor.setOrgId("org"); actor.setUserCode("fixture-user");
         com.peach.satoken.context.SecurityContextHolder.set(actor);
         org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(new org.springframework.mock.web.MockHttpServletRequest("POST", "/fixture")));
     }

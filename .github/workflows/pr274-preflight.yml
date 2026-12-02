@@ -31,3 +31,9 @@ jobs:
         run: mvn -B -ntp -Dapi.version=1.44 --fail-at-end -DskipTests test-compile
       - name: Verify all independent reactor modules
         run: mvn -B -ntp -Dapi.version=1.44 --fail-at-end verify
+      - name: Verify repository governance
+        if: always()
+        env:
+          DOC_BASE: ab4ec29a0acd6405e9e97730bfc8f14fa47148f7
+          QUALITY_BASE: ab4ec29a0acd6405e9e97730bfc8f14fa47148f7
+        run: node scripts/verify-changes.mjs

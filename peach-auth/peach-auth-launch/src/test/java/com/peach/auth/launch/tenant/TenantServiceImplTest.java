@@ -7,6 +7,7 @@ import com.peach.auth.service.impl.TenantServiceImpl;
 import com.peach.auth.service.impl.TenantInitializationService;
 import com.peach.auth.service.impl.TenantOwnerInvitationService;
 import com.peach.auth.service.impl.PlatformMemberService;
+import com.peach.auth.service.support.AuthorizationChangeService;
 import com.peach.auth.vo.TenantVO;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -36,7 +37,7 @@ class TenantServiceImplTest {
         initialization = mock(TenantInitializationService.class);
         ownerInvitations = mock(TenantOwnerInvitationService.class);
         platform = mock(PlatformMemberService.class);
-        service = new TenantServiceImpl(dao, events, initialization, ownerInvitations, platform);
+        service = new TenantServiceImpl(mock(AuthorizationChangeService.class), dao, events, initialization, ownerInvitations, platform);
         UserContext actor = new UserContext();
         actor.setUserId("admin-id"); actor.setUserCode("admin-account"); actor.setAuthDomain("PLATFORM");
         when(platform.requireSuperAdmin()).thenReturn(actor);
@@ -65,7 +66,7 @@ class TenantServiceImplTest {
         assertNotEquals(value.getId(), value.getTenantId());
         assertEquals("PENDING", value.getStatus()); assertEquals(0L, value.getVersion());
         assertEquals("admin-account", value.getCreatorCode()); assertNull(value.getActivatedTime());
-        verify(ownerInvitations).registerOwner(eq(value.getTenantId()), eq("owner-account"), eq("admin-id"), eq(value.getCreateTime()));
+        verify(ownerInvitations).registerOwner(eq(value.getTenantId()), eq("owner-account"), isNull(), eq("admin-id"), eq(value.getCreateTime()));
     }
     @Test void activationTimestampIsPreservedAcrossSuspension() {
         TenantVO tenant = tenant("PENDING");
@@ -101,7 +102,9 @@ class TenantServiceImplTest {
      * 验证非平台治理身份不能停用或删除租户，也不会执行状态写入。
      */
     @Test void tenantIdentityCannotGovernTenants() {
-        when(platform.requireSuperAdminForWrite()).thenThrow(new BusinessException("Platform administrator required"));
+        tenant("ACTIVE");
+        when(platform.requirePermissionForWrite(anyString(), eq("other")))
+                .thenThrow(new BusinessException("Platform administrator required"));
         assertThrows(BusinessException.class, () -> service.status("id", 2L, "SUSPENDED"));
         assertThrows(BusinessException.class, () -> service.delete("id", 2L));
         verify(dao, never()).updateStatus(any());
