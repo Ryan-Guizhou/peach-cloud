@@ -127,6 +127,7 @@ class UserContextSupportTest {
             stp.when(StpUtil::getTokenValue).thenReturn("token-a");
             for (int index = 0; index < 3; index++) {
                 assertThat(support.getUserContextByUserId("user")).isNull();
+            }
             verify(redis, never()).opsForHash();
         }
     }

@@ -40,6 +40,9 @@ class GatewayTokenContextResolverTest {
         assertThat(resolver.toContext(new SaSession()).blockOptional()).isEmpty();
     }
 
+    /**
+     * 验证租户未启用机构范围时，已就绪的授权快照仍可恢复租户上下文。
+     */
     @Test
     void shouldReturnTenantContextWithoutOrganizationWhenSnapshotIsReady() {
         SaSession session = new SaSession("token-session-missing-org");
