@@ -1,0 +1,33 @@
+name: PR 274 preflight
+
+on:
+  push:
+    branches:
+      - ci/preflight-pr274
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: Java 21 full compilation and verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DOCKER_API_VERSION: '1.44'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compile all production and test sources
+        run: mvn -B -ntp -Dapi.version=1.44 --fail-at-end -DskipTests test-compile
+      - name: Verify all independent reactor modules
+        run: mvn -B -ntp -Dapi.version=1.44 --fail-at-end verify
