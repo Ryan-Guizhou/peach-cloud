@@ -1,24 +1,35 @@
 #!/usr/bin/env sh
 set -eu
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+: "${PEACH_ENV_FILE:?Set PEACH_ENV_FILE}"
+set -a; . "$PEACH_ENV_FILE"; set +a
 wait_container() {
-  container=$1; attempts=${2:-60}; i=0
-  while [ "$i" -lt "$attempts" ]; do
-    if docker inspect "$container" >/dev/null 2>&1; then
-      status=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$container" 2>/dev/null || true)
-      if [ "$status" = "healthy" ] || [ "$status" = "running" ]; then echo "[OK] $container ($status)"; return 0; fi
-    fi
-    i=$((i + 1)); sleep 2
+  name=$1; i=0
+  until [ "$(docker inspect -f '{{.State.Running}}' "$name" 2>/dev/null || true)" = true ]; do
+    i=$((i+1)); [ "$i" -lt 120 ] || { echo "Not running: $name" >&2; exit 1; }; sleep 2
   done
-  echo "[FAIL] $container is not ready" >&2; return 1
 }
-wait_container local-registry 90
-wait_container nexus 90
+wait_http() {
+  url=$1; i=0
+  until docker exec jenkins curl --max-time 5 -fsS "$url" >/dev/null 2>&1; do
+    i=$((i+1)); [ "$i" -lt 180 ] || { echo "Not ready: $url" >&2; exit 1; }; sleep 2
+  done
+}
+for service in local-registry registry-ui gitlab jenkins nexus peach-devops-nginx peach-sonar-db peach-sonarqube; do wait_container "$service"; done
+wait_http http://gitlab/-/health
+wait_http http://jenkins:8080/login
+wait_http http://nexus:8081/service/rest/v1/status
+wait_http http://registry:5000/v2/
+wait_http http://registry-ui/
+i=0
+until docker exec jenkins curl --max-time 5 -fsS http://sonarqube:9000/api/system/status 2>/dev/null | grep -q '"status"[[:space:]]*:[[:space:]]*"UP"'; do
+  i=$((i+1)); [ "$i" -lt 180 ] || { echo "SonarQube not ready" >&2; exit 1; }; sleep 2
+done
 "$SCRIPT_DIR/verify-middleware.sh"
+if [ "${MINIO_ENABLED:-false}" = true ]; then
+  wait_container peach-minio
+  wait_http http://minio:9000/minio/health/ready
+fi
 docker network inspect peach-devops >/dev/null
 docker network inspect peach-cloud-runtime >/dev/null
-if docker inspect jenkins >/dev/null 2>&1; then
-  docker exec jenkins curl -fsS http://nexus:8081/service/rest/v1/status >/dev/null || { echo "[FAIL] Jenkins cannot reach Nexus" >&2; exit 1; }
-  docker exec jenkins curl -fsS http://registry:5000/v2/ >/dev/null || { echo "[FAIL] Jenkins cannot reach Registry" >&2; exit 1; }
-fi
-echo "Critical infrastructure verification passed."
+echo "Infrastructure verification passed."

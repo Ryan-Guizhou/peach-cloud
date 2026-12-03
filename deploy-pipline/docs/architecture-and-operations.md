@@ -1,141 +1,42 @@
-# 架构、数据保护与运维
+# 架构、资源与数据迁移
 
-## 1. 生命周期边界
+## 生命周期与组件去重
 
-```mermaid
-flowchart TB
-    subgraph ProtectedDevOps[Protected DevOps - Jenkins 只读校验]
-        GitLab
-        Jenkins
-        Nexus
-        Registry
-        RegistryUI[Registry UI]
-        DevOpsNginx[DevOps Nginx]
-    end
-    subgraph ReconciledRuntime[Reconciled Runtime]
-        MySQL
-        Redis
-        Nacos
-        MongoDB
-        RocketMQ
-        Observability
-    end
-    subgraph Application[Application]
-        Services[Selected Peach Services]
-    end
-    GitLab --> Jenkins
-    Jenkins --> ReconciledRuntime
-    Jenkins --> Services
-    Jenkins --> Nexus
-    Jenkins --> Registry
-    Services --> ReconciledRuntime
-```
+- 人工 bootstrap：公共 Nginx、GitLab、Jenkins、Nexus、Registry/Registry UI、SonarQube/PostgreSQL、MySQL、Redis、Nacos、MongoDB、RocketMQ、可选 MinIO 和监控全部准备就绪。
+- Jenkins 日常：只检查常驻依赖，构建 Maven/Node，推送 Registry，拉取镜像，同步 Nacos，更新业务应用。
+- 公共 Nginx 提供统一 Web 域名；Registry API 5000、轻量 UI 5001，仅作为本机可信研发入口；GitLab 和前端保留必要内部代理。GitLab 内置镜像仓库/监控关闭，不再部署 Harbor 或 Dockery。
+- GitLab、SonarQube 内部数据库隔离，不强制共享。
+- BASIC 监控 Prometheus + Grafana，FULL 增加 Alloy、Loki、Tempo，OFF 停止监控。Alloy 合并原独立 OTel Collector 的采集职责。
 
-核心原则：**已经跑通的 DevOps 是受保护资产；Jenkins 可以按当前 Compose 定义对账 Runtime，但不能把自己、GitLab、Nexus、Registry 当作日常发布对象重建。**
+## 资源
 
-## 2. Reconcile 语义
+现有版本和挂载保持原样。Compose 配置 CPU/内存限制，8 个后端按服务分配 JVM。Jenkins Executor=1、Maven 临时容器 6 GB/6 vCPU、前端 3 GB/4 vCPU。预算是初始值，不是实测：需要观察 GitLab、Sonar、Registry 和 CI 峰值。资源不足优先关闭完整监控，避免并行构建，不改系统配置。
 
-`scripts/bootstrap/reconcile-runtime.sh` 依次：
+## 数据挂载清单
 
-1. 确保 Docker network 和 external volume。
-2. 同步仓库配置到 `PEACH_RUNTIME_ROOT/config`。
-3. 调用 `start-runtime.sh` 对账 Middleware/Observability。
-4. 验证基础设施。
-5. 执行 MySQL、MongoDB 用户、Nacos、RocketMQ 幂等初始化。
-6. 再次验证。
-
-Runtime 容器处理规则：
-
-- 容器属于当前 Compose project/service：执行 `docker compose up -d --no-deps`，让新镜像、环境变量、挂载和 healthcheck 生效。
-- 容器缺少正确 Compose identity：删除旧容器后按当前定义创建。
-- external volume：继续复用，不随容器替换删除。
-- Protected DevOps：不进入 Runtime 替换路径。
-
-一次性冷启动中的 `start.sh` 也将 Runtime 委托给 `start-runtime.sh`，因此冷启动与 Jenkins 日常 reconcile 使用同一套 Runtime 容器语义。
-
-## 3. 数据初始化边界
-
-### 3.1 MySQL
-
-初始化不再以“数据库存在任意一张表”为完成条件。脚本从 baseline schema 提取预期表集合，补建缺失表段，重新验证全部预期表，执行幂等 seed，并在 `PEACH_DEPLOY_SCHEMA_HISTORY` 记录 `baseline-v1` 和 schema checksum。
-
-这可以恢复首次初始化中断后留下的半初始化数据库，但不是通用版本化迁移框架。
-
-### 3.2 MongoDB
-
-只确保业务用户存在并授予目标数据库 `readWrite`。不创建业务 collection、index 或 seed，也不自动轮换已存在用户的密码。
-
-### 3.3 Nacos
-
-Namespace 缺失则创建；DataId 缺失则发布；已有 DataId 默认保留。只有显式执行 `init-nacos.sh --sync` 才覆盖同名配置。渲染后的 Secret YAML 和 access token 位于受限临时目录，并在退出路径中删除。
-
-当前默认 `NACOS_AUTH_ENABLE=false`。在应用客户端认证参数完整透传并验证前，不应仅通过修改 Secret 打开认证。
-
-### 3.4 RocketMQ
-
-`config/rocketmq/topics.json` 是声明式 catalog。`ensure` 创建缺失 Topic、`verify` 只检查、`off` 不治理。Broker 自动创建开关和 Peach Starter 自动创建开关都会写入状态报告。
-
-## 4. 存储安全默认值
-
-默认：
-
-```env
-PEACH_STORAGE_PRIMARY=local
-```
-
-本地数据写入 `peach-fileservice-upload` volume 中的 `/app/upload/peach-storage`。OSS、COS、BOS、OBS 只有 AccessKey 和 SecretKey 同时配置时才进入 Nacos；半组凭据或缺少 primary 对应凭据会在渲染阶段失败。
-
-## 5. 受保护 Docker Identity
-
-| 组件 | 固定容器/Volume |
+| 服务 | 持久化标识 |
 | --- | --- |
-| GitLab | `gitlab` / `peach-gitlab-config` / `peach-gitlab-data` |
-| Jenkins | `jenkins` / `peach-jenkins-data` |
-| Nexus | `nexus` / `peach-nexus-data` |
-| Registry | `local-registry` / `peach-registry-data` |
+| Registry | peach-registry-data（/var/lib/registry） |
+| GitLab | peach-gitlab-config、peach-gitlab-data |
+| Jenkins | peach-jenkins-data |
+| Nexus | peach-nexus-data |
+| MySQL | peach-mysql-data |
+| Redis | peach-redis-data |
+| MongoDB | peach-mongo-data |
+| Nacos | peach-nacos-data |
+| RocketMQ | peach-rocketmq-store |
+| 应用 | 原各服务 config 卷及 peach-fileservice-upload |
+| 监控 | peach-prometheus-data、peach-grafana-data、peach-loki-data、peach-tempo-data、peach-alloy-data |
+| Sonar 新增 | peach-sonar-db、peach-sonar-data、peach-sonar-extensions、peach-sonar-logs |
+| MinIO 新增 | peach-minio-data |
 
-MySQL、Redis、Nacos、MongoDB、RocketMQ、Observability 和应用服务继续沿用固定 external volume identity。保护的是数据卷，不是永不更新的旧 Runtime 容器定义。
+PEACH_RUNTIME_ROOT、PEACH_LOG_ROOT 沿用原配置。peach-registry-data 继续原路径挂载，与业务 MinIO 独立。
 
-## 6. Network
+## 更换机器
 
-- `peach-devops`：Jenkins、Nexus、Registry、GitLab、DevOps Nginx 与部分 Observability 通讯。
-- `peach-cloud-runtime`：应用、Runtime 中间件、Jenkins、DevOps Nginx 与部分 Observability 通讯。
-- Jenkins 只在需要时附加到 runtime network，不会因此重建 Jenkins 容器。
+1. 停止构建、停止业务写入，按各产品官方方式制作一致性备份，记录实际镜像版本、运行应用 tag、卷名称、域名、证书及私有配置。GitLab 需包含原版本仓库、配置、secrets；Jenkins Home 需包含凭据解密密钥；Registry 停止写入后备份 peach-registry-data；Nexus 备份数据库和 Blob Store。
+2. MySQL/PostgreSQL 使用逻辑备份，MongoDB 使用 mongodump，Redis 保存一致性 RDB/AOF，Nacos 导出配置及数据，RocketMQ 停写后保存消息与消费进度，MinIO 备份对象、账号与策略。监控历史数据按需备份。不能直接复制运行中的数据库目录。
+3. 新机器先按记录准备兼容版本、同名外部卷。恢复数据、配置及证书后修改实际路径和域名解析，再运行 bootstrap。不可先初始化空数据库然后覆盖原数据。已有版本为 latest 的组件需记录实际镜像 digest/版本。
+4. 按已知可用的应用镜像 tag 恢复对应服务，确认 Registry 镜像可拉取、Nacos 配置、业务数据及前端登录。首次迁移建议先在测试环境验证。
 
-## 7. Secret 生命周期
-
-- Runtime env：Jenkins `post.always` 或 bootstrap `trap` 删除。
-- Maven settings：使用 Workspace 下的临时受限目录，不长期写入 `.m2` 配置位置。
-- Nacos 渲染文件/token：`mktemp` + `umask 077` + `trap cleanup`。
-- MySQL 恢复 SQL/metadata：临时目录，退出时删除。
-
-Secret、token、密码和签名信息不得写入日志、报告、文档或 Git。
-
-## 8. 版本兼容性
-
-[`config/compatibility-baseline.json`](../config/compatibility-baseline.json) 固化要求保持的非业务镜像引用；[`env/defaults.env`](../env/defaults.env) 提供实际默认版本。`generate-compatibility-report.mjs` 检查仓库配置漂移，并只读记录当前容器 `Config.Image`、状态和 DevOps volume 是否存在。
-
-为保护现有环境，本次不主动升级 GitLab、Jenkins LTS、Registry UI、RocketMQ Dashboard 等既有浮动标签。版本锁定或升级应作为独立迁移任务处理。
-
-## 9. 已知运维边界
-
-当前不自动处理：
-
-- 全新 Nexus/GitLab/Jenkins 的产品级首次管理员、用户、仓库或 Job 配置。
-- external volume 自动备份与恢复演练。
-- 已有 MongoDB 应用用户密码轮换。
-- 应用发布失败后的自动镜像回滚。
-- 前端 HTTP 健康检查。
-- 通用版本化数据库迁移。
-
-## 10. 排障原则
-
-优先顺序：
-
-1. Jenkins 失败阶段。
-2. `compatibility-report.md` 和 `rocketmq-status.txt`。
-3. `docker ps -a`、`docker logs`、`docker inspect`。
-4. network/volume inspect。
-5. 重新执行 `reconcile-runtime.sh`。
-
-不要通过 `down -v`、volume prune 或删除受保护 volume 处理业务发布失败。完整命令和验收清单见 [完整使用手册](startup-and-configuration.md)。
+本阶段提供稳定挂载和手工迁移指引，不引入自动备份恢复平台、基础设施升级平台或统一版本锁定的新需求。

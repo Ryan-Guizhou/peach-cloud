@@ -5,11 +5,14 @@ services:
     image: registry:3
     container_name: local-registry
     hostname: registry
+    mem_limit: 512m
+    cpus: 1.0
     restart: unless-stopped
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
       REGISTRY_STORAGE_DELETE_ENABLED: "true"
+      OTEL_SDK_DISABLED: "true"
     volumes:
       - registry-data:/var/lib/registry
     networks:
@@ -19,9 +22,11 @@ services:
     image: joxit/docker-registry-ui:latest
     container_name: registry-ui
     hostname: registry-ui
+    mem_limit: 128m
+    cpus: 0.5
     restart: unless-stopped
     ports:
-      - "5001:80"
+      - "127.0.0.1:5001:80"
     environment:
       SINGLE_REGISTRY: "true"
       REGISTRY_TITLE: "Peach Docker Registry"
@@ -51,6 +56,11 @@ services:
         gitlab_rails['gitlab_shell_ssh_port'] = 2424
         letsencrypt['enable'] = false
         gitlab_rails['smtp_enable'] = false
+        puma['worker_processes'] = 0
+        sidekiq['concurrency'] = 10
+        prometheus_monitoring['enable'] = false
+        registry['enable'] = false
+        gitlab_rails['registry_enabled'] = false
     ports:
       - "8929:80"
       - "2424:22"
@@ -63,6 +73,8 @@ services:
           create_host_path: true
       - gitlab-data:/var/opt/gitlab
     shm_size: "256m"
+    mem_limit: 7g
+    cpus: 3.0
     networks:
       - devops
 
@@ -76,6 +88,8 @@ services:
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       INSTALL4J_ADD_VM_PARAMS: "-Xms512m -Xmx1024m -XX:MaxDirectMemorySize=512m"
+    mem_limit: 2560m
+    cpus: 2.0
     volumes:
       - nexus-data:/nexus-data
     networks:
@@ -89,6 +103,8 @@ services:
     container_name: jenkins
     hostname: jenkins
     user: root
+    mem_limit: 1536m
+    cpus: 2.0
     restart: unless-stopped
     depends_on:
       registry:
@@ -101,6 +117,7 @@ services:
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       JAVA_OPTS: >-
+        -Xms256m -Xmx768m
         -Duser.timezone=Asia/Shanghai
         -Dfile.encoding=UTF-8
     volumes:

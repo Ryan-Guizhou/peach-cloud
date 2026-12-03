@@ -30,17 +30,12 @@ has_compose_identity() {
   [ "$current_project" = "$expected_project" ] && [ "$current_service" = "$expected_service" ]
 }
 
-remove_legacy_container() {
-  container=$1
-  expected_project=$2
-  expected_service=$3
-  docker inspect "$container" >/dev/null 2>&1 || return 1
-  if has_compose_identity "$container" "$expected_project" "$expected_service"; then
-    return 1
+check_existing_identity() {
+  container=$1; expected_project=$2; expected_service=$3
+  if docker inspect "$container" >/dev/null 2>&1 && ! has_compose_identity "$container" "$expected_project" "$expected_service"; then
+    echo "Existing $container belongs to another Compose project; check its mounts and migrate explicitly." >&2
+    exit 1
   fi
-  echo "[runtime] replacing legacy runtime container while preserving external data: $container"
-  docker rm -f "$container" >/dev/null
-  return 0
 }
 
 reconcile_service() {
@@ -49,7 +44,7 @@ reconcile_service() {
   service=$3
   container=$4
 
-  remove_legacy_container "$container" "$expected_project" "$service" || true
+  check_existing_identity "$container" "$expected_project" "$service"
   docker compose --env-file "$ENV_FILE" -f "$compose_file" up -d --no-deps "$service"
   state=$(docker inspect -f '{{.State.Status}}' "$container" 2>/dev/null || true)
   [ "$state" = "running" ] || { echo "Runtime container did not start: $container (status=${state:-missing})" >&2; exit 1; }
@@ -67,8 +62,6 @@ reconcile_service "$MIDDLEWARE" peach-middleware-runtime rocketmq-namesrv peach-
 prepare_rocketmq_store=false
 if ! docker inspect peach-rocketmq-broker >/dev/null 2>&1; then
   prepare_rocketmq_store=true
-elif remove_legacy_container peach-rocketmq-broker peach-middleware-runtime rocketmq-broker; then
-  prepare_rocketmq_store=true
 fi
 if [ "$prepare_rocketmq_store" = "true" ]; then
   docker run --rm --user 0:0 \
@@ -83,18 +76,8 @@ for container in peach-mysql peach-redis peach-nacos peach-mongo peach-rocketmq-
   connect_network peach-cloud-runtime "$container"
 done
 
-reconcile_service "$OBSERVABILITY" peach-observability prometheus peach-prometheus
-reconcile_service "$OBSERVABILITY" peach-observability tempo peach-tempo
-reconcile_service "$OBSERVABILITY" peach-observability otel-collector peach-otel-collector
-reconcile_service "$OBSERVABILITY" peach-observability loki peach-loki
-reconcile_service "$OBSERVABILITY" peach-observability alloy peach-alloy
-reconcile_service "$OBSERVABILITY" peach-observability grafana peach-grafana
-
-for container in peach-prometheus peach-tempo peach-otel-collector peach-loki peach-alloy peach-grafana; do
-  connect_network peach-devops "$container"
-done
-for container in peach-prometheus peach-otel-collector; do
-  connect_network peach-cloud-runtime "$container"
-done
-
-echo "Runtime containers reconciled from current Compose definitions without recreating protected DevOps services."
+if [ "${MINIO_ENABLED:-false}" = true ]; then
+  docker compose --env-file "$ENV_FILE" -f "$ROOT/compose/storage/docker-compose.yml" up -d
+fi
+"$ROOT/scripts/ops/observability.sh" "${OBSERVABILITY_MODE:-BASIC}"
+echo "Runtime infrastructure started by operator; volumes preserved."

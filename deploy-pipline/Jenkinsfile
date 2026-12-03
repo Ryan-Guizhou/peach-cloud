@@ -7,7 +7,7 @@ pipeline {
         string(name: 'DEPLOY_SERVICES', defaultValue: 'peach-gateway', description: 'BUILD_MODE=SELECTED 时生效，使用空格或逗号分隔，例如 peach-auth,peach-gateway。', trim: true)
         booleanParam(name: 'STOP_UNSELECTED_SERVICES', defaultValue: false, description: '是否停止本次未选择的业务服务；默认保留其当前运行状态。')
     }
-    environment { REGISTRY='localhost:5000'; IMAGE_PREFIX="${REGISTRY}/peach-cloud"; MAVEN_IMAGE='peach-ci/maven-node:3.9.11-eclipse-temurin-21-node22'; DEPLOY_ENV_CREDENTIAL='peach-deploy-env' }
+    environment { MAVEN_IMAGE='peach-ci/maven-node:3.9.11-eclipse-temurin-21-node22'; DEPLOY_ENV_CREDENTIAL='peach-deploy-env' }
     stages {
         stage('Checkout') { steps { deleteDir(); script {
             def requestedBranch=params.BUILD_BRANCH?.trim()
@@ -30,23 +30,24 @@ fi'''
         } } }
         stage('Render runtime configuration') { steps { withCredentials([file(credentialsId:env.DEPLOY_ENV_CREDENTIAL,variable:'DEPLOY_ENV_FILE')]) { sh '''set -eu
 node deploy-pipline/scripts/config/render-runtime-env.mjs --secrets "$DEPLOY_ENV_FILE" --output "$WORKSPACE/deploy-pipline/runtime/generated/deploy.env"
-chmod 600 "$WORKSPACE/deploy-pipline/runtime/generated/deploy.env"''' }; script { env.RUNTIME_ENV_FILE="${env.WORKSPACE}/deploy-pipline/runtime/generated/deploy.env" } } }
-        stage('Validate existing DevOps') { steps { sh 'export PEACH_ENV_FILE="$RUNTIME_ENV_FILE"; deploy-pipline/scripts/ci/preflight.sh' } }
-        stage('Reconcile runtime infrastructure') { steps { sh 'export PEACH_ENV_FILE="$RUNTIME_ENV_FILE"; deploy-pipline/scripts/bootstrap/reconcile-runtime.sh' } }
+chmod 600 "$WORKSPACE/deploy-pipline/runtime/generated/deploy.env"''' }; script { env.RUNTIME_ENV_FILE="${env.WORKSPACE}/deploy-pipline/runtime/generated/deploy.env"; env.IMAGE_PREFIX=sh(script:'set +x; . "$RUNTIME_ENV_FILE"; printf "%s" "$PEACH_IMAGE_PREFIX"',returnStdout:true).trim() } } }
+        stage('Validate pre-started infrastructure') { steps { sh 'set +x; export PEACH_ENV_FILE="$RUNTIME_ENV_FILE"; deploy-pipline/scripts/ci/preflight.sh' } }
         stage('Build CI image') { when { expression { env.HAS_BACKEND=='true' } } steps { sh 'docker build -f deploy-pipline/images/ci/Dockerfile -t "$MAVEN_IMAGE" deploy-pipline/images/ci' } }
         stage('Maven build and deploy') { when { expression { env.HAS_BACKEND=='true' } } options { timeout(time:60,unit:'MINUTES') } steps { sh 'export PEACH_ENV_FILE="$RUNTIME_ENV_FILE" MAVEN_IMAGE="$MAVEN_IMAGE" MAVEN_PROJECTS="$MAVEN_PROJECTS"; deploy-pipline/scripts/ci/maven-build.sh' } }
         stage('Build and push backend images') { when { expression { env.HAS_BACKEND=='true' } } steps { sh '''set -eu
-set -a; . "$RUNTIME_ENV_FILE"; set +a
+set +x; set -a; . "$RUNTIME_ENV_FILE"; set +a
 export IMAGE_PREFIX="$IMAGE_PREFIX"
 for service in $SELECTED_SERVICES; do [ "$service" = "peach-front" ] && continue; deploy-pipline/scripts/deploy/build-image.sh "$service" "$IMAGE_TAG"; deploy-pipline/scripts/deploy/push-image.sh "$service" "$IMAGE_TAG"; done''' } }
         stage('Build and push frontend image') { when { expression { env.HAS_FRONTEND=='true' } } steps { sh '''set -eu
-set -a; . "$RUNTIME_ENV_FILE"; set +a
+set +x; set -a; . "$RUNTIME_ENV_FILE"; set +a
 export IMAGE_PREFIX="$IMAGE_PREFIX"
+export PEACH_ENV_FILE="$RUNTIME_ENV_FILE"
 deploy-pipline/scripts/ci/build-frontend.sh
 deploy-pipline/scripts/deploy/build-frontend-image.sh "$IMAGE_TAG"
 deploy-pipline/scripts/deploy/push-image.sh peach-front "$IMAGE_TAG"''' } }
-        stage('Deploy applications') { when { expression { env.SELECTED_SERVICES?.trim() } } steps { sh 'export PEACH_ENV_FILE="$RUNTIME_ENV_FILE" PEACH_IMAGE_TAG="$IMAGE_TAG" IMAGE_PREFIX="$IMAGE_PREFIX" SELECTED_SERVICES="$SELECTED_SERVICES" UNSELECTED_SERVICES="$UNSELECTED_SERVICES" STOP_UNSELECTED="$STOP_UNSELECTED"; deploy-pipline/scripts/deploy/deploy-services.sh' } }
-        stage('Verify applications') { when { expression { env.SELECTED_SERVICES?.trim() } } steps { sh 'set -a; . "$RUNTIME_ENV_FILE"; set +a; export SELECTED_SERVICES="$SELECTED_SERVICES"; deploy-pipline/scripts/deploy/verify-services.sh' } }
+        stage('Publish Nacos configuration') { when { expression { env.SELECTED_SERVICES?.trim() } } steps { sh 'set +x; export PEACH_ENV_FILE="$RUNTIME_ENV_FILE" PEACH_IMAGE_TAG="$IMAGE_TAG" IMAGE_PREFIX="$IMAGE_PREFIX" SELECTED_SERVICES="$SELECTED_SERVICES"; deploy-pipline/scripts/deploy/publish-config.sh' } }
+        stage('Deploy applications') { when { expression { env.SELECTED_SERVICES?.trim() } } steps { sh 'export PEACH_ENV_FILE="$RUNTIME_ENV_FILE" PEACH_IMAGE_TAG="$IMAGE_TAG" IMAGE_PREFIX="$IMAGE_PREFIX" SELECTED_SERVICES="$SELECTED_SERVICES" UNSELECTED_SERVICES="$UNSELECTED_SERVICES" STOP_UNSELECTED="$STOP_UNSELECTED" PEACH_IMAGES_ALREADY_PULLED=true; deploy-pipline/scripts/deploy/deploy-services.sh' } }
+        stage('Verify applications') { when { expression { env.SELECTED_SERVICES?.trim() } } steps { sh 'set +x; set -a; . "$RUNTIME_ENV_FILE"; set +a; export SELECTED_SERVICES="$SELECTED_SERVICES"; deploy-pipline/scripts/deploy/verify-services.sh' } }
         stage('Compatibility report') { steps { sh 'node deploy-pipline/scripts/ci/generate-compatibility-report.mjs'; archiveArtifacts artifacts:'deploy-pipline/runtime/reports/*',allowEmptyArchive:true } }
     }
     post {

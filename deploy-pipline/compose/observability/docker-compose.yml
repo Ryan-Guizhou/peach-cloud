@@ -4,6 +4,8 @@ services:
   prometheus:
     image: prom/prometheus:${PROMETHEUS_VERSION:-v3.12.0}
     container_name: peach-prometheus
+    mem_limit: 1536m
+    cpus: 1.0
     hostname: prometheus
     restart: unless-stopped
     command:
@@ -22,6 +24,9 @@ services:
   tempo:
     image: grafana/tempo:${TEMPO_VERSION:-2.10.7}
     container_name: peach-tempo
+    mem_limit: 1024m
+    cpus: 1.0
+    profiles: [full]
     hostname: tempo
     restart: unless-stopped
     command: ["-config.file=/etc/tempo/tempo.yml"]
@@ -30,21 +35,12 @@ services:
       - tempo-data:/var/tempo
     networks: [devops]
 
-  otel-collector:
-    image: otel/opentelemetry-collector-contrib:${OTEL_COLLECTOR_VERSION:-0.153.0}
-    container_name: peach-otel-collector
-    hostname: otel-collector
-    restart: unless-stopped
-    command: ["--config=/etc/otelcol-contrib/config.yml"]
-    volumes:
-      - ${PEACH_RUNTIME_ROOT:?Set PEACH_RUNTIME_ROOT}/config/observability/otel-collector/config.yml:/etc/otelcol-contrib/config.yml:ro
-    depends_on:
-      tempo: {condition: service_started}
-    networks: [devops, runtime]
-
   loki:
     image: grafana/loki:${LOKI_VERSION:-3.7.4}
     container_name: peach-loki
+    mem_limit: 1280m
+    cpus: 1.0
+    profiles: [full]
     hostname: loki
     restart: unless-stopped
     command: ["-config.file=/etc/loki/loki.yml"]
@@ -56,6 +52,9 @@ services:
   alloy:
     image: grafana/alloy:${ALLOY_VERSION:-v1.18.0}
     container_name: peach-alloy
+    mem_limit: 512m
+    cpus: 1.0
+    profiles: [full]
     hostname: alloy
     restart: unless-stopped
     command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
@@ -72,11 +71,14 @@ services:
       - ${PEACH_LOG_ROOT:?Set PEACH_LOG_ROOT}/application/peach-scheduled:/var/log/peach/scheduled:ro
     depends_on:
       loki: {condition: service_started}
-    networks: [devops]
+      tempo: {condition: service_started}
+    networks: [devops, runtime]
 
   grafana:
     image: grafana/grafana:${GRAFANA_VERSION:-13.1.0}
     container_name: peach-grafana
+    mem_limit: 512m
+    cpus: 1.0
     hostname: grafana
     restart: unless-stopped
     environment:
@@ -93,8 +95,6 @@ services:
       - grafana-data:/var/lib/grafana
     depends_on:
       prometheus: {condition: service_started}
-      tempo: {condition: service_started}
-      loki: {condition: service_started}
     networks: [devops]
 
 networks:

@@ -19,6 +19,7 @@ function isConfigured(value) {
 }
 
 const credentialPairs = {
+  MINIO: ['MINIO_ACCESS_KEY', 'MINIO_SECRET_KEY'],
   OSS: ['OSS_ACCESS_KEY', 'OSS_SECRET_KEY'],
   COS: ['COS_ACCESS_KEY', 'COS_SECRET_KEY'],
   BOS: ['BOS_ACCESS_KEY', 'BOS_SECRET_KEY'],
@@ -31,7 +32,7 @@ function providerStates(env) {
     if (configured.some(Boolean) && !configured.every(Boolean)) {
       throw new Error(`Incomplete ${provider} credentials: configure both ${keys.join(' and ')} or leave both empty.`);
     }
-    return [provider, configured.every(Boolean)];
+    return [provider, configured.every(Boolean) && (provider !== 'MINIO' || env.MINIO_ENABLED === 'true')];
   }));
 }
 
@@ -70,6 +71,8 @@ function rawValue(env, key) {
     MYSQL_DATABASE: 'peach_cloud',
     REDIS_HOST: 'redis:6379',
     PEACH_STORAGE_PRIMARY: 'local',
+    MINIO_BUCKET: 'peach-cloud',
+    MINIO_ENDPOINT: 'http://minio:9000',
   };
   let value = env[key] ?? defaults[key] ?? '';
   if (key === 'PEACH_STORAGE_PRIMARY') value = String(value).trim().toLowerCase();
@@ -100,7 +103,7 @@ if (!args.output) throw new Error('Missing --output for Nacos template rendering
 
 const states = providerStates(process.env);
 const primary = rawValue(process.env, 'PEACH_STORAGE_PRIMARY');
-const primaryCondition = { aliyun: 'OSS', cos: 'COS', bos: 'BOS', obs: 'OBS' }[primary];
+const primaryCondition = { minio: 'MINIO', aliyun: 'OSS', cos: 'COS', bos: 'BOS', obs: 'OBS' }[primary];
 if (primary !== 'local' && (!primaryCondition || !states[primaryCondition])) {
   throw new Error(`Storage primary provider '${primary}' is not configured with complete credentials.`);
 }

@@ -14,6 +14,13 @@ ensure_protected_service() {
   container=$2
   if docker inspect "$container" >/dev/null 2>&1; then
     state=$(docker inspect -f '{{.State.Status}}' "$container" 2>/dev/null || true)
+    if [ "${PEACH_RECREATE_DEVOPS:-false}" = true ]; then
+      project=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$container")
+      [ "$project" = peach-devops ] || { echo "Existing $container requires manual migration; refusing to recreate" >&2; exit 1; }
+      docker compose --env-file "$ENV_FILE" -f "$DEVOPS" up -d --no-deps "$service"
+      return 0
+    fi
+    docker update --restart=unless-stopped "$container" >/dev/null
     if [ "$state" != "running" ]; then
       docker start "$container" >/dev/null
       echo "[start] started protected DevOps container: $container"
@@ -37,12 +44,17 @@ connect_network() {
   echo "[start] connected $container to $network"
 }
 
+# Registry is part of the pre-started infrastructure; reuse existing data.
 ensure_protected_service registry local-registry
 ensure_protected_service registry-ui registry-ui
 ensure_protected_service gitlab gitlab
 ensure_protected_service nexus nexus
 ensure_protected_service jenkins jenkins
 ensure_protected_service nginx peach-devops-nginx
+docker exec peach-devops-nginx nginx -t
+docker exec peach-devops-nginx nginx -s reload
+case "${SONAR_DB_PASSWORD:-}" in ""|change_me*) echo "Configure SONAR_DB_PASSWORD before bootstrap" >&2; exit 1;; esac
+docker compose --env-file "$ENV_FILE" -f "$ROOT/compose/quality/docker-compose.yml" up -d
 
 # Runtime middleware and observability services are always reconciled from the
 # current Compose definitions. External volumes remain unchanged.

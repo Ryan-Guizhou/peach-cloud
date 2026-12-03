@@ -4,6 +4,8 @@ services:
   mysql:
     image: mysql:${MYSQL_VERSION:-8.0}
     container_name: peach-mysql
+    mem_limit: 2g
+    cpus: 2.0
     hostname: mysql
     restart: unless-stopped
     command:
@@ -12,6 +14,8 @@ services:
       - --collation-server=utf8mb4_unicode_ci
       - --lower-case-table-names=1
       - --bind-address=0.0.0.0
+      - --innodb-buffer-pool-size=768M
+      - --max-connections=100
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-peach_cloud}
@@ -35,9 +39,11 @@ services:
   redis:
     image: redis:${REDIS_VERSION:-7.2-alpine}
     container_name: peach-redis
+    mem_limit: 1024m
+    cpus: 1.0
     hostname: redis
     restart: unless-stopped
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}", "--appendonly", "yes"]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}", "--appendonly", "yes", "--maxmemory", "384mb", "--maxmemory-policy", "noeviction"]
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
       TZ: ${TZ:-Asia/Shanghai}
@@ -60,6 +66,8 @@ services:
   nacos:
     image: nacos/nacos-server:${NACOS_VERSION:-v2.3.2}
     container_name: peach-nacos
+    mem_limit: 1024m
+    cpus: 2.0
     hostname: nacos
     restart: unless-stopped
     environment:
@@ -89,6 +97,8 @@ services:
   mongodb:
     image: mongo:${MONGO_VERSION:-7.0}
     container_name: peach-mongo
+    mem_limit: 1536m
+    cpus: 2.0
     hostname: mongodb
     restart: unless-stopped
     environment:
@@ -120,6 +130,8 @@ services:
   rocketmq-namesrv:
     image: apache/rocketmq:${ROCKETMQ_VERSION:-5.3.1}
     container_name: peach-rocketmq-namesrv
+    mem_limit: 640m
+    cpus: 1.0
     hostname: rocketmq-namesrv
     restart: unless-stopped
     command: sh mqnamesrv
@@ -138,6 +150,8 @@ services:
   rocketmq-broker:
     image: apache/rocketmq:${ROCKETMQ_VERSION:-5.3.1}
     container_name: peach-rocketmq-broker
+    mem_limit: 2048m
+    cpus: 2.0
     hostname: rocketmq-broker
     restart: unless-stopped
     command: sh mqbroker -c ../conf/broker.conf
@@ -162,10 +176,12 @@ services:
   rocketmq-dashboard:
     image: apacherocketmq/rocketmq-dashboard:${ROCKETMQ_DASHBOARD_VERSION:-latest}
     container_name: peach-rocketmq-dashboard
+    mem_limit: 768m
+    cpus: 1.0
     hostname: rocketmq-dashboard
     restart: unless-stopped
     environment:
-      JAVA_OPTS: "-Drocketmq.namesrv.addr=rocketmq-namesrv:9876"
+      JAVA_OPTS: "-Xms128m -Xmx256m -Drocketmq.namesrv.addr=rocketmq-namesrv:9876"
     ports:
       - "127.0.0.1:${ROCKETMQ_DASHBOARD_HOST_PORT:-18088}:8082"
     depends_on:

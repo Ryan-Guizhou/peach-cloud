@@ -63,6 +63,19 @@ for (const [key, value] of secrets) values.set(key, value);
 
 for (const key of ['PEACH_RUNTIME_ROOT','PEACH_LOG_ROOT','MYSQL_ROOT_PASSWORD','REDIS_PASSWORD','MONGO_ROOT_PASSWORD','MONGO_APP_PASSWORD','MAVEN_NEXUS_USERNAME','MAVEN_NEXUS_PASSWORD','GRAFANA_ADMIN_PASSWORD']) requireValue(values, key);
 
+// Same-host Docker Engine uses the original Registry endpoint. Ignore obsolete Harbor overrides.
+for (const key of [...values.keys()]) if (key.startsWith('HARBOR_')) values.delete(key);
+values.set('PEACH_IMAGE_PREFIX', 'localhost:5000/peach-cloud');
+const mode = values.get('OBSERVABILITY_MODE');
+if (!['BASIC','FULL','OFF'].includes(mode)) throw new Error('Invalid OBSERVABILITY_MODE');
+values.set('MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED', mode === 'FULL' ? 'true' : 'false');
+for (const key of ['MINIO_ENABLED','SONAR_ENABLED']) if (!['true','false'].includes(values.get(key))) throw new Error('Invalid boolean for ' + key);
+if (values.get('MINIO_ENABLED') === 'true') {
+  for (const key of ['MINIO_ROOT_USER','MINIO_ROOT_PASSWORD','MINIO_ACCESS_KEY','MINIO_SECRET_KEY']) requireValue(values, key);
+}
+if (values.get('PEACH_STORAGE_PRIMARY') === 'minio' && values.get('MINIO_ENABLED') !== 'true') throw new Error('MinIO primary requires MINIO_ENABLED=true');
+if (values.get('SONAR_ENABLED') === 'true') requireValue(values, 'SONAR_TOKEN');
+
 if (!values.get('PEACH_MONGO_URI')) {
   const user = encodeURIComponent(values.get('MONGO_APP_USERNAME') || 'peach');
   const password = encodeURIComponent(values.get('MONGO_APP_PASSWORD'));
