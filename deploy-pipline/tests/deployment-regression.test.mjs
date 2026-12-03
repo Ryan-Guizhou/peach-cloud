@@ -89,18 +89,16 @@ test('storage rendering defaults to local and omits cloud providers without comp
   assert.match(partial.stderr, /Incomplete COS credentials/);
 });
 
-test('runtime reconciliation reapplies Compose definitions in both daily and cold-start paths', () => {
+test('operator bootstrap starts infrastructure; application CI never restarts it', () => {
   const runtime = read('scripts/bootstrap/start-runtime.sh');
-  assert.doesNotMatch(runtime, /docker\s+start\s+"?\$container/);
   assert.match(runtime, /com\.docker\.compose\.project/);
-  assert.match(runtime, /docker\s+rm\s+-f\s+"\$container"/);
+  assert.doesNotMatch(runtime, /docker\s+rm\s+-f/);
   assert.match(runtime, /docker\s+compose[\s\S]*up\s+-d\s+--no-deps/);
-  assert.doesNotMatch(runtime, /docker\s+rm\s+-f[^\n]*(?:jenkins|gitlab|nexus|local-registry|registry-ui)/);
-
   const coldStart = read('scripts/bootstrap/start.sh');
-  assert.match(coldStart, /"\$SCRIPT_DIR\/start-runtime\.sh"/);
+  assert.match(coldStart, /start-runtime\.sh/);
   assert.match(coldStart, /ensure_protected_service\s+jenkins\s+jenkins/);
-  assert.doesNotMatch(coldStart, /ensure_protected_service\s+(?:mysql|redis|nacos|mongodb|rocketmq|prometheus|grafana)/);
+  assert.doesNotMatch(read('Jenkinsfile'), /reconcile-runtime\.sh|start-runtime\.sh|compose\/devops/);
+  assert.match(read('Jenkinsfile'), /publish-config\.sh/);
 });
 
 test('MySQL baseline rendering emits only missing table segments', () => {

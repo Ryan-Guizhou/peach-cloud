@@ -31,8 +31,8 @@ x-common-env: &common-env
   MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:-health,info,prometheus}
   MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: ${MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS:-never}
   MANAGEMENT_TRACING_SAMPLING_PROBABILITY: ${MANAGEMENT_TRACING_SAMPLING_PROBABILITY:-0.1}
-  MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED: ${MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED:-true}
-  MANAGEMENT_OTLP_TRACING_ENDPOINT: ${MANAGEMENT_OTLP_TRACING_ENDPOINT:-http://otel-collector:4318/v1/traces}
+  MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED: ${MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED:-false}
+  MANAGEMENT_OTLP_TRACING_ENDPOINT: ${MANAGEMENT_OTLP_TRACING_ENDPOINT:-http://alloy:4318/v1/traces}
 
 x-service-defaults: &service-defaults
   restart: unless-stopped
@@ -42,10 +42,13 @@ x-service-defaults: &service-defaults
 services:
   peach-gateway:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-gateway:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-gateway:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-gateway
+    mem_limit: 1280m
+    cpus: 2.0
     environment:
       <<: *common-env
+      JAVA_OPTS: ${GATEWAY_JAVA_OPTS:--Xms128m -Xmx512m -XX:+UseG1GC -XX:ActiveProcessorCount=2}
       SERVER_PORT: ${GATEWAY_PORT:-18080}
       SPRING_APPLICATION_NAME: peach-gateway
     volumes:
@@ -53,10 +56,13 @@ services:
       - peach-gateway-config:/app/config
   peach-auth:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-auth:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-auth:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-auth
+    mem_limit: 1280m
+    cpus: 2.0
     environment:
       <<: *common-env
+      JAVA_OPTS: ${AUTH_JAVA_OPTS:--Xms128m -Xmx512m -XX:+UseG1GC -XX:ActiveProcessorCount=2}
       SERVER_PORT: ${AUTH_PORT:-18081}
       SPRING_APPLICATION_NAME: peach-auth
     volumes:
@@ -64,10 +70,13 @@ services:
       - peach-auth-config:/app/config
   peach-monitor:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-monitor:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-monitor:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-monitor
+    mem_limit: 1024m
+    cpus: 2.0
     environment:
       <<: *common-env
+      JAVA_OPTS: ${MONITOR_JAVA_OPTS:--Xms128m -Xmx384m -XX:+UseG1GC -XX:ActiveProcessorCount=2}
       SERVER_PORT: ${MONITOR_PORT:-18082}
       SPRING_APPLICATION_NAME: peach-monitor
     volumes:
@@ -75,10 +84,13 @@ services:
       - peach-monitor-config:/app/config
   peach-fileservice:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-fileservice:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-fileservice:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-fileservice
+    mem_limit: 1280m
+    cpus: 2.0
     environment:
       <<: *common-env
+      JAVA_OPTS: ${FILESERVICE_JAVA_OPTS:--Xms128m -Xmx512m -XX:+UseG1GC -XX:ActiveProcessorCount=2}
       SERVER_PORT: ${FILESERVICE_PORT:-18083}
       SPRING_APPLICATION_NAME: peach-fileservice
       PEACH_UPLOAD_ROOT: /app/upload
@@ -88,10 +100,13 @@ services:
       - peach-fileservice-upload:/app/upload
   peach-message:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-message:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-message:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-message
+    mem_limit: 1024m
+    cpus: 2.0
     environment:
       <<: *common-env
+      JAVA_OPTS: ${MESSAGE_JAVA_OPTS:--Xms128m -Xmx384m -XX:+UseG1GC -XX:ActiveProcessorCount=2}
       SERVER_PORT: ${MESSAGE_PORT:-18084}
       SPRING_APPLICATION_NAME: peach-message
     volumes:
@@ -99,10 +114,13 @@ services:
       - peach-message-config:/app/config
   peach-setting:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-setting:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-setting:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-setting
+    mem_limit: 1024m
+    cpus: 2.0
     environment:
       <<: *common-env
+      JAVA_OPTS: ${SETTING_JAVA_OPTS:--Xms128m -Xmx384m -XX:+UseG1GC -XX:ActiveProcessorCount=2}
       SERVER_PORT: ${SETTING_PORT:-18085}
       SPRING_APPLICATION_NAME: peach-setting
     volumes:
@@ -110,10 +128,13 @@ services:
       - peach-setting-config:/app/config
   peach-generator:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-generator:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-generator:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-generator
+    mem_limit: 1024m
+    cpus: 2.0
     environment:
       <<: *common-env
+      JAVA_OPTS: ${GENERATOR_JAVA_OPTS:--Xms128m -Xmx384m -XX:+UseG1GC -XX:ActiveProcessorCount=2}
       SERVER_PORT: ${GENERATOR_PORT:-18086}
       SPRING_APPLICATION_NAME: peach-generator
     volumes:
@@ -121,10 +142,13 @@ services:
       - peach-generator-config:/app/config
   peach-scheduled:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-scheduled:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-scheduled:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-scheduled
+    mem_limit: 1024m
+    cpus: 2.0
     environment:
       <<: *common-env
+      JAVA_OPTS: ${SCHEDULED_JAVA_OPTS:--Xms128m -Xmx384m -XX:+UseG1GC -XX:ActiveProcessorCount=2}
       SERVER_PORT: ${SCHEDULED_PORT:-18087}
       SPRING_APPLICATION_NAME: peach-scheduler
     volumes:
@@ -132,8 +156,10 @@ services:
       - peach-scheduled-config:/app/config
   peach-front:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-front:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-front:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-front
+    mem_limit: 256m
+    cpus: 0.5
     environment:
       GATEWAY_PORT: ${GATEWAY_PORT:-18080}
     volumes:

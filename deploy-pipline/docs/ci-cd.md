@@ -1,224 +1,69 @@
-# Jenkins、Nexus、Registry 与全自动发布
+# 从代码提交到自动部署
 
-## 1. 发布链路
+## 1. 创建 Jenkins Job
+
+先完成 [启动与配置](startup-and-configuration.md)。Jenkins Job 仅部署可信研发分支，因为 Docker Socket 与部署凭据具有高权限。
+
+1. Jenkins 首页 → New Item，名称 peach-cloud-deploy，选择 Pipeline。
+2. Pipeline → Definition 选择 Pipeline script from SCM，SCM 选择 Git，Repository URL 填 GitLab 实际 Clone URL（容器内可访问，例如 http://gitlab/你的命名空间/peach-cloud.git），Credentials 选择之前保存的 GitLab 凭据。Branch Specifier 填 */main 或实际专用部署分支，Script Path 填 deploy-pipline/Jenkinsfile。
+3. Build Triggers 勾选 Build when a change is pushed to GitLab，选择 Push Events，限制为目标部署分支。Advanced → Secret Token 生成 Token，保存 Job。复制插件实际显示的 Webhook URL。
+4. GitLab 项目 → Settings → Webhooks：填 URL 和 Secret Token，勾选 Push events，保存。两容器共享 peach-devops 网络，内部 URL 可用 http://jenkins:8080/project/peach-cloud-deploy（以实际插件路径为准）。若本地网络访问被 GitLab 拦截，管理员只放行可信 Jenkins 地址。Test → Push events 确认 HTTP 2xx 及 Jenkins 收到请求。
+5. 首次运行 Job，若还未显示参数，先运行一次让 Declarative Pipeline 注册参数；第一次正式部署选 BUILD_BRANCH=AUTO、BUILD_MODE=ALL、STOP_UNSELECTED_SERVICES=false。
+6. 查看 Console Output，确认 Verify applications 与最终 SUCCESS。之后普通提交使用默认 AUTO。
+
+## 2. 开发者日常流程
+
+在研发机完成修改、测试及代码审核后，将变更推送至受信任的 GitLab 部署分支：
+
+```sh
+git status
+git add <实际修改的文件>
+git commit -m "feat: 描述本次变更"
+git push origin <受信任的部署分支>
+```
+
+GitLab Webhook 触发 Jenkins，无需登录 Nacos 手工发布配置，无需逐个重启微服务。
 
 ```mermaid
-sequenceDiagram
-    participant G as GitLab
-    participant J as Jenkins
-    participant D as Protected DevOps
-    participant M as Reconciled Runtime
-    participant N as Nexus
-    participant R as Registry
-    participant A as Application
-
-    G->>J: Webhook / Build with Parameters
-    J->>J: Checkout requested branch
-    J->>J: Resolve AUTO / SELECTED / ALL
-    J->>J: Merge defaults + Secret file
-    J->>D: Read-only preflight
-    J->>M: Apply current Compose definitions
-    J->>M: Recoverable / idempotent initialization
-    J->>N: Maven launch modules -pl/-am clean deploy
-    J->>R: Build and push selected images
-    J->>A: Pull and up selected services
-    J->>A: Container + backend Actuator verification
-    J->>J: Archive reports and clean generated secrets
+flowchart TD
+  A[GitLab Push] --> B[Jenkins Checkout]
+  B --> C[识别变更服务]
+  C --> D[只读检查基础设施并登录 Harbor]
+  D --> E[Maven / Node 构建]
+  E --> F[可选 Sonar 后端质量门禁和 Nexus 制品发布]
+  F --> G[构建并推送镜像]
+  G --> H[从 Harbor 拉取镜像]
+  H --> I[Nacos 差异发布]
+  I --> J[Compose 更新选定应用]
+  J --> K[健康检查及报告]
 ```
 
-## 2. Existing DevOps 保护策略
+## 3. 构建参数
 
-日常 Pipeline 不执行 DevOps Compose 生命周期操作。`preflight.sh` 要求已有 `peach-devops` network，以及可访问的 `local-registry`、`nexus` 和 `jenkins`。GitLab/Jenkins/Nexus/Registry 原有容器、配置与 external volume 不由 Pipeline 重建；缺失时 fail-fast。
-
-一次性冷启动允许创建缺失 DevOps 服务，但同名已有 DevOps 容器会被保留或启动。
-
-## 3. Secret file
-
-继续使用 Jenkins Credential：
-
-```text
-ID: peach-deploy-env
-Kind: Secret file
-```
-
-模板为 `env/deploy.env.example`，仓库默认值位于 `env/defaults.env`。`render-runtime-env.mjs` 合成 Runtime env，并设置受限权限。
-
-敏感临时文件处理：
-
-- Runtime env：Pipeline `post.always` 删除。
-- Maven settings：Workspace 临时目录，构建退出时删除。
-- Nacos Secret YAML/token：`mktemp` + `umask 077` + `trap cleanup`。
-- MySQL 恢复 SQL/metadata：临时目录，退出时删除。
-
-## 4. 分支和服务参数
-
-| 参数 | 行为 |
+| 参数 | 说明 |
 | --- | --- |
-| `BUILD_BRANCH` | `AUTO` 使用当前 SCM/Webhook；手工可填远程分支 |
-| `BUILD_MODE=AUTO` | 根据上一次成功 commit 到当前 HEAD 的 diff 计算服务 |
-| `BUILD_MODE=SELECTED` | 使用 `DEPLOY_SERVICES` |
-| `BUILD_MODE=ALL` | 选择全部应用 |
-| `STOP_UNSELECTED_SERVICES` | 默认 `false`，未选择服务保持当前状态 |
+| BUILD_BRANCH | AUTO 使用 Job SCM 分支，或手工指定受信任分支 |
+| BUILD_MODE | AUTO 根据 Git Diff、ALL 全量、SELECTED 指定服务 |
+| DEPLOY_SERVICES | SELECTED 时使用，如 peach-auth,peach-gateway |
+| STOP_UNSELECTED_SERVICES | 默认 false，未选服务继续运行 |
 
-服务清单 Source of Truth 为 `config/services.json`。为避免改变现有 Jenkins 插件集合，当前使用原生参数，不安装 Git Parameter/Active Choices。
+第一次 AUTO 没有上一次成功提交时保守全量构建。共享模块变更影响后端；deploy-pipline 变更暂保守全量。Sonar 启用后完整后端 reactor 执行质量门禁，镜像仍按变更选择。Maven 先 verify + 分析，质量门禁通过才 deploy；Sonar 关闭时沿用现有 Maven clean deploy。Jenkins Executor=1，Maven/前端构建串行。
 
-## 5. AUTO 影响范围
+## 4. 发布顺序
 
-- 单个服务目录变化：选择对应服务。
-- 公共后端模块、根 `pom.xml`、`.mvn/` 或仓库构建脚本变化：选择全部后端。
-- `peach-cloud-front/` 变化：选择前端。
-- `deploy-pipline/` 或部署 Workflow 变化：选择全部应用。
-- 首次构建、跨分支或无法确认上次成功提交：安全回退全部应用。
+镜像 tag 使用当前 Git commit 的 12 位短 SHA；不依赖 latest。所有选定镜像成功推送并拉取后才更新 Nacos。Nacos 比较当前 Data ID 与渲染结果，仅写入实际变更，验证返回值及读回内容，不删除未管理配置。此模式以 Git 管理模板为准：手工控制台修改会被相应模板覆盖，需先回写 Git。部分配置需应用重启才生效，本阶段对部署目录变更保守全量重建。
 
-## 6. Maven 真正按服务构建
+CI 不执行基础设施启动、重建、SQL 初始化、数据卷清理；数据库结构变更由运维在维护窗口先执行。本阶段不实现跨 Data ID 原子事务、自动数据库迁移或自动回滚。
 
-`SELECTED` / `AUTO` 的服务清单直接指向 runnable `*-launch` 模块，例如：
+## 5. 验证及常见问题
 
-```text
-peach-auth/peach-auth-launch
-peach-gateway/peach-gateway-launch
-peach-scheduled/peach-scheduled-launch
-```
+- Jenkins Console Output：Verify applications 检查应用运行状态及 Actuator。
+- Harbor 项目：检查当前 Commit tag。
+- Nacos 控制台：确认目标配置、服务注册。
+- http://peach_cloud.peachsoft.com：登录及业务接口冒烟测试。
+- Harbor unauthorized：检查 Robot 权限、Token；x509：检查 Docker Engine 信任证书和 DNS。
+- Nexus 401：核对 Secret file、仓库权限和 server ID。
+- Sonar quality gate failed：查看 SonarQube 项目，修复后重新提交。
+- Nacos 失败：检查 namespace/group、鉴权、配置模板与占位符。
 
-命令形态：
-
-```text
-mvn ... -pl <selected-launch-modules> -am clean deploy
-```
-
-`-am` 构建所需 reactor 依赖。`ALL` 使用完整 reactor。只修改前端时跳过 Maven。
-
-Maven 会使用实际配置的 `MAVEN_NEXUS_URL`，不会把部署地址固定为某个本地 hostname。
-
-## 7. Scheduler 名称契约
-
-```text
-Compose service/container/image: peach-scheduled
-Spring application/Nacos service: peach-scheduler
-Nacos DataId: peach-scheduler.yml
-```
-
-这样既保持 Docker 资源命名，又保持 Feign 客户端的 `peach-scheduler` 服务发现契约。
-
-## 8. Runtime Reconcile 与初始化
-
-Jenkins 在 DevOps preflight 后执行 `reconcile-runtime.sh`：
-
-1. 确保 network 和 external volume。
-2. 同步 Runtime 配置。
-3. 使用当前 Middleware/Observability Compose 定义执行 `up -d --no-deps`。
-4. 旧 Runtime 容器缺少正确 Compose identity 时替换容器，但保留 external volume。
-5. 验证基础设施。
-6. 补齐 MySQL baseline、确保 MongoDB 用户、初始化 Nacos、对账 RocketMQ Topic。
-7. 再次验证。
-
-保护的是 DevOps 和数据卷，不是永不更新的旧 Runtime 容器定义。
-
-## 9. 存储配置
-
-默认：
-
-```env
-PEACH_STORAGE_PRIMARY=local
-```
-
-未完整配置凭据的 OSS、COS、BOS、OBS 不写入 Nacos。选择云 Provider 为 primary 时，凭据缺失会在渲染阶段失败。
-
-## 10. 构建与镜像发布
-
-后端构建完成后，从对应 `*-launch/target` 查找 runnable JAR，复制为临时 `app.jar`，再使用服务 Dockerfile 构建镜像。
-
-前端使用 Node 22 执行：
-
-```bash
-npm ci
-npm run build
-```
-
-镜像标签使用当前 Git commit 的 12 位短 SHA：
-
-```text
-localhost:5000/peach-cloud/peach-auth:<commit>
-localhost:5000/peach-cloud/peach-front:<commit>
-```
-
-## 11. 应用部署
-
-部署脚本对本次选中服务执行：
-
-```text
-docker compose ... pull <services>
-docker compose ... up -d --no-build --no-deps <services>
-```
-
-未选择服务默认保持当前状态。只有显式打开 `STOP_UNSELECTED_SERVICES` 才停止其他应用。
-
-## 12. 发布后验证
-
-当前自动检查：
-
-- 选中容器处于 `running`。
-- 后端 `/actuator/health` 返回 `UP`。
-
-当前前端只检查容器运行状态，尚未自动执行 HTTP 页面探测。首次迁移和重要发布应增加人工检查：
-
-```bash
-docker exec jenkins curl -fsS http://peach-front/
-```
-
-## 13. RocketMQ 状态输出
-
-每次 reconcile 生成：
-
-```text
-runtime/reports/rocketmq-status.txt
-```
-
-其中包括 NameServer、Cluster、Broker `autoCreateTopicEnable`、`PEACH_ROCKET_TOPIC_AUTO_CREATE`、provisioning mode 和 Topic 对账结果。
-
-## 14. 兼容性报告
-
-`generate-compatibility-report.mjs` 输出：
-
-```text
-runtime/reports/compatibility-report.md
-```
-
-用于检查非业务镜像默认版本、9 个应用服务合同、实际容器 image/status 和受保护 DevOps volume 状态。
-
-## 15. Webhook 与手工构建
-
-Webhook 推荐：
-
-```text
-BUILD_BRANCH=AUTO
-BUILD_MODE=AUTO
-STOP_UNSELECTED_SERVICES=false
-```
-
-手工构建：
-
-```text
-BUILD_BRANCH=develop
-BUILD_MODE=SELECTED
-DEPLOY_SERVICES=peach-auth,peach-gateway
-STOP_UNSELECTED_SERVICES=false
-```
-
-## 16. 失败排查
-
-按阶段定位：
-
-```text
-Checkout / Resolve
-  -> Secret Render
-  -> Existing DevOps Preflight
-  -> Runtime Reconcile
-  -> Maven / Frontend Build
-  -> Image Build / Push
-  -> Application Deploy
-  -> Health Verification
-  -> Compatibility Report
-```
-
-任何阶段都不应通过 `down -v`、volume prune 或删除受保护 volume 解决。完整命令和验收清单见 [完整使用手册](startup-and-configuration.md)。
+发布失败不重启数据库，不删除卷。若要恢复已知可用应用版本，可重新发布旧提交（通过受信任恢复分支或经审核 revert），并确认 Nacos 及数据库兼容。

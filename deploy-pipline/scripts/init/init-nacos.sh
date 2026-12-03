@@ -123,7 +123,7 @@ exists_config() {
       --data-urlencode "group=$NACOS_GROUP" \
       --data-urlencode "tenant=$NACOS_NAMESPACE_ID" || true)
   fi
-  [ "$code" = "200" ] && [ -s "$existing_file" ]
+  case "$code" in 200) return 0;; 404) return 1;; *) echo "Nacos read failed: $data_id HTTP $code" >&2; exit 1;; esac
 }
 
 publish() {
@@ -136,17 +136,24 @@ publish() {
 
   rendered="$GENERATED_DIR/$data_id"
   render "$file" "$rendered"
+  if exists_config "$data_id" && cmp -s "$rendered" "$GENERATED_DIR/existing.$.tmp"; then
+    echo "[nacos-init] config unchanged: $data_id"
+    rm -f "$rendered"
+    return 0
+  fi
   case "$data_id" in
     *.yml|*.yaml) type=yaml ;;
     *.json) type=json ;;
     *) type=text ;;
   esac
-  nacos_post "$NACOS_ADDR/nacos/v1/cs/configs" \
+  response=$(nacos_post "$NACOS_ADDR/nacos/v1/cs/configs" \
     --data-urlencode "tenant=$NACOS_NAMESPACE_ID" \
     --data-urlencode "group=$NACOS_GROUP" \
     --data-urlencode "dataId=$data_id" \
     --data-urlencode "type=$type" \
-    --data-urlencode "content@$rendered" >/dev/null
+    --data-urlencode "content@$rendered")
+  [ "$response" = true ] || { echo "Nacos rejected publish: $data_id" >&2; exit 1; }
+  exists_config "$data_id" && cmp -s "$rendered" "$GENERATED_DIR/existing.$.tmp" || { echo "Nacos read-back mismatch: $data_id" >&2; exit 1; }
   rm -f "$rendered"
   echo "[nacos-init] config published: $data_id"
 }

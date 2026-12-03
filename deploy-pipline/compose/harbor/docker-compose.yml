@@ -1,0 +1,29 @@
+# Override for official Harbor installer-generated Compose, not standalone.
+services:
+  log:
+    mem_limit: 256m
+    cpus: 0.5
+  registry:
+    mem_limit: 768m
+    cpus: 1.0
+  registryctl:
+    mem_limit: 256m
+    cpus: 0.5
+  postgresql:
+    mem_limit: 768m
+    cpus: 1.0
+  core:
+    mem_limit: 1024m
+    cpus: 1.0
+  portal:
+    mem_limit: 128m
+    cpus: 0.5
+  jobservice:
+    mem_limit: 512m
+    cpus: 1.0
+  redis:
+    mem_limit: 512m
+    cpus: 0.5
+  proxy:
+    mem_limit: 256m
+    cpus: 0.5

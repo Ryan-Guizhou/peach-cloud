@@ -55,9 +55,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for compose in deploy-pipline/compose/devops/docker-compose.yml deploy-pipline/compose/middleware/docker-compose.yml deploy-pipline/compose/observability/docker-compose.yml deploy-pipline/compose/application/docker-compose.yml; do
+          for compose in deploy-pipline/compose/devops/docker-compose.yml deploy-pipline/compose/middleware/docker-compose.yml deploy-pipline/compose/observability/docker-compose.yml deploy-pipline/compose/application/docker-compose.yml deploy-pipline/compose/quality/docker-compose.yml deploy-pipline/compose/storage/docker-compose.yml; do
             docker compose --env-file deploy-pipline/runtime/generated/deploy.env -f "$compose" config --quiet
           done
+          docker compose --env-file deploy-pipline/runtime/generated/deploy.env -f deploy-pipline/compose/observability/docker-compose.yml --profile full config --quiet
       - name: Validate Maven settings rendering
         shell: bash
         run: |

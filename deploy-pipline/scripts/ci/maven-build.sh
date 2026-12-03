@@ -36,7 +36,11 @@ chmod 600 "$MAVEN_SETTINGS_GENERATED"
 docker image inspect "$CI_IMAGE" >/dev/null
 
 base_command='mvn -B -Pdocker -s "$MAVEN_SETTINGS_GENERATED" -Dmaven.repo.local="$MAVEN_LOCAL_REPOSITORY" -Dpeach.nexus.url="$MAVEN_NEXUS_URL"'
-if [ "$PROJECTS" = "__ALL__" ]; then
+if [ "${SONAR_ENABLED:-false}" = true ]; then
+  : "${SONAR_TOKEN:?Configure SONAR_TOKEN}"
+  # Community Build analyzes one complete backend project, not partial snapshots.
+  build_command="$base_command clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar -Dsonar.host.url=http://sonarqube:9000 -Dsonar.projectKey=peach-cloud -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600 && $base_command -DskipTests deploy"
+elif [ "$PROJECTS" = "__ALL__" ]; then
   build_command="$base_command clean deploy"
 else
   case "$PROJECTS" in
@@ -50,6 +54,8 @@ timeout 3600s docker run --rm \
   --pull=never \
   --entrypoint /bin/sh \
   --network peach-devops \
+  --memory="${CI_BUILD_MEMORY:-6g}" --memory-swap="${CI_BUILD_MEMORY:-6g}" --cpus="${CI_BUILD_CPUS:-6}" \
+  -e SONAR_TOKEN \
   --user "$(id -u):$(id -g)" \
   -e HOME=/var/jenkins_home \
   -e LANG=C.UTF-8 \
@@ -57,7 +63,7 @@ timeout 3600s docker run --rm \
   -e MAVEN_SETTINGS_GENERATED="$MAVEN_SETTINGS_GENERATED" \
   -e MAVEN_LOCAL_REPOSITORY="$MAVEN_LOCAL_REPOSITORY" \
   -e MAVEN_NEXUS_URL="$MAVEN_NEXUS_URL" \
-  -e MAVEN_OPTS="-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Daether.connector.connectTimeout=10000 -Daether.connector.requestTimeout=60000" \
+  -e MAVEN_OPTS="-Xms256m -Xmx2g -XX:+UseG1GC -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Daether.connector.connectTimeout=10000 -Daether.connector.requestTimeout=60000" \
   -e JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8" \
   -v peach-jenkins-data:/var/jenkins_home \
   -w "$REPO_ROOT" \
