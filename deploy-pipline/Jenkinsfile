@@ -30,8 +30,8 @@ fi'''
         } } }
         stage('Render runtime configuration') { steps { withCredentials([file(credentialsId:env.DEPLOY_ENV_CREDENTIAL,variable:'DEPLOY_ENV_FILE')]) { sh '''set -eu
 node deploy-pipline/scripts/config/render-runtime-env.mjs --secrets "$DEPLOY_ENV_FILE" --output "$WORKSPACE/deploy-pipline/runtime/generated/deploy.env"
-chmod 600 "$WORKSPACE/deploy-pipline/runtime/generated/deploy.env"''' }; script { env.RUNTIME_ENV_FILE="${env.WORKSPACE}/deploy-pipline/runtime/generated/deploy.env"; env.IMAGE_PREFIX=sh(script:'set +x; . "$RUNTIME_ENV_FILE"; printf "%s" "$PEACH_IMAGE_PREFIX"',returnStdout:true).trim(); env.DOCKER_CONFIG="${env.WORKSPACE}/deploy-pipline/runtime/generated/docker-auth" } } }
-        stage('Validate pre-started infrastructure') { steps { sh 'set +x; mkdir -p "$DOCKER_CONFIG"; chmod 700 "$DOCKER_CONFIG"; export PEACH_ENV_FILE="$RUNTIME_ENV_FILE"; deploy-pipline/scripts/ci/preflight.sh' } }
+chmod 600 "$WORKSPACE/deploy-pipline/runtime/generated/deploy.env"''' }; script { env.RUNTIME_ENV_FILE="${env.WORKSPACE}/deploy-pipline/runtime/generated/deploy.env"; env.IMAGE_PREFIX=sh(script:'set +x; . "$RUNTIME_ENV_FILE"; printf "%s" "$PEACH_IMAGE_PREFIX"',returnStdout:true).trim() } } }
+        stage('Validate pre-started infrastructure') { steps { sh 'set +x; export PEACH_ENV_FILE="$RUNTIME_ENV_FILE"; deploy-pipline/scripts/ci/preflight.sh' } }
         stage('Build CI image') { when { expression { env.HAS_BACKEND=='true' } } steps { sh 'docker build -f deploy-pipline/images/ci/Dockerfile -t "$MAVEN_IMAGE" deploy-pipline/images/ci' } }
         stage('Maven build and deploy') { when { expression { env.HAS_BACKEND=='true' } } options { timeout(time:60,unit:'MINUTES') } steps { sh 'export PEACH_ENV_FILE="$RUNTIME_ENV_FILE" MAVEN_IMAGE="$MAVEN_IMAGE" MAVEN_PROJECTS="$MAVEN_PROJECTS"; deploy-pipline/scripts/ci/maven-build.sh' } }
         stage('Build and push backend images') { when { expression { env.HAS_BACKEND=='true' } } steps { sh '''set -eu
@@ -53,6 +53,6 @@ deploy-pipline/scripts/deploy/push-image.sh peach-front "$IMAGE_TAG"''' } }
     post {
         success { echo "Deployment succeeded: branch=${BUILD_SOURCE_BRANCH}, tag=${IMAGE_TAG}, services=${SELECTED_SERVICES ?: '(none)'}" }
         failure { sh 'docker ps --format "table {{.Names}}\\t{{.Image}}\\t{{.Status}}" || true' }
-        always { sh 'rm -f deploy-pipline/runtime/generated/deploy.env || true; rm -rf deploy-pipline/runtime/generated/docker-auth deploy-pipline/runtime/generated/build-context deploy-pipline/runtime/generated/front-dist deploy-pipline/runtime/generated/nacos.* deploy-pipline/runtime/generated/mysql-init.* deploy-pipline/runtime/generated/secrets || true' }
+        always { sh 'rm -f deploy-pipline/runtime/generated/deploy.env || true; rm -rf deploy-pipline/runtime/generated/build-context deploy-pipline/runtime/generated/front-dist deploy-pipline/runtime/generated/nacos.* deploy-pipline/runtime/generated/mysql-init.* deploy-pipline/runtime/generated/secrets || true' }
     }
 }

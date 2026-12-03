@@ -42,7 +42,7 @@ x-service-defaults: &service-defaults
 services:
   peach-gateway:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-gateway:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-gateway:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-gateway
     mem_limit: 1280m
     cpus: 2.0
@@ -56,7 +56,7 @@ services:
       - peach-gateway-config:/app/config
   peach-auth:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-auth:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-auth:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-auth
     mem_limit: 1280m
     cpus: 2.0
@@ -70,7 +70,7 @@ services:
       - peach-auth-config:/app/config
   peach-monitor:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-monitor:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-monitor:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-monitor
     mem_limit: 1024m
     cpus: 2.0
@@ -84,7 +84,7 @@ services:
       - peach-monitor-config:/app/config
   peach-fileservice:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-fileservice:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-fileservice:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-fileservice
     mem_limit: 1280m
     cpus: 2.0
@@ -100,7 +100,7 @@ services:
       - peach-fileservice-upload:/app/upload
   peach-message:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-message:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-message:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-message
     mem_limit: 1024m
     cpus: 2.0
@@ -114,7 +114,7 @@ services:
       - peach-message-config:/app/config
   peach-setting:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-setting:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-setting:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-setting
     mem_limit: 1024m
     cpus: 2.0
@@ -128,7 +128,7 @@ services:
       - peach-setting-config:/app/config
   peach-generator:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-generator:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-generator:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-generator
     mem_limit: 1024m
     cpus: 2.0
@@ -142,7 +142,7 @@ services:
       - peach-generator-config:/app/config
   peach-scheduled:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-scheduled:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-scheduled:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-scheduled
     mem_limit: 1024m
     cpus: 2.0
@@ -156,7 +156,7 @@ services:
       - peach-scheduled-config:/app/config
   peach-front:
     <<: *service-defaults
-    image: ${PEACH_IMAGE_PREFIX:-harbor.peachsoft.com:8443/peach-cloud}/peach-front:${PEACH_IMAGE_TAG:-latest}
+    image: ${PEACH_IMAGE_PREFIX:-localhost:5000/peach-cloud}/peach-front:${PEACH_IMAGE_TAG:-latest}
     container_name: peach-front
     mem_limit: 256m
     cpus: 0.5

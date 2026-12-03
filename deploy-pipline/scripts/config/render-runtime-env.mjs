@@ -63,10 +63,9 @@ for (const [key, value] of secrets) values.set(key, value);
 
 for (const key of ['PEACH_RUNTIME_ROOT','PEACH_LOG_ROOT','MYSQL_ROOT_PASSWORD','REDIS_PASSWORD','MONGO_ROOT_PASSWORD','MONGO_APP_PASSWORD','MAVEN_NEXUS_USERNAME','MAVEN_NEXUS_PASSWORD','GRAFANA_ADMIN_PASSWORD']) requireValue(values, key);
 
-const registry = values.get('HARBOR_REGISTRY');
-const project = values.get('HARBOR_PROJECT');
-if (!registry || !/^[a-zA-Z0-9.-]+(?::[0-9]+)?$/.test(registry) || !/^[a-z0-9][a-z0-9._-]*$/.test(project || '')) throw new Error('Invalid Harbor registry or project');
-values.set('PEACH_IMAGE_PREFIX', registry + '/' + project);
+// Same-host Docker Engine uses the original Registry endpoint. Ignore obsolete Harbor overrides.
+for (const key of [...values.keys()]) if (key.startsWith('HARBOR_')) values.delete(key);
+values.set('PEACH_IMAGE_PREFIX', 'localhost:5000/peach-cloud');
 const mode = values.get('OBSERVABILITY_MODE');
 if (!['BASIC','FULL','OFF'].includes(mode)) throw new Error('Invalid OBSERVABILITY_MODE');
 values.set('MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED', mode === 'FULL' ? 'true' : 'false');

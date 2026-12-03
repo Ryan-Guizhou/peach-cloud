@@ -2,14 +2,14 @@
 
 [简体中文](README.md)
 
-Docker Compose manages persistent infrastructure; Jenkins builds and releases applications. Existing component versions and external volumes remain unchanged. Harbor replaces the standalone registry. Prometheus and Grafana run by default; full observability is optional.
+Docker Compose manages persistent infrastructure; Jenkins builds and releases applications. Existing component versions and external volumes remain unchanged. Registry 3 and a lightweight Registry UI provide the local image repository. Prometheus and Grafana run by default; full observability is optional.
 
 - [Initial installation and configuration (Chinese)](docs/startup-and-configuration.md)
 - [Code push to automated deployment (Chinese)](docs/ci-cd.md)
 - [Daily development quick start (Chinese)](docs/getting-started.md)
 - [Architecture, resources and data migration (Chinese)](docs/architecture-and-operations.md)
 
-After preparing the official Harbor installer directory and private configuration, run from the repository root:
+After preparing the private configuration, run from the repository root:
 
 ```sh
 sh deploy-pipline/scripts/ops/peach.sh bootstrap

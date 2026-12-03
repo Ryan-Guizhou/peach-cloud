@@ -16,6 +16,5 @@ node "$ROOT/scripts/config/render-runtime-env.mjs" --secrets "$private" --output
 case "$command" in
   health) "$ROOT/scripts/bootstrap/verify-infrastructure.sh" ;;
   monitor) "$ROOT/scripts/ops/observability.sh" "${2:-BASIC}" ;;
-  harbor) "$ROOT/scripts/ops/harbor.sh" "${2:-ps}" ;;
-  *) echo "Usage: peach.sh bootstrap|health|status|resources|monitor BASIC|FULL|OFF|harbor up|stop|ps" >&2; exit 2 ;;
+  *) echo "Usage: peach.sh bootstrap|health|status|resources|monitor BASIC|FULL|OFF" >&2; exit 2 ;;
 esac

@@ -1,5 +1,7 @@
 {
   "images": {
+    "registry": "registry:3",
+    "registryUi": "joxit/docker-registry-ui:latest",
     "gitlab": "gitlab/gitlab-ce:latest",
     "nexus": "sonatype/nexus3:3.75.1",
     "jenkins": "peach-jenkins:lts-jdk21",
@@ -17,12 +19,15 @@
     "grafana": "grafana/grafana:13.1.0"
   },
   "protectedDevopsContainers": [
+    "local-registry",
+    "registry-ui",
     "gitlab",
     "nexus",
     "jenkins",
     "peach-devops-nginx"
   ],
   "protectedVolumes": [
+    "peach-registry-data",
     "peach-gitlab-config",
     "peach-gitlab-data",
     "peach-jenkins-data",

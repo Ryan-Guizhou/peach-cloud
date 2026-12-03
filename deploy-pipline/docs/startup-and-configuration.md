@@ -2,7 +2,7 @@
 
 ## 0. 准备工作
 
-本方案只管理容器服务和配置，不调整 Windows、WSL2、磁盘。已有镜像版本、容器名称、外部 Volume 及挂载路径保持不变（旧独立 Registry/Registry UI 停用，历史数据保留）。使用能运行 Docker Compose、Git、Node.js 22、curl、POSIX sh 的终端；以下 Shell 命令均从仓库根目录执行，Harbor 官方安装命令除外。Docker Desktop 应已运行 Linux containers。已有部署先做一致性备份，不删除数据卷。
+本方案只管理容器服务和配置，不调整 Windows、WSL2、磁盘。已有镜像版本、容器名称、外部 Volume 及挂载路径保持不变（复用 Registry/Registry UI 和原镜像数据）。使用能运行 Docker Compose、Git、Node.js 22、curl、POSIX sh 的终端；以下 Shell 命令均从仓库根目录执行。Docker Desktop 应已运行 Linux containers。已有部署先做一致性备份，不删除数据卷。
 
 ```sh
 docker version
@@ -36,9 +36,6 @@ cp deploy-pipline/env/deploy.env.example deploy-pipline/env/deploy.env
 | MAVEN_NEXUS_USERNAME、MAVEN_NEXUS_PASSWORD | Nexus 制品读写账号 |
 | GRAFANA_ADMIN_PASSWORD | Grafana 管理员密码 |
 | SONAR_DB_PASSWORD | 新增 Sonar PostgreSQL 密码 |
-| HARBOR_INSTALL_DIR | 官方安装器生成 Compose 的目录 |
-| HARBOR_REGISTRY、HARBOR_PROJECT | Docker Engine 镜像仓库地址、项目名称 |
-| HARBOR_USERNAME、HARBOR_PASSWORD | 第 2 步创建的 Robot Account |
 | OBSERVABILITY_MODE | BASIC（默认）、FULL、OFF |
 | MINIO_ENABLED | 默认 false；按第 4 步开启 |
 | SONAR_ENABLED、SONAR_TOKEN | 初次 false，创建 Token 后启用 |
@@ -52,30 +49,19 @@ PEACH_LOG_ROOT=/host_mnt/d/Coding/mine/new-mine/peach-cloud/deploy-pipline/runti
 
 实际路径根据本机填写，不直接使用示例路径。所有私有配置和证书应有独立安全副本，禁止提交真实 deploy.env。
 
-## 2. 先准备 Harbor（只做一次）
+## 2. 本机 Registry 准备
 
-Harbor 使用官方安装器生成完整 Compose，不手工拼装其内部组件。本仓库 compose/harbor/docker-compose.yml 是资源限制覆盖文件，不可单独启动。
+本阶段使用原来的 registry:3 + joxit/docker-registry-ui:latest，不安装 Harbor 或 Dockery。Registry 和 UI 由第 3 步 bootstrap 一并启动。原有 peach-registry-data 外部卷继续挂载到 /var/lib/registry；首次部署才创建缺失卷。
 
-1. 到 https://github.com/goharbor/harbor/releases 下载受支持的固定 2.14.x 官方安装器（例如 v2.14.6），记录精确版本。按照 https://goharbor.io/docs/2.14.0/install-config/ 解压、配置及安装。
-2. 在安装器目录复制 harbor.yml.tmpl 为 harbor.yml。设置 hostname=harbor.peachsoft.com，https.port=8443，certificate/private_key 指向有效证书与私钥，设置 harbor_admin_password、data_volume。external_url 设置为 https://harbor.peachsoft.com:8443。与统一 Nginx 的 80 端口分开，保留 Harbor 自己的代理、token 服务和内部网络。
-3. 确保 Windows、Docker Engine 能解析该域名并信任证书。不要将内网容器名作为镜像地址；不建议关闭 TLS 校验。证书配置请参照 Harbor 官方 HTTPS 文档。
-4. 在 Harbor 安装器目录执行 `./install.sh`，初期不加 --with-trivy。HARBOR_INSTALL_DIR 填这个目录的绝对路径（操作者终端可访问）。
-5. 浏览器访问 https://harbor.peachsoft.com:8443，管理员登录 → Projects → New Project，创建私有项目 peach-cloud → Robot Accounts，创建有 Push Repository、Pull Repository 权限的账号。保存用户名和 Token 至 deploy.env。用户名中若有美元符号，保留原值，不在 Shell 中展开。
-6. 验证 Docker Engine 推拉镜像（以实际仓库及用户名为准）：
+Docker Desktop → Settings → Docker Engine：在现有 JSON 中确认 insecure-registries 包含 localhost:5000（本机环回通常已允许 HTTP Registry）；如需新增则保留其他设置，Apply & Restart。不要填写 UI 端口 5001，不需要 docker login、Robot Account 或 TLS 证书。此配置仅用于受信任的本机研发环境，禁止公开暴露。
 
-```sh
-docker login harbor.peachsoft.com:8443
-docker pull alpine:3.22
-docker tag alpine:3.22 harbor.peachsoft.com:8443/peach-cloud/connection-test:1
-docker push harbor.peachsoft.com:8443/peach-cloud/connection-test:1
-docker pull harbor.peachsoft.com:8443/peach-cloud/connection-test:1
-```
+如果之前安装了 Dockery 并占用 5001，先在 Docker Desktop 中停止该容器（不删除其数据）；如 Harbor 已经启动，可在其官方安装目录执行 docker compose stop。不要自动清理历史镜像或卷。已经推到其他仓库的镜像不会自动迁移，需要时在原仓库仍可访问时 pull、tag 到 localhost:5000/peach-cloud 下并 push。
 
-如有旧 Registry 中需保留的镜像，在停用前逐一 pull、tag、push 至 Harbor 并验证。bootstrap 会停用旧 Registry 容器及自动重启策略，但不删除它们或原卷。
+Registry API：localhost:5000；管理界面：http://localhost:5001。两个宿主机端口默认仅绑定 127.0.0.1；公共 Nginx 仍保留 registry.peachsoft.com 路由，因此须通过网络/防火墙限制外部访问。Registry 没有配置鉴权，可信网络之外请另行启用 TLS 和鉴权。
 
 ## 3. 启动全部常驻基础设施
 
-通过自己的 DNS 或 hosts 解析以下域名至 Docker 主机（原有域名不变）：gitlab.peachsoft.com、jenkins.peachsoft.com、nexus.peachsoft.com、sonar.peachsoft.com、nacos.peachsoft.com、grafana.peachsoft.com、prometheus.peachsoft.com、peach_cloud.peachsoft.com、minio.peachsoft.com、harbor.peachsoft.com。
+通过自己的 DNS 或 hosts 解析以下域名至 Docker 主机（原有域名不变）：gitlab.peachsoft.com、jenkins.peachsoft.com、nexus.peachsoft.com、sonar.peachsoft.com、nacos.peachsoft.com、grafana.peachsoft.com、prometheus.peachsoft.com、peach_cloud.peachsoft.com、minio.peachsoft.com、registry.peachsoft.com。
 
 ```sh
 sh deploy-pipline/scripts/ops/peach.sh bootstrap
@@ -83,15 +69,29 @@ sh deploy-pipline/scripts/ops/peach.sh status
 sh deploy-pipline/scripts/ops/peach.sh health
 ```
 
-bootstrap 创建缺失网络、持久化卷，同步配置，启动 Harbor、GitLab、Nexus、Jenkins、Nginx、SonarQube/PostgreSQL，随后预启动 MySQL、Redis、Nacos、MongoDB、RocketMQ、可选 MinIO 以及默认轻量监控。最后执行已有 SQL/用户/Nacos/Topic 初始化。它不会构建业务应用。SonarQube 搜索引擎的宿主机前置要求请参考官方文档，本工程不修改系统配置。若容器归属其他 Compose 项目，先核对其挂载，不自动删除。
+bootstrap 创建缺失网络、持久化卷，同步配置，启动 Registry、Registry UI、GitLab、Nexus、Jenkins、Nginx、SonarQube/PostgreSQL，随后预启动 MySQL、Redis、Nacos、MongoDB、RocketMQ、可选 MinIO 以及默认轻量监控。最后执行已有 SQL/用户/Nacos/Topic 初始化。它不会构建业务应用。SonarQube 搜索引擎的宿主机前置要求请参考官方文档，本工程不修改系统配置。若容器归属其他 Compose 项目，先核对其挂载，不自动删除。
 
-已有 GitLab/Jenkins/Nexus 默认保留其容器；备份并检查同名卷后在维护窗口执行以下命令，应用新资源限制及关闭重复的 GitLab 内置监控/Registry：
+已有 Registry/Registry UI/GitLab/Jenkins/Nexus 默认保留其容器；备份并检查同名卷后在维护窗口执行以下命令，应用新资源限制及关闭重复的 GitLab 内置监控/Registry：
 
 ```sh
 PEACH_RECREATE_DEVOPS=true sh deploy-pipline/scripts/ops/peach.sh bootstrap
 ```
 
-该操作可能重建 DevOps 容器，不得在 CI 执行期间运行。
+该操作可能重建 DevOps 容器，不得在 CI 执行期间运行。旧 Registry 若需要应用新的内存限制、环回端口绑定或 OTEL_SDK_DISABLED=true，也通过这一显式维护命令更新，原有数据卷不变。
+
+### 验证 Registry 推拉
+
+PowerShell 或具备 Docker CLI 的终端：
+
+```sh
+curl -f http://localhost:5000/v2/
+docker pull hello-world
+docker tag hello-world localhost:5000/peach-cloud/connection-test:1
+docker push localhost:5000/peach-cloud/connection-test:1
+docker pull localhost:5000/peach-cloud/connection-test:1
+```
+
+Windows PowerShell 使用 curl.exe 替代 curl。浏览器打开 http://localhost:5001，确认存在 peach-cloud/connection-test:1。Jenkins 挂载宿主 Docker Socket，镜像 push/pull 的 localhost 指 Docker Engine 所在主机；容器内部 HTTP 健康检查使用 http://registry:5000/v2/。
 
 ## 4. 可选 MinIO
 
@@ -162,4 +162,4 @@ sh deploy-pipline/scripts/ops/peach.sh monitor OFF
 
 BASIC 启动 Prometheus/Grafana，FULL 增加 Alloy/Loki/Tempo，OFF 停止监控但保留卷。已有旧 OTel Collector 停用。Grafana 预置 Loki/Tempo 数据源，仅 FULL 可用。同步更新私有 OBSERVABILITY_MODE 并重新上传 Jenkins Secret file；FULL 才开启业务应用的 OTLP 导出，应用下次发布时生效。切回 BASIC/OFF 时应先通过应用发布关闭 OTLP，避免发送失败日志。
 
-其他操作：`sh deploy-pipline/scripts/ops/peach.sh resources` 查看资源；`sh deploy-pipline/scripts/ops/peach.sh harbor ps` 查看 Harbor 状态。
+其他操作：`sh deploy-pipline/scripts/ops/peach.sh resources` 查看资源。

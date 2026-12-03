@@ -126,6 +126,11 @@ exists_config() {
   case "$code" in 200) return 0;; 404) return 1;; *) echo "Nacos read failed: $data_id HTTP $code" >&2; exit 1;; esac
 }
 
+# Nacos may normalize surrounding whitespace and update the read cache asynchronously.
+same_content() {
+  node -e 'const fs=require("node:fs"); const norm=s=>s.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g,""); process.exit(norm(fs.readFileSync(process.argv[1],"utf8"))===norm(fs.readFileSync(process.argv[2],"utf8"))?0:1)' "$1" "$2"
+}
+
 publish() {
   file=$1
   data_id=$(basename "$file")
@@ -136,7 +141,7 @@ publish() {
 
   rendered="$GENERATED_DIR/$data_id"
   render "$file" "$rendered"
-  if exists_config "$data_id" && cmp -s "$rendered" "$GENERATED_DIR/existing.$.tmp"; then
+  if exists_config "$data_id" && same_content "$rendered" "$existing_file"; then
     echo "[nacos-init] config unchanged: $data_id"
     rm -f "$rendered"
     return 0
@@ -153,7 +158,12 @@ publish() {
     --data-urlencode "type=$type" \
     --data-urlencode "content@$rendered")
   [ "$response" = true ] || { echo "Nacos rejected publish: $data_id" >&2; exit 1; }
-  exists_config "$data_id" && cmp -s "$rendered" "$GENERATED_DIR/existing.$.tmp" || { echo "Nacos read-back mismatch: $data_id" >&2; exit 1; }
+  read_attempt=0
+  until exists_config "$data_id" && same_content "$rendered" "$existing_file"; do
+    read_attempt=$((read_attempt + 1))
+    [ "$read_attempt" -lt 30 ] || { echo "Nacos read-back mismatch: $data_id" >&2; exit 1; }
+    sleep 1
+  done
   rm -f "$rendered"
   echo "[nacos-init] config published: $data_id"
 }

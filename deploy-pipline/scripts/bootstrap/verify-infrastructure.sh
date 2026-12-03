@@ -15,10 +15,12 @@ wait_http() {
     i=$((i+1)); [ "$i" -lt 180 ] || { echo "Not ready: $url" >&2; exit 1; }; sleep 2
   done
 }
-for service in gitlab jenkins nexus peach-devops-nginx peach-sonar-db peach-sonarqube; do wait_container "$service"; done
+for service in local-registry registry-ui gitlab jenkins nexus peach-devops-nginx peach-sonar-db peach-sonarqube; do wait_container "$service"; done
 wait_http http://gitlab/-/health
 wait_http http://jenkins:8080/login
 wait_http http://nexus:8081/service/rest/v1/status
+wait_http http://registry:5000/v2/
+wait_http http://registry-ui/
 i=0
 until docker exec jenkins curl --max-time 5 -fsS http://sonarqube:9000/api/system/status 2>/dev/null | grep -q '"status"[[:space:]]*:[[:space:]]*"UP"'; do
   i=$((i+1)); [ "$i" -lt 180 ] || { echo "SonarQube not ready" >&2; exit 1; }; sleep 2
@@ -30,5 +32,4 @@ if [ "${MINIO_ENABLED:-false}" = true ]; then
 fi
 docker network inspect peach-devops >/dev/null
 docker network inspect peach-cloud-runtime >/dev/null
-# Registry authentication is tested by the application preflight using Docker Engine.
 echo "Infrastructure verification passed."

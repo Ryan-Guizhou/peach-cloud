@@ -28,11 +28,11 @@ GitLab Webhook 触发 Jenkins，无需登录 Nacos 手工发布配置，无需�
 flowchart TD
   A[GitLab Push] --> B[Jenkins Checkout]
   B --> C[识别变更服务]
-  C --> D[只读检查基础设施并登录 Harbor]
+  C --> D[只读检查基础设施及 Registry]
   D --> E[Maven / Node 构建]
   E --> F[可选 Sonar 后端质量门禁和 Nexus 制品发布]
   F --> G[构建并推送镜像]
-  G --> H[从 Harbor 拉取镜像]
+  G --> H[从 Registry 拉取镜像]
   H --> I[Nacos 差异发布]
   I --> J[Compose 更新选定应用]
   J --> K[健康检查及报告]
@@ -51,17 +51,17 @@ flowchart TD
 
 ## 4. 发布顺序
 
-镜像 tag 使用当前 Git commit 的 12 位短 SHA；不依赖 latest。所有选定镜像成功推送并拉取后才更新 Nacos。Nacos 比较当前 Data ID 与渲染结果，仅写入实际变更，验证返回值及读回内容，不删除未管理配置。此模式以 Git 管理模板为准：手工控制台修改会被相应模板覆盖，需先回写 Git。部分配置需应用重启才生效，本阶段对部署目录变更保守全量重建。
+镜像 tag 使用当前 Git commit 的 12 位短 SHA；不依赖 latest。所有选定镜像成功推送至 localhost:5000/peach-cloud 并拉取后才更新 Nacos。Nacos 比较当前 Data ID 与渲染结果，仅写入实际变更，验证返回值及读回内容，不删除未管理配置。此模式以 Git 管理模板为准：手工控制台修改会被相应模板覆盖，需先回写 Git。部分配置需应用重启才生效，本阶段对部署目录变更保守全量重建。
 
 CI 不执行基础设施启动、重建、SQL 初始化、数据卷清理；数据库结构变更由运维在维护窗口先执行。本阶段不实现跨 Data ID 原子事务、自动数据库迁移或自动回滚。
 
 ## 5. 验证及常见问题
 
 - Jenkins Console Output：Verify applications 检查应用运行状态及 Actuator。
-- Harbor 项目：检查当前 Commit tag。
+- Registry UI（http://localhost:5001）：检查当前 Commit tag。
 - Nacos 控制台：确认目标配置、服务注册。
 - http://peach_cloud.peachsoft.com：登录及业务接口冒烟测试。
-- Harbor unauthorized：检查 Robot 权限、Token；x509：检查 Docker Engine 信任证书和 DNS。
+- Registry 推拉失败：确认 localhost:5000 可访问、Docker Engine 允许该本机 HTTP 仓库、5000 未被其他容器占用。默认不执行 docker login；5001 仅为 UI 端口。
 - Nexus 401：核对 Secret file、仓库权限和 server ID。
 - Sonar quality gate failed：查看 SonarQube 项目，修复后重新提交。
 - Nacos 失败：检查 namespace/group、鉴权、配置模板与占位符。

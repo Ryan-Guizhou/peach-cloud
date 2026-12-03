@@ -20,6 +20,7 @@ ensure_protected_service() {
       docker compose --env-file "$ENV_FILE" -f "$DEVOPS" up -d --no-deps "$service"
       return 0
     fi
+    docker update --restart=unless-stopped "$container" >/dev/null
     if [ "$state" != "running" ]; then
       docker start "$container" >/dev/null
       echo "[start] started protected DevOps container: $container"
@@ -43,14 +44,9 @@ connect_network() {
   echo "[start] connected $container to $network"
 }
 
-# Legacy standalone registry is no longer managed. Keep its data.
-for legacy in local-registry registry-ui; do
-  if docker inspect "$legacy" >/dev/null 2>&1; then
-    docker update --restart=no "$legacy" >/dev/null
-    docker stop "$legacy" >/dev/null
-  fi
-done
-"$ROOT/scripts/ops/harbor.sh" up
+# Registry is part of the pre-started infrastructure; reuse existing data.
+ensure_protected_service registry local-registry
+ensure_protected_service registry-ui registry-ui
 ensure_protected_service gitlab gitlab
 ensure_protected_service nexus nexus
 ensure_protected_service jenkins jenkins
