@@ -24,7 +24,7 @@ import org.springframework.stereotype.Indexed;
 @Indexed
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "quickstart.captcha.demo", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "quickstart.captcha.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class CaptchaDemoRunner implements ApplicationRunner {
 
     private final CaptchaGenerateExample generateExample;

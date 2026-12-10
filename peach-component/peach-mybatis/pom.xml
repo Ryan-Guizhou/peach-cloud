@@ -18,6 +18,5 @@
     <modules>
         <module>peach-mybatis-autoconfigure</module>
         <module>peach-mybatis-starter</module>
-        <module>peach-mybatis-quickstart</module>
     </modules>
 </project>

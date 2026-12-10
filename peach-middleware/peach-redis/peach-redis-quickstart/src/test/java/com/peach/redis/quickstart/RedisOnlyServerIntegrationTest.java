@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @CreateTime 2026/11/10
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
-@SpringBootTest(properties = {
+@SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = {
         "peach.redis.mode=standalone",
         "peach.redis.host=127.0.0.1:6379",
         "peach.redis.database=0"

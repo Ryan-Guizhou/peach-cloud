@@ -23,7 +23,7 @@ import org.springframework.stereotype.Indexed;
 @Indexed
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "quickstart.virtual-thread.demo", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "quickstart.virtual-thread.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class VirtualThreadDemoRunner implements ApplicationRunner {
 
     private static final String DEMO_PAYLOAD = "qs-virtual-thread";

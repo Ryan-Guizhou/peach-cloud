@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: peach-redis-quickstart
+  main:
+    web-application-type: none
+  cloud:
+    nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        namespace: ${NACOS_NAMESPACE_ID:4e7af3ed-7a49-4e3f-bdfc-67c20b1bfd05}
+        group: ${NACOS_GROUP:PEACH-CLOUD}
+        username: ${NACOS_USERNAME:}
+        password: ${NACOS_PASSWORD:}
+        file-extension: yml
+  config:
+    import:
+      - optional:nacos:peach-quickstart.yml?group=${spring.cloud.nacos.config.group}&namespace=${spring.cloud.nacos.config.namespace}

@@ -14,8 +14,8 @@ import org.springframework.stereotype.Indexed;
 /**
  * 生产接线样例：消费控制面执行命令并交给 {@link PeachJobExecutor}。
  *
- * <p>本地 Quickstart 默认关闭 RocketMQ，本 Bean 不会装配。需要联调真实 MQ 时再打开
- * {@code peach.rocket.enabled=true}，且 Topic 必须是 {@code scheduler-execute-{app}}。</p>
+ * <p>运行入口使用真实 RocketMQ；此 Bean 在 {@code peach.rocket.enabled=true} 时装配，
+ * Topic 必须与控制面的 {@code scheduler-execute-{app}} 对齐。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0

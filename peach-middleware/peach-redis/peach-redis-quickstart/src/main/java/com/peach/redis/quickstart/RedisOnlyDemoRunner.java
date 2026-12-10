@@ -17,7 +17,7 @@ import java.time.Duration;
  */
 @Component
 @ConditionalOnProperty(prefix = "quickstart.redis.demo", name = "enabled",
-        havingValue = "true", matchIfMissing = true)
+        havingValue = "true", matchIfMissing = false)
 public class RedisOnlyDemoRunner implements ApplicationRunner {
 
     private final StringRedisTemplate redis;

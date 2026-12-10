@@ -54,8 +54,9 @@ class EmailCapabilityTest {
 
     @Test
     void sendAutoShouldSkipDuplicateIdempotencyKey() {
-        int sendCount = idempotentSendExample.sendTwice("qs:email:test:idem:" + UUID.randomUUID());
-        assertThat(sendCount).isEqualTo(1);
+        java.util.List<SendResult> results = idempotentSendExample.sendTwice("qs:email:test:idem:" + UUID.randomUUID());
+        assertThat(results).allMatch(SendResult::isSuccess);
+        assertThat(mockConfig.getMockEmailTransport().getSendCount()).isEqualTo(1);
     }
 
     @Test

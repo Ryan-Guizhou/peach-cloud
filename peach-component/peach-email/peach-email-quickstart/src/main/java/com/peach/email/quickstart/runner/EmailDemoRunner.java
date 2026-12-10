@@ -1,68 +1,65 @@
 package com.peach.email.quickstart.runner;
 
 import com.peach.email.core.SendResult;
-import com.peach.email.quickstart.config.MockEmailTransportConfiguration;
 import com.peach.email.quickstart.example.AttachmentEmailExample;
 import com.peach.email.quickstart.example.IdempotentSendExample;
+import com.peach.email.quickstart.example.TemplateEmailExample;
 import com.peach.email.quickstart.example.WelcomeEmailExample;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
-
-import java.util.UUID;
 
 /**
- * 启动后演示 EmailSendService 的欢迎邮件、幂等发送与附件三种用法。
+ * 真实邮件发送入口；显式开启后使用 Nacos 指定的发送者、收件人和 Provider。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/9/11 18:10
+ * @CreateTime 2026/12/10
  */
 @Slf4j
-@Indexed
 @Component
-@RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "quickstart.email.demo", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "quickstart.email.demo", name = "enabled", havingValue = "true")
 public class EmailDemoRunner implements ApplicationRunner {
+    private final WelcomeEmailExample welcome;
+    private final AttachmentEmailExample attachments;
+    private final TemplateEmailExample templates;
+    private final IdempotentSendExample idempotency;
+    private final String scenario;
+    private final String notificationId;
+    private final String displayName;
 
-    private final WelcomeEmailExample welcomeEmailExample;
-    private final IdempotentSendExample idempotentSendExample;
-    private final AttachmentEmailExample attachmentEmailExample;
-    private final MockEmailTransportConfiguration mockConfig;
+    public EmailDemoRunner(WelcomeEmailExample welcome, AttachmentEmailExample attachments,
+                           TemplateEmailExample templates, IdempotentSendExample idempotency,
+                           @Value("${quickstart.email.demo.scenario:template}") String scenario,
+                           @Value("${quickstart.email.demo.notification-id}") String notificationId,
+                           @Value("${quickstart.email.demo.display-name:Peach}") String displayName) {
+        this.welcome = welcome;
+        this.attachments = attachments;
+        this.templates = templates;
+        this.idempotency = idempotency;
+        this.scenario = scenario;
+        this.notificationId = notificationId;
+        this.displayName = displayName;
+    }
 
     @Override
     public void run(ApplicationArguments args) {
-        runWelcomeDemo();
-        runIdempotentDemo();
-        runAttachmentDemo();
-        log.info("email demo finished");
+        switch (scenario) {
+            case "text-html" -> requireSuccess(welcome.sendWelcome(displayName));
+            case "attachment" -> requireSuccess(attachments.sendGuide());
+            case "template" -> requireSuccess(templates.send(notificationId, displayName));
+            case "idempotent" -> idempotency.sendTwice(notificationId).forEach(this::requireSuccess);
+            default -> throw new IllegalArgumentException("Unknown email scenario: " + scenario);
+        }
+        log.info("Email scenario completed, scenario={}", scenario);
     }
 
-    private void runWelcomeDemo() {
-        mockConfig.getMockEmailTransport().reset();
-        log.info("=== Welcome text/HTML send demo ===");
-        SendResult result = welcomeEmailExample.sendWelcome("Peach");
-        MockEmailTransportConfiguration.MockEmailTransport transport = mockConfig.getMockEmailTransport();
-        log.info("welcome success={}, provider={}, sendCount={}, hadHtml={}",
-                result.isSuccess(), result.getProvider(), transport.getSendCount(), transport.isLastHadHtml());
-    }
-
-    private void runIdempotentDemo() {
-        log.info("=== sendAuto idempotency demo ===");
-        int sendCount = idempotentSendExample.sendTwice("qs:email:idem:" + UUID.randomUUID());
-        log.info("idempotent transportSends={}", sendCount);
-    }
-
-    private void runAttachmentDemo() {
-        mockConfig.getMockEmailTransport().reset();
-        log.info("=== Attachment send demo ===");
-        SendResult result = attachmentEmailExample.sendGuide();
-        MockEmailTransportConfiguration.MockEmailTransport transport = mockConfig.getMockEmailTransport();
-        log.info("attachment success={}, sendCount={}, attachmentCount={}",
-                result.isSuccess(), transport.getSendCount(), transport.getLastAttachmentCount());
+    private void requireSuccess(SendResult result) {
+        if (!result.isSuccess()) {
+            throw new IllegalStateException("Quickstart email failed: " + result.getFailureKind());
+        }
     }
 }

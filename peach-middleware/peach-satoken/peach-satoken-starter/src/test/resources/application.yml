@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: peach-satoken-starter-test
+sa-token:
+  token-name: Authorization
+  is-log: false
+  check-same-token: false
+quickstart:
+  satoken:
+    demo:
+      username: demo
+      enabled: false

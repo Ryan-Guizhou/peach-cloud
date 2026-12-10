@@ -30,6 +30,7 @@ public class CacheWarmupInitializeHandler extends AbstractAppStartedEventHandler
 
     @Override
     public void executeInitialize(ConfigurableApplicationContext context) {
+        initializeStatus.recordStage("APP_EVENT_LISTENER");
         initializeStatus.record(InitializeStatus.HANDLER_CACHE_WARMUP);
         initializeStatus.markWarmedUp(InitializeStatus.WARMUP_PAYLOAD);
         log.info("cache warmup finished, beanCount={}", context.getBeanDefinitionCount());

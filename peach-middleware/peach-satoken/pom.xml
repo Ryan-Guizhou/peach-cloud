@@ -11,6 +11,5 @@
     <modules>
         <module>peach-satoken-autoconfigure</module>
         <module>peach-satoken-starter</module>
-        <module>peach-satoken-quickstart</module>
     </modules>
 </project>

@@ -1,0 +1,61 @@
+peach:
+  redis:
+    mode: standalone
+    host: 127.0.0.1:6379
+    password: ${PEACH_REDIS_PASSWORD:}
+    database: 1
+    stream:
+      enable: true
+      stream-name: quickstart-order-status
+      consumer-group: quickstart-order-status-group
+      consumer-name: ${spring.application.name}
+      consumer-type: group
+    bloom:
+      enabled: true
+      key-prefix: peach:quickstart:bloom
+      initial-capacity: 1000
+      false-positive-probability: 0.01
+      default-namespace: product-sku
+  multicache:
+    enabled: true
+    cache-names: [product-manager, product-annotation, scoped-product:catalog, scoped-product:inventory]
+    cache-prefix: peach:quickstart:multicache
+    redis:
+      default-expiration: PT10M
+  delay:
+    queue:
+      enabled: true
+      isolation-region-count: 1
+      max-attempts: 2
+      retry-initial: 1s
+      retry-max: 1m
+  virtual-thread:
+    enabled: true
+    groups:
+      database:
+        max-concurrency: 4
+        max-pending: 8
+        backpressure: BLOCK
+        acquire-timeout: 200ms
+      burst:
+        max-concurrency: 1
+        max-pending: 0
+        backpressure: REJECT
+      multicache-clear:
+        max-concurrency: 4
+        max-pending: 16
+        backpressure: REJECT
+      delayqueue-worker:
+        max-concurrency: 4
+        max-pending: 0
+        backpressure: REJECT
+      scheduler:
+        max-concurrency: 4
+        max-pending: 8
+        backpressure: REJECT
+
+spring.config.import: ""
+spring.cloud.nacos.config.enabled: false
+spring.profiles.active: test
+spring.application.name: peach-redission-quickstart-test
+spring.main.web-application-type: none

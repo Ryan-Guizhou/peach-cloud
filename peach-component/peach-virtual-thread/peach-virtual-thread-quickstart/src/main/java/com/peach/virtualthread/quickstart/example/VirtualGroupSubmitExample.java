@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * 按业务组注入 {@link VirtualExecutorService}，使用标准 {@code submit(Callable)} 等待结果。
@@ -49,6 +50,9 @@ public class VirtualGroupSubmitExample {
             Thread.currentThread().interrupt();
             future.cancel(true);
             throw new IllegalStateException("grouped submit interrupted", ex);
+        } catch (TimeoutException ex) {
+            future.cancel(true);
+            throw new IllegalStateException("grouped submit timed out", ex);
         } catch (Exception ex) {
             throw new IllegalStateException("grouped submit failed", ex);
         }

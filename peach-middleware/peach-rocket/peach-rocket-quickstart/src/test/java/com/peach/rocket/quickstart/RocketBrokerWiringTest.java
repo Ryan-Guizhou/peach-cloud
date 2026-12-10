@@ -23,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         "quickstart.rocket.demo.enabled=false",
         "peach.rocket.consumer.dynamic-register=false",
         "peach.rocket.transaction.enabled=false",
-        "spring.autoconfigure.exclude=org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration"
+        "spring.autoconfigure.exclude=org.apache.rocketmq.spring.autoconfigure.RocketMQAutoConfiguration,"
+                + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration"
 })
 class RocketBrokerWiringTest {
 

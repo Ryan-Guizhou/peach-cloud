@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: peach-scheduler-quickstart
+  main:
+    web-application-type: none
+
+peach:
+  scheduler:
+    enabled: true
+    quickstart:
+      local-mode: true
+    rocket:
+      require-jdbc: false
+    executor:
+      application-name: ${spring.application.name}
+      instance-id: qs-scheduler-instance
+      default-timeout-ms: 5000
+  virtual-thread:
+    enabled: true
+    groups:
+      scheduler:
+        max-concurrency: 4
+        max-pending: 8
+        backpressure: REJECT
+  rocket:
+    enabled: false
+    app-name: ${spring.application.name}
+    consumer:
+      dynamic-register: true
+      enable-idempotent: true
+    outbox:
+      enabled: false
+    topic:
+      auto-create: false
+
+# 默认关闭：避免每次启动都跑完整执行器编排；需要日志演示时设为 true
+quickstart:
+  scheduler:
+    demo:
+      enabled: false
+
+spring.config.import: ""
+spring.cloud.nacos.config.enabled: false
+spring.profiles.active: test
+
+spring.autoconfigure.exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,com.peach.scheduled.external.SchedulerExternalAutoConfiguration
+
+spring.cloud.nacos.discovery.enabled: false
+
+peach.redis.enabled: false

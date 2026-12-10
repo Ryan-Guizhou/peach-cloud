@@ -24,7 +24,7 @@ import java.util.List;
 @Indexed
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "quickstart.initialize.demo", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "quickstart.initialize.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class InitializeDemoRunner implements ApplicationRunner {
 
     private final WarmupStatusExample warmupStatusExample;

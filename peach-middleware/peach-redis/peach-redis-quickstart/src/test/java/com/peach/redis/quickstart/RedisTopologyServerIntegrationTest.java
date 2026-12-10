@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @CreateTime 2026/11/10
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_TOPOLOGY_IT", matches = "true")
-@SpringBootTest(properties = {
+@SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = {
         "peach.redis.mode=${REDIS_TOPOLOGY_MODE}",
         "peach.redis.host=${REDIS_TOPOLOGY_HOSTS}",
         "peach.redis.sentinelMaster=${REDIS_TOPOLOGY_SENTINEL_MASTER:master}",

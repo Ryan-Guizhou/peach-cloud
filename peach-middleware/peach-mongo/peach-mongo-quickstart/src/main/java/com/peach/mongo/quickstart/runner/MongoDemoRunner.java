@@ -26,7 +26,7 @@ import java.util.List;
 @Indexed
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "quickstart.mongo.demo", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "quickstart.mongo.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class MongoDemoRunner implements ApplicationRunner {
 
     private static final String WRITE_ACTOR = "qs-write";

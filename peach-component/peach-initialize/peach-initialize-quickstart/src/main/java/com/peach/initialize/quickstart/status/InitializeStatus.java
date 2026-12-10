@@ -32,6 +32,25 @@ public class InitializeStatus {
     private final AtomicReference<String> warmupPayload = new AtomicReference<>();
 
     private final CopyOnWriteArrayList<String> executedHandlers = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<String> lifecycleStages = new CopyOnWriteArrayList<>();
+
+    /**
+     * 记录已实际到达的生命周期阶段，不将不同阶段的顺序当成 executeOrder 契约。
+     *
+     * @param stage 生命周期阶段
+     */
+    public void recordStage(String stage) {
+        lifecycleStages.add(stage);
+    }
+
+    /**
+     * 获取已实际执行的阶段快照。
+     *
+     * @return 阶段观察结果
+     */
+    public List<String> lifecycleStages() {
+        return List.copyOf(lifecycleStages);
+    }
 
     /**
      * 记录一次 Handler 执行，顺序即编排结果。

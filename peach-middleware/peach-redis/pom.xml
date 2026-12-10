@@ -22,12 +22,9 @@
         <module>peach-redis-quickstart</module>
         <module>peach-redis-multicache-autoconfigure</module>
         <module>peach-redis-multicache-starter</module>
-        <module>peach-redis-multicache-quickstart</module>
         <module>peach-redis-stream-autoconfigure</module>
         <module>peach-redis-stream-starter</module>
-        <module>peach-redis-stream-quickstart</module>
         <module>peach-redis-tool-autoconfigure</module>
         <module>peach-redis-tool-starter</module>
-        <module>peach-redis-tool-quickstart</module>
     </modules>
 </project>

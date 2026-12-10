@@ -11,6 +11,5 @@
     <modules>
         <module>peach-openfeign-autoconfigure</module>
         <module>peach-openfeign-starter</module>
-        <module>peach-openfeign-quickstart</module>
     </modules>
 </project>

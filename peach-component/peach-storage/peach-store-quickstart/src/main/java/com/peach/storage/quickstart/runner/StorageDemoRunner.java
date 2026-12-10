@@ -5,7 +5,9 @@ import com.peach.response.ObjectInfo;
 import com.peach.storage.quickstart.example.DeleteObjectExample;
 import com.peach.storage.quickstart.example.HeadObjectExample;
 import com.peach.storage.quickstart.example.UploadDownloadExample;
-import lombok.RequiredArgsConstructor;
+import com.peach.storage.quickstart.example.StorageWorkflowExample;
+import com.peach.storage.quickstart.example.StorageManagementExample;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -25,8 +27,7 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 @Indexed
 @Component
-@RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "quickstart.store.demo", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "quickstart.store.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class StorageDemoRunner implements ApplicationRunner {
 
     static final String PUT_GET_KEY = "quickstart/demo/put-get.txt";
@@ -39,13 +40,45 @@ public class StorageDemoRunner implements ApplicationRunner {
     private final UploadDownloadExample uploadDownloadExample;
     private final HeadObjectExample headObjectExample;
     private final DeleteObjectExample deleteObjectExample;
+    private final StorageWorkflowExample workflows;
+    private final StorageManagementExample management;
+    private final String scenario;
+    private final String provider;
+    private final String objectKey;
+
+    public StorageDemoRunner(UploadDownloadExample uploadDownloadExample, HeadObjectExample headObjectExample,
+                             DeleteObjectExample deleteObjectExample, StorageWorkflowExample workflows,
+                             StorageManagementExample management,
+                             @Value("${quickstart.store.demo.scenario:basic}") String scenario,
+                             @Value("${quickstart.store.demo.provider:local}") String provider,
+                             @Value("${quickstart.store.demo.object-key:quickstart/demo/put-get.txt}") String objectKey) {
+        this.uploadDownloadExample = uploadDownloadExample;
+        this.headObjectExample = headObjectExample;
+        this.deleteObjectExample = deleteObjectExample;
+        this.workflows = workflows;
+        this.management = management;
+        this.scenario = scenario;
+        this.provider = provider;
+        this.objectKey = objectKey;
+    }
 
     @Override
     public void run(ApplicationArguments args) {
-        runPutThenGet();
-        runHead();
-        runDelete();
-        log.info("storage demo finished");
+        switch (scenario) {
+            case "basic" -> {
+                runPutThenGet();
+                runHead();
+                runDelete();
+            }
+            case "manage" -> workflows.manage(provider);
+            case "multipart-plan" -> workflows.prepareAndAbortMultipart(provider);
+            case "presign" -> {
+                management.downloadGrant(provider, objectKey);
+                log.info("Download grant created; signed credentials are omitted from logs");
+            }
+            default -> throw new IllegalArgumentException("Unknown storage scenario: " + scenario);
+        }
+        log.info("Storage scenario completed, scenario={}", scenario);
     }
 
     private void runPutThenGet() {

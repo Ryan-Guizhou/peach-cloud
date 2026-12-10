@@ -21,7 +21,7 @@ import org.springframework.stereotype.Indexed;
 @Indexed
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "quickstart.code.demo", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "quickstart.code.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class CodeDemoRunner implements ApplicationRunner {
 
     private final SequentialCodeExample sequentialCodeExample;

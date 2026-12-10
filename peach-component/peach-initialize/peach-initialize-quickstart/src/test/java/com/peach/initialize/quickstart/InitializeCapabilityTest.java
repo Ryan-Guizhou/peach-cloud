@@ -32,6 +32,15 @@ class InitializeCapabilityTest {
     @Autowired
     private CacheWarmupInitializeHandler cacheWarmupInitializeHandler;
 
+    @Autowired
+    private InitializeStatus initializeStatus;
+
+    @Test
+    void shouldObserveAllFourLifecycleStagesAfterStartup() {
+        assertThat(initializeStatus.lifecycleStages()).containsExactlyInAnyOrder(
+                "APP_INITIALIZING_BEAN", "APP_POSTCONSTRUCT", "APP_EVENT_LISTENER", "APP_COMMAND_LINE_RUNNER");
+    }
+
     @Test
     void shouldMarkWarmupSuccessAfterStartedEvent() {
         assertThat(cacheWarmupInitializeHandler.type()).isEqualTo(InitializeHandlerType.APP_EVENT_LISTENER);

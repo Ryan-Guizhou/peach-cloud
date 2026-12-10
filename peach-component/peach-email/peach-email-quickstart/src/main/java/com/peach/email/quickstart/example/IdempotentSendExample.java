@@ -2,7 +2,6 @@ package com.peach.email.quickstart.example;
 
 import com.peach.email.core.EmailMessage;
 import com.peach.email.core.SendResult;
-import com.peach.email.quickstart.config.MockEmailTransportConfiguration;
 import com.peach.email.service.EmailSendService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,16 +25,13 @@ import java.util.List;
 public class IdempotentSendExample {
 
     private final EmailSendService emailSendService;
-    private final MockEmailTransportConfiguration mockConfig;
     private final String from;
     private final String to;
 
     public IdempotentSendExample(EmailSendService emailSendService,
-                                 MockEmailTransportConfiguration mockConfig,
                                  @Value("${quickstart.email.demo.from}") String from,
                                  @Value("${quickstart.email.demo.to}") String to) {
         this.emailSendService = emailSendService;
-        this.mockConfig = mockConfig;
         this.from = from;
         this.to = to;
     }
@@ -44,10 +40,9 @@ public class IdempotentSendExample {
      * 使用同一幂等键连续调用两次 {@code sendAuto}。
      *
      * @param idempotencyKey 稳定业务幂等键
-     * @return Mock Transport 实际外发次数
+     * @return 两次调用结果；真实外发次数由测试传输或服务商记录观察
      */
-    public int sendTwice(String idempotencyKey) {
-        mockConfig.getMockEmailTransport().reset();
+    public List<SendResult> sendTwice(String idempotencyKey) {
         EmailMessage message = EmailMessage.builder()
                 .from(from)
                 .to(List.of(to))
@@ -57,9 +52,8 @@ public class IdempotentSendExample {
                 .build();
         SendResult first = emailSendService.sendAuto(message);
         SendResult second = emailSendService.sendAuto(message);
-        int sendCount = mockConfig.getMockEmailTransport().getSendCount();
-        log.info("idempotent send, firstSuccess={}, secondSuccess={}, transportSends={}",
-                first.isSuccess(), second.isSuccess(), sendCount);
-        return sendCount;
+        log.info("Idempotent send completed, firstSuccess={}, secondSuccess={}",
+                first.isSuccess(), second.isSuccess());
+        return List.of(first, second);
     }
 }

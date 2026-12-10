@@ -19,19 +19,15 @@
     <modules>
         <module>peach-redisson-autoconfigure</module>
         <module>peach-redisson-starter</module>
-        <module>peach-redisson-quickstart</module>
+        <module>peach-redission-quickstart</module>
         <module>peach-redission-common</module>
         <module>peach-redission-bloomfilter-autoconfigure</module>
         <module>peach-redission-bloomfilter-starter</module>
-        <module>peach-redission-bloomfilter-quickstart</module>
         <module>peach-redission-delayqueue-autoconfigure</module>
         <module>peach-redission-delayqueue-starter</module>
-        <module>peach-redission-delayqueue-quickstart</module>
         <module>peach-redission-distributedlock-autoconfigure</module>
         <module>peach-redission-distributedlock-starter</module>
-        <module>peach-redission-distributedlock-quickstart</module>
         <module>peach-redission-repeat-autoconfigure</module>
         <module>peach-redission-repeat-starter</module>
-        <module>peach-redission-repeat-quickstart</module>
     </modules>
 </project>
