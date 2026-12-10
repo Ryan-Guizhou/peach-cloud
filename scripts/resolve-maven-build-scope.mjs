@@ -14,7 +14,7 @@ const globalImpact = [
   'peach-dependencies/',
   '.mvn/',
 ];
-// Nacos configuration templates are tested by deployment validation, not Maven reactor.
+// Nacos configuration templates do not participate in the Maven reactor.
 // When changed together with Java sources, keep the Java modules in the affected scope.
 const nonMavenPrefixes = [
   'docs/', '.codex/', '.github/',

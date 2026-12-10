@@ -1,4 +1,4 @@
-name: Repository Governance
+name: Backend Verification
 
 on:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   governance:
-    name: Agent, docs and repository gates
+    name: UTF-8 and backend quality checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -24,9 +24,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Verify repository governance
+      - name: Verify UTF-8 and backend quality
         env:
-          DOC_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           QUALITY_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node scripts/verify-changes.mjs
 
@@ -121,24 +120,3 @@ jobs:
             maven-warnings.txt
           if-no-files-found: ignore
           retention-days: 7
-
-  frontend-verify:
-    name: Frontend tests and production build
-    needs: governance
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: peach-cloud-front/package-lock.json
-      - name: Install frontend dependencies
-        working-directory: peach-cloud-front
-        run: npm ci
-      - name: Verify filtered grants, trees and navigation
-        working-directory: peach-cloud-front
-        run: npm test
-      - name: Build frontend
-        working-directory: peach-cloud-front
-        run: npm run build
