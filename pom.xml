@@ -50,7 +50,6 @@
         <module>peach-common</module>
         <module>peach-component</module>
         <module>peach-middleware</module>
-        <module>peach-sample</module>
         <module>peach-message</module>
         <module>peach-setting</module>
         <module>peach-generator</module>
