@@ -1,64 +1,43 @@
 ---
 name: using-peach-java-engineering
-description: Peach Cloud Java 工程规范。编写或审查分层、DO/DTO/QO/VO、Dao XML、Service、Controller、Swagger、校验、日志、Javadoc、枚举、Feign、starter、Maven、Nacos 配置、安全、测试和 v1 SQL 时使用。
+description: 在 Peach 新增或修改 Java API、服务、模型、DAO、配置或公共模块时定位工程规范，也用于源码审查。
 ---
 
 # Peach Java Engineering
 
-规则以 `rules/` 下的 YAML 为准。`rules/manifest.yaml` 是清单。编写或审查某一层之前，读取对应规则文件，并对照其中的 `good` 和 `bad`。
+常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
 
-## 审查模式
+先按本次改动的职责选下表的规则，例如新增查询核对 QO、DAO/XML 和返回模型，接入基础设施再读该能力的领域 Skill。
 
-用户要求扫描、重扫或规范审查时，先读取 [审查执行说明](references/review.md)。盘点请求范围内的源码、测试、XML、POM、配置及相关 SQL/资源，按职责选择规则；不要只扫描 git diff，也不要以某个脚本通过代替全量审查。常规 CRUD、专用接口、基础设施和测试分别确定适用性。发现规则与源码冲突时区分“代码违反规范”和“规则不适用/不可执行”，给出证据再调整。
+`rules/*.yaml` 是项目正式规范，`rules/manifest.yaml` 为清单。先读本次职责的规则条目，再查看当前模块合规实现；不把文件名匹配当作规则适用性的唯一依据。执行、确认和修改范围统一遵循根 AGENTS.md。
 
-| 改动 | 规则文件 |
-|---|---|
-| 模块边界、依赖方向 | `rules/architecture.yaml`、`rules/starter.yaml`、`rules/maven.yaml` |
-| 命名、枚举、常量、工具类位置 | `rules/naming.yaml`、`rules/quality.yaml`、`rules/spring.yaml` |
-| DO、DTO、QO、VO | `rules/model.yaml`、`rules/java.yaml`、`rules/javadoc.yaml`、`rules/swagger.yaml` |
-| 日志和注释 | `rules/logging.yaml`、`rules/javadoc.yaml` |
-| Dao 与 XML | `rules/dao.yaml`、`rules/mybatis.yaml`、`rules/format.yaml` |
-| Service、Controller | `rules/service.yaml`、`rules/rest.yaml`、`rules/security.yaml` |
+| 本次职责 | 按需规则/资料 |
+| --- | --- |
+| 模块/Starter/Maven | `rules/architecture.yaml`、`rules/starter.yaml`、`rules/maven.yaml`；Starter 细节见 `references/starter.md` |
+| 命名、工具、Bean | `rules/naming.yaml`、`rules/quality.yaml`、`rules/spring.yaml` |
+| DO/DTO/QO/VO | `rules/model.yaml`、`rules/java.yaml`、`rules/swagger.yaml` |
+| JSR/Jakarta 约束、分组、级联和方法校验 | `../using-peach-validation/SKILL.md` 的强制规范；只读手册相关章节 |
+| 注释/日志 | `rules/javadoc.yaml`、`rules/logging.yaml` |
+| DAO/XML | `rules/dao.yaml`、`rules/mybatis.yaml`、`rules/format.yaml`；列网格见 `references/dao-column-grid.md` |
+| Service/REST/权限 | `rules/service.yaml`、`rules/rest.yaml`、`rules/security.yaml` |
 | Feign | `rules/feign.yaml` |
 | SQL | `rules/database.yaml` |
-| Spring、配置 | `rules/spring.yaml`、`rules/configuration.yaml` |
-| starter | `rules/starter.yaml`、`references/starter.md` |
-| 测试和格式 | `rules/testing.yaml`、`rules/format.yaml`、`references/testing.md` |
+| 配置 | `rules/configuration.yaml`、`rules/spring.yaml` |
+| 用户要求编写/调整测试 | `rules/testing.yaml`、`references/testing.md` |
+| 格式 | `rules/format.yaml`、`rules/quality.yaml` |
+| 新表常规 CRUD 联动 | `rules/database.yaml`、`rules/model.yaml`、`rules/dao.yaml`、`rules/service.yaml` |
+| 用户要求工程审查 | `references/review.md` 中本次范围对应章节 |
 
-Dao 列清单的槽位算法在 `references/dao-column-grid.md`，可执行实现是 `scripts/dao-column-grid.mjs`。正反例在 `examples/mybatis/`。
+只读相关条目；例如改一条日志不加载全部 Service、模型、测试或 CRUD 指南。规则中的 good/bad 用于理解边界，不是复制后即合规的模板。
 
-## 编写完成后的验证
+质量检查执行范围遵循根 AGENTS.md 第 7 节；规则/检测器、schema、ID 保持现有契约，不维护静态历史豁免。检查器提示的语义候选须结合源码判断。
 
-统一完成条件以仓库 AGENTS.md 的 Verification 为准，执行 `node scripts/verify-changes.mjs`。它同时运行规则验证、扫描器测试和 `scripts/check-code-quality.mjs`；不再维护第二份静态违规基线。
+## 使用后增量自查
 
-整改过的文件另用 `node scripts/check-code-quality.mjs --files <仓库相对路径...>` 严格检查。全仓诊断用 `node scripts/check-code-quality.mjs --audit`，完整结果在 `runtime/code-quality/report.json`。默认门禁按 Git 基准比较确定性违规及其出现次数，不能通过增加豁免或历史快照压过新增问题。
+修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
-需要定位单个目录时，可直接运行结构检测器；它们仅报告诊断，不再承担历史基线门禁：
-
-```bash
-node .agents/skills/using-peach-java-engineering/scripts/check-java.mjs --json peach-common peach-auth
-node .agents/skills/using-peach-java-engineering/scripts/check-dao-xml.mjs --json peach-common peach-auth
-```
-
-退出码 0 表示本模式没有阻断项，1 表示确定性违规，2 表示调用或读取失败。人工复核候选保持可见，不能当成已确认缺陷。实际自动覆盖与人工证据路径见 [审查执行说明](references/review.md)。不为消除短方法、DO 映射或缺失 SQL 片段候选新增无用代码、删除有效契约说明或改变业务。
-
-## 生成一张业务表
-
-1. 核对审计字段和 `IS_DELETE`。对不上就停下来问用户。
-2. 按 `rules/database.yaml` 更新 v1 脚本。
-3. 写 DO、DTO、QO、VO。先确认响应字段安全再决定 VO 继承或投影。与前端交互的类型实现 Serializable，使用 @Serial，serialVersionUID 在仓库内唯一。
-4. 写 Dao 和 XML。只有表已经存在时才新建 Dao 接口和 Dao.xml；没有独立表的语句写进相关表已有的 Dao。列清单用四列网格，删除字段后重排并保持槽宽 50。
-5. 写 Service 的 `pageList`、`selectById`、`add`、`delById`、`update`。
-6. 写 Controller 的同名五个入口。不生成 `list`。
-
-修改 POM 和 Java 时保留原有注释格式和缩进，不把层级删掉。if、for、while 和 try 必须写大括号。只抛异常的判断用 ThrowUtil。方法之间，以及代码块与前后语句之间，留出空行。
-
-## 需要确认的契约边界
-
-以下仅适用于准备改变且尚未获得授权的设计边界；只读扫描先自行取证，已确认的实施范围不重复询问。将具体影响与方案交给用户判断，不以泛化规则阻断局部实现。
-
-- 已有表缺少 `PeachDO` 的四个审计字段或 `IS_DELETE`。
-- 主键不是单个字符串。
-- 枚举、常量或工具类的调用范围无法判断该放全局、服务还是 starter。
-- 仓库里没有对应的缓存、锁、幂等或发号能力时。
-- 新增公共 SPI、可替换实现契约或跨模块扩展点时，先给出具体方案；普通类、既有接口实现和已确认的 Spring 装配调整不重新询问。
+- [ ] 沿本次入口到 Service、DAO/XML、模型与直接调用方检查签名和映射；只对实际涉及的职责应用规范，不机械补齐 CRUD 或清理邻近旧代码。
+- [ ] 核对本次新增依赖、Starter 装配条件、配置前缀、默认值和环境来源；公共契约变化检查直接影响面的闭合。
+- [ ] 对本次写流程检查权限/租户范围、事务代理与提交时点、唯一冲突和外部副作用；锁释放不得早于受保护事务的必要边界。
+- [ ] 复核新增/修改的 Javadoc、英文日志、敏感输出、UTF-8 和类型职责；需要 Jakarta 校验时使用对应 Skill 自查。
+- [ ] 文档只描述实际能力，技术手册放根 docs 对应模块；已授权的测试按职责归属，不用空断言或 Mock 冒充真实接入。

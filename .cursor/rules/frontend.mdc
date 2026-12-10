@@ -5,6 +5,6 @@ alwaysApply: false
 ---
 # Frontend Skill Adapter
 
-读取并遵循 `.agents/skills/using-peach-front/SKILL.md`。
+先遵循根 AGENTS.md 与相关前端规范，再参考当前模块合规实现；有知识缺口时读取 `.agents/skills/using-peach-front/SKILL.md`。
 
 只有视觉、交互或设计系统任务才按 `AGENTS.md` 叠加设计 Skill。本文件不复制前端规范正文。

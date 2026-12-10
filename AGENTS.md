@@ -1,223 +1,104 @@
 # Peach Cloud Agent Guide
 
-本文件是 peach-cloud 的仓库级 Agent 工作引擎，也是跨 Codex、Cursor 及其他兼容 Agent 的唯一总入口。
+本文件是 Codex、Cursor 等 Agent 的仓库总入口。以最小必要上下文完成任务，不降低项目工程规范。
 
-## 1. Source of Truth
+## 1. 规范优先级与事实依据
 
-技术事实按以下优先级确认：
+- 用户当前明确指令优先。编码依次遵循：项目明确规范 → 当前模块中符合规范的实现惯例 → Skill 补充建议。
+- 项目规范包括本文件、正式工程规范、`.agents/skills/using-peach-java-engineering/rules/*.yaml`、前端 reference 中的编码约束及领域 Skill 的核心不变量。根入口负责工作范围、授权与交付，领域规则负责具体工程约束；Skill 中的示例和通用建议不自动升级为项目规范。
+- 实现惯例从当前模块相关类和直接调用方取证，不照搬违反规范的旧代码。Skill 的通用流程、示例技术栈和建议不能覆盖项目契约。
+- “已经实现什么”以当前分支源码、测试、POM、配置、SQL 和 quickstart 为准；第三方行为以实际依赖版本的官方资料为准。文档、Skill 和模型记忆不能证明代码能力。
+- 发现冲突时先核对适用范围、当前版本与调用关系；局部惯例不得覆盖明确规范。执行流程以本文件为准，领域细节按对应规则；仍无法判定且会影响方案时，说明具体冲突并询问，不自行新增例外或修改规则消除问题。
 
-1. 当前分支源码、测试、POM、配置、SQL 与可执行 quickstart。
-2. 当前依赖版本的官方文档。
-3. 当前仓库正式文档。
-4. `.agents/skills` 中的共享 Skill。
-5. Agent 专属运行时配置。
-6. 历史实现、历史 README 与模型记忆。
+## 2. 工作方式与确认边界
 
-上述优先级用于确认“当前实现了什么”，不用于豁免工程规范。历史源码违反本文件或共享 Skill 时，应确认影响面后整改；不能把历史实现当成合规依据。禁止根据旧文档、相邻模块或模型记忆推断已经实现某项能力。
+1. 确认目标与范围，先读相关项目规范，再查看目标模块的实现和直接调用方。根据业务动作选择对应 Skill，在决定依赖或 API 前核对其接入约束。
+2. 需求明确且可沿现有契约实现时直接执行，小功能不因“新增功能”自动进入 Grill。
+3. 需求不清、存在实质不同方案，或需要决定兼容性、权限、数据迁移、公共 API/SPI、事务/并发/资源生命周期边界时，使用 `grilling`；用户主动要求时也必须使用。已有实现和可查事实由 Agent 查证。
+4. Grill 按 design tree 分轮确认当前可决策问题；实施约定覆盖目标、范围、非目标、兼容性、约束、迁移、验证方式与风险，不适用项可合并省略，不为凑格式追加问题。得到明确授权后实施，已确认范围不重复输出约定或再次等待确认；只有新增未确认边界才提问。
+5. 实现后审阅本次差异、直接调用关系与配置契约，按需同步文档，再简短交付。执行验证遵循第 7 节。
 
-## 2. Project Baseline
+## 3. 最小上下文与 Skill 路由
 
-- 后端：Java 21，Maven 多模块，Spring Boot `3.5.4`，Spring Cloud `2025.0.0`，Spring Cloud Alibaba `2025.0.0.0`。
-- 前端：`peach-cloud-front`，Vue 3 + TypeScript + Vite，独立 npm 工程，不属于 Maven reactor。
-- 具体依赖版本始终以当前根 `pom.xml`、`peach-dependencies` 与 `package.json` 为准。
+- 用 `rg` 定位目标符号和必要文件，不默认全仓读取。已加载且未变化的规则不重复读取。
+- 只读取当前职责对应的规则条目或 reference 章节；目录清单用于定位，不是全文加载清单。规则已有明确答案时不叠加通用 Skill。
+- 首次接入某项能力或改变调用语义时，读取对应 Skill 的一个相近使用样例，核对依赖、注入、输入、返回值及失败路径。样例用于帮助完成实际开发，保留解释正确用法所需的代码和场景细节，篇幅随理解需要确定。已熟悉且契约未变的调用按当前实现处理。
+- 新增或改变某项能力的业务接入时，读取对应 Skill。触发依据是实际业务动作和调用契约，即使文件在业务模块、需求未提及模块名。按目标查调用方 POM、现有调用点与一个相近示例，确认复用入口、装配条件和失败处理。只有修改封装或定位内部故障时才继续追实现。
+- 接入前先确定业务需要的语义，再选择模块能力。接入实现须覆盖调用方依赖、配置来源、输入构造、结果处理，以及本次相关的失败、重试和资源释放。已有调用点与一个相近示例足以回答时停止扩展读取，示例中的业务键、超时和演示状态按真实业务重新确定。
+- 默认读取一个主领域 Skill。一个业务流程同时新增或改变多项能力的接入时，分别读取相关入口与必要章节。Java 公共规则按条目取用，沿用现有调用且语义未变的机械修改无需展开领域流程。
+- 只使用当前存在且适用的 Skill；引用失效时依据项目规范与源码继续，不恢复已删能力或为替代路由自动安装工具。用户明确指定但缺失的必要 Skill，说明缺失及影响。附件路径仅作为上下文，不自动扩大修改范围。
+- 扫描请求按用户指定范围区分 CRUD、专用接口、公共库/基础设施和测试；工具、异常、常量、内部类型、未跟踪源码不能因路径或缺少 Dao XML 被漏审。
 
-## 3. Work Engine
-
-所有 Agent 使用同一工作引擎：
-
-```text
-Task Intake
-  -> Complexity Gate
-     -> SIMPLE: 直接取证
-     -> COMPLEX: grill-me -> grilling -> 用户确认
-  -> Evidence Routing
-  -> Skill Routing
-  -> Implementation
-  -> Verification
-  -> Documentation when affected
-  -> Delivery
-```
-
-### 3.1 Complexity Gate
-
-满足以下条件时可判定为 SIMPLE，并跳过 Grill：
-
-- 需求明确且只有一个明显合理实现。
-- 影响范围局部。
-- 不改变公共 API、SPI、配置契约、数据模型、权限、安全边界、并发/事务模型。
-- 不涉及模块拆分、跨模块重构、迁移策略或兼容性取舍。
-- 不存在需要用户决策的隐含边界。
-
-典型 SIMPLE：明确 bug、拼写/文案、确定性的 import/type 修复、小范围测试补充、无行为变化机械修改。
-
-命中以下任一项即为 COMPLEX：
-
-- 新功能、架构调整、模块拆分/合并。
-- 公共 API / SPI / 配置契约 / 数据库模型变化。
-- 权限、认证、安全边界变化。
-- 并发、事务、资源生命周期变化。
-- 跨模块重构、迁移策略、兼容性取舍。
-- 存在多个合理方案或需求边界不清。
-- 用户明确要求 grill / stress-test / 先确认边界。
-
-无法判断时按 COMPLEX 处理。
-
-### 3.2 Grill Gate
-
-COMPLEX 任务在修改代码前必须使用 `grill-me`，由其调用 `grilling`。
-
-Grill 必须形成 design tree，按 frontier 分轮确认；环境事实由 Agent 自己查证，不把可查事实反问给用户。
-
-frontier 清空后输出 Implementation Contract，至少包含：
-
-- Goal
-- Scope
-- Non-goals
-- Compatibility
-- Constraints
-- Migration
-- Verification
-- Risks
-
-只有用户明确回复“确认 / 开始 / 可以实现”等授权后，才能进入实现阶段。用户已明确授权继续实现的当前任务，不重复 Grill。
-
-确认后的局部实现选择由 Agent 自行取证决定；只有新增兼容性、权限、密钥迁移、事务模型等未确认边界才重新提出具体方案。不得把 Skill 中的泛化“先问用户”变成重复确认同一范围的理由。
-
-## 4. Minimal Context
-
-只加载当前任务真正需要的 Skill 和源码。
-
-按下一节的路由选择 Skill。代码 + 文档任务先完成代码事实与行为验证，再进入文档工作流；前端只有视觉/交互任务才叠加设计 Skill。
-
-默认一个主 Domain Skill。只有真实跨领域耦合才增加第二个，禁止无意义 Skill 链式叠加。
-
-扫描任务先区分常规 CRUD、专用接口、公共库/基础设施和测试，再选择适用规则。工具类、异常、常量、内部类型和未跟踪源码不能因没有 Dao XML 或未出现在某个 appliesTo 模式里而漏扫。
-
-## 5. Skill Routing
-
-共享 Skill 的唯一事实源是 `.agents/skills/<skill-name>/SKILL.md`。
-
-| 任务范围 | Skill |
+| 业务动作或工程任务 | 按需入口 |
 | --- | --- |
-| Java 工程规范、Javadoc、日志、事务/资源基础规则 | `using-peach-java-engineering` |
-| Virtual Thread、背压、Permit、取消、关闭 | `using-peach-virtual-thread` |
-| Scheduler、Claim、执行侧、Provider、Transport | `using-peach-scheduler` |
-| RocketMQ、事件、消费、事务消息、Outbox | `using-peach-rocket` |
-| Storage、对象路径、Provider、直传、分片 | `using-peach-storage` |
-| Redis / Redisson、缓存、Stream、锁、队列 | `using-peach-redis` |
-| Email、SMTP、模板、幂等、附件 | `using-peach-email` |
-| Vue 3、路由、权限、Pinia、Axios、UI | `using-peach-front` |
-| README、Design、Requirement、Tutorial、Reference、ADR | `project-doc-engineer` |
-| 复杂需求、方案、设计边界确认 | `grill-me` |
+| Java 规则定位、分层和工程审查 | `using-peach-java-engineering`；规则清单为其 `rules/manifest.yaml` |
+| JSR/Jakarta 参数约束、分组、级联及方法校验 | `using-peach-validation`；依据 `docs/jsr-validation-guide.md` 按主题读取 |
+| 提交阻塞 I/O、选择业务执行组、修改超时或取消 | `using-peach-virtual-thread` |
+| 新增周期任务或任务 Handler、修改触发或结果上报 | `using-peach-scheduler` |
+| 发布或消费业务事件、延迟/顺序消息、事务消息或 Outbox | `using-peach-rocket` |
+| 上传下载、对象路径、签名地址、直传或分片 | `using-peach-storage` |
+| 缓存与失效、计数、分布式锁、防重复、Stream 或延迟队列 | `using-peach-redis` |
+| 发邮件通知、渲染邮件模板、处理附件或发送失败 | `using-peach-email` |
+| 接入 Vue 页面或 API、调整动态路由、权限或共享状态 | `using-peach-front` |
+| 需求澄清、实质方案取舍 | 按第 2 节使用 `grilling` |
 
-没有对应 Domain Skill 时依赖当前源码与共享工程 Skill，不为了覆盖模块数量新增低价值 Skill。
+Skill 入口均在 `.agents/skills/<name>/SKILL.md`。文档和视觉任务沿用第 6 节、当前模块规范与实际可用能力；不因参考示例更换项目 UI 栈。
 
-## 6. Agent-specific Adapters
+### 证据补全
 
-共享规则和 Skill 不得复制到 `.codex/skills` 或 `.cursor/skills`。
+优先顺序：当前文件 → 相关源码/测试/配置/POM → 必要 MCP；一个来源足以解决问题就停止扩展。
 
-允许保留 Agent 原生运行时适配：
+- CodeGraph：符号引用、调用链、Starter 装配影响面，默认上下 1~2 层。
+- Context7：实际版本的第三方 API、配置或生命周期有疑问时补证。
+- GitHub：远程分支、提交、PR/Issue/Actions 及用户授权的远程协作。
 
-- `.codex/config.toml`：Codex MCP / approval / runtime 配置。
-- `.cursor/mcp.json`：Cursor MCP 配置。
-- `.cursor/rules/*.mdc`：仅允许薄适配，例如通过 `globs` 将特定文件类型路由到共享 Skill；不得复制共享规范正文。
+## 4. 工程底线与修改范围
 
-Agent 专属目录只负责“怎么接入”，共享行为定义由本文件和 `.agents/skills` 负责。
+- 正确性、安全、可维护性优先于形式一致。默认仅规范本次新增、修改代码及直接关联逻辑，不顺带整文件或跨模块清理；影响当前需求的既有正确性/安全问题说明具体影响，超出授权范围先确认。
+- 公共签名、模型、DAO/XML、配置和 Starter 装配变化，沿关联契约追踪到调用与映射闭合；默认从直接影响面开始，发现跨层依赖再扩展，不以固定层数漏掉调用方，也不默认扫描全仓。保留用户现有修改，不能静默删除能力或通过 reset、无差别整文件覆盖、修改全局工具配置完成清理。
+- Spring Bean 构造器注入；中文 Javadoc、English log；类型级 Javadoc 保留 `@Author / @Version / @CreateTime`；文本 UTF-8 无 BOM，换行规则遵循项目 format/quality 规范。
+- 新增或修改 JSR/Jakarta Validation 时必须遵循 `using-peach-validation` 的强制规范，核对约束类型、有效分组、级联与实际入口；注解存在不等于已执行。手册作为规范依据，示意 API 须先核对源码；不自动收紧历史接口或扩大整改范围。
+- 不复制事务失效、资源泄漏、敏感日志、跨层依赖或静默吞错。秘密不得进入源码、日志、文档、测试快照或回复；专用登录/授权契约可按业务返回必要凭证，不泄露到诊断输出。
+- 删除前核对调用、方法引用、重载、反射、框架回调和 SPI；公共 API 无直接调用不代表可删。
+- 简单单次赋值/拼接/转发留在调用处；具名业务判断、边界校验、复用和生命周期可抽取。不按行数或次数机械拆分/内联，不为短方法候选改变业务，不批量生成空洞注释或无断言测试。
 
-## 7. MCP Routing
+## 5. 项目与 Starter 边界
 
-MCP 是证据缺口补全工具，不是默认前置步骤。
+- Java 21；Maven 多模块。Spring Boot/Cloud/Alibaba 实际版本看根 POM 与 `peach-dependencies`，不在本文件重复维护版本表。
+- `peach-cloud-front` 为独立 Vue 3 + TypeScript + Vite/npm 工程，不属于 Maven reactor。
+- `peach-component`、`peach-middleware` 可复用 Starter 家族以 family root 双语 README 为入口，按真实职责组织 `*-autoconfigure`（契约/配置/SPI/默认装配）、`*-starter`（最小依赖聚合）、`*-quickstart`（可运行示例，不放 Markdown）。不为目录对称拆模块，生产模块不得反向依赖 quickstart，非业务示例统一用 quickstart 而非 example。
+- `*-starter` 打包默认功能所需的客户端和模板等运行依赖。`*-autoconfigure` 里的 `optional` 只表示条件适配，不能让业务服务再补齐默认运行所需的类。
+- 业务启动入口使用 `@SpringBootApplication(scanBasePackages = "com.peach")`，不额外声明 `@ComponentScan`，以保留 Boot 默认扫描过滤器。自动配置由 `AutoConfiguration.imports` 加载。
+- 每个 `*-autoconfigure` 携带 `META-INF/additional-spring-configuration-metadata.json`；没有公开配置时允许空的 `properties` 和 `hints`。声明 `@ConfigurationProperties` 的模块还须以 `optional=true` 引入 `spring-boot-configuration-processor`。`description` 使用中文，属性名使用 kebab-case，非敏感静态默认值与 Java 初始化值一致。不把处理器生成的 `spring-configuration-metadata.json` 提交进源码。
 
-### CodeGraph
+## 6. 文档与 Agent 适配
 
-用于 Java / TypeScript 符号引用、caller/callee、跨模块调用链、公共 API 影响面、Starter 自动装配链。默认只分析目标符号上下 1~2 层；影响面分析才扩大。
+- 文档事实可追溯到当前代码或对应版本官方资料，不把建议/计划写成已支持。只同步本次影响的内容，无外部行为变化不机械重写 README。
+- `README.md` 中文、`README.en-US.md` 英文等价同步。家族 README 写定位、依赖、配置、调用、示例模块、失败语义和生产边界。必要的架构和流程优先用 Mermaid 等文本图。
+- `*-quickstart` 只保留可运行代码，不放 Markdown。示例如何选择 profile 和加载 Nacos，写在仓库根 README；各家族 README 只写本家族配置和调用。
+- 文档分工固定为两层，同一事实只写一处：
 
-### Context7
+| 位置 | 写什么 | 不写什么 |
+| --- | --- | --- |
+| 家族 `README.md` / `README.en-US.md` | 定位、依赖坐标、最小可运行配置、调用入口、示例模块名、失败语义、生产边界 | 算法推导、状态机细节、SPI 契约、SQL 表结构、排障长表 |
+| `docs/<topic>-guide.md` | 复杂自研模块的机制：控制流、状态机、SPI、SQL、全量配置表、排障 | 依赖坐标、可直接复制的接入段、与 README 重复的边界清单 |
+| `peach-manual/` | 面向业务用户、实施与运维的操作说明 | 研发设计、源码契约 |
 
-仅在第三方框架或 SDK 的当前版本 API、配置、生命周期或行为存在不确定性时使用。先从 POM/package.json 确认实际版本。
+- `docs/` 只保留复杂自研模块的 `guide`，以及 `jsr-validation-guide.md` 这类跨模块手册。guide 命名 `<topic>-guide.md` 并放在 `docs/` 根目录，需要英文版时用 `<topic>-guide.en-US.md`。新增或删除 guide 必须同步 `docs/README.md` 与 `docs/README.en-US.md` 的索引表。用户手册留在 `peach-manual/`。
+- 家族 README 指向 guide 时只写一句“详见 Guide”并给出真实相对路径链接，不复述 guide 的表格和步骤。guide 指向 README 时同样只给链接。手册章节号被 Skill 按编号引用，调整章节结构时先检查 `.agents/skills` 中的章节映射。
+- 移动、改名或删除文档后，同步检查家族 README、`docs` 索引、`AGENTS.md`、`.agents/skills`、部署脚本中的路径。仓库内链接使用相对路径，被引用的文件必须存在；不要把本机盘符、绝对路径或未提交的临时文件写进文档。
+- 共享规范和能力只在 `.agents/` 维护，不复制到 `.codex/skills`、`.cursor/skills`。正文不依赖 IDE 命令或 Agent 专用工具，`agents/openai.yaml` 为可选元数据。`.codex/config.toml`、`.cursor/mcp.json` 只做运行时配置，`.cursor/rules/*.mdc` 只做薄路由；适配层不改变优先级、授权或验证策略。
+- Skill 维护方式和专业资料入口见 `.agents/README.md`，仅在维护 Agent 配置时读取。
+- `using-peach-*` 应提供源码对应的使用样例和细化场景。样例标明适用范围、依赖与类型来源、业务占位值、结果用途和相关错误处理，入口按场景链接到详细资料。片段说明嵌入位置和需补齐的业务逻辑，保留适用的审计、英文校验消息、资源关闭及失败传播；完整示例遵循工程规范。
+- 样例须区分源码摘录、按真实 API 改写的片段和业务占位逻辑；演示内存 Store、Mock 或观察代码不能当作生产能力。相同代码只维护一个详细样例，导航和规则通过链接引用，公共契约变更同步相关样例。发现当前实现限制如实说明，不借文档维护扩大为运行代码修复；默认仅做源码与差异审阅，不宣称未经编译或运行的样例已通过验证。
+- 使用 Skill 修改文件后，交付前执行该 Skill 的增量自查清单，只审阅本次差异、直接调用方和相关配置；不重复全仓检查，不生成例行证据清单，不因此扩展构建、测试或服务执行授权。
 
-### GitHub
+## 7. 按需验证与交付
 
-仅用于远程仓库、Branch、Commit、PR、Issue、Release、Actions 和明确授权的远程协作动作。
-
-### Evidence Escalation
-
-`Current File -> Related Source/Test/Config/POM -> CodeGraph -> Context7 -> GitHub Remote`
-
-一个工具已经解决问题时停止升级。
-
-## 8. Starter Architecture
-
-`peach-component` 与 `peach-middleware` 下可复用 Starter 统一采用：
-
-```text
-peach-<family>/
-├── README.md
-├── README.en-US.md
-├── peach-<capability>-autoconfigure/
-├── peach-<capability>-starter/
-└── peach-<capability>-quickstart/
-```
-
-- `*-autoconfigure`：公共契约、ConfigurationProperties、自动配置、默认 Bean、SPI/Provider 装配和 metadata。
-- `*-starter`：业务接入的最小依赖聚合。
-- `*-quickstart`：可运行最小接入样例；生产模块不得反向依赖 quickstart。
-
-不为了目录对称拆模块。非业务 Starter 家族禁止新增 `example` / `*-example`；示例统一使用 `quickstart`。
-
-## 9. Engineering Hard Rules
-
-优先级：`Correctness > Security > Maintainability > Consistency`。
-
-- 公共 API、公共模型、DAO/XML、配置契约和 Starter 装配变化必须检查影响面。
-- 不复制事务失效、资源泄漏、敏感日志、跨层依赖、静默吞错等历史错误。
-- Spring Bean 使用构造器注入。
-- 中文 Javadoc、English log；类型级 Javadoc 保留 `@Author / @Version / @CreateTime`。
-- 所有文本文件 UTF-8 无 BOM。
-- secret、token、password、私钥、签名 URL 等敏感数据不得进入源码、日志、文档、测试快照或回复。
-
-### 9.1 清理与方法抽取
-
-- 删除无用 import、变量、私有封装、重复逻辑、过期注释、临时报告和占位代码前，核实调用方、方法引用、重载、反射、框架回调及 SPI。公共 API 的无直接调用不等于可删除。
-- 只在一处使用、仅做简单赋值/拼接/转发且没有独立契约的短逻辑留在调用处。不为缩短一行、满足行数限制或凑分层而抽方法、接口、模块和 SQL 片段。
-- 具名业务判断、边界校验、复用、资源生命周期和框架入口可以合理抽取；不按方法行数或调用次数机械内联。保留有安全、异常和兼容性价值的说明，删除只复述名称的重复注释。
-- 行为问题先验证调用链，再修代码并补有意义的回归测试。禁止自动批量生成空洞 Javadoc、无断言测试或仅匹配实现文本的“测试”来消除报错。
-- 保留用户现有工作树修改，不通过 reset、覆盖整个文件、静默删除能力或修改全局工具配置完成清理。
-
-## 10. Documentation
-
-Documentation is part of the product.
-
-- 技术事实必须追溯到 source、configuration、test、POM、SQL、quickstart 或当前版本官方文档。
-- 无法证明的事实不写入正式文档。
-- `README.md` 为中文主文档，`README.en-US.md` 为英文等价文档；有效内容变更必须同步。
-- README 只承担入口、定位、Quick Start、关键边界和深入阅读；复杂实现下沉 `docs/`。
-- 架构、流程、调用链、状态、生命周期、部署和数据模型优先用 Mermaid / PlantUML / draw.io。
-
-## 11. Verification
-
-每次编写或修改完成后，从仓库根目录执行统一入口；GitHub Actions 使用同一入口：
-
-```bash
-node scripts/verify-changes.mjs
-```
-
-统一入口包含编码、规则验证、扫描器回归测试、后端质量门禁、Starter/装配、文档和 SQL 一致性检查。任一阻断失败都应修复并重跑；不能只跑其中一个脚本后声明完成。
-
-### 11.1 后端规范门禁
-
-- `node scripts/check-code-quality.mjs` 扫描全仓后端，按同版本检测器比较当前文件与 Git 基准，阻断新增的确定性违规。变更范围取提交差异、暂存、未暂存和未跟踪文件的并集。
-- 本地默认基准为 HEAD；需要审查整段分支差异时用 `--base <commit>`。CI 必须通过 QUALITY_BASE 或 --base 提供真实事件基准，缺失或读取失败应失败，不能退化成空范围通过。
-- 本轮实际整改的 Java、Dao XML、POM、配置文件另执行 `node scripts/check-code-quality.mjs --files <仓库相对路径...>`，清零这些文件的确定性违规，不能把原有问题继续带入整改文件。
-- `node scripts/check-code-quality.mjs --audit` 生成全仓诊断；完整结果写入 gitignored `runtime/code-quality/report.json`，CI 无论成功失败均尝试上传。报告区分确定性违规与人工复核候选，历史问题分批整改。
-- 不新增静态历史基线、忽略列表或检测关闭来压过新增违规。缺少 SQL 过滤、DO 映射、可疑短方法等语义候选须结合实际契约复核，不为消除提示改变业务或生成无用代码。
-
-### 11.2 行为验证与交付
-
-行为代码变更继续执行受影响模块最小充分的 Maven/npm 编译、测试或构建；Java 验证使用实际 JDK 21。认证输入、响应字段、映射、数据范围、事务和资源生命周期变化须有对应行为证据。CI 结构检查通过不能替代这些验证。
-
-删除本轮临时产物和重复报告，保留可复现命令及必要的维护文档。无法执行的检查必须说明失败原因、未验证边界和残余风险，不把跳过或候选未核实写成通过。
-
-## 12. Output Contract
-
-最终只报告：实际修改、关键设计/影响面、实际验证结果、未验证项与残余风险。不要输出 Rule/Skill/MCP 加载流水账。
+- 默认只做源码和差异审阅，不自动运行 CI/统一检查脚本、质量扫描、Maven/npm 构建、单元/集成/端到端测试、服务、容器或中间件，也不主动新增测试。必要的现有测试引用/契约同步不构成执行测试的授权。
+- 用户明确要求验证、构建、测试、启动服务或排查运行故障时，只执行请求直接相关的最小范围；不扩展为全仓扫描、全量构建、多服务联调或重复验证。Java 验证使用实际 JDK 21。
+- “检查/审查/重新看看”默认指源码与差异审阅，实现/修复需求也不等于授权执行验证；仅当前任务明确要求的运行检查有效，不沿用其他任务的测试授权，不为例行验证反复询问。Skill 的通用流程不能扩大授权；源码无法确定且影响方案的关键问题须说明后询问。
+- 保留 `.github/workflows/repository-governance.yml`：自动执行 UTF-8、后端质量与 Maven 验证，PR 按影响范围构建，main 推送全量构建。Agent 默认不触发、等待或查询 CI。
+- CI/按需入口为 `node scripts/verify-changes.mjs`；后端检查器的执行范围与使用策略以本节约定和当前按需入口为准。不新增静态历史基线、忽略项或关闭检测来压过违规；人工复核候选不自动算缺陷。
+- 交付只简述实际修改、必要影响、实际验证及重要残余风险。未执行时一句“未运行构建/测试（按默认约定）”；源码审阅、跳过的测试不得写成运行通过，不输出加载流水账、长日志或重复计划。
+- 已请求验证失败时区分本次问题、既有问题和环境限制，只修授权范围；清理本轮临时产物，不保留重复报告。

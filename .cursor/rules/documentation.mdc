@@ -1,10 +1,10 @@
 ---
-description: Route repository documentation changes to the shared documentation skill.
+description: Route repository documentation changes to the project documentation conventions.
 globs: "**/*.{md,mdx}"
 alwaysApply: false
 ---
-# Documentation Skill Adapter
+# Documentation Adapter
 
-README、设计、需求、ADR、Tutorial、Reference、部署与排障文档读取并遵循 `.agents/skills/project-doc-engineer/SKILL.md`。
+文档修改遵循根 `AGENTS.md` 第 6 节，沿用当前模块结构并核对受影响的源码事实；不引用已删除的文档 Skill。
 
 本文件只负责 Cursor 的文档文件路由，不复制文档规范正文。

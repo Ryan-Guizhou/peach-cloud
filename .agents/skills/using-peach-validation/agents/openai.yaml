@@ -1,0 +1,3 @@
+interface:
+  display_name: "Peach Jakarta Validation"
+  short_description: "严格按 Peach 手册规范处理参数约束、校验分组、级联及实际触发入口"

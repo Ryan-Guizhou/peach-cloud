@@ -30,7 +30,7 @@ rules:
     appliesTo:
       - "**/*DTO.java"
     requirement: |
-      DTO 不继承 DO，不包含四个审计字段。类实现 Serializable。表 CRUD 的新增/更新 DTO：主键只在 PeachGroup.UpdateGroup 中必填，必填和长度使用 jakarta.validation，并按 InsertGroup、UpdateGroup 分组。登录、切换上下文、授权命令等专用 DTO 按实际入口定义校验组，不强行添加 CRUD 字段或分组。serialVersionUID 按 java.serial-version 单独生成，并在全仓库唯一。
+      DTO 不继承 DO，不包含四个审计字段。类实现 Serializable。表 CRUD 的新增/更新 DTO：主键只在 PeachGroup.UpdateGroup 中必填，必填和长度使用 jakarta.validation，并按 InsertGroup、UpdateGroup 分组。登录、切换上下文、授权命令等专用 DTO 按实际入口定义校验组，不强行添加 CRUD 字段或分组。校验选型、Default 组、级联及触发路径必须遵循 using-peach-validation 的强制规范。serialVersionUID 按 java.serial-version 单独生成，并在全仓库唯一。
     good: |
       @NotBlank(message = "Role id must not be blank", groups = {PeachGroup.UpdateGroup.class})
       private String roleId;

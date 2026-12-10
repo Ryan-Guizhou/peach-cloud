@@ -3,7 +3,7 @@ rules:
     severity: required
     summary: starter 按 RocketMQ 的模块边界拆分
     requirement: |
-      新建能力参照 peach-middleware/peach-rocket。聚合 POM 的 parent 是 peach-component 或 peach-middleware。默认三个子模块：peach-{name}-autoconfigure、peach-{name}-starter、peach-{name}-quickstart。starter 是供业务依赖的空聚合 JAR，只声明依赖，不放业务类。可选能力单独成模块，例如 peach-rocket-jdbc，不放进默认 starter。quickstart 只提供示例和测试，业务服务不依赖它。
+      新建能力参照 peach-middleware/peach-rocket。聚合 POM 的 parent 是 peach-component 或 peach-middleware。生产接入按职责保留 peach-{name}-autoconfigure 与 peach-{name}-starter；只有需要独立接入示例的家族维护一个 peach-{name}-quickstart，不为目录对称强制创建。Redis 与 Redission 的能力示例分别合并在 peach-redis-quickstart、peach-redission-quickstart。starter 是供业务依赖的空聚合 JAR，只声明依赖，不放业务类。可选能力单独成模块，例如 peach-rocket-jdbc，不放进默认 starter。quickstart 提供真实接入与对外能力示例，内部逻辑与自动配置测试归实现模块，Mock 仅作为测试夹具；业务服务不依赖 quickstart。
     good: |
       peach-rocket-autoconfigure
       peach-rocket-jdbc

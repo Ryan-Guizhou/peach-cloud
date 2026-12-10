@@ -18,7 +18,7 @@
 
 ## 自动检查的实际覆盖
 
-使用统一入口 `node scripts/check-code-quality.mjs --audit` 扫描全仓，完整结果在 gitignored `runtime/code-quality/report.json`。局部定位使用 SKILL.md 的目录诊断命令。结果按文件和规则归并，人审下列缺口；数量不是严重程度或已确认问题数。
+只有用户要求自动扫描时，才使用 `node scripts/check-code-quality.mjs --audit` 扫描全仓，完整结果在 gitignored `runtime/code-quality/report.json`。按需执行入口与范围遵循根 AGENTS.md 第 7 节。结果按文件和规则归并，人审下列缺口；数量不是严重程度或已确认问题数。
 
 | 规则文件 | 自动覆盖 | 必须补证的内容 |
 | --- | --- | --- |
@@ -29,7 +29,7 @@
 | service / rest | 仅公共 Java 结构检查 | CRUD/专用接口适用性、参数分组、Response、操作审计、分页、服务端赋值、异常和写入结果 |
 | architecture / naming / spring | 单次使用短私有方法的复核候选 | 模块职责、实际调用范围、合理抽取、依赖方向、工具复用、Bean 注册、Indexed 及其例外 |
 | feign / starter / maven / configuration | 内部 parent 版本、quickstart 依赖、字面量秘密配置候选 | 当前 POM/版本、传递依赖、自动配置 imports/metadata/开关、Feign 路由与降级、profile/Nacos 与秘密配置 |
-| database / quality / testing | 未自动证明 | SQL 四处一致、迁移幂等/索引、UTF-8/构建规则、测试场景与外部条件；运行仓库统一验证 |
+| database / quality / testing | 未自动证明 | SQL 四处一致、迁移幂等/索引、UTF-8/构建规则、测试场景与外部条件；执行验证遵循根 AGENTS.md |
 
 扫描器不执行 Java/SQL，也不解析全部语法。局部语法检查找不到问题不代表业务正确；不支持的复杂结构进入人工证据清单，不擅自标成通过。
 
@@ -46,4 +46,4 @@
 
 ## 完成条件
 
-交付包含范围、规则覆盖、可定位清单、确认问题、修订依据、实际验证及未验证事项；重复或一次性快照写入 runtime，不在正式文档保留多份过期清单。新增或修正检测器先用坏例复现，再验证好例不误报。独立应用场景试验验证 Skill 能指导审查，而不只验证 YAML 能解析。统一门禁使用真实 Git 基准，不再维护静态违规基线；实际整改文件严格检查，历史问题分批清零。除非本轮已授权，不顺带修业务、安全策略或迁移。
+交付包含范围、规则覆盖、可定位清单、确认问题、修订依据、实际验证及未验证事项；重复或一次性快照写入 runtime，不在正式文档保留多份过期清单。检测器用例与独立 Skill 评测仅在用户要求时执行；评测应覆盖坏例与好例，不能用 YAML 可解析冒充行为有效。统一门禁使用真实 Git 基准，不维护静态违规基线；按需严格检查的命令见质量门禁文档。除非本轮已授权，不顺带修业务、安全策略或迁移。

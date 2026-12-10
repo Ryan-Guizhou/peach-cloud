@@ -1,11 +1,11 @@
 rules:
   - id: testing.scenario-catalog
     severity: required
-    summary: 按 Spring AI Alibaba 的场景选择测试
+    summary: 按本项目契约选择测试场景
     appliesTo:
       - "**/src/test/java/**/*Test.java"
     requirement: |
-      测试使用 JUnit 5 和 AssertJ。测试放在被测代码所在模块，包名与主代码一致。quickstart 只保留启动和对外能力示例。一个方法只验证一种行为，方法名以 should 说明期望结果。类注释写明守住的契约。场景目录和参照类见 references/testing.md。纯逻辑不启动 Spring。自动配置使用 ApplicationContextRunner。依赖密钥、Nacos、RocketMQ 或 Docker 的测试加条件注解，缺少环境时跳过。
+      用户明确要求新增或补充测试时，使用 JUnit 5 和 AssertJ；本规则不要求默认创建或运行测试。测试放在被测代码所在模块，包名与主代码一致。quickstart 只保留启动和对外能力示例。一个方法只验证一种行为，方法名以 should 说明期望结果。类注释写明守住的契约。场景选择见 references/testing.md。纯逻辑不启动 Spring。自动配置使用 ApplicationContextRunner。依赖密钥、Nacos、RocketMQ 或 Docker 的测试加条件注解，缺少环境时跳过。
     good: |
       /**
        * 守住只配置一次尝试时，工具仍然执行一次。
@@ -27,7 +27,7 @@ rules:
     severity: required
     summary: 纯逻辑覆盖成功、边界和失败
     requirement: |
-      重试、分支、校验和状态机用假下游直接调用，参照 ToolRetryInterceptorUnitTest。覆盖成功后停止、边界值仍会执行、失败抛出约定异常、不可重试异常立即退出。断言次数、状态和返回值，不只断言非空。
+      重试、分支、校验和状态机用假下游直接调用。覆盖成功后停止、边界值仍会执行、失败抛出约定异常、不可重试异常立即退出。断言次数、状态和返回值，不只断言非空。
     good: |
       assertThat(calls).isEqualTo(3);
       assertThat(response.getResult()).contains("3 attempts");
@@ -37,7 +37,7 @@ rules:
     severity: required
     summary: 自动配置覆盖开关、缺失依赖和覆盖 Bean
     requirement: |
-      新建或修改自动配置时，用 ApplicationContextRunner 覆盖六个场景：缺少必要依赖时容器不失败且没有对外 Bean；依赖满足时只有一个对外 Bean；enabled 为 false 时不创建；可选依赖缺失时核心 Bean 仍在；配置项绑定到 ConfigurationProperties；业务声明同类型 Bean 后默认实现退出。参照 A2aServerMultiAgentAutoConfigurationTest、GraphObservationAutoConfigurationTest 和 NacosA2aPropertiesTest。
+      用户明确要求自动配置测试时，用 ApplicationContextRunner 覆盖六个场景：缺少必要依赖时容器不失败且没有对外 Bean；依赖满足时只有一个对外 Bean；enabled 为 false 时不创建；可选依赖缺失时核心 Bean 仍在；配置项绑定到 ConfigurationProperties；业务声明同类型 Bean 后默认实现退出。
     good: |
       runner.run(context -> {
           assertThat(context).hasNotFailed();
@@ -52,7 +52,7 @@ rules:
     severity: required
     summary: 持久化和外部依赖只测本层表达不了的行为
     requirement: |
-      修改删除语义、租户机构范围或事务时，验证成功可读、已删除或不存在不可读、其他租户机构不可读写。同一上下文的连续状态和其他上下文的隔离，参照 ShortTermMemoryTest。序列化覆盖空值、嵌套和类型保持，参照 EdgeCaseSerializationTest。真实中间件测试参照 PostgresSaverTest，用条件注解限制在环境具备时运行。H2 能表达的回滚和并发不用容器。只新增管理表且服务没有测试基座时，不新增只会通过的空启动测试。
+      用户要求对应行为测试时，验证成功可读、已删除或不存在不可读、其他租户机构不可读写。同一上下文的连续状态和其他上下文的隔离。序列化覆盖空值、嵌套和类型保持。真实中间件测试用条件注解限制在环境具备时运行。H2 能表达的回滚和并发不用容器。只新增管理表且服务没有测试基座时，不新增只会通过的空启动测试。
     good: |
       @EnabledIfDockerAvailable
       class PostgresSaverTest {

@@ -16,7 +16,7 @@ peach-{name}/
 
 - autoconfigure 放自动配置、配置属性和默认实现。可有可无的第三方依赖标记 `optional`。
 - starter 不放 Java 源码，也不放入只给该能力使用的工具类。它依赖 autoconfigure，并重新声明运行时必需的依赖。工具类留在 autoconfigure 或可选实现模块，避免增大 starter 的体积。
-- quickstart 放示例应用和启动测试。业务服务不依赖它。
+- quickstart 放示例应用和启动测试，不放 Markdown。业务服务不依赖它。
 - 业务服务只依赖 starter。
 
 ## 自动配置

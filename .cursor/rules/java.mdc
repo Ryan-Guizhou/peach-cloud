@@ -5,6 +5,8 @@ alwaysApply: false
 ---
 # Java Skill Adapter
 
-读取并遵循 `.agents/skills/using-peach-java-engineering/SKILL.md`。
+先遵循根 AGENTS.md 与本次相关 Java 规则，再参考模块合规实现；需要规范定位或领域补充时读取 `.agents/skills/using-peach-java-engineering/SKILL.md`。
 
-本文件只负责 Cursor 的 globs 路由，不复制 Java 规范正文。复杂领域再按根目录 `AGENTS.md` 叠加一个对应 Domain Skill。
+本文件只负责 Cursor 的 globs 路由，不复制 Java 规范正文。真实跨领域修改再按根目录 `AGENTS.md` 叠加一个对应 Domain Skill。
+
+涉及 JSR/Jakarta 约束、分组、级联或方法校验时，必须遵循 `.agents/skills/using-peach-validation/SKILL.md` 的强制规范。

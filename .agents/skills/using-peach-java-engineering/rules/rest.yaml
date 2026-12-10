@@ -30,7 +30,7 @@ rules:
     severity: required
     summary: 分组校验并返回 Response
     requirement: |
-      新增请求体使用 @Validated(PeachGroup.InsertGroup.class)。更新请求体使用 @Validated(PeachGroup.UpdateGroup.class)。只写 @Valid 不能触发分组。QO 上有校验注解时，pageList 也要校验。主键参数使用带英文 message 的 @NotBlank。返回值使用 Response.success。增删改添加 @UserOperLog，模块编码使用该模块已有的 UserLogEnum.Module 常量。校验失败和业务异常的提示都使用英文。
+      常规表 CRUD 新增请求体使用 @Validated(PeachGroup.InsertGroup.class)，更新请求体使用 @Validated(PeachGroup.UpdateGroup.class)；专用命令按实际契约选择组。只写 @Valid 不能选择这些 CRUD 组。QO 上有校验注解时，pageList 也要校验。主键参数使用带英文 message 的 @NotBlank。校验入口、Default/级联组及方法代理边界必须遵循 using-peach-validation 的强制规范。返回值使用 Response.success。增删改添加 @UserOperLog，模块编码使用该模块已有的 UserLogEnum.Module 常量。校验失败和业务异常的提示都使用英文。
     good: |
       public Response add(@Validated({PeachGroup.InsertGroup.class}) @RequestBody RoleDTO roleDTO) {
           roleService.add(roleDTO);
