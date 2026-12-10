@@ -41,8 +41,8 @@ public class TemplateManager {
     public String renderById(String templateId, Map<String,Object> data) {
         String path = resolve(templateId);
         if (path == null) {
-            log.info("template id not found: " + templateId);
-            throw new IllegalArgumentException("template id not found: " + templateId);
+            log.info("Template id not found");
+            throw new IllegalArgumentException("Template id not found");
         }
         return renderer.render(path, data);
     }
@@ -51,7 +51,7 @@ public class TemplateManager {
     private String resolve(String templateId) {
         for (TemplateResolver r : resolvers) {
             String p = r.resolve(templateId);
-            if (StringUtils.isBlank(p)) {
+            if (StringUtils.isNotBlank(p)) {
                 return p;
             }
         }
