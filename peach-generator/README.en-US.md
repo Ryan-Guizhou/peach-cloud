@@ -2,53 +2,74 @@
 
 English | [中文](README.md)
 
+Last updated: 2026-12-10
+artifactId: `peach-generator`
+Type: code-generation domain aggregate module
+
 ## Purpose
 
-`peach-generator` is the code-generation domain. It manages datasources, database metadata, generator configuration, templates, preview, and generation execution. The module also contains `DESIGN.md` and is split into common, entity, service, rest, and launch submodules.
+`peach-generator` is the aggregate module for the code-generation domain, split into common, entity, service, rest, and launch layers. On this branch only the launch wiring and a health endpoint are implemented; datasource management, metadata reading, templates and generation configuration, and code preview are not yet committed to this repository.
+
+Provided today:
+
+- A Spring Boot entry point that follows the repository `scanBasePackages = "com.peach"` convention.
+- Its own Hikari datasource, `SqlSessionFactoryBean`, and transaction manager for the generator metadata database.
+- The `GET /generator/health` endpoint.
+- A REST-layer exception handler.
+
+Not provided today:
+
+- Datasource create, update, delete, or connection-test endpoints.
+- Reading table, column, or index metadata.
+- Template management, generation configuration, or code preview endpoints.
+- Writing generated output to disk or into a target module.
+
+Do not infer these capabilities from the module's presence. Check the current branch sources and POMs before integrating.
 
 ## Submodules
 
-| Submodule | Responsibility |
+| Submodule | Responsibility | Current content |
+| --- | --- | --- |
+| `peach-generator-common` | Shared objects and constants | POM only |
+| `peach-generator-entity` | Datasource, metadata, template, and config models | POM only |
+| `peach-generator-service` | Metadata reading, template handling, generation logic | POM only |
+| `peach-generator-rest` | Generator REST APIs | `GlobalExceptionHandler` |
+| `peach-generator-launch` | Spring Boot launch module | Application, datasource properties, health endpoint |
+
+## Key entry points
+
+| Kind | Path |
 | --- | --- |
-| `peach-generator-common` | Shared constants, utilities, and generator context objects |
-| `peach-generator-entity` | Datasource, table metadata, column metadata, template, and config models |
-| `peach-generator-service` | Datasource, metadata, config, template, preview, and generation services |
-| `peach-generator-rest` | Code-generation REST APIs |
-| `peach-generator-launch` | Runtime application module |
+| Application | `peach-generator-launch/src/main/java/com/peach/generator/launch/PeachGeneratorApplication.java` |
+| Datasource properties | `peach-generator-launch/src/main/java/com/peach/generator/launch/datasource/DataSourceProperties.java` |
+| Health endpoint | `peach-generator-launch/src/main/java/com/peach/generator/launch/health/HealthController.java` |
+| Exception handling | `peach-generator-rest/src/main/java/com/peach/generator/rest/advice/GlobalExceptionHandler.java` |
+| Launch configuration | `peach-generator-launch/src/main/resources/application-dev.yml` |
 
-## Main Capabilities
+## Startup and configuration
 
-- Multiple datasource configuration and connection testing.
-- Database table, column, and primary-key metadata loading.
-- Generation configuration management.
-- Template management and default templates.
-- Code preview and generation execution.
-- Extensible generated output for files or target-module integration.
+`peach-generator-launch` registers with Nacos through `@EnableDiscoveryClient` and imports `peach-common.yml`, `peach-openfeign.yml`, `peach-satoken.yml`, `peach-datasource.yml`, `peach-store.yml`, `peach-redis.yml`, `peach-knife4j.yml`, and `peach-generator.yml`. Local `application-*.yml` files keep only bootstrap and Nacos connection settings.
 
-## Key Entrypoints
-
-- Design document: `peach-generator/DESIGN.md`
-- Application: `peach-generator-launch/src/main/java/com/peach/generator/launch/PeachGeneratorApplication.java`
-- REST controllers: `peach-generator-rest/src/main/java/com/peach/generator/rest/internal`
-- Service interfaces: `peach-generator-service/src/main/java/com/peach/generator/service`
-- Default templates: `peach-generator-service/src/main/java/com/peach/generator/service/engine/GenDefaultTemplates.java`
+The datasource binds to `spring.datasource.hikari`. Keep credentials in Nacos or environment variables and out of the repository.
 
 ## Boundaries
 
-- The generator cannot guarantee that generated code satisfies every business convention; templates and configuration must be maintained with project rules.
-- External datasource credentials must be environment-specific and must not be committed.
-- Generated code still needs compilation, formatting, and review in the target module.
+- Grant the generator metadata database and any target database separately. Before connecting to production, confirm read-only permissions, network isolation, and audit policy.
+- Generated code is only a starting point and still needs compilation, formatting, and review in its target module.
+- Templates must not contain production secrets, real internal addresses, or business rules that cannot be published.
+- Diff and back up existing files before overwriting them so hand-written logic is not lost.
 
 ## Verification
 
 ```bash
-mvn -f "peach-generator/pom.xml" -DskipTests package
+mvn -f "peach-generator/pom.xml" -DskipTests package -Pdevelopment
+mvn -pl peach-generator/peach-generator-launch -am -Dspring-boot.run.profiles=dev spring-boot:run
 ```
 
+## Troubleshooting
 
-## Project conventions
-
-- Backend documentation follows the current peach-cloud baseline: Java 21, Spring Boot 3.5.4, Spring Cloud 2025.0.0, and Spring Cloud Alibaba 2025.0.0.0.
-- Frontend documentation applies only to peach-cloud-front, which is a separate Vue 3 + Vite + TypeScript project and is not part of the Maven reactor.
-- Source, scripts, SQL, and Markdown files must stay UTF-8 without BOM. Do not document generated output such as 	arget/, .flattened-pom.xml, dependency caches, or IDE files as source layout.
-- Commands and examples must be verifiable against the current repository. Do not include real secrets, tokens, private keys, production passwords, signed URLs, or complete sensitive payloads.
+| Symptom | Check | Action |
+| --- | --- | --- |
+| Startup fails because the datasource is unbound | Whether Nacos imports `peach-datasource.yml` and whether `spring.datasource.hikari` is complete | Supply the connection settings, then confirm the Hikari property names |
+| `/generator/health` returns 404 | Gateway route and whether `scanBasePackages` covers `com.peach.generator` | Check the Nacos route and the application scan range |
+| Metadata reads return nothing | The metadata endpoints are not implemented on this branch | Do not debug database permissions first; confirm the implementation has been merged |

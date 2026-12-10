@@ -20,7 +20,7 @@ English | [中文](README.md)
 ## Key Entrypoints
 
 - Application: `peach-monitor-launch/src/main/java/com/peach/monitor/launch/PeachMonitorApplication.java`
-- REST controller: `peach-monitor-rest/src/main/java/com/peach/monitor/rest/MonitorController.java`
+- REST controller: `peach-monitor-rest/src/main/java/com/peach/monitor/rest/internal/MonitorController.java`
 - Service interface: `peach-monitor-service/src/main/java/com/peach/monitor/service/IMonitorRuntimeService.java`
 
 ## Boundaries

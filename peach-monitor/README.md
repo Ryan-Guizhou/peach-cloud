@@ -40,7 +40,7 @@ artifactId：`peach-monitor`
 | --- | --- |
 | 启动类 | `peach-monitor-launch/src/main/java/com/peach/monitor/launch/PeachMonitorApplication.java` |
 | 配置文件 | `peach-monitor-launch/src/main/resources/application-dev.yml` |
-| REST 控制器 | `peach-monitor-rest/src/main/java/com/peach/monitor/rest/MonitorController.java` |
+| REST 控制器 | `peach-monitor-rest/src/main/java/com/peach/monitor/rest/internal/MonitorController.java` |
 | REST 前缀 | `/monitor` |
 | 服务包 | `peach-monitor-service/src/main/java/com/peach/monitor/service` |
 

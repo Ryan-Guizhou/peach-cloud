@@ -2,85 +2,67 @@
 
 [English](README.en-US.md) | 中文
 
-最后更新时间：2026-07-03  
+最后更新时间：2026-12-10  
 artifactId：`peach-generator`  
 类型：代码生成业务域聚合模块
 
 ## 模块定位
 
-`peach-generator` 提供数据源管理、元数据读取、模板配置、生成配置、代码预览和代码生成能力。它面向开发期或平台内低代码能力，帮助根据数据库表和模板生成后端或前端代码。
+`peach-generator` 是代码生成业务域的聚合模块，按 common、entity、service、rest、launch 五层拆分。当前分支只落地了启动装配和健康检查，数据源管理、元数据读取、模板与生成配置、代码预览等业务实现尚未提交到本仓库。
 
-本模块解决：
+本模块已具备：
 
-- 数据源配置和连接管理。
-- 数据库元数据读取和字段映射。
-- 代码生成模板、生成配置和预览接口。
-- 生成器服务启动和 REST API。
+- Spring Boot 启动入口，使用仓库统一的 `scanBasePackages = "com.peach"` 扫描约定。
+- 独立的 Hikari 数据源、`SqlSessionFactoryBean` 和事务管理器装配，供生成器自身的元数据库使用。
+- 健康检查接口 `GET /generator/health`。
+- REST 层统一异常处理。
 
-本模块不解决：
+本模块尚不提供：
 
-- 任意数据库方言的完整兼容。
-- 生成代码后的业务正确性保证。
-- 生产数据库的无风险直连和变更治理。
-- 模板安全沙箱和恶意模板隔离。
+- 数据源增删改查与连接测试接口。
+- 表、列、索引等数据库元数据读取。
+- 模板管理、生成配置和代码预览接口。
+- 生成结果写盘或写入目标模块。
+
+不要按本模块的存在反推这些能力可用；接入前以当前分支源码和 POM 为准。
 
 ## 子模块
 
-| 子模块 | 职责 |
-| --- | --- |
-| `peach-generator-common` | 生成器公共对象和常量 |
-| `peach-generator-entity` | 数据源、元数据、模板、生成配置等实体模型 |
-| `peach-generator-service` | 元数据读取、模板处理和生成逻辑 |
-| `peach-generator-rest` | 生成器 REST 接口 |
-| `peach-generator-launch` | Spring Boot 启动模块 |
+| 子模块 | 职责 | 当前内容 |
+| --- | --- | --- |
+| `peach-generator-common` | 生成器公共对象和常量 | 仅 POM |
+| `peach-generator-entity` | 数据源、元数据、模板、生成配置等实体模型 | 仅 POM |
+| `peach-generator-service` | 元数据读取、模板处理和生成逻辑 | 仅 POM |
+| `peach-generator-rest` | 生成器 REST 接口 | `GlobalExceptionHandler` |
+| `peach-generator-launch` | Spring Boot 启动模块 | 启动类、数据源属性、健康检查 |
 
 ## 关键入口
 
 | 类型 | 路径 |
 | --- | --- |
 | 启动类 | `peach-generator-launch/src/main/java/com/peach/generator/launch/PeachGeneratorApplication.java` |
-| 配置文件 | `peach-generator-launch/src/main/resources/application-dev.yml` |
-| REST 包 | `peach-generator-rest/src/main/java/com/peach/generator/rest/internal` |
-| 服务包 | `peach-generator-service/src/main/java/com/peach/generator/service` |
-| SQL 脚本 | `sql/PEACH_GENERATOR.sql` |
+| 数据源属性 | `peach-generator-launch/src/main/java/com/peach/generator/launch/datasource/DataSourceProperties.java` |
+| 健康检查 | `peach-generator-launch/src/main/java/com/peach/generator/launch/health/HealthController.java` |
+| 异常处理 | `peach-generator-rest/src/main/java/com/peach/generator/rest/advice/GlobalExceptionHandler.java` |
+| 启动配置 | `peach-generator-launch/src/main/resources/application-dev.yml` |
 
-## REST 能力
+## 启动与配置
 
-| 控制器 | 路径前缀 | 说明 |
-| --- | --- | --- |
-| `GenDatasourceController` | `/generator/datasource` | 数据源配置 |
-| `GenMetadataController` | `/generator/metadata` | 表和字段元数据 |
-| `GenTemplateController` | `/generator/template` | 生成模板 |
-| `GenConfigController` | `/generator/config` | 生成配置 |
-| `GenCodeController` | `/generator/code` | 代码生成和预览 |
+`peach-generator-launch` 通过 `@EnableDiscoveryClient` 注册到 Nacos，并从 Nacos 导入 `peach-common.yml`、`peach-openfeign.yml`、`peach-satoken.yml`、`peach-datasource.yml`、`peach-store.yml`、`peach-redis.yml`、`peach-knife4j.yml` 和 `peach-generator.yml`。本地 `application-*.yml` 只保留启动引导和 Nacos 连接参数。
 
-## 运行机制
-
-1. 维护数据源配置，连接目标数据库。
-2. 读取表、列、索引等元数据并转换为生成模型。
-3. 按生成配置选择模板和输出规则。
-4. 渲染模板，返回预览内容或生成文件。
-5. 生成结果需要人工 review 后再进入业务仓库。
-
-## 配置说明
-
-- 启动配置位于 `peach-generator-launch/src/main/resources/application-*.yml`。
-- 生成器数据库结构位于 `sql/PEACH_GENERATOR.sql`。
-- 数据源连接信息属于敏感配置，不应提交真实生产账号密码。
-- 模板路径、输出路径和包名规则应按项目约定配置。
+数据源绑定前缀是 `spring.datasource.hikari`。账号密码等敏感值只放在 Nacos 或环境变量，不提交到仓库。
 
 ## 边界与限制
 
-- 生成器输出只是初始代码，不替代领域建模、接口设计和安全审查。
-- 连接生产数据库前需要确认只读权限、网络隔离和审计策略。
-- 模板中不要写入生产密钥、真实内网地址或不可公开业务规则。
-- 覆盖已有文件前应做 diff 和备份，避免误删手写逻辑。
+- 生成器元数据库与被生成代码的目标库应分开授权，连接生产库前确认只读权限、网络隔离和审计策略。
+- 生成结果只是初始代码，仍需编译、格式化和人工审查后才能进入业务模块。
+- 模板不要写入生产密钥、真实内网地址或不可公开的业务规则。
+- 覆盖已有文件前先做 diff 和备份，避免误删手写逻辑。
 
 ## 构建与验证
 
 ```bash
-mvn -f "peach-generator/pom.xml" clean package -DskipTests -Pdevelopment
-mvn -pl peach-generator/peach-generator-launch -am clean package -DskipTests -Pdevelopment
+mvn -f "peach-generator/pom.xml" -DskipTests package -Pdevelopment
 mvn -pl peach-generator/peach-generator-launch -am -Dspring-boot.run.profiles=dev spring-boot:run
 ```
 
@@ -88,16 +70,6 @@ mvn -pl peach-generator/peach-generator-launch -am -Dspring-boot.run.profiles=de
 
 | 现象 | 检查点 | 处理方式 |
 | --- | --- | --- |
-| 数据源连接失败 | JDBC URL、账号、密码、网络、驱动是否正确 | 使用只读账号先验证连接，再检查服务日志 |
-| 元数据读取为空 | 表名、schema、权限是否正确 | 确认数据库用户可读取目标 schema 元数据 |
-| 模板渲染失败 | 模板变量、字段命名、空值处理是否匹配 | 检查模板和生成模型字段 |
-| 生成内容覆盖错误 | 输出路径和文件名规则是否正确 | 先使用预览和 diff，再执行写入 |
-| 生成器表缺失 | `sql/PEACH_GENERATOR.sql` 是否执行 | 初始化数据库并确认表结构版本 |
-
-
-## 项目约定
-
-- 后端文档统一遵循当前 peach-cloud 基线：Java 21、Spring Boot 3.5.4、Spring Cloud 2025.0.0、Spring Cloud Alibaba 2025.0.0.0。
-- 前端文档仅适用于 peach-cloud-front，该目录是独立的 Vue 3 + Vite + TypeScript 工程，不属于 Maven reactor。
-- 源码、脚本、SQL 和 Markdown 均保持 UTF-8 无 BOM；不要把 	arget/、.flattened-pom.xml、依赖缓存或 IDE 文件写入源码结构。
-- README 中的命令、类名、配置项和示例必须能从当前仓库验证；不得写入真实密钥、token、私钥、生产密码、签名 URL 或完整敏感报文。
+| 启动失败，数据源未绑定 | Nacos 是否导入 `peach-datasource.yml`，`spring.datasource.hikari` 是否完整 | 补齐连接参数后重启，确认 Hikari 配置项名称 |
+| `/generator/health` 返回 404 | 网关路由、`scanBasePackages` 是否覆盖 `com.peach.generator` | 检查 Nacos 路由配置和启动类扫描范围 |
+| 元数据读取为空 | 当前分支未实现元数据接口 | 不要据此排查数据库权限，先确认实现是否已合入 |
