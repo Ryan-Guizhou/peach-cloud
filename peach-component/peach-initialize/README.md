@@ -28,21 +28,7 @@
 - `APP_EVENT_LISTENER`：`ApplicationStartedEvent`
 - `APP_COMMAND_LINE_RUNNER`：`ApplicationRunner`
 
-## Quick Start
-
-示例位于 [`peach-initialize-quickstart`](./peach-initialize-quickstart/)，无 Web 端口，只验证 starter 最小接入，不作为生产依赖。
-
-| 项 | 说明 |
-| --- | --- |
-| 能力样例（注册 `InitializeHandler`） | **自定义 Handler**：继承 `AbstractAppStartedEventHandler` 做缓存预热；**成功标记**：启动后 `warmedUp=true` / `payload=cache-ready`；**执行顺序**：同类型 Handler 按 `executeOrder` 升序（预热 `10` → 资源检查 `20`） |
-| Runner | `InitializeDemoRunner`；关闭演示：`quickstart.initialize.demo.enabled=false` |
-| 前置 | 无外部依赖 |
-| 端口 | 无 REST：`spring.main.web-application-type=none` |
-
-```bash
-mvn -pl peach-component/peach-initialize/peach-initialize-quickstart -am spring-boot:run
-mvn -pl peach-component/peach-initialize/peach-initialize-quickstart -am test
-```
+可运行示例在 `peach-initialize-quickstart`，按上面四个阶段注册处理器。`executeOrder` 只排序同一阶段内的 Handler。示例不需要外部存储。
 
 ## 边界
 

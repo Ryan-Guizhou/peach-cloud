@@ -34,23 +34,33 @@ flowchart LR
 
 Provider 凭据从环境变量、配置中心或密钥服务提供。
 
-### QuickStart
+### 调用
 
-- 模块：[`peach-email-quickstart`](./peach-email-quickstart/)
-- 能力样例（注入 `EmailSendService`，默认内存 Mock `EmailTransport`，不外发）：
-  - **欢迎邮件**：`send(provider, message)` 同时发送纯文本降级正文与 HTML
-  - **幂等发送**：`sendAuto` 相同幂等键第二次调用不再走 Transport
-  - **附件**：`EmailMessage` 携带带字节内容的 `Attachment`，Mock 记录附件数量
-- 启动后 `EmailDemoRunner` 依次执行；关闭演示：`quickstart.email.demo.enabled=false`
-- 端口：无 REST（`web-application-type=none`）
-- 运行：`mvn -pl peach-component/peach-email/peach-email-quickstart -am spring-boot:run`
-- 测试：`mvn -pl peach-component/peach-email/peach-email-quickstart -am test`
+构造器注入 `EmailSendService` 和 `TemplateManager`。模板渲染和发送是两个动作，模板 ID 由受控映射得到。
 
-SMTP provider、用户名和授权码只通过环境变量或配置中心提供，QuickStart 不保存真实凭据。模板渲染不在 `sendAuto` 内自动发生，本样例直接设置 HTML。
+```java
+String html = templates.renderById("order-notice", Map.of("name", displayName));
+EmailMessage message = EmailMessage.builder()
+        .from(configuredSender)
+        .to(List.of(authorizedRecipient))
+        .subject("Order notice")
+        .text("Your order status changed.")
+        .html(html)
+        .idempotencyKey("order-notice:" + notificationId)
+        .build();
+SendResult result = sender.sendAuto(message);
+if (!result.isSuccess()) {
+    throw new IllegalStateException("Email failed: " + result.getFailureKind());
+}
+```
 
-**SMTP 重试与故障转移：** `SendResult` 保留原有五参数构造器，并增加失败阶段 `EmailFailureKind`：`RETRYABLE_BEFORE_SEND`、`PERMANENT_BEFORE_SEND`、`DELIVERY_UNKNOWN`。只有连接阶段确认未进入 `sendMessage` 的临时故障才会自动重试或切换 Provider；一旦开始 SMTP 投递，失败可能表示服务端已接收，默认停止自动重试并要求人工核查。未知类型的自定义 `EmailTransport` 失败默认按 `DELIVERY_UNKNOWN` 处理。重试指数退避最大 5 分钟，不能用重试伪装邮件“恰好一次”送达。
+`notificationId` 要能跨重试复用。失败由业务决定返回、登记还是人工核查，不要在 catch 里无条件再发一次。指定 Provider 的 `send` 不走自动路由、重试和幂等链。
 
-**并发幂等与容量：** `sendAuto` 在外发前先尝试原子占用幂等键；`SimpleIdempotencyStore` 区分 `IN_FLIGHT`、`SENT`、`UNKNOWN`，只有拥有当前认领令牌的调用可结束认领。SMTP 结果未知时保留占用，后续同键调用不会谎报发送成功；成功则记录至 TTL 到期，确认未发送则释放。默认 `peach.email.idempotency.retention=24h`、`max-entries=10000`，容量用尽会在外发前明确拒绝，清理仅在读写时执行，不创建额外工作线程；`sendAuto` 同进程最多 256 个在途请求。**本地 Store 不能在多实例间保证原子性**，必须使用支持共享 CAS/租约的 `ClaimingIdempotencyStore` 自定义 Bean。老 `IdempotencyStore` 可继续使用，但只具有 JVM 内同键并发保护；直连 `send(provider,message)` 不自动应用本幂等入口。未知结果过期后仍可能重复，必须配合业务调和。
+附件需要字节内容或已授权的可读路径。内嵌资源的 contentId 必须与 HTML 里的 `cid:` 一致。HTML 模板对变量做转义。`TemplateResolver` 未命中时继续后续解析器，全部未命中则失败；新增 resolver 同时提供 SPI 注册。
+
+重试只在 `RETRYABLE_BEFORE_SEND` 之后询问 `RetryPolicy`。策略拿到的是合成异常，不能按原始 `ConnectException` 类型选择。认证失败、地址错误和 `DELIVERY_UNKNOWN` 不自动重试；未知结果保留占用，等待核查。
+
+可运行示例在 `peach-email-quickstart`。`peach.email.providers` 提供真实 SMTP，示例收件人放在配置中心。一次只跑一种发送。
 
 ## 边界
 

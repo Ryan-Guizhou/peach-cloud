@@ -10,40 +10,27 @@ English | [中文](README.md)
 | --- | --- |
 | `peach-satoken-autoconfigure` | Sa-Token Web/Same-Token configuration and auto-configuration |
 | `peach-satoken-starter` | Business integration dependency entry point |
-| `peach-satoken-quickstart` | Minimal Web login/auth/session verification |
 
 ```mermaid
 flowchart LR
     App[Business Service] --> Starter[peach-satoken-starter]
     Starter --> Auto[peach-satoken-autoconfigure]
-    Quick[peach-satoken-quickstart] --> Starter
     Auto --> SaToken[Sa-Token Web]
 ```
-
-## Quick Start
-
-The example lives in [`peach-satoken-quickstart`](./peach-satoken-quickstart/). Business login, permission data, and the upstream Same-Token source remain owned by real services. The QuickStart uses an in-memory token store and does not require Redis.
-
-| Item | Detail |
-| --- | --- |
-| Capability samples | **Login**: `POST /auth/login` returns a token; **Authorize**: `GET /api/profile` with the token; **Reject**: missing token or access after logout returns 401 |
-| Runner | `SaTokenDemoRunner` calls the local HTTP endpoints (Web context required); disable with `quickstart.satoken.demo.enabled=false` |
-| Minimal config | `peach.satoken.dao.enabled=false` (in-memory token); demo account under `quickstart.satoken.demo.*` |
-| Port | `18084` |
-| Prerequisites | No Redis |
-
-```bash
-mvn -pl peach-middleware/peach-satoken/peach-satoken-quickstart -am spring-boot:run
-mvn -pl peach-middleware/peach-satoken/peach-satoken-quickstart -am test
-```
-
-`PEACH_SATOKEN_DEMO_PASSWORD` (or `quickstart.satoken.demo.password`) is required; there is no default. Tests inject the property via test configuration. Do not store production secrets.
 
 ## Redis session search with bounded SCAN (Issue #57)
 
 `PeachSaTokenDao#searchData` replaces blocking Redis `KEYS` with automatically closed SCAN cursors; Redis Cluster enumerates all master nodes. Results are sorted and paginated (`sortType=true` ascending, false descending). `peach.satoken.dao.search-max-matches` defaults to `50000`, and exceeding the limit fails explicitly rather than returning a truncated session list; `size=-1` still requests all matches subject to that safety limit. This scans the keyspace and should be rate-limited to administrative workflows or replaced by a dedicated index at scale.
 
 Real Redis 7.2 tests cover standalone ordering, paging, TTL and limit failures plus Sentinel/Cluster/TLS search. Existing keys, SaSession JSON and DAO writes remain unchanged. SCAN is not a consistent snapshot; mixed-version rolling session acceptance is still outstanding.
+
+## Same-Token
+
+Business services depend only on `peach-satoken-starter`. Do not add the upstream Sa-Token starters beside it. In a servlet application, auto-configuration registers the interceptor when `peach.satoken.same-token.enabled=true` (the default). Public endpoints are skipped; every other request calls `SaSameUtil.checkCurrentRequestToken()`. Public endpoints come from `peach.satoken.user-context.public-endpoints`, and `peach.satoken.same-token.exclude-path-patterns` can exclude more paths.
+
+The gateway injects the Same-Token. The `peach-openfeign-starter` interceptor forwards the current request header when present and otherwise creates a token. Do not add a second Feign or MVC interceptor. Shared settings are in `deploy/nacos/config/peach-satoken.yml` under `sa-token.check-same-token`. Same-Token constrains the internal caller. It is not business authorization. Do not log tokens.
+
+The reactive gateway does not use this servlet auto-configuration.
 
 ## Boundaries
 

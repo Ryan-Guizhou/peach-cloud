@@ -10,7 +10,7 @@
 | --- | --- |
 | `peach-code-autoconfigure` | API、JDBC 事务发号、可选 Redis 协调、自动配置 |
 | `peach-code-starter` | 业务最小依赖聚合 |
-| `peach-code-quickstart` | 无基础设施的内存演示和 JDBC/MySQL/Redis 测试 |
+| `peach-code-quickstart` | 真实 JDBC 接入和对外能力示例 |
 
 ```xml
 <dependency>
@@ -65,7 +65,9 @@ peach:
 升级必须暂停全部旧发号实例和重试，部署仓库版本迁移，按租户/类型校准历史 MySQL 与 Redis 最大水位，并把全部历史业务编码写入账本后再恢复流量。禁止新旧前缀 API 混跑；不能仅更换 Java 依赖。历史已删除数据或 Redis 中未落库的分配不能靠当前业务表重建，必须从历史记录补全水位。
 
 ```bash
-mvn -pl peach-component/peach-code/peach-code-quickstart -am test
+mvn -pl peach-component/peach-code/peach-code-autoconfigure,peach-component/peach-code/peach-code-quickstart -am test
 ```
 
-测试包括 H2 上的真实事务/并发、配置即时修改、账本碰撞、回滚空号、Redis 故障恢复，以及 Testcontainers MySQL 8.4 行锁/故障注入和 Redis 7.4 Lua 精度/恢复。Docker 不可用时容器测试明确跳过，不能据此声称生产 MySQL/Redis 已验收。Quickstart 内存实现只用于 API 演示，不模拟持久一致性。
+测试包括 H2 上的真实事务/并发、配置即时修改、账本碰撞、回滚空号、Redis 故障恢复，以及 Testcontainers MySQL 8.4 行锁/故障注入和 Redis 7.4 Lua 精度/恢复。Docker 不可用时容器测试明确跳过，不能据此声称生产 MySQL/Redis 已验收。内存实现仅保留在 quickstart 测试夹具中；实际运行使用 JDBC。
+
+可运行示例在 `peach-code-quickstart`，使用真实 JDBC。先部署 `PEACH_CODE_RULE` 和永久账本 `PEACH_CODE_ISSUED`，不要只建规则表。每次启动都会消耗真实序号。关闭本应用的 Redis 协调用 `peach.code.redis-enabled=false`；不要为了单个示例关掉家族共享配置里所有应用的 Redis。

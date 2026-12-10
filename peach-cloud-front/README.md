@@ -136,8 +136,8 @@ Handler 保留在线和离线记录，只展示心跳状态；支持应用、关
 
 ## 登录日志与导航
 
-`/login-log` 提供时间、完整账户、结果、事件和IP筛选，以及只读详情。未归属事件仅平台审计权限可见。侧栏按后端目录分组；主动退出先调用服务端登出接口。升级与后端边界见 [登录审计](../peach-auth/docs/login-audit.md)。浏览器回归：`python scripts/login-audit-smoke.py`（先构建，需要 Chrome 与 Python `websocket-client`）。
+`/login-log` 提供时间、完整账户、结果、事件和IP筛选，以及只读详情。未归属事件仅平台审计权限可见。侧栏按后端目录分组；主动退出先调用服务端登出接口。升级与后端边界见 [peach-auth 登录审计](../peach-auth/README.md#登录审计与功能分类)。浏览器回归：`python scripts/login-audit-smoke.py`（先构建，需要 Chrome 与 Python `websocket-client`）。
 
 ## 角色工作区与路由列表
 
-角色列表、功能树、资源授权采用三列布局；筛选保留隐藏授权，校准先预览再显式保存，成员与默认菜单独立维护。路由列表提供模块编码、路由编码、URL 组合查询，不展示鉴权和缓存列。后端接口及迁移见 [管理工作区](../peach-auth/docs/admin-workspace.md)。浏览器回归：构建后运行 `python scripts/admin-workspace-smoke.py`（隔离 API fixtures）。
+角色列表、功能树、资源授权采用三列布局；筛选保留隐藏授权，校准先预览再显式保存，成员与默认菜单独立维护。路由列表提供模块编码、路由编码、URL 组合查询，不展示鉴权和缓存列。后端接口及迁移见 [peach-auth 角色与操作日志](../peach-auth/README.md#角色路由与操作日志)。浏览器回归：构建后运行 `python scripts/admin-workspace-smoke.py`（隔离 API fixtures）。

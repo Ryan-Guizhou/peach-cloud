@@ -84,8 +84,8 @@ Existing environments must run the [migration SQL](../sql/migrations/20261122_fu
 
 ## Login audit and function categories
 
-Provides independent-transaction login auditing and tenant-isolated read-only queries. Three Peach Scheduler jobs retain operation, authorization and login logs for six calendar months. Jobs are initially registered as drafts; administrators enable them after the index migration. The function tree contains a function-list root, System Settings, Log Audit, Files and Storage, and Scheduling. See [Login audit](docs/login-audit.en-US.md) for upgrades, cleanup policy, permissions and capture boundaries.
+Provides independent-transaction login auditing and tenant-isolated read-only queries. Three Peach Scheduler jobs retain operation, authorization and login logs for six calendar months. Jobs are initially registered as drafts; administrators enable them after the index migration. The function tree contains a function-list root, System Settings, Log Audit, Files and Storage, and Scheduling. This section and Nacos `peach-auth.yml` define upgrade steps, cleanup policy, permissions, and capture boundaries.
 
 ## Roles, routes and operation logs
 
-The role workspace supports atomic function/resource grants, membership, default menus and calibration previews. Routes support combined filters. Operation logging maps tenant/organization and retries retained failed batches. See [administration workspace](docs/admin-workspace.en-US.md) for migration, activation and reliability boundaries.
+The role workspace supports atomic function/resource grants, membership, default menus and calibration previews. Routes support combined filters. Operation logging maps tenant/organization and retries retained failed batches. This section and Nacos `peach-auth.yml` define migration, activation, and reliability boundaries.

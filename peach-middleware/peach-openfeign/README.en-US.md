@@ -10,7 +10,6 @@ English | [中文](README.md)
 | --- | --- |
 | `peach-openfeign-autoconfigure` | Interceptors, timeout/retry, error governance, Sentinel and auto-configuration |
 | `peach-openfeign-starter` | Business integration dependency entry point |
-| `peach-openfeign-quickstart` | In-process Stub + Feign Client loop that verifies governance auto-configuration |
 
 ```mermaid
 flowchart LR
@@ -22,25 +21,6 @@ flowchart LR
 ```
 
 **Starter wiring contract:** `peach-openfeign-starter` explicitly includes `spring-cloud-starter-openfeign`, not merely optional Feign compile APIs. The named-client configuration merger is created only when a `FeignClientProperties` Bean is registered, preventing accidental missing-bean startup failures.
-
-## Quick Start
-
-The example lives in [`peach-openfeign-quickstart`](./peach-openfeign-quickstart/). Real Feign contracts remain in business `*-openfeign-external` modules; the QuickStart does not duplicate business APIs and does not call external services.
-
-| Item | Detail |
-| --- | --- |
-| Capability sample | In-process `DownstreamStubController` + `LocalStubClient` loop |
-| Success call | Feign `GET /stub/echo` echoes `source=stub` |
-| Error classification | Stub returns 500; `PeachOpenFeignErrorDecoder` maps it to `PeachFeignRemoteException` |
-| Timeout classification | Stub returns 408; ErrorDecoder maps it to `PeachFeignTimeoutException` |
-| Runner | `OpenFeignDemoRunner`; tests set `quickstart.openfeign.demo.enabled=false` |
-| Prerequisites | Same-Token, Sentinel, fallback fail-fast and retry are disabled so ErrorDecoder classification is visible |
-| Port | Demo run defaults to `18085` (stub and caller in-process); tests use `RANDOM_PORT` + `local.server.port` |
-
-```bash
-mvn -pl peach-middleware/peach-openfeign/peach-openfeign-quickstart -am spring-boot:run
-mvn -pl peach-middleware/peach-openfeign/peach-openfeign-quickstart -am test
-```
 
 ## Boundaries
 

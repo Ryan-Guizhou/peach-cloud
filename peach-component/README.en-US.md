@@ -13,7 +13,7 @@ flowchart LR
     Quick[*-quickstart] --> Starter
 ```
 
-See [`../docs/starter-architecture.md`](../docs/starter-architecture.md) for the complete convention.
+See the starter convention in the repository [README](../README.en-US.md) and [AGENTS.md](../AGENTS.md) section 5.
 
 ## Component Navigation
 
@@ -23,7 +23,7 @@ See [`../docs/starter-architecture.md`](../docs/starter-architecture.md) for the
 | [`peach-code`](peach-code/README.en-US.md) | Code-generation foundations | `peach-code-quickstart` |
 | [`peach-email`](peach-email/README.en-US.md) | SMTP, providers, templates, retry and idempotency | `peach-email-quickstart` |
 | [`peach-initialize`](peach-initialize/README.en-US.md) | Application initialization orchestration | `peach-initialize-quickstart` |
-| [`peach-observability`](peach-observability/README.en-US.md) | Metrics, tracing, RequestId and OTLP integration | `peach-observability-quickstart` |
+| [`peach-observability`](peach-observability/README.en-US.md) | Metrics, tracing, RequestId and OTLP integration | Family integration guide |
 | [`peach-scheduler`](peach-scheduler/README.en-US.md) | Scheduler execution SDK, providers and transports | `peach-scheduler-quickstart` |
 | [`peach-storage`](peach-storage/README.en-US.md) | Unified storage contracts, providers, direct and multipart upload | `peach-store-quickstart` |
 | [`peach-virtual-thread`](peach-virtual-thread/README.en-US.md) | Java 21 virtual-thread groups, backpressure, cancellation and lifecycle | `peach-virtual-thread-quickstart` |

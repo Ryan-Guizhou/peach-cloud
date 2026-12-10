@@ -47,7 +47,7 @@ Peach Cloud 文件能力基于统一存储组件（`peach-storage`），控制�
 - [ ] 各 Provider 字段对照表
 - [ ] 常见上传失败排查
 
-研发细节可参考仓库 `docs/FileStorage-Manual.md`。
+研发细节见 `peach-component/peach-storage/README.md`。
 
 ## 相关链接
 

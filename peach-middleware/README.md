@@ -14,7 +14,7 @@ flowchart LR
     Auto --> Middleware[(外部中间件)]
 ```
 
-完整结构约束见 [`../docs/starter-architecture.md`](../docs/starter-architecture.md)。
+结构约定见仓库根 [README](../README.md) 的 Starter 规范，以及 [`AGENTS.md`](../AGENTS.md) 第 5 节。
 
 ## 中间件导航
 
@@ -24,8 +24,8 @@ flowchart LR
 | [`peach-redis`](peach-redis/README.md) | Redis 工具、多级缓存、Stream | `multicache / stream / tool` 三个 quickstart |
 | [`peach-redission`](peach-redission/README.md) | Redisson 分布式锁、延迟队列、布隆过滤器、防重复 | 四个独立能力 quickstart |
 | [`peach-mongo`](peach-mongo/README.md) | MongoDB 自动配置和统一操作入口 | `peach-mongo-quickstart` |
-| [`peach-satoken`](peach-satoken/README.md) | Sa-Token Web / Same-Token 接入 | `peach-satoken-quickstart` |
-| [`peach-openfeign`](peach-openfeign/README.md) | OpenFeign Same-Token、RequestId、超时、重试与 Sentinel | `peach-openfeign-quickstart` |
+| [`peach-satoken`](peach-satoken/README.md) | Sa-Token Web / Same-Token 接入 | 家族接入文档 |
+| [`peach-openfeign`](peach-openfeign/README.md) | OpenFeign Same-Token、RequestId、超时、重试与 Sentinel | 家族接入文档 |
 
 原 `peach-kafka` 只有占位 POM/README，没有形成真实 Starter 能力，本次从 Maven 聚合中清理；后续只有在实现真实 autoconfigure、starter、quickstart 与文档后再引入。
 

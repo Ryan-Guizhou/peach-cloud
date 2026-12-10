@@ -10,13 +10,11 @@
 | --- | --- |
 | `peach-observability-autoconfigure` | Properties、RequestId 契约、条件自动配置与 Servlet 集成 |
 | `peach-observability-starter` | 业务接入依赖入口 |
-| `peach-observability-quickstart` | 最小 Servlet 接入验证 |
 
 ```mermaid
 flowchart LR
     App[业务服务] --> Starter[peach-observability-starter]
     Starter --> Auto[peach-observability-autoconfigure]
-    Quick[peach-observability-quickstart] --> Starter
     Auto --> Metrics[Metrics]
     Auto --> Trace[Tracing / OTLP]
     Auto --> Req[RequestId]
@@ -32,23 +30,6 @@ flowchart LR
 ```
 
 Peach 公开入口是 `RequestIdResolver` / `RequestIdGenerator` 与 Servlet `RequestIdServletFilter`。指标、Trace 和 OTLP 导出由 starter 引入的 Actuator、Micrometer 与 OpenTelemetry 官方自动配置负责，使用 `management.*`。
-
-## Quick Start
-
-示例位于 [`peach-observability-quickstart`](./peach-observability-quickstart/)，固定端口 `18086`，验证 starter 最小接入，不作为生产依赖。
-
-| 项 | 说明 |
-| --- | --- |
-| 能力样例 | **RequestIdResolver**：信任合法上游 ID，非法/空值时生成新 ID；**Servlet 过滤器**：`GET /demo/ping` 回写 `X-Request-Id` 并写入 MDC；**自定义指标**：`MeterRegistry` Counter 递增；**本地 Span**：`Tracer` 开闭（采样关闭时为 noop） |
-| Runner | `ObservabilityDemoRunner`；关闭演示：`quickstart.observability.demo.enabled=false` |
-| 最小配置 | `peach.observability.enabled=true`、`peach.observability.request-id.*`；指标/链路用 `management.*` |
-| 前置 | 无外部 Collector；OTLP 采样默认关闭 |
-| 端口 | `18086` |
-
-```bash
-mvn -pl peach-component/peach-observability/peach-observability-quickstart -am spring-boot:run
-mvn -pl peach-component/peach-observability/peach-observability-quickstart -am test
-```
 
 ## 边界
 

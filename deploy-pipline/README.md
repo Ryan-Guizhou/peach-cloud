@@ -21,12 +21,9 @@ flowchart LR
     J --> C[Compatibility Report]
 ```
 
-- **DevOps 保护区**：已有 `gitlab`、`jenkins`、`nexus`、`local-registry`、`registry-ui` 及其 external volume 不由日常 Jenkins Pipeline 重建。
-- **Runtime 自动对账**：Middleware/Observability 使用当前 Compose 定义执行 `up -d`；旧 Runtime 容器可被替换，但 external volume 和数据继续保留。
-- **初始化可恢复**：MySQL 按预期表集合补建缺失表并记录 baseline checksum；MongoDB 只确保业务用户；Nacos 默认保留已有 DataId；RocketMQ Topic 按声明式目录对账。
-- **安全默认值**：文件存储默认使用 `local`；未完整配置凭据的 OSS/COS/BOS/OBS 不会写入 Nacos。
-- **Secret 清理**：Runtime env、Maven settings、Nacos 渲染文件和初始化临时文件在正常、失败和中断路径中清理。
-- **禁止破坏性动作**：自动化门禁禁止 `down -v`、`docker volume prune`、`docker volume rm` 等危险操作。
+- 日常 Pipeline 不重建已有 GitLab、Jenkins、Nexus、Registry 及其 external volume。
+- Runtime 对账、初始化幂等、凭据写入条件和 Secret 清理见 [部署 Guide](../docs/pipleline-deploy-guide.md)。
+- 禁止删除 volume。命令和排障约束见部署 Guide。
 
 ## 唯一私有配置
 
@@ -52,7 +49,4 @@ PEACH_ENV_FILE=deploy-pipline/env/deploy.env \
 
 ## 文档
 
-- [完整启动、配置、使用与故障排查手册](docs/startup-and-configuration.md)
-- [快速开始（Windows / Linux）](docs/getting-started.md)
-- [架构、数据保护与运维](docs/architecture-and-operations.md)
-- [Jenkins / Nexus / Registry / Webhook 发布流程](docs/ci-cd.md)
+- [部署 Guide](../docs/pipleline-deploy-guide.md)

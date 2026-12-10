@@ -13,7 +13,7 @@ flowchart LR
     Quick[*-quickstart] --> Starter
 ```
 
-完整结构约束见 [`../docs/starter-architecture.md`](../docs/starter-architecture.md)。
+结构约定见仓库根 [README](../README.md) 的 Starter 规范，以及 [`AGENTS.md`](../AGENTS.md) 第 5 节。
 
 ## 组件导航
 
@@ -23,7 +23,7 @@ flowchart LR
 | [`peach-code`](peach-code/README.md) | 代码生成基础能力 | `peach-code-quickstart` |
 | [`peach-email`](peach-email/README.md) | SMTP、Provider、模板、重试与幂等 | `peach-email-quickstart` |
 | [`peach-initialize`](peach-initialize/README.md) | 应用初始化处理器编排 | `peach-initialize-quickstart` |
-| [`peach-observability`](peach-observability/README.md) | Metrics、Trace、RequestId 与 OTLP 接入 | `peach-observability-quickstart` |
+| [`peach-observability`](peach-observability/README.md) | Metrics、Trace、RequestId 与 OTLP 接入 | 家族接入文档 |
 | [`peach-scheduler`](peach-scheduler/README.md) | 调度执行侧 SDK、Provider 与 Transport | `peach-scheduler-quickstart` |
 | [`peach-storage`](peach-storage/README.md) | 统一存储契约、Provider、直传与分片 | `peach-store-quickstart` |
 | [`peach-virtual-thread`](peach-virtual-thread/README.md) | Java 21 虚拟线程分组、背压、取消与生命周期 | `peach-virtual-thread-quickstart` |

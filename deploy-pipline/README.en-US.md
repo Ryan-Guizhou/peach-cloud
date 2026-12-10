@@ -21,12 +21,9 @@ flowchart LR
     J --> C[Compatibility Report]
 ```
 
-- **Protected DevOps**: existing `gitlab`, `jenkins`, `nexus`, `local-registry`, `registry-ui`, and their external volumes are not recreated by the daily Jenkins pipeline.
-- **Runtime reconcile**: Middleware and Observability services are applied from the current Compose definitions with `up -d`; legacy Runtime containers may be replaced while external volumes and data remain intact.
-- **Recoverable initialization**: MySQL creates only missing baseline tables and records a checksum; MongoDB only ensures the application user; Nacos preserves existing DataIds by default; RocketMQ topics are reconciled from a declarative catalog.
-- **Safe storage default**: file storage defaults to `local`; OSS/COS/BOS/OBS providers are omitted unless a complete credential pair is configured.
-- **Secret cleanup**: runtime env, Maven settings, rendered Nacos files, and initialization artifacts are removed on success, failure, and interruption paths.
-- **Destructive operations are forbidden**: repository gates reject `down -v`, `docker volume prune`, `docker volume rm`, and equivalent commands.
+- The daily pipeline does not recreate existing GitLab, Jenkins, Nexus, Registry, or their external volumes.
+- Runtime reconcile, idempotent initialization, credential rendering, and secret cleanup are in the [deploy guide](../docs/pipleline-deploy-guide.md) (Chinese).
+- Do not delete volumes. The forbidden commands and the troubleshooting constraint are in the deploy guide.
 
 ## Private configuration
 
@@ -52,7 +49,4 @@ PEACH_ENV_FILE=deploy-pipline/env/deploy.env \
 
 ## Documentation
 
-- [Complete startup, configuration, usage, and troubleshooting guide (Chinese)](docs/startup-and-configuration.md)
-- [Quick start for Windows and Linux](docs/getting-started.md)
-- [Architecture, data protection, and operations](docs/architecture-and-operations.md)
-- [Jenkins, Nexus, Registry, and webhook delivery](docs/ci-cd.md)
+- [Deploy guide (Chinese)](../docs/pipleline-deploy-guide.md)

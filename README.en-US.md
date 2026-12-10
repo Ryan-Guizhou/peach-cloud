@@ -19,7 +19,6 @@ peach-cloud/
 ├── peach-common/             # Business-neutral shared foundations
 ├── peach-component/          # Reusable component starters
 ├── peach-middleware/         # Middleware starters
-├── peach-sample/             # Business-level integration sample
 ├── peach-cloud-front/        # Vue 3 + TypeScript + Vite frontend
 ├── docs/                     # Project design, integration and operations docs
 └── deploy*/                  # Local and CI/CD deployment assets
@@ -45,9 +44,7 @@ flowchart LR
 - `core`, `common`, `provider-*` and `transport-*` remain only when they have a real independent responsibility.
 - Non-business starter families no longer use `example` / `*-example`; runnable examples use `quickstart`.
 
-See [`docs/starter-architecture.md`](docs/starter-architecture.md) for the full convention.
-
-The auth, fileservice, gateway, generator, message, monitor and setting entry points use `@SpringBootApplication(scanBasePackages = "com.peach")` to retain Boot's default scan filters, without an additional `@ComponentScan`. Auto-configurations load through `AutoConfiguration.imports`, preventing early scanning from skipping conditional beans. Select Redis and Redisson starters by capability; each starter supplies its required client dependencies. The centralized quality gate checks scan boundaries and the relevant dependency paths. See the [starter architecture guide](docs/starter-architecture.md#6-自动装配与依赖边界) for ordering, dependency boundaries and troubleshooting.
+The auth, fileservice, gateway, generator, message, monitor and setting entry points use `@SpringBootApplication(scanBasePackages = "com.peach")` to retain Boot's default scan filters, without an additional `@ComponentScan`. Auto-configurations load through `AutoConfiguration.imports`, preventing early scanning from skipping conditional beans. Select Redis and Redisson starters by capability; each starter supplies its required client dependencies. Configuration metadata, runtime dependencies and scan boundaries are in [AGENTS.md](AGENTS.md) section 5.
 
 ## Module Navigation
 
@@ -98,14 +95,20 @@ npm run build
 ## Documentation Convention
 
 - `README.md` is the Chinese primary document and `README.en-US.md` is the semantically equivalent English document. Features, configuration, APIs, commands, diagrams and limitations change together.
-- README files provide positioning, minimum integration, key boundaries and links to deeper material; complex design, references, migrations and troubleshooting belong in `docs/`.
+- Family READMEs provide positioning, dependencies, configuration, calls and boundaries. Guides for complex in-house modules and the validation handbook live in [`docs/`](docs/README.en-US.md). `*-quickstart` modules do not contain Markdown.
 - Technical facts are grounded in current source, configuration, tests, POMs, SQL, quickstarts and version-matched official documentation.
 - Architecture, call flows, state, lifecycle and data flow should prefer maintainable Mermaid / PlantUML / draw.io diagrams.
 
 See [`AGENTS.md`](AGENTS.md) for repository Agent, Rule, Skill and centralized quality-gate conventions.
 
-Run `node scripts/verify-changes.mjs` after every change. The backend quality gate blocks new deterministic violations while retaining repository-wide historical findings and review candidates; corrected files also require a strict check. See the [backend quality gate and remediation record](docs/reviews/backend-quality.md) for commands, CI behavior and the scope of this remediation.
+CI or explicitly requested local verification runs `node scripts/verify-changes.mjs`. Default agent delivery reviews source without automatically building or testing. The backend quality gate blocks new deterministic violations while retaining repository-wide historical findings and review candidates; explicitly requested strict checks cover the selected corrected files. See the [repository verification policy](AGENTS.md#7-按需验证与交付) for commands, CI behavior and the scope of this remediation.
 
 ## First-time database initialization
 
 Seven JDBC applications use a shared Flyway V1 to initialize the schema and system data in a fresh empty database, including business codes and administration permissions. See [Peach Database](peach-database/README.en-US.md) for first-time initialization and the boundaries for existing development databases.
+
+## Component integration examples
+
+Runnable samples live in each family's `*-quickstart` module. Production modules depend only on the matching starter. Maven profiles `development`, `production` and `docker` select `dev`, `prod` and `docker`. `application.yml` only selects the profile; the environment file declares the application name and the Nacos import. Override the connection with `NACOS_SERVER_ADDR`, `NACOS_NAMESPACE_ID`, `NACOS_GROUP`, `NACOS_USERNAME` and `NACOS_PASSWORD`.
+
+Publish Data ID `peach-quickstart.yml` in the `PEACH-CLOUD` group of the target namespace. Sample switches live under `quickstart.<capability>.demo` and only control whether a runner executes. They do not skip beans or real dependencies the application still requires. Capability settings keep their existing `peach.*`, `spring.*` and `rocketmq.*` prefixes. A Nacos namespace does not isolate Redis keys, databases, MQ topics or storage buckets. Do not commit accounts, passwords or signing credentials. Each family's own configuration and calls are in its README.

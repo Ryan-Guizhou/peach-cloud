@@ -62,40 +62,11 @@ storageTemplate.upload("archive", request);
 storageTemplate.download("archive", downloadRequest);
 ```
 
-## Quick Start (runnable sample)
+Keep `providerName`, `bucketName` and `objectKey` from `UploadResult` and use that location for later download, copy and delete. Call `supports(capability)` before optional operations. `list` returns at most 20 keys per page; follow `continuationToken` with a bounded loop. `batchDelete` reports a success count, so partial success must be checked per object.
 
-[`peach-store-quickstart`](./peach-store-quickstart/) is non-web. It depends on `peach-store-starter` only and uses the LOCAL provider plus a temp directory. No cloud credentials are required. Production modules must not depend on the quickstart.
+`createToken` authorizes one object for 10 MiB and 60 seconds. After the browser upload, `head` the object and check location, size, type and ownership before binding a business record. Multipart upload is initiate, prepare a part URL, real browser PUT, then complete with the provider ETag. Abort on cancel or confirmed failure. A timed-out complete is an unknown result: verify the object before uploading or aborting again. Compensate when the object exists but the business record fails. A database transaction does not roll back object storage.
 
-The public entry is the auto-configured `StorageTemplate` (`PeachStorageAutoConfiguration`). The sample injects that bean and covers three LOCAL-supported cases:
-
-| Item | Detail |
-| --- | --- |
-| Capability samples | **Upload + download**: `upload` then `download` and compare payload; **Head**: read metadata after upload; **Delete**: object is gone (`exists=false`) |
-| Runner | `StorageDemoRunner`; disable with `quickstart.store.demo.enabled=false` |
-| Minimal config | `peach.storage.enabled=true`, `primary=local`, `providers.local.type=LOCAL`, `root-path`, `bucket-name` |
-| Prerequisites | Local filesystem only |
-
-```yaml
-peach:
-  storage:
-    enabled: true
-    primary: local
-    providers:
-      local:
-        type: LOCAL
-        bucket-name: quickstart
-        root-path: ${java.io.tmpdir}/peach-store-quickstart
-        domain: http://localhost/files
-quickstart:
-  store:
-    demo:
-      enabled: true
-```
-
-```bash
-mvn -pl peach-component/peach-storage/peach-store-quickstart -am spring-boot:run
-mvn -pl peach-component/peach-storage/peach-store-quickstart -am test
-```
+Runnable sample code is in `peach-store-quickstart`. LOCAL uses a real directory. Cloud providers need an account, bucket and authorization. Do not log signed URLs or direct-upload tokens.
 
 ## Provider Extension
 

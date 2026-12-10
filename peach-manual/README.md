@@ -71,7 +71,7 @@ Peach Cloud **用户手册**站点：基于 [VitePress](https://vitepress.dev/) 
 
 - [ ] 系统设置：字典 / 值集 / 多语言 / 公告 / IP 白名单 分篇指南
 - [ ] 运行监控：指标说明与告警处理
-- [ ] 文件存储：分片上传、Provider 字段表（可参考 `docs/FileStorage-Manual.md` 简化）
+- [ ] 文件存储：分片上传、Provider 字段表（可参考 `peach-component/peach-storage/README.md` 简化）
 - [ ] 消息中心：消息类型与处理流程
 - [ ] 各 CRUD 页面通用操作说明（可一篇「列表页通用操作」）
 
@@ -217,7 +217,7 @@ peach-manual/
 | 用户手册站点 | `/manual/` |
 | 研发文档 | 仓库 `docs/` |
 | 主应用 | `peach-cloud-front/` |
-| nginx 架构说明 | `deploy-pipline/docs/nginx-architecture.md` |
+| nginx 架构说明 | `deploy-pipline/config/nginx/devops.conf` 与 [部署 Guide](../docs/pipleline-deploy-guide.md) |
 
 ---
 

@@ -40,23 +40,11 @@ The public entry is the auto-configured `CaptchaService`:
 
 Defaults are `peach.captcha.cache-type=MEMORY` and `peach.captcha.service-type=BLOCKPUZZLE`. Shared cache in a cluster requires `REDIS` plus your own Redis setup.
 
-## Quick Start
+## Calls
 
-The example lives in [`peach-captcha-quickstart`](./peach-captcha-quickstart/). It is non-web and only verifies minimal starter integration. Production modules must not depend on it.
+Protected actions use two checks: `get` returns the challenge and token, `check` validates the user's answer, then `verification` consumes `captchaVerification` before login or submit. Stop on any failure. A consumed captcha cannot be reused to probe another branch. `TEXT` with `MEMORY` only illustrates a single instance. Multiple instances need a shared challenge cache. Captcha does not replace authentication, authorization or rate limiting.
 
-| Item | Detail |
-| --- | --- |
-| Capability samples (inject `CaptchaService`) | **Generate**: `get` returns a token and image; **Pass**: `check` then `verification`; **Reject**: wrong answer, expired cache / missing token → `API_CAPTCHA_INVALID` |
-| Runner | `CaptchaDemoRunner`; disable with `quickstart.captcha.demo.enabled=false` |
-| Minimal config | `peach.captcha.cache-type=MEMORY`, `peach.captcha.service-type=TEXT`, `peach.captcha.req-frequency-limit-enable=0` |
-| Prerequisites | No Redis |
-
-```bash
-mvn -pl peach-component/peach-captcha/peach-captcha-quickstart -am spring-boot:run
-mvn -pl peach-component/peach-captcha/peach-captcha-quickstart -am test
-```
-
-**Context isolation and memory safety:** each Spring application context owns its own `CaptchaService`, `CaptchaCacheService`, frequency limiter, configuration, and immutable image snapshot. MEMORY defaults to a 1000-entry bounded cache (`peach.captcha.cache-number`, valid 1–1000000); capacity exhaustion fails explicitly rather than clearing valid challenge keys. Expiry is lazy and no private scheduler/cleaner is started. Values are capped at 64Ki characters and TTL at 604800 seconds. Redis mode binds `StringRedisTemplate` from the current context. Custom image directories load up to 32 images per directory with a 2MiB per-image limit; snapshots never overwrite those of other application contexts.
+Runnable sample code is in `peach-captcha-quickstart` and covers success, a wrong answer, an expired token and a missing token. The helper that builds the correct answer is not for production clients.
 
 ## Boundaries
 

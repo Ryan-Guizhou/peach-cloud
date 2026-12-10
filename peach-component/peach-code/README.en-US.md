@@ -10,7 +10,7 @@ Allocate business codes by `TENANT_ID + CODE_TYPE`. MySQL row locks and a perman
 | --- | --- |
 | `peach-code-autoconfigure` | API, JDBC allocation transactions, optional Redis coordination, auto-configuration |
 | `peach-code-starter` | Minimal application dependency aggregate |
-| `peach-code-quickstart` | In-memory demo without infrastructure and JDBC/MySQL/Redis tests |
+| `peach-code-quickstart` | Real JDBC integration and public capability examples |
 
 ```xml
 <dependency>
@@ -65,7 +65,9 @@ These are the defaults. Redis keys contain a SHA-256 tenant digest and stable ty
 Stop all legacy allocators and retries before upgrading. Apply the repository versioned migration, reconcile historical MySQL and Redis maximum watermarks by tenant/type, and seed all historical business codes into the ledger before restoring traffic. Do not mix legacy prefix callers with the new API; replacing the Java dependency alone is insufficient. Previously deleted data and Redis allocations absent from business tables require historical records to reconstruct safe watermarks.
 
 ```bash
-mvn -pl peach-component/peach-code/peach-code-quickstart -am test
+mvn -pl peach-component/peach-code/peach-code-autoconfigure,peach-component/peach-code/peach-code-quickstart -am test
 ```
 
-Tests cover real H2 transactions/concurrency, immediate rule edits, ledger collisions, rollback gaps and Redis failure recovery, plus Testcontainers MySQL 8.4 locking/fault injection and Redis 7.4 Lua precision/recovery. Container tests explicitly skip without Docker; skipped tests do not establish production MySQL/Redis acceptance. The quickstart in-memory implementation demonstrates the API and does not simulate durable consistency.
+Tests cover real H2 transactions/concurrency, immediate rule edits, ledger collisions, rollback gaps and Redis failure recovery, plus Testcontainers MySQL 8.4 locking/fault injection and Redis 7.4 Lua precision/recovery. Container tests explicitly skip without Docker; skipped tests do not establish production MySQL/Redis acceptance. The in-memory implementation is confined to test fixtures; runtime uses JDBC.
+
+Runnable sample code is in `peach-code-quickstart` and uses real JDBC. Deploy `PEACH_CODE_RULE` and the permanent ledger `PEACH_CODE_ISSUED`. Each run consumes real sequence values. Disable Redis coordination for this application with `peach.code.redis-enabled=false`; do not turn off Redis for every application in the shared family configuration.

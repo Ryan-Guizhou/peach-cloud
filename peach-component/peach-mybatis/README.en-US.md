@@ -10,13 +10,11 @@ English | [中文](README.md)
 | --- | --- |
 | `peach-mybatis-autoconfigure` | Database detection, SQL logging interceptor, PageHelper settings, and optional Micrometer metrics |
 | `peach-mybatis-starter` | Business integration dependency |
-| `peach-mybatis-quickstart` | Minimal startup check, not a business template |
 
 ```mermaid
 flowchart LR
     App[Business Service] --> Starter[peach-mybatis-starter]
     Starter --> Auto[peach-mybatis-autoconfigure]
-    Quick[peach-mybatis-quickstart] --> Starter
     Auto --> Dialect[PeachDatabaseIdProvider]
     Auto --> SqlLog[SqlCostInterceptor]
 ```
@@ -63,14 +61,6 @@ Default vendor mapping: MySQL, MariaDB, and DM use `mysql`; PostgreSQL and Kingb
 Executable SQL writes booleans as `true` / `false` and bytes as `X'...'`. Those literals apply to MySQL and PostgreSQL.
 
 When a Micrometer `MeterRegistry` exists, the component records `peach.mybatis.sql` with the full mapper method id and a slow flag. PageHelper auto-configuration stays unloaded when PageHelper is absent from the classpath.
-
-## Quick Start
-
-The sample lives in [`peach-mybatis-quickstart`](./peach-mybatis-quickstart/). It checks that the starter starts and registers database detection plus SQL logging. It does not open a database connection.
-
-```bash
-mvn -pl peach-component/peach-mybatis/peach-mybatis-quickstart -am test
-```
 
 ## Boundaries
 

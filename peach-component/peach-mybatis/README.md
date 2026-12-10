@@ -10,13 +10,11 @@
 | --- | --- |
 | `peach-mybatis-autoconfigure` | 多库识别、SQL 日志拦截器、PageHelper 参数和可选 Micrometer 指标 |
 | `peach-mybatis-starter` | 业务接入依赖入口 |
-| `peach-mybatis-quickstart` | 最小启动验证，不作为业务模板 |
 
 ```mermaid
 flowchart LR
     App[业务服务] --> Starter[peach-mybatis-starter]
     Starter --> Auto[peach-mybatis-autoconfigure]
-    Quick[peach-mybatis-quickstart] --> Starter
     Auto --> Dialect[PeachDatabaseIdProvider]
     Auto --> SqlLog[SqlCostInterceptor]
 ```
@@ -63,14 +61,6 @@ DEBUG、慢 SQL 和缺少 WHERE 的 SQL 文本均限制长度（默认 4000、�
 可执行 SQL 中的布尔值写成 `true` / `false`，二进制写成 `X'...'`。这两种字面量适用于 MySQL 和 PostgreSQL。
 
 存在 Micrometer 的 `MeterRegistry` 时记录 `peach.mybatis.sql`，标签为 Mapper 方法全名和是否慢 SQL。classpath 没有 PageHelper 时，分页自动配置不会加载。
-
-## Quick Start
-
-示例位于 [`peach-mybatis-quickstart`](./peach-mybatis-quickstart/)。它只验证 starter 能启动并注册多库识别与 SQL 日志，不连接数据库。
-
-```bash
-mvn -pl peach-component/peach-mybatis/peach-mybatis-quickstart -am test
-```
 
 ## 边界
 

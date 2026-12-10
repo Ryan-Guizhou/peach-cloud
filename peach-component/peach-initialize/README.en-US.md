@@ -28,21 +28,7 @@ The public entry is a business `InitializeHandler` (or a lifecycle abstract clas
 - `APP_EVENT_LISTENER`: `ApplicationStartedEvent`
 - `APP_COMMAND_LINE_RUNNER`: `ApplicationRunner`
 
-## Quick Start
-
-The example lives in [`peach-initialize-quickstart`](./peach-initialize-quickstart/). It is non-web and only verifies minimal starter integration. Production modules must not depend on it.
-
-| Item | Detail |
-| --- | --- |
-| Capability samples (register `InitializeHandler`) | **Custom handler**: extend `AbstractAppStartedEventHandler` for cache warm-up; **Success marker**: after startup `warmedUp=true` / `payload=cache-ready`; **Order**: same-type handlers run by ascending `executeOrder` (warm-up `10` → resource check `20`) |
-| Runner | `InitializeDemoRunner`; disable with `quickstart.initialize.demo.enabled=false` |
-| Prerequisites | No external dependencies |
-| Port | No REST: `spring.main.web-application-type=none` |
-
-```bash
-mvn -pl peach-component/peach-initialize/peach-initialize-quickstart -am spring-boot:run
-mvn -pl peach-component/peach-initialize/peach-initialize-quickstart -am test
-```
+Runnable sample code is in `peach-initialize-quickstart` and registers handlers for the four phases above. `executeOrder` only orders handlers inside the same phase. The sample does not need external storage.
 
 ## Boundaries
 

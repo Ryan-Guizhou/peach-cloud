@@ -2,7 +2,7 @@
 
 [English](README.en-US.md) | 中文
 
-RocketMQ 业务接入 Starter，提供统一发送、注解路由、动态消费者、消费幂等、事务消息、认证加密信封和 Outbox。生产验收尚未通过；[24 项整改状态](docs/production-remediation-status.md)记录代码整改与外部待验收项，[原审计](docs/production-readiness-audit-2026-11-13.md)保留历史快照。
+RocketMQ 业务接入 Starter，提供统一发送、注解路由、动态消费者、消费幂等、事务消息、认证加密信封和 Outbox。生产验收尚未通过。控制流见 [Guide](../../docs/rocket-guide.md)。
 
 ## 接入
 
@@ -11,7 +11,7 @@ RocketMQ 业务接入 Starter，提供统一发送、注解路由、动态消费
 | peach-rocket-autoconfigure | 公共 API、默认实现、自动配置、SPI |
 | peach-rocket-starter | 业务入口，聚合 RocketMQ Spring 和 Admin 运行依赖 |
 | peach-rocket-jdbc | 显式可选的持久化幂等/Outbox，需要数据源与 DDL |
-| peach-rocket-quickstart | 真实 Broker 和 in-process 样例/测试 |
+| peach-rocket-quickstart | 真实 Broker 接入示例与测试夹具 |
 
 ```xml
 <dependency>
@@ -46,20 +46,14 @@ peach:
 - 有界编码、报文/Header/JSON、发送/消费准入与 Consumer 排空不替代实际容量和全发送路径停机演练。可靠记录成功才允许 SKIP；Replay 是程序化 SPI，未提供 HTTP 管理入口。
 - Consumer Group 前缀默认开启环境隔离，首次部署前应确定组名及初始位点。严格模式是失败关闭保护，不等于外部环境验收通过。
 
-## Quickstart 与验证
+## 调用
 
-使用 Java 21 与可达 NameServer/Broker。当前工作区用户修改后的 `RocketDemoRunner` 只执行普通发布，顺序/幂等演示和普通消费等待已注释；发布日志不证明消费完成。设置 `quickstart.rocket.demo.enabled=false` 关闭演示。运行 quickstart 可执行 JAR 时追加 `--spring.profiles.active=in-process` 使用离线样例。
+失败需要重试时向上传播，不要捕获后当成消费成功。`publishAsync` 超时或取消不能证明 Broker 没有收到消息，重发前按稳定事件身份核查。顺序发送只保证同一 shardingKey 的顺序。延迟秒数必须落在适配层和 Broker 支持的档位内。
 
-```bash
-mvn -B -ntp -pl peach-middleware/peach-rocket/peach-rocket-jdbc,peach-middleware/peach-rocket/peach-rocket-quickstart -am test -DfailIfNoTests=false
-node scripts/verify-changes.mjs
-```
+事务消息把本地动作交给对应 payload 的 `MqTransactionHandler`。没有提交证据时返回 `UNKNOWN`，不要用线程内标志直接宣称 `ROLLBACK`。同一次业务动作不要同时走 Outbox 和事务消息。发送、认领、Outbox 和事务回查的控制流见 [Guide](../../docs/rocket-guide.md)。
 
-`RocketBrokerEndToEndTest` 需显式启用 `PEACH_ROCKET_BROKER_TEST=true` 与真实环境。单测/Mock 或 skipped 不证明生产验收通过。当前 Docker engine 不可用，真实 MySQL/Broker、多实例故障与最终产物 SCA 仍待完成。
+可运行示例在 `peach-rocket-quickstart`。NameServer、生产者组和 `peach.rocket.*` 来自 Nacos，Topic 按命名策略预建。启用 JDBC 时部署 `MQ_OUTBOX_EVENT` 和 `MQ_CONSUME_RECORD`。一次启动只跑一个场景。
 
 ## 深入阅读
 
-- [生产配置 Reference](docs/production-configuration.md)：所有属性默认值/单位/约束、完整生产示例、secret 来源与原生 namespace 区别。
-- [生产运维与部署](docs/production-operations.md)：新库初始化、密钥、位点、租约、重放、清理、停机、业务幂等及验收证据。
-- [整改状态](docs/production-remediation-status.md)、[实施计划](docs/production-hardening-plan.md)、[历史审计](docs/production-readiness-audit-2026-11-13.md)。
-- 依赖版本以[模块 POM](pom.xml)和[当前 BOM](../../peach-dependencies/pom.xml)为准，最终产物安全性仍需扫描。
+发送、消费、幂等、Outbox 和事务消息的控制流见 [Guide](../../docs/rocket-guide.md)。依赖版本以模块 POM 和当前 BOM 为准。

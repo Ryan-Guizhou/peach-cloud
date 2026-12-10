@@ -61,8 +61,8 @@ Browser regression: build first, then run `python scripts/function-definition-sm
 
 ## Login logs and navigation
 
-`/login-log` supports time, exact full-account, result, event and IP filters, plus read-only details. Unassigned events require platform audit permission. The sidebar follows backend directories; explicit logout calls the server first. See [Login audit](../peach-auth/docs/login-audit.en-US.md) for upgrade and backend boundaries. Browser regression: `python scripts/login-audit-smoke.py` after building (requires Chrome and Python `websocket-client`).
+`/login-log` supports time, exact full-account, result, event and IP filters, plus read-only details. Unassigned events require platform audit permission. The sidebar follows backend directories; explicit logout calls the server first. Upgrade and backend boundaries are in [peach-auth login audit](../peach-auth/README.en-US.md#login-audit-and-function-categories). Browser regression: `python scripts/login-audit-smoke.py` after building (requires Chrome and Python `websocket-client`).
 
 ## Role workspace and route list
 
-The role list, function tree and resource grants use three columns. Filtering preserves hidden grants; calibration previews changes before explicit save. Membership and default menus have separate editors. Routes combine module code, route code and URL filters, with authentication/cache columns hidden. See [administration workspace](../peach-auth/docs/admin-workspace.en-US.md) for APIs and migration. After building, run `python scripts/admin-workspace-smoke.py` for browser regression against isolated API fixtures.
+The role list, function tree and resource grants use three columns. Filtering preserves hidden grants; calibration previews changes before explicit save. Membership and default menus have separate editors. Routes combine module code, route code and URL filters, with authentication/cache columns hidden. APIs and migration are in [peach-auth roles and operation logs](../peach-auth/README.en-US.md#roles-routes-and-operation-logs). After building, run `python scripts/admin-workspace-smoke.py` for browser regression against isolated API fixtures.

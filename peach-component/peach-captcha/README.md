@@ -40,23 +40,13 @@ flowchart LR
 
 默认 `peach.captcha.cache-type=MEMORY`、`peach.captcha.service-type=BLOCKPUZZLE`。集群共享缓存需改为 `REDIS`，并自行接入 Redis。
 
-## Quick Start
+## 调用
 
-示例位于 [`peach-captcha-quickstart`](./peach-captcha-quickstart/)，无 Web 端口，只验证 starter 最小接入，不作为生产依赖。
+受保护动作前固定两次校验：`get` 拿到挑战和 token，用户作答后 `check`，再从成功结果取出 `captchaVerification`，在登录或提交前调用 `verification`。任一步失败就停止，不继续业务动作。已经消耗的验证码不能拿去判断另一条分支。
 
-| 项 | 说明 |
-| --- | --- |
-| 能力样例（注入 `CaptchaService`） | **生成**：`get` 返回 token 与图片；**成功校验**：`check` 后 `verification`；**失败路径**：错误答案、缓存过期/缺失 token 返回 `API_CAPTCHA_INVALID` |
-| Runner | `CaptchaDemoRunner`；关闭演示：`quickstart.captcha.demo.enabled=false` |
-| 最小配置 | `peach.captcha.cache-type=MEMORY`、`peach.captcha.service-type=TEXT`、`peach.captcha.req-frequency-limit-enable=0` |
-| 前置 | 无需 Redis |
+`TEXT` 加 `MEMORY` 只适合单实例理解调用链。多实例要用能够共享挑战状态的缓存，节点 A 生成、节点 B 校验需要实际验证。验证码不替代用户认证、权限和接口限流。
 
-```bash
-mvn -pl peach-component/peach-captcha/peach-captcha-quickstart -am spring-boot:run
-mvn -pl peach-component/peach-captcha/peach-captcha-quickstart -am test
-```
-
-**上下文隔离与内存保护：** 每个 Spring 应用上下文创建自己的 `CaptchaService`、`CaptchaCacheService`、频控处理器、验证码配置和图片资源快照，不再因其他应用上下文初始化而修改静态服务配置。MEMORY 缓存默认最多保存 1000 个有效凭证，可通过 `peach.captcha.cache-number` 调整（取值 1～1000000）；写入超限会明确拒绝而非清空有效验证码，过期记录按需惰性回收，不再启动私有定时清理线程。每条缓存值最长 64Ki 字符，TTL 限于 1～604800 秒。Redis 模式由当前容器提供的 `StringRedisTemplate` 绑定，不依赖静态 Bean 查找。自定义图片每种目录最多读取 32 张、单张上限 2MiB；自定义目录资源为本实例快照。
+可运行示例在 `peach-captcha-quickstart`，覆盖通过、错误答案、过期 token 和缺少 token。示例里构造正确答案的辅助方法不提供给生产前端。
 
 ## 边界
 

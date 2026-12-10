@@ -10,13 +10,15 @@ English | [中文](README.md)
 
 **Current baseline:** Java 21 / Spring Boot 3.5.4 / Redisson 3.50.0. Independent `peach-redisson-autoconfigure` and `peach-redisson-starter` require no Jedis. Old `peach-redis-common` / `RedisConfig` have been removed from this repository. Default auto-configuration still backs off when an application supplies its own `RedissonClient`. See [Issue #18](https://github.com/Ryan-Guizhou/peach-cloud/issues/18).
 
-**Code-level acceptance to date:** Existing Redis 7.2 integration validates the Redisson client topologies, two-instance Bloom, class-level locking/repeat guard, the single reliable delay queue, independent-JVM forced-kill lease recovery ([#78](https://github.com/Ryan-Guizhou/peach-cloud/pull/78)), and direct queue API preflight against old protocol backlog ([#92](https://github.com/Ryan-Guizhou/peach-cloud/pull/92)). With the queue Starter installed, `peach.delay.queue.enabled=true` by default; explicitly disable it before deploying into an environment with undrained historical messages. **Still requires target-environment acceptance:** actual historic queue draining/rollback, external business fencing and Redis infrastructure failover. Code merge or CI alone does not certify production rollout. See the [migration acceptance runbook](../../docs/redis-redisson/acceptance-and-rollout.en-US.md).
+With the queue Starter installed, `peach.delay.queue.enabled` defaults to `true`. Set it to `false` before deploying into an environment whose old-protocol messages are not drained. Historic draining, external business fencing and Redis failover still need acceptance in the target environment.
 
 ## Sentinel ACL and Cluster safeguards (Issue #49)
 
 The independent `peach-redisson-starter` retains `peach.redis.mode / host / username / password` and adds optional `peach.redis.sentinel-username` and `peach.redis.sentinel-password` for Sentinel-specific credentials. Leaving these blank preserves existing behavior. Redisson TLS continues to use `peach.redis.redisson.ssl-enable`, independently of Jedis `peach.redis.ssl-enabled`. A nonzero database in Cluster mode fails at startup rather than silently accessing database zero. Production ACL, certificates and failover still require separate acceptance. The two Nacos templates share the same names and must never embed real credentials.
 
-Dynamic Bloom namespaces use a bounded local segment-handle cache (`peach.redis.bloom.local-cache-maximum-size`, default `4096`), with LRU eviction. The segment directory itself is always read from Redis to preserve cross-instance visibility; disabling `enable-local-cache` bypasses this handle cache.\n\n**Managed DelayQueue callbacks:** Automatic `ConsumerTask.execute` dispatch uses the `peach-virtual-thread` static group `delayqueue-worker` and never creates a private platform worker pool. Platform scheduler threads remain only for polling and lease heartbeat. Configure `peach.virtual-thread.groups.delayqueue-worker` with `max-concurrency` matching `peach.delay.queue.worker-count`, `max-pending: 0`, and `backpressure: REJECT`. The enabled Starter fails startup when the group is absent. Manual `pollOnce` remains synchronous on the caller's thread.
+Dynamic Bloom namespaces use a bounded local segment-handle cache (`peach.redis.bloom.local-cache-maximum-size`, default `4096`), with LRU eviction. The segment directory itself is always read from Redis to preserve cross-instance visibility; disabling `enable-local-cache` bypasses this handle cache.
+
+**Managed DelayQueue callbacks:** Automatic `ConsumerTask.execute` dispatch uses the `peach-virtual-thread` static group `delayqueue-worker` and never creates a private platform worker pool. Platform scheduler threads remain only for polling and lease heartbeat. Configure `peach.virtual-thread.groups.delayqueue-worker` with `max-concurrency` matching `peach.delay.queue.worker-count`, `max-pending: 0`, and `backpressure: REJECT`. The enabled Starter fails startup when the group is absent. Manual `pollOnce` remains synchronous on the caller's thread.
 
 ## Complete capability matrix
 
@@ -50,7 +52,7 @@ Dynamic Bloom namespaces use a bounded local segment-handle cache (`peach.redis.
 
 Lock, repeat, bloom and delay queue Starters include the independent `peach-redisson-starter`, without Jedis. An application-provided `RedissonClient` wins. The old mixed `peach-redis-common` is deleted; downstream consumers must migrate dependencies and use the actual published artifact version.
 
-**Assembly boundary:** use `@SpringBootApplication(scanBasePackages = "com.peach")` for these repository business entry points without adding `@ComponentScan`, preserving Boot's auto-configuration scan filters. Bloom accepts an application-provided `RedissonClient` with any bean name. If the default client is disabled while locking remains required, supply a replacement client. See the [starter architecture guide](../../docs/starter-architecture.md#6-自动装配与依赖边界) for the missing lock Template reproduction, dependency rules and troubleshooting steps.
+**Assembly boundary:** use `@SpringBootApplication(scanBasePackages = "com.peach")` for these repository business entry points without adding `@ComponentScan`, preserving Boot's auto-configuration scan filters. Bloom accepts an application-provided `RedissonClient` with any bean name. If the default client is disabled while locking remains required, supply a replacement client. Scan rules are in the repository root README. If the default client is disabled while locking remains required, supply a replacement `RedissonClient`.
 
 ### Minimal development configuration
 
@@ -105,10 +107,10 @@ Lock names follow current business naming rules; do not change keys during rolli
 
 | Capability | Autoconfigure | Starter | Quickstart |
 | --- | --- | --- | --- |
-| Distributed Lock | `peach-redission-distributedlock-autoconfigure` | `peach-redission-distributedlock-starter` | `peach-redission-distributedlock-quickstart` |
-| Delay Queue | `peach-redission-delayqueue-autoconfigure` | `peach-redission-delayqueue-starter` | `peach-redission-delayqueue-quickstart` |
-| Bloom Filter | `peach-redission-bloomfilter-autoconfigure` | `peach-redission-bloomfilter-starter` | `peach-redission-bloomfilter-quickstart` |
-| Repeat Guard | `peach-redission-repeat-autoconfigure` | `peach-redission-repeat-starter` | `peach-redission-repeat-quickstart` |
+| Distributed Lock | `peach-redission-distributedlock-autoconfigure` | `peach-redission-distributedlock-starter` | `peach-redission-quickstart` |
+| Delay Queue | `peach-redission-delayqueue-autoconfigure` | `peach-redission-delayqueue-starter` | `peach-redission-quickstart` |
+| Bloom Filter | `peach-redission-bloomfilter-autoconfigure` | `peach-redission-bloomfilter-starter` | `peach-redission-quickstart` |
+| Repeat Guard | `peach-redission-repeat-autoconfigure` | `peach-redission-repeat-starter` | `peach-redission-quickstart` |
 
 ```mermaid
 flowchart LR
@@ -124,133 +126,21 @@ flowchart LR
 
 ## Quick Start
 
-Each capability ships a non-web quickstart (`spring.main.web-application-type=none`). The four capability Quickstarts no longer explicitly depend on `peach-redis-common`; their feature Starters now pull in the Redisson client foundation. Provide a development Redis for local demos, or run the Testcontainers IT suite (`redis:7.2-alpine`).
+Runnable sample code is in `peach-redission-quickstart`. Production modules depend only on the starters they use.
 
-### Distributed Lock
+Wrap the critical section with `DistributedLockTemplate.call` or `@DistrbutedLock`. Annotations apply only through the Spring proxy. Use one lock-name strategy for one business action. Keep the wait limit inside the caller budget, propagate failure, and do not continue without the lock. The template releases the lock. Database uniqueness and state checks remain.
 
-- Module: [`peach-redission-distributedlock-quickstart`](./peach-redission-distributedlock-quickstart/)
-- Dependency: `peach-redission-distributedlock-starter` (transitively brings `peach-redisson-starter`, `peach-redission-common`, AOP and Caffeine; older Quickstart duplicates may be cleaned separately)
-- Capability samples (inventory deduct):
-  - **Annotation**: `@DistrbutedLock` protects stock deduct
-  - **Template**: inject `DistributedLockTemplate` for programmatic deduct
-  - **Concurrency proof**: two threads compete with short `waitTime` (1 success / 1 failure)
-- `DistributedLockDemoRunner` runs on startup; disable with `quickstart.distributedlock.demo.enabled=false`
-- Run: `mvn -pl peach-middleware/peach-redission/peach-redission-distributedlock-quickstart -am spring-boot:run`
-- Test: `mvn -pl peach-middleware/peach-redission/peach-redission-distributedlock-quickstart -am test`
+`@RepeatLimit` covers only the configured entry and success window. It is not a database unique constraint. Use a stable business identity. If the success mark cannot be stored, the result is unknown: check business state before retrying.
 
-### Reliable delay queue (current implementation)
+Delay-queue publishers and `ConsumerTask` share one topic. Return only after the real business action finishes. `delayqueue-worker` is a managed group: match `max-concurrency` to `peach.delay.queue.worker-count`, set `max-pending: 0` and `backpressure: REJECT`. Startup fails when the group is missing.
 
-The current `RedisDelayQueue` runtime preserves the historical `peach:dq2:{topic}:*` key namespace so every key for a topic shares one Redis Cluster hash slot. Nine Lua scripts live in `src/main/resources/lua/delayqueue/`, not embedded in Java.
-
-**State machine:** `scheduled → processing (lease + fencing token) → completed`; failures return to `scheduled` for retry or enter `DLQ`. Expired leases are atomically reclaimed. Enqueue requires a stable `messageId`; claims allocate monotonically increasing fencing tokens and only the current token can ACK or renew a lease. **At-least-once, not exactly-once**: business systems must enforce durable idempotency and fencing independently. Active callbacks get heartbeat lease extensions. Scheduled polls and business callbacks run on separate bounded executors; no message is claimed without an available execution slot. Failures may still cause duplicate execution.
-
-```yaml
-peach:
-  delay:
-    queue:
-      enabled: true
-      isolation-region-count: 5
-      worker-count: 4
-      batch-size: 16
-      max-attempts: 5
-      poll-interval: 500ms
-      lease: 2m
-      retry-initial: 5s
-      retry-max: 5m
-      completed-retention: 7d
-      max-payload-bytes: 65536
-```
-
-```java
-@Service
-@RequiredArgsConstructor
-public class OrderExpiryService {
-    private final DelayQueueContext delayQueue;
-
-    public boolean schedule(String orderId) {
-        return delayQueue.sendMessage("order-expiry", orderId, orderId, 30, TimeUnit.MINUTES);
-    }
-}
-```
-
-Declare a Spring `ConsumerTask` bean with `topic() == "order-expiry"` to auto-subscribe all configured partitions. The stable ID is used for duplicate suppression; the original four-argument `sendMessage` remains available, but assigns a random ID for each call. Direct `RedisDelayQueue` calls operate on a physical partition/topic and require explicit `start` or `pollOnce`.
-
-**Migration and acceptance:** Call `RedisDelayQueue.legacyBacklog(physicalTopic)` to inspect delayed, ready, processing and dead-letter counts without deleting records. Direct `offer`, `claim` and `start` now perform a fail-closed check on first use of each physical topic (and `start` rechecks); this is not a live write fence. Startup checks the old delayed/ready/processing/dead-letter data for registered consumer partitions and refuses to switch when pending records exist. Producers also check all partitions of a business topic on first send. This is a read-only fail-closed guard, **not** an atomic fence against old producers; stop all old producers before deploying. Before switching deployments, stop historical queue producers, drain delayed/ready/processing items, then stop historical consumers and start the unified runtime. The old Redisson delayed-queue protocol is not automatically converted and must not run alongside this runtime. Existing Lua state keys stay unchanged to preserve already queued reliable messages. Validate ACK, retry, DLQ, delayed messages and rollback in isolation. Business idempotency remains mandatory.
-
-
-- Module: [`peach-redission-delayqueue-quickstart`](./peach-redission-delayqueue-quickstart/)
-- Capability samples (order timeout):
-  - **Single message**: `DelayQueueContext#sendMessage` with short delay + implement `ConsumerTask` to confirm consume
-  - **Multi message**: under reliable-queue config, send several messages and confirm all are consumed
-- `DelayQueueDemoRunner` runs on startup; disable with `quickstart.delayqueue.demo.enabled=false`
-- Minimal config: `peach.delay.queue.*` (example uses `isolation-region-count=1`, `enabled=true`) plus `peach.redis.*`; consumer bootstrap needs `peach-initialize-starter`
-- Run: `mvn -pl peach-middleware/peach-redission/peach-redission-delayqueue-quickstart -am spring-boot:run`
-- Test: `mvn -pl peach-middleware/peach-redission/peach-redission-delayqueue-quickstart -am test`
-
-### Bloom Filter
-
-- Module: [`peach-redission-bloomfilter-quickstart`](./peach-redission-bloomfilter-quickstart/)
-- Capability samples (inject `BloomFilterService`, product SKU pre-filter):
-  - **Membership**: `initNamespace` + `add` + `mightContain` (present / absent)
-  - **Batch**: `addAll` / `mightContainAll`
-  - **Status and clear**: `status` / `segments` / `clear`
-- `BloomFilterDemoRunner` runs on startup; disable with `quickstart.bloomfilter.demo.enabled=false`
-- Minimal config: `peach.redis.bloom.enabled=true` (enabled by default) plus capacity/FPP settings, and `peach.redis.*`
-- Run: `mvn -pl peach-middleware/peach-redission/peach-redission-bloomfilter-quickstart -am spring-boot:run`
-- Test: `mvn -pl peach-middleware/peach-redission/peach-redission-bloomfilter-quickstart -am test`
-
-### Repeat Guard
-
-- Module: [`peach-redission-repeat-quickstart`](./peach-redission-repeat-quickstart/)
-- Dependency: `peach-redission-repeat-starter` (transitively brings distributed locks and Redisson foundation; `peach-redis-common` is not required)
-- Capability samples (order submit, public API is `@RepeatLimit`):
-  - **Same-key reject**: second submit with the same requestId throws `IllegalStateException`
-  - **Different-key isolation**: different requestIds do not interfere
-- `RepeatDemoRunner` runs on startup; disable with `quickstart.repeat.demo.enabled=false`
-- Run: `mvn -pl peach-middleware/peach-redission/peach-redission-repeat-quickstart -am spring-boot:run`
-- Test: `mvn -pl peach-middleware/peach-redission/peach-redission-repeat-quickstart -am test`
-
-`peach.redis.host` uses `host:port`. Quickstarts share defaults: `password` is empty by default (override via `PEACH_REDIS_PASSWORD`), `database=1`.
+A Bloom "might exist" result is only a pre-filter. Register `KeyNamingStrategy`, `CodecProvider` and `BloomScalePolicy` through SPI. Changing naming or codec changes the meaning of existing data. Warmup is not a database migration.
 
 ## Repeat guard and lock lifecycle fixes
 
 - `RedissionDataHandle#getDuration(long, TimeUnit)` now preserves `NANOSECONDS`, `MICROSECONDS`, `MILLISECONDS` and other units instead of silently treating subsecond durations as seconds.
 - `LocalCacheLock` retains `getLock(key, fair)` but uses 256 bounded fair lock stripes, avoiding expiration of held lock objects. Unrelated keys can contend on the same stripe.
 - `@RepeatLimit` now uses only the distributed Redisson lock for cross-instance exclusion. If the success marker cannot be persisted **after the business action succeeds**, the caller receives an explicit uncertain-result exception rather than false success. **Do not retry blindly**; query the durable order/idempotency state first.
-
-## Real Redis topology integration (Issue #47)
-
-The dedicated Redis 7.2 CI matrix exercises the independent `peach-redisson-starter` against Sentinel, Cluster (three masters, three replicas) and TLS. It verifies RedissonClient bean isolation, real Bucket writes/reads, TTL and deletion alongside Jedis and Redis Tool. See the [Redis topology integration instructions](../peach-redis/README.en-US.md#real-redis-topology-integration-issue-47) for commands, enforced non-skipped Surefire checks and limitations. This smoke test does **not** prove distributed-lock mutual exclusion during failover, exactly-once for delay queue reliable queue, or cross-instance Bloom behavior.
-
-## Bloom segment test with two independent clients (Issue #55)
-
-`BloomTwoClientServerIntegrationTest` uses real Redis 7.2 and two independent `RedissonClient` instances. Node B reads the old segment directory before node A expands; after expansion, B must discover the new segment, find the inserted elements and report independent per-segment counts. Bloom filters still have false positives and provide only a pre-filter. This test does not establish failover safety or strong consistency under very high concurrency.
-
-## Independent worker recovery and bounded concurrency (Issue #59)
-
-`DelayQueueServerIntegrationTest` adds real Redis 7.2 tests with two distinct RedissonClient / `RedisDelayQueue` instances. Worker A claims but stops without ACK; after the lease expires, Worker B reclaims it, obtains a greater fencing token, rejects the old token and acknowledges as the current owner. Two independent workers also consume 64 messages in parallel, checking stable-ID deduplication, completion counts and no remaining processing records. Dedicated CI verifies that all eight test cases actually execute via Surefire XML.
-
-**Scope:** One earlier scenario uses graceful stop to simulate lease loss; a separate test force-kills an independent JVM and verifies reclaim/fencing. Redis master failover, cross-store transaction fencing, 10k-concurrency soak, legacy queue drain and mixed-version upgrades remain separate acceptance work. The current queue defaults to `peach.delay.queue.enabled=true` when the queue Starter is installed; disable it explicitly until historical tasks are drained. Lua/Redis keys and business-side durable idempotency requirements remain unchanged.
-
-## Rollout, acceptance and rollback
-
-For migration steps, Nacos/key/codec/session compatibility checks, CI evidence, failure boundaries and rollback gates, see the [Redis / Redisson migration acceptance runbook](../../docs/redis-redisson/acceptance-and-rollout.en-US.md). Real connectivity smoke tests do not establish production failover safety.
-
-## Long-lived Sentinel client failover (Issue #69)
-
-Dedicated CI exercises the **same JedisConnectionFactory and RedissonClient instances** before and after actually stopping the isolated Redis Sentinel master container. Without recreating those clients it retries bounded SET/GET/TTL, then checks all three Sentinels agree on the promoted master and reruns the new-client suites. This only uses Redis 7.2 CI containers, not production systems. Passing it validates basic client recovery, **not** in-flight business transaction outcomes, Stream/DelayQueue idempotency, historic Sessions or Redis Cluster failure.
-
-## Redis Cluster master failure injection (Issue #73)
-
-Against an isolated three-master/three-replica Redis 7.2 Cluster, CI stops master port 7001 after healthy topology tests, requires promotion of its original replica, three live masters and `cluster_state:ok`, then performs real redirected SET/GET/TTL and reruns all four independent Jedis, Redisson, Redis Tool and Sa-Token new-client suites. This validates **new connections after promotion**, not recovery of long-lived Cluster clients, in-flight messages, cross-AZ failover or load testing. See [Issue #73](https://github.com/Ryan-Guizhou/peach-cloud/issues/73) for CI evidence.
-
-## Real Redis ACL positive/negative tests (Issue #75)
-
-A dedicated Redis 7.2 CI standalone topology disables the default user and uses an ephemeral randomly generated password for a named ACL account. Independent Jedis, Redisson, Redis Tool and Sa-Token must perform real writes/reads/TTL successfully; anonymous access and an invalid password must be rejected. The temporary password is generated only inside GitHub Actions, never stored in source or Nacos. This proves **single-node data ACL authentication**, not live Sentinel ACL credential rotation, production secret management, mTLS or minimum-privilege policy review.
-
-## Real independent-JVM crash recovery (Issue #77)
-
-A Redis 7.2 integration test injects a real worker-process failure: a separate JVM Redisson worker claims a message and writes a ready marker, then the parent calls `Process.destroyForcibly()` so that **the process cannot gracefully ACK or close the queue**. After the lease expires, another RedissonClient reclaims the same message ID/payload with a greater fencing token, rejects the stale token and acknowledges the recovered message without processing residue. Delivery remains **at least once**; durable business-side idempotency and external-store fencing are still mandatory. This is not a Redis master failure or cross-store atomicity test.
 
 ## Boundaries
 

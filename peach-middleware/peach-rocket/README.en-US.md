@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-A RocketMQ integration starter providing unified publishing, annotation routing, dynamic consumers, consumer idempotency, transaction messages, authenticated encrypted envelopes, and Outbox. Production acceptance has not passed. The [24-item remediation status (Chinese)](docs/production-remediation-status.md) separates repository changes from pending external acceptance; the [original audit (Chinese)](docs/production-readiness-audit-2026-11-13.md) remains a historical snapshot.
+A RocketMQ integration starter providing unified publishing, annotation routing, dynamic consumers, consumer idempotency, transaction messages, authenticated encrypted envelopes, and Outbox. Production acceptance has not passed. Control flow is in the [guide](../../docs/rocket-guide.md) (Chinese).
 
 ## Integration
 
@@ -46,20 +46,14 @@ Pre-create `dev-biz-order` for the current naming settings. Publish through `MqP
 - Bounded encoding, envelope/Header/JSON sizes, publishing/consumption admission, and Consumer drain still require capacity and shutdown drills across all publishing paths. SKIP requires successful durable recording. Replay is a programmatic SPI, without an HTTP management endpoint.
 - Consumer Group prefixing defaults on to isolate environments. Decide Group names and initial offsets before the first deployment. Strict mode provides fail-closed checks; external acceptance remains necessary.
 
-## Quickstart and verification
+## Calls
 
-Use Java 21 with reachable NameServer/Broker. The current user-modified workspace `RocketDemoRunner` only runs ordinary publishing: orderly/idempotency demos and waiting for ordinary consumption are commented out. Publishing logs do not prove consumption. Set `quickstart.rocket.demo.enabled=false` to disable the demo. Append `--spring.profiles.active=in-process` when running the executable quickstart JAR for an offline sample.
+Propagate failures that should be retried. A timed-out or cancelled `publishAsync` does not prove the broker missed the message; check the stable event identity before sending again. An orderly send orders one shardingKey only. Delay seconds must fall on a level the adapter and the broker both support.
 
-```bash
-mvn -B -ntp -pl peach-middleware/peach-rocket/peach-rocket-jdbc,peach-middleware/peach-rocket/peach-rocket-quickstart -am test -DfailIfNoTests=false
-node scripts/verify-changes.mjs
-```
+Transaction messages hand the local action to the `MqTransactionHandler` for that payload. Return `UNKNOWN` when there is no commit evidence. Do not treat an in-thread flag as `ROLLBACK`. Do not run Outbox and a transaction message for the same business action. Publish, claim, Outbox, and transaction-check flow are in the [guide](../../docs/rocket-guide.md) (Chinese).
 
-`RocketBrokerEndToEndTest` requires explicit `PEACH_ROCKET_BROKER_TEST=true` and a real environment. Unit/Mock tests and skipped tests do not prove production acceptance. Docker engine is currently unavailable; real MySQL/Broker, multi-instance recovery, and final-artifact SCA remain pending.
+Runnable sample code is in `peach-rocket-quickstart`. NameServer, producer group and `peach.rocket.*` come from Nacos, and topics are pre-created. Enabling JDBC requires `MQ_OUTBOX_EVENT` and `MQ_CONSUME_RECORD`. Run one scenario per start.
 
 ## Further reading
 
-- [Production configuration reference (Chinese)](docs/production-configuration.md): every property/default/unit/constraint, a full production example, secret sources, and native namespace distinctions.
-- [Production operations (Chinese)](docs/production-operations.md): fresh-schema initialization, keys, offsets, leases, replay, cleanup, shutdown, business idempotency, and acceptance evidence.
-- [Remediation status (Chinese)](docs/production-remediation-status.md), [implementation plan (Chinese)](docs/production-hardening-plan.md), [historical audit (Chinese)](docs/production-readiness-audit-2026-11-13.md).
-- Versions follow the [module POM](pom.xml) and [current BOM](../../peach-dependencies/pom.xml); scan the final artifact to assess security.
+Publish, consume, idempotency, Outbox and transaction-message flow are in the [guide](../../docs/rocket-guide.md) (Chinese). Versions come from the module POM and the current BOM. Scan the final artifact to assess security.

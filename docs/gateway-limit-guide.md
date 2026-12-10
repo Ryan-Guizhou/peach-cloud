@@ -1,6 +1,8 @@
-# Gateway 多算法限流
+# Gateway 限流
 
-[English](rate-limit.en-US.md) | 中文
+[English](gateway-limit-guide.en-US.md) | 中文
+
+路由、过滤器顺序、Sa-Token 和风控配置见 [网关 README](../peach-gateway/README.md)。本文只写限流算法、身份、Lua、故障策略和验证。压测脚本、Grafana 面板、Prometheus 规则和结果模板在 `../peach-gateway/docs/performance`。
 
 ## 1. 能力范围
 
@@ -34,15 +36,11 @@ Gateway 限流由 peach-gateway-core 实现，使用 Spring Cloud Gateway Global
 
 ## 2. 请求执行链
 
-限流过滤器顺序为 -175，位于 Sa-Token 鉴权 -200 之后、Same-Token -150 之前。没有配额规则时仍会先执行 IP/租户黑白名单；公开登录接口会跳过租户规则和租户名单，避免无 Token 的登录请求被误返回 401。
+限流过滤器在全链路中的位置见网关 README。没有配额规则时仍会先执行 IP/租户黑白名单；公开登录接口会跳过租户规则和租户名单，避免无 Token 的登录请求被误返回 401。
 
 ```mermaid
 flowchart TD
-    A[HTTP Request] --> B[Request ID -300]
-    B --> C[Risk Control -250]
-    C --> D[Sa-Token Authentication -200]
-    D --> E[Rate Limit -175]
-    E --> F[Resolve trusted client IP]
+    E[Rate limit filter] --> F[Resolve trusted client IP]
     F --> G{IP denylist}
     G -->|Hit| H[HTTP 403]
     G -->|Miss| I{Public endpoint}
@@ -56,8 +54,7 @@ flowchart TD
     L -->|Over per-request cap| N[Unavailable then failure-mode]
     L -->|Within cap| O[Execute Lua by priority]
     O --> P{Allowed}
-    P -->|Yes| Q[Same-Token -150]
-    Q --> R[Downstream Route]
+    P -->|Yes| Q[Continue to Same-Token and the route]
     P -->|No| S[HTTP 429]
 ```
 
@@ -98,50 +95,52 @@ trusted-proxies 支持 IPv4、IPv6 和 CIDR，例如 10.20.0.0/16、2001:db8:123
 
 ### 最小启用示例
 
-    peach:
-      gateway:
-        rate-limit:
+```yaml
+peach:
+  gateway:
+    rate-limit:
+      enabled: true
+      failure-mode: fail-closed
+      require-tenant-context: true
+      max-matched-rules-per-request: 32
+      trusted-proxies:
+        - 10.20.0.0/16
+      allowlist-ips: []
+      allowlist-tenants: []
+      denylist-ips: []
+      denylist-tenants: []
+      rules:
+        - id: global-api
           enabled: true
-          failure-mode: fail-closed
-          require-tenant-context: true
-          max-matched-rules-per-request: 32
-          trusted-proxies:
-            - 10.20.0.0/16
-          allowlist-ips: []
-          allowlist-tenants: []
-          denylist-ips: []
-          denylist-tenants: []
-          rules:
-            - id: global-api
-              enabled: true
-              scope: GLOBAL
-              algorithm: TOKEN_BUCKET
-              priority: 10
-              methods: [GET, POST, PUT, PATCH, DELETE]
-              paths: [/api/**]
-              replenish-rate: 1000
-              burst-capacity: 2000
-              cost: 1
-            - id: login-ip
-              enabled: true
-              scope: IP
-              algorithm: SLIDING_WINDOW_LOG
-              priority: 20
-              methods: [POST]
-              paths: [/api/auth/login]
-              limit: 10
-              window: 60s
-              cost: 1
-            - id: tenant-api
-              enabled: true
-              scope: TENANT
-              algorithm: GCRA
-              priority: 30
-              methods: [GET, POST, PUT, PATCH, DELETE]
-              paths: [/api/orders/**]
-              replenish-rate: 100
-              burst-capacity: 200
-              cost: 1
+          scope: GLOBAL
+          algorithm: TOKEN_BUCKET
+          priority: 10
+          methods: [GET, POST, PUT, PATCH, DELETE]
+          paths: [/api/**]
+          replenish-rate: 1000
+          burst-capacity: 2000
+          cost: 1
+        - id: login-ip
+          enabled: true
+          scope: IP
+          algorithm: SLIDING_WINDOW_LOG
+          priority: 20
+          methods: [POST]
+          paths: [/api/auth/login]
+          limit: 10
+          window: 60s
+          cost: 1
+        - id: tenant-api
+          enabled: true
+          scope: TENANT
+          algorithm: GCRA
+          priority: 30
+          methods: [GET, POST, PUT, PATCH, DELETE]
+          paths: [/api/orders/**]
+          replenish-rate: 100
+          burst-capacity: 200
+          cost: 1
+```
 
 ### 规则属性
 
@@ -179,25 +178,27 @@ trusted-proxies 支持 IPv4、IPv6 和 CIDR，例如 10.20.0.0/16、2001:db8:123
 2. scripts.remote-base-url + 算法脚本文件名。
 3. 未配置该算法远程 URL 时，读取 scripts.local-location 的 classpath 文件。
 
-配置远程 URL 后，远程下载或 SHA-256 校验失败会报错，不会静默回退本地脚本。配置 `remote-base-url` 时会加载全部六种算法脚本，因此必须提供六种算法各自的 SHA-256；如果只托管部分算法，请使用 `remote-urls` 为这些算法单独配置地址，其余算法读取本地脚本。首次启动时脚本加载失败会阻止限流功能以未知脚本运行；运行时刷新失败保留上一份完整脚本快照。若网关启动时限流关闭，后续通过 Nacos 开启时，配额算法在六种脚本全部加载成功前返回限流服务不可用状态，并按 failure-mode 执行：FAIL_CLOSED 返回 503，FAIL_OPEN 放行请求。IP/租户黑名单和白名单仍正常执行。脚本加载失败会记录错误；在修复远程地址或校验值后，可通过后续 Nacos 配置刷新再次触发加载。
+配置远程 URL 后，远程下载或 SHA-256 校验失败会报错，不会静默回退本地脚本。配置 `remote-base-url` 时会加载全部六种算法脚本，因此必须提供六种算法各自的 SHA-256；如果只托管部分算法，请使用 `remote-urls` 为这些算法单独配置地址，其余算法读取本地脚本。首次启动时脚本加载失败会阻止限流功能以未知脚本运行；运行时刷新失败保留上一份完整脚本快照。网关启动时限流关闭、之后再用 Nacos 打开时，六种脚本全部加载成功前配额检查不可用，HTTP 结果见第 6 节。IP/租户黑名单和白名单仍执行。脚本加载失败会记录错误；修复远程地址或校验值后，后续 Nacos 刷新会再次触发加载。
 
 远程 OSS 示例：
 
-    scripts:
-      remote-base-url: https://cdn.example.com/peach/rate-limit/lua/
-      require-remote-checksum: true
-      require-https: true
-      allowed-remote-hosts:
-        - cdn.example.com
-      allowed-remote-cidrs: []
-      allowed-remote-ports: [443]
-      expected-sha256:
-        fixed-window: <sha256>
-        sliding-window-log: <sha256>
-        sliding-window-counter: <sha256>
-        token-bucket: <sha256>
-        leaky-bucket: <sha256>
-        gcra: <sha256>
+```yaml
+scripts:
+  remote-base-url: https://cdn.example.com/peach/rate-limit/lua/
+  require-remote-checksum: true
+  require-https: true
+  allowed-remote-hosts:
+    - cdn.example.com
+  allowed-remote-cidrs: []
+  allowed-remote-ports: [443]
+  expected-sha256:
+    fixed-window: <sha256>
+    sliding-window-log: <sha256>
+    sliding-window-counter: <sha256>
+    token-bucket: <sha256>
+    leaky-bucket: <sha256>
+    gcra: <sha256>
+```
 
 也可以在 remote-urls 中为单个算法指定预签名 URL。远程地址必须命中 `allowed-remote-hosts` 中的精确主机名（不支持通配符），并且端口必须出现在 `allowed-remote-ports`。生产环境默认强制 HTTPS；仅在受控开发环境中才应显式关闭 `require-https` 并授权所需端口。加载器会解析主机的全部 IPv4/IPv6 地址并逐一检查，拒绝回环、链路本地、私有、未指定、组播、保留地址及云元数据地址。若 OSS 确实部署在内网，必须通过 `allowed-remote-cidrs` 显式授权具体 RFC1918/IPv6 ULA 网段（IPv4 前缀不得宽于 /8，IPv6 不得宽于 /7）；不允许使用 0.0.0.0/0 等宽泛授权。回环、链路本地、未指定、组播、保留和云元数据地址始终拒绝，不能通过 CIDR 放行。连接会固定到校验过的解析地址，关闭 HTTP 重定向，避免 DNS 重新解析造成的目标漂移。
 
@@ -240,7 +241,7 @@ Redis 或限流执行器不可用时：
 
 Redis Key 前缀为 peach:gateway:rate-limit:v2:；IP、租户、URI 身份使用 SHA-256，避免将原始身份值写入 Redis Key，并限制 Key 长度。
 
-严格 Global 限流天然共享单个热点 Key。若需要水平扩展且能接受配额语义变化，应优先考虑按租户、IP 或 URI 分区，而不是擅自把 Global Key 分片后仍宣称全局精确限流。
+严格 Global 限流天然共享单个热点 Key。需要水平扩展且能接受配额语义变化时，按租户、IP 或 URI 分区。把 Global Key 分片之后，结果不再是全局精确限流。
 
 ## 9. 测试与验证
 
@@ -253,8 +254,4 @@ Gateway Core 测试覆盖：
 - Testcontainers 真实 Redis 六算法执行。
 - 两个独立 Lettuce 客户端并发共享同一 Redis 配额。
 
-执行：
-
-    mvn -pl peach-gateway/peach-gateway-core,peach-auth/peach-auth-service -am verify -Pdevelopment
-
-Testcontainers 集成测试需要 Docker。
+构建命令见网关 README。Testcontainers 集成测试需要 Docker。压测与 Redis Cluster、Sentinel、TLS 的手工验证使用 `../peach-gateway/docs/performance` 下的脚本和 `result-template.md`，不要在拿到目标环境基线之前自定通过阈值。

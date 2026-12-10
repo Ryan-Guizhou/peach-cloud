@@ -138,7 +138,7 @@ npm run preview        # 本地预览生产构建（默认开启鉴权）
 
 ## 不要做的事
 
-- 不要把研发设计文档（`docs/permission/` 等）整篇复制到用户手册
+- 不要把研发设计文档（`peach-auth/README.md`、`docs/` 下的 guide 等）整篇复制到用户手册
 - 不要在文档中粘贴真实 token、密码或完整请求报文
 - 不要在生产环境关闭 `VITE_MANUAL_AUTH_ENABLED`
 

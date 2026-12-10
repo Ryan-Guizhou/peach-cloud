@@ -25,12 +25,11 @@ A MySQL named lock serializes initialization across applications. Hikari `maximu
 Before a production release, individual `sql/` table scripts and the system seed may be adjusted when development-database rebuilding has explicitly been accepted. Then run from the repository root:
 
 ```bash
-node scripts/sync-database-sql.mjs
 node scripts/verify-changes.mjs
 ```
 
-The generator synchronizes the combined schema and Docker initialization mirrors. Manual scripts under `sql/migrations/` are historical references rather than startup steps. Freeze V1 at the first production release; subsequent schema and system-data changes require new versioned migrations.
+The SQL synchronization script has been removed. Manually synchronize and review `sql/ALL_TABLE_CREATE.sql`, `deploy-pipline/init/mysql/schema/ALL_TABLE_CREATE.sql` and `deploy-pipline/init/mysql/data/INIT.sql` when changing table scripts or seeds, and check the V1 resources actually packaged by the database module. Manual scripts under `sql/migrations/` are historical references rather than startup steps. Freeze V1 at the first production release; subsequent schema and system-data changes require new versioned migrations.
 
-Administrators enable auth's three draft cleanup jobs after database initialization and Nacos configuration import; see [Log retention](../peach-auth/docs/login-audit.en-US.md). Initialization itself does not clean logs.
+Administrators enable auth's three draft cleanup jobs after database initialization and Nacos configuration import; see Log retention. Initialization itself does not clean logs.
 
 Verification entry points use JDK21 and isolated MySQL schemas to cover full initialization, references and API grants, four-digit allocation and exhaustion, repeated/concurrent startup, checksum/SQL failure protection, legacy-history rejection and Boot wiring. Integration tests only clean their own generated schemas.

@@ -25,12 +25,11 @@ MySQL 命名锁串行化多应用初始化。Hikari `maximumPoolSize` 至少为3
 未正式发布前，可在明确接受开发库重建的前提下调整 `sql/` 单表脚本与系统种子。修改后在仓库根运行：
 
 ```bash
-node scripts/sync-database-sql.mjs
 node scripts/verify-changes.mjs
 ```
 
-生成器同步聚合 schema 与 Docker 初始化镜像。`sql/migrations/` 中的手工脚本仅作历史参考，不是启动步骤。第一次正式发布后冻结 V1，后续结构和系统数据变更必须新增版本迁移。
+SQL 同步脚本已移除；修改单表脚本或种子时，需人工同步并核对 `sql/ALL_TABLE_CREATE.sql`、`deploy-pipline/init/mysql/schema/ALL_TABLE_CREATE.sql` 和 `deploy-pipline/init/mysql/data/INIT.sql`，另核对数据库模块实际打包的 V1 资源。`sql/migrations/` 中的手工脚本仅作历史参考，不是启动步骤。第一次正式发布后冻结 V1，后续结构和系统数据变更必须新增版本迁移。
 
-日志清理由管理员在数据库初始化和 Nacos 配置导入完成后启用 auth 的三个草稿任务，见 [日志保留策略](../peach-auth/docs/login-audit.md)。数据库初始化本身不执行日志清理。
+日志清理由管理员在数据库初始化和 Nacos 配置导入完成后启用 auth 的三个草稿任务，见 日志保留策略。数据库初始化本身不执行日志清理。
 
 验证入口使用 JDK21 与隔离 MySQL schema，覆盖完整初始化、引用与 API 授权、四位发号及耗尽、重复和并发启动、校验和与 SQL 失败保护、旧历史拒绝和 Boot 装配。集成测试只清理自身生成的 schema。

@@ -61,9 +61,9 @@ The class names intentionally avoid the `AutoConfiguration` suffix to prevent co
 | --- | --- | --- |
 | Request ID | `GatewayRequestGlobalFilter` | Writes `X-Request-Id` to downstream requests and responses |
 | Risk control | `GatewayRiskControlGlobalFilter`, `GatewayRiskControlProperties` | Rejects abnormal request shapes and explicit blocklist hits |
-| `GatewayRateLimitGlobalFilter`, `RateLimitEnforcementService` | Executes prioritized rate-limit rules after authentication |
-| `RateLimitRuleRegistry`, `RateLimitRuleMatcher` | Validates Nacos rules and atomically refreshes rule snapshots |
-| `RedisRateLimitExecutor`, `RateLimitScriptRepository` | Executes Lua through reactive Redis and loads OSS/local scripts |
+| Rate limit | `GatewayRateLimitGlobalFilter`, `RateLimitEnforcementService` | Executes prioritized rate-limit rules after authentication |
+| Rate limit | `RateLimitRuleRegistry`, `RateLimitRuleMatcher` | Validates Nacos rules and atomically refreshes rule snapshots |
+| Rate limit | `RedisRateLimitExecutor`, `RateLimitScriptRepository` | Executes Lua through reactive Redis and loads OSS/local scripts |
 | Authentication | `GatewayAuthorizationGlobalFilter`, `GatewaySaTokenProperties` | Runs `StpUtil.checkLogin()` for non-public endpoints |
 | Same-Token | `GatewaySameTokenGlobalFilter` | Injects Sa-Token Same-Token for non-public downstream calls |
 | Unified errors | `GatewayExceptionGlobalFilter` | Maps auth, permission, routing, 4xx, and 5xx errors to safe JSON |
@@ -111,7 +111,7 @@ Gateway runtime configuration is centralized in Nacos:
 - `deploy/nacos/config/peach-gateway.yml`
 - `deploy-pipline/init/nacos/config/peach-gateway.yml`
 
-See the [multi-algorithm rate limiting guide](docs/rate-limit.en-US.md) for configuration, algorithm selection, response headers, metrics, and failure handling. The guide also covers production OSS host allowlists, the Lua security contract, and recovery behavior. Load tests, manual Redis Cluster/Sentinel/TLS verification, Grafana dashboards, and Prometheus alerts are documented in [Rate-limit performance and operations verification](docs/performance/README.md).
+See the [rate-limiting guide](../docs/gateway-limit-guide.en-US.md) for configuration, algorithm selection, response headers, metrics, and failure handling. Load-test scripts, Grafana dashboards, and Prometheus alerts are in [the performance directory](docs/performance/README.md).
 
 The profile files import Nacos config through:
 
@@ -183,10 +183,7 @@ Gateway Redis connectivity uses `peach.redis.*` from `peach-redis.yml` and must 
 - Gateway must keep Sa-Token Redis keys, `sa-token.token-name`, and Session serialization compatible with business services.
 - Public endpoint rules are maintained by gateway config and are not automatically synchronized from business services.
 - Redis dynamic blocklist lookup fails open and logs an English WARN message.
-- Rate limiting is disabled by default. When enabled, Redis failures default to FAIL_CLOSED (503); Nacos can switch to FAIL_OPEN.
-- Tenant limits read the tenant ID only from the current Sa-Token Token Session, never from request headers or a user-wide shared cache. Authentication issues a distinct token per login to prevent cross-device context overwrites.
-- Rate-limit allowlists bypass quotas and denylists reject requests. Existing gateway access allowlists and risk-control denylists keep their earlier filter order.
-- When rate limiting is dynamically enabled, quota checks stay unavailable until all six Lua scripts load. failure-mode then applies: FAIL_CLOSED returns 503 and FAIL_OPEN forwards the request. IP and tenant allowlists and denylists still run. Public login endpoints skip tenant rules, so a missing token is not turned into 401.
+- Rate limiting is disabled by default. Algorithms, tenant identity, Lua loading, allowlists, denylists, and FAIL_OPEN / FAIL_CLOSED are in the [rate-limiting guide](../docs/gateway-limit-guide.en-US.md).
 - Same-Token is injected only for non-public endpoints. Unauthenticated public requests do not depend on service credentials.
 
 ## Verification

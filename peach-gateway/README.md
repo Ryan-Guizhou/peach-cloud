@@ -61,9 +61,9 @@
 | --- | --- | --- |
 | 请求 ID | `GatewayRequestGlobalFilter` | 写入 `X-Request-Id` 到下游请求和响应 |
 | 基础风控 | `GatewayRiskControlGlobalFilter`、`GatewayRiskControlProperties` | 拦截异常请求形态和显式黑名单 |
-| `GatewayRateLimitGlobalFilter`、`RateLimitEnforcementService` | 鉴权后执行多规则限流，按优先级短路 |
-| `RateLimitRuleRegistry`、`RateLimitRuleMatcher` | 校验 Nacos 规则并原子刷新规则快照 |
-| `RedisRateLimitExecutor`、`RateLimitScriptRepository` | 响应式 Redis Lua 执行、远程 OSS / 本地脚本加载 |
+| 限流 | `GatewayRateLimitGlobalFilter`、`RateLimitEnforcementService` | 鉴权后执行多规则限流，按优先级短路 |
+| 限流 | `RateLimitRuleRegistry`、`RateLimitRuleMatcher` | 校验 Nacos 规则并原子刷新规则快照 |
+| 限流 | `RedisRateLimitExecutor`、`RateLimitScriptRepository` | 响应式 Redis Lua 执行、远程 OSS / 本地脚本加载 |
 | 登录校验 | `GatewayAuthorizationGlobalFilter`、`GatewaySaTokenProperties` | 非公开端点执行 `StpUtil.checkLogin()` |
 | Same-Token | `GatewaySameTokenGlobalFilter` | 非公开端点向下游请求注入 Sa-Token Same-Token |
 | 统一异常 | `GatewayExceptionGlobalFilter` | 将认证、权限、路由、4xx、5xx 异常映射为安全 JSON |
@@ -111,7 +111,7 @@ requestId={}, method={}, path={}, status={}, durationMs={}, client={}
 - `deploy/nacos/config/peach-gateway.yml`
 - `deploy-pipline/init/nacos/config/peach-gateway.yml`
 
-限流配置、算法选型、响应头、指标和故障策略详见 [多算法限流使用与运维指南](docs/rate-limit.md)。生产 OSS 地址白名单、Lua 安全契约和故障恢复详见该指南；压测、Redis Cluster/Sentinel/TLS 手动验证、Grafana 面板和 Prometheus 告警详见 [限流性能与运维验证](docs/performance/README.md)。
+限流配置、算法选型、响应头、指标和故障策略详见 [限流 Guide](../docs/gateway-limit-guide.md)。压测脚本、Grafana 面板和 Prometheus 告警在 [限流性能目录](docs/performance/README.md)。
 
 profile 文件通过以下方式导入 Nacos 配置：
 
@@ -183,9 +183,7 @@ peach:gateway:risk-control:blocked-ip:
 - 网关必须与业务服务保持 Sa-Token Redis key、`sa-token.token-name` 和 Session 序列化契约一致。
 - 公开端点列表由网关独立维护，不会自动同步业务服务配置。
 - Redis 动态黑名单查询失败时降级放行，并记录英文 WARN 日志。
-- 限流默认关闭；启用后 Redis 不可用默认 FAIL_CLOSED 返回 503，可通过 Nacos 切换 FAIL_OPEN。
-- 租户限流只读取当前 Sa-Token Token Session 中的 tenantId，不信任请求头或按 userId 共享的上下文缓存；认证登录会为每次登录签发独立 token，避免设备间上下文覆盖。
-- 限流白名单绕过配额、黑名单直接拒绝。动态启用后，在六种 Lua 脚本全部加载成功前，配额检查返回不可用，并按 failure-mode 处理：FAIL_CLOSED 返回 503，FAIL_OPEN 放行。IP/租户白名单和黑名单仍然执行。公开登录接口不应用租户规则，避免无 Token 请求被返回 401。
+- 限流默认关闭。算法、租户身份、Lua 加载、白名单/黑名单和 FAIL_OPEN / FAIL_CLOSED 见 [限流 Guide](../docs/gateway-limit-guide.md)。
 - Same-Token 只对非公开端点注入；未登录公开请求不会依赖服务间凭证。
 
 ## 构建与验证

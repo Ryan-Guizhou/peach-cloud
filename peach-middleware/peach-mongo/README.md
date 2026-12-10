@@ -25,27 +25,7 @@
 
 最小配置：`peach.mongo.uri`；URI 未带库名时再配 `peach.mongo.database`。事务默认关闭（`peach.mongo.transaction.enabled=false`），开启需要副本集或分片集群。
 
-## Quick Start
-
-示例位于 [`peach-mongo-quickstart`](./peach-mongo-quickstart/)，无 Web 端口（`spring.main.web-application-type=none`）。以审计日志演示 `IMongoService`。
-
-| 项 | 说明 |
-| --- | --- |
-| 能力样例 | **写入查询**：`insertOne` / `findList`；**更新**：`updateOne` + `$set`；**分页删除**：`insertMany` / `findPage` / `count` / `deleteOne` |
-| Runner | `MongoDemoRunner`；关闭演示：`quickstart.mongo.demo.enabled=false` |
-| 测试 | Testcontainers `mongo:7.0`；无 Docker 时 `disabledWithoutDocker=true` 跳过 |
-| 前置 | 本地 Mongo 或 `PEACH_MONGO_URI` |
-
-```bash
-mvn -pl peach-middleware/peach-mongo/peach-mongo-quickstart -am spring-boot:run
-mvn -pl peach-middleware/peach-mongo/peach-mongo-quickstart -am test
-```
-
-MongoDB URI、账号和密码只通过本地配置或环境变量提供。
-
-**大结果集边界：** `peach.mongo.max-list-size` 默认 `500`，`peach.mongo.max-page-size` 默认 `500`，均要求 1～100000。未传 `limit` 的 `findList` 最多读取 `max-list-size + 1` 条用于判断是否超额；超额则抛异常而非静默截断。显式 `limit` 和 `findPage` 的 `pageSize` 超限会在访问数据库前拒绝。旧业务若需大批量数据必须改用分页/游标；不可将 `findList(collection)` 当作全表导出接口。单文档体积及聚合管线仍需业务限制。
-
-**Mongo 命令日志安全边界：** 默认命令以 `?` 隐藏查询/更新参数，`Parameters` 仅输出最多 16 个 BSON 类型，不记录任何参数原值。慢查询、缺少过滤条件及命令失败的 WARN/ERROR **始终输出占位符命令**，即使调试时启用了 `peach.mongo.log.executable=true`；仅普通 DEBUG 可选择可执行命令（可能包含敏感值，生产环境应关闭）。`peach.mongo.log.max-command-length` 默认 4000、硬上限 16384，所有日志级别均截断，非正值也不能关闭限制。Inflight 日志缓冲限定 4096 条，通过有界插入顺序结构维护，不持有已结束命令。
+可运行示例在 `peach-mongo-quickstart`，通过 `IMongoService` 做读写、更新、分页、计数和删除。
 
 ## 边界
 

@@ -77,40 +77,11 @@ storageTemplate.upload("archive", request);
 storageTemplate.download("archive", downloadRequest);
 ```
 
-## Quick Start（可运行示例）
+保存 `UploadResult` 的 `providerName`、`bucketName` 和 `objectKey`，后续下载、复制和删除使用这次返回的位置。先 `supports(capability)` 再做可选操作。`list` 每页最多 20 条，调用方用 `continuationToken` 有界翻页。`batchDelete` 只给出成功数量，部分成功要逐对象核查。
 
-[`peach-store-quickstart`](./peach-store-quickstart/) 无 Web 端口，只接入 `peach-store-starter`，用 LOCAL provider 和临时目录证明最小闭环，不依赖真实云凭据。生产模块不得反向依赖 quickstart。
+`createToken` 把授权限制在指定对象、10 MiB 和 60 秒内。浏览器上传完成后再 `head` 核对位置、大小、类型和业务归属，然后才绑定业务记录。分片按发起、准备分片地址、浏览器真实上传、用服务商返回的 ETag 完成的顺序调用；取消或确认失败时 abort。完成响应超时先核实对象，不盲目重传或中止。对象存储成功而业务记录失败时做补偿，数据库事务不能回滚对象。
 
-公开入口是自动装配的 `StorageTemplate`（见 `PeachStorageAutoConfiguration`）。Quickstart 注入该 Bean，覆盖 LOCAL 真实可用的 3 个场景：
-
-| 项 | 说明 |
-| --- | --- |
-| 能力样例 | **上传+下载**：`upload` 后 `download` 校验正文；**Head**：上传后读元数据；**删除**：删除后 `exists=false` |
-| Runner | `StorageDemoRunner`；关闭演示：`quickstart.store.demo.enabled=false` |
-| 最小配置 | `peach.storage.enabled=true`、`primary=local`、`providers.local.type=LOCAL`、`root-path`、`bucket-name` |
-| 前置 | 本地文件系统，无外部中间件 |
-
-```yaml
-peach:
-  storage:
-    enabled: true
-    primary: local
-    providers:
-      local:
-        type: LOCAL
-        bucket-name: quickstart
-        root-path: ${java.io.tmpdir}/peach-store-quickstart
-        domain: http://localhost/files
-quickstart:
-  store:
-    demo:
-      enabled: true
-```
-
-```bash
-mvn -pl peach-component/peach-storage/peach-store-quickstart -am spring-boot:run
-mvn -pl peach-component/peach-storage/peach-store-quickstart -am test
-```
+可运行示例在 `peach-store-quickstart`。LOCAL 使用真实目录；云端 Provider 准备账号、bucket 和授权。签名 URL 和直传 token 不写入日志。
 
 ## Provider 扩展
 

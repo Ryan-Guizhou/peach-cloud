@@ -10,40 +10,27 @@
 | --- | --- |
 | `peach-satoken-autoconfigure` | Sa-Token Web/Same-Token 配置与自动装配 |
 | `peach-satoken-starter` | 业务接入依赖入口 |
-| `peach-satoken-quickstart` | 最小 Web 登录/鉴权/会话验证 |
 
 ```mermaid
 flowchart LR
     App[业务服务] --> Starter[peach-satoken-starter]
     Starter --> Auto[peach-satoken-autoconfigure]
-    Quick[peach-satoken-quickstart] --> Starter
     Auto --> SaToken[Sa-Token Web]
 ```
-
-## Quick Start
-
-示例位于 [`peach-satoken-quickstart`](./peach-satoken-quickstart/)。业务登录、权限数据和 Same-Token 上游来源仍由实际服务提供。QuickStart 使用内存 Token，不依赖 Redis。
-
-| 项 | 说明 |
-| --- | --- |
-| 能力样例 | **登录**：`POST /auth/login` 返回 token；**鉴权**：带 token 访问 `GET /api/profile`；**拒绝**：无 token 或登出后再访问返回 401 |
-| Runner | `SaTokenDemoRunner` 通过本机 HTTP 演示（保证 Web 上下文）；关闭演示：`quickstart.satoken.demo.enabled=false` |
-| 最小配置 | `peach.satoken.dao.enabled=false`（内存 Token）；开发占位账号 `quickstart.satoken.demo.*` |
-| 端口 | `18084` |
-| 前置 | 无需 Redis |
-
-```bash
-mvn -pl peach-middleware/peach-satoken/peach-satoken-quickstart -am spring-boot:run
-mvn -pl peach-middleware/peach-satoken/peach-satoken-quickstart -am test
-```
-
-启动前必须设置 `PEACH_SATOKEN_DEMO_PASSWORD`（或 `quickstart.satoken.demo.password`），无默认值。测试通过测试属性注入该值。禁止写入生产密钥。
 
 ## Redis Session 检索与有界 SCAN（Issue #57）
 
 `PeachSaTokenDao#searchData` 已取消阻塞性 `KEYS`，改为带游标释放的 `SCAN`；Redis Cluster 将扫描全部主节点。查询返回唯一键的有序分页（`sortType=true` 为升序，反之降序）。`peach.satoken.dao.search-max-matches` 默认 `50000`，超过上限会显式失败，绝不静默截断；`size=-1` 仍表示请求全部匹配键，但受安全上限约束。该查询会扫描键空间，不宜用于高频业务请求，建议管理端限频并优先建立索引。
 
 真实 Redis 7.2 的独立测试覆盖 Standalone 的排序、分页、TTL 和超限异常，以及 Sentinel/Cluster/TLS 下的查询；不会变更既有 Redis key、SaSession JSON 或 DAO 写入 API。SCAN 不是一致性快照，历史会话混合版本滚动验收仍需开展。
+
+## Same-Token
+
+业务服务只依赖 `peach-satoken-starter`，不要再单独引入 Sa-Token 官方 Starter。Servlet 应用在 `peach.satoken.same-token.enabled=true`（默认）时由自动配置注册拦截器：公开端点直接放行，其余请求调用 `SaSameUtil.checkCurrentRequestToken()`。公开端点来自 `peach.satoken.user-context.public-endpoints`，另可用 `peach.satoken.same-token.exclude-path-patterns` 排除路径。
+
+网关注入 Same-Token。`peach-openfeign-starter` 的请求拦截器优先透传当前请求头里的 Same-Token，否则生成新的。不要再写一份重复的 Feign 拦截器或 MVC 拦截器。共享配置见 `deploy/nacos/config/peach-satoken.yml` 的 `sa-token.check-same-token`。Same-Token 只约束内部调用来源，不替代业务权限。Token 不写入日志。
+
+响应式网关不使用这套 Servlet 自动配置。
 
 ## 边界
 

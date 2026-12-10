@@ -62,4 +62,4 @@
 
 - [平台功能概览 · 身份与权限](/guide/platform-overview#身份与权限)
 - [常见问题](/faq/)
-- 研发向权限设计：`docs/permission/`（不在本站发布）
+- 研发向认证与权限实现：`peach-auth/README.md`（不在本站发布）

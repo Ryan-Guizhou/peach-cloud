@@ -10,7 +10,7 @@
 
 **当前基线：** Java 21 / Spring Boot 3.5.4 / Redisson 3.50.0。Redisson 独立底座为 `peach-redisson-autoconfigure` 和 `peach-redisson-starter`，不依赖 Jedis；旧 `peach-redis-common` / `RedisConfig` 已从当前仓库移除。已有业务自行提供 `RedissonClient` 时，默认自动装配仍退让。见 [Issue #18](https://github.com/Ryan-Guizhou/peach-cloud/issues/18)。
 
-**截至本轮的代码验收：** 现有 Redis 7.2 集成已验证 Redisson 多拓扑客户端、双实例 Bloom、类级锁/防重、唯一可靠延迟队列、独立 JVM 强制终止后的租约恢复（[#78](https://github.com/Ryan-Guizhou/peach-cloud/pull/78)）、直接队列 API 的旧协议积压保护（[#92](https://github.com/Ryan-Guizhou/peach-cloud/pull/92)）。当前队列 Starter 存在时 `peach.delay.queue.enabled=true`，旧协议尚未排空的环境必须在发布前显式关闭。**尚待目标环境验收：** 历史真实消息排空/回滚、外部业务 fencing 与 Redis 基础设施故障切换，不应以源码合并或 CI 通过替代。见[迁移验收手册](../../docs/redis-redisson/acceptance-and-rollout.md)。
+当前队列 Starter 存在时 `peach.delay.queue.enabled` 默认为 `true`。旧协议尚未排空时，发布前必须显式设为 `false`。历史消息排空、外部业务 fencing 和 Redis 故障切换仍要在目标环境验收。
 
 ## Sentinel ACL 与 Cluster 保护（Issue #49）
 
@@ -50,7 +50,7 @@
 
 锁、防重、布隆和延迟队列 Starter 传递 `peach-redisson-starter`，无需手工引入 Jedis；用户自定义 `RedissonClient` 优先。旧混合 `peach-redis-common` 已删除，外部使用方必须升级依赖，仓库外 Maven 工程使用实际发布版本替换 `revision`。
 
-**装配边界：** 仓库内这批业务启动入口使用 `@SpringBootApplication(scanBasePackages = "com.peach")`，不叠加 `@ComponentScan`，保留 Boot 自动配置扫描过滤器。Bloom 支持任意名称的自定义 `RedissonClient`；禁用默认客户端但继续使用锁能力时，必须提供替代客户端。扫描顺序导致锁 Template 缺失的复现、依赖规则与排查步骤见 [Starter 架构说明](../../docs/starter-architecture.md#6-自动装配与依赖边界)。
+**装配边界：** 仓库内这批业务启动入口使用 `@SpringBootApplication(scanBasePackages = "com.peach")`，不叠加 `@ComponentScan`，保留 Boot 自动配置扫描过滤器。Bloom 支持任意名称的自定义 `RedissonClient`；禁用默认客户端但继续使用锁能力时，必须提供替代客户端。扫描约定见仓库根 README。禁用默认客户端后如果仍要使用锁，必须自行提供 `RedissonClient`。
 
 ### 最简开发配置
 
@@ -105,10 +105,10 @@ public class InventoryService {
 
 | 能力 | Autoconfigure | Starter | Quickstart |
 | --- | --- | --- | --- |
-| Distributed Lock | `peach-redission-distributedlock-autoconfigure` | `peach-redission-distributedlock-starter` | `peach-redission-distributedlock-quickstart` |
-| Delay Queue | `peach-redission-delayqueue-autoconfigure` | `peach-redission-delayqueue-starter` | `peach-redission-delayqueue-quickstart` |
-| Bloom Filter | `peach-redission-bloomfilter-autoconfigure` | `peach-redission-bloomfilter-starter` | `peach-redission-bloomfilter-quickstart` |
-| Repeat Guard | `peach-redission-repeat-autoconfigure` | `peach-redission-repeat-starter` | `peach-redission-repeat-quickstart` |
+| Distributed Lock | `peach-redission-distributedlock-autoconfigure` | `peach-redission-distributedlock-starter` | `peach-redission-quickstart` |
+| Delay Queue | `peach-redission-delayqueue-autoconfigure` | `peach-redission-delayqueue-starter` | `peach-redission-quickstart` |
+| Bloom Filter | `peach-redission-bloomfilter-autoconfigure` | `peach-redission-bloomfilter-starter` | `peach-redission-quickstart` |
+| Repeat Guard | `peach-redission-repeat-autoconfigure` | `peach-redission-repeat-starter` | `peach-redission-quickstart` |
 
 ```mermaid
 flowchart LR
@@ -122,135 +122,23 @@ flowchart LR
     Repeat --> Redisson
 ```
 
-## Quick Start
+## 调用
 
-各能力均提供无 Web 端口的 quickstart（`spring.main.web-application-type=none`）。四个能力 Quickstart 已不再显式依赖 `peach-redis-common`，其底座由各能力 Starter 间接引入。本地演示前提供开发 Redis，或直接跑 Testcontainers IT（`redis:7.2-alpine`）。
+可运行示例在 `peach-redission-quickstart`。生产只引入实际使用的 starter。
 
-### Distributed Lock
+锁通过 `DistributedLockTemplate.call` 或 `@DistrbutedLock` 包住临界区。注解必须经过 Spring 代理，同类自调用不会生效。同一业务使用同一套锁名，不要混用公平锁和普通锁的不同名字。等待上限应小于上游预算。失败向上传播，不能改成无锁执行。模板负责释放锁。数据库唯一约束和状态判断仍然保留。
 
-- 模块：[`peach-redission-distributedlock-quickstart`](./peach-redission-distributedlock-quickstart/)
-- 依赖：`peach-redission-distributedlock-starter`（内部传递 `peach-redisson-starter`、`peach-redission-common`、AOP、Caffeine；旧 Quickstart 的显式冗余依赖可逐步清理）
-- 能力样例（库存扣减）：
-  - **注解**：`@DistrbutedLock` 保护扣库存
-  - **Template**：注入 `DistributedLockTemplate` 编程式扣库存
-  - **并发证明**：双线程短 `waitTime` 竞争同一把锁（1 成功 / 1 失败）
-- 启动后 `DistributedLockDemoRunner` 执行；关闭演示：`quickstart.distributedlock.demo.enabled=false`
-- 运行：`mvn -pl peach-middleware/peach-redission/peach-redission-distributedlock-quickstart -am spring-boot:run`
-- 测试：`mvn -pl peach-middleware/peach-redission/peach-redission-distributedlock-quickstart -am test`
+`@RepeatLimit` 只覆盖配置窗口内的进入和成功标记，不是数据库唯一约束。`requestId` 使用稳定业务身份。成功标记写失败时会抛出结果不确定异常，接到后先查业务状态，不能盲目重试。
 
-### 可靠延迟队列（当前唯一实现）
+延迟队列的发送方和 `ConsumerTask` 使用同一个 topic。消费者完成真实业务后才返回。`delayqueue-worker` 是受管执行组，推荐 `max-concurrency` 与 `peach.delay.queue.worker-count` 一致、`max-pending: 0`、`backpressure: REJECT`。缺失该组时启动失败。
 
-当前 `RedisDelayQueue` 运行时沿用历史 `peach:dq2:{topic}:*` 键空间，确保同主题所有 Redis Cluster key 位于同一哈希槽。9 份 Lua 脚本保存在 `src/main/resources/lua/delayqueue/`，不会把脚本正文硬编码在 Java 中。
-
-**状态机：** `scheduled → processing (lease + fencing token) → completed`；执行失败时进入 `scheduled` 重试或 `DLQ`；租约过期由回收脚本重排入队。入队要求稳定 `messageId`，认领产生单调递增 fencing token；只有持有有效 token 的任务能 ACK 或更新租约。可靠队列 回调仍是 **at-least-once**，必须在数据库或外部资源侧校验幂等与 fencing。消费者任务长时间执行时后台心跳续约，轮询器与业务执行使用独立有界线程池，仅在有空闲工作线程时认领消息；客户端或 Redis 故障时仍可能重复执行。
-
-```yaml
-peach:
-  delay:
-    queue:
-      enabled: true
-      isolation-region-count: 5
-      worker-count: 4
-      batch-size: 16
-      max-attempts: 5
-      poll-interval: 500ms
-      lease: 2m
-      retry-initial: 5s
-      retry-max: 5m
-      completed-retention: 7d
-      max-payload-bytes: 65536
-```
-
-```java
-@Service
-@RequiredArgsConstructor
-public class OrderExpiryService {
-    private final DelayQueueContext delayQueue;
-
-    public boolean schedule(String orderId) {
-        return delayQueue.sendMessage("order-expiry", orderId, orderId, 30, TimeUnit.MINUTES);
-    }
-}
-```
-
-业务消费者继续实现 `ConsumerTask` 并注册为 Spring Bean，其 `topic()` 返回 `"order-expiry"`，组件自动订阅配置的所有分区。稳定消息 ID 重载可去重，原四参数 `sendMessage` 保留但每次使用随机 ID。直接操作 `RedisDelayQueue` 时传入的是物理主题/分区，需显式调用 `start` 或 `pollOnce`。
-
-**迁移与验收：** 使用 `RedisDelayQueue.legacyBacklog(物理主题)` 只读查询旧 delayed、ready、processing、死信数量。底层 `offer`、`claim`、`start` 首次访问物理主题时也会预检查，`start` 会重新检查；这并不构成阻止旧生产继续写入的实时栅栏。消费者启动前读取旧队列 delayed/ready/processing/死信数量，如有存量则启动失败；生产者首次投递业务主题时也核对其全部分区。这是只读的故障保护，**无法原子阻止旧生产者继续写入**，必须在发布前停止旧生产。停止历史队列生产、盘点并排空延迟/ready/processing 消息，再关闭历史消费者，启动统一可靠队列。历史 Redisson delayed-queue 数据不会自动转换，禁止新旧协议混合消费。同槽 Lua 队列现存 key 保持不变，避免破坏已写入的可靠消息。独立环境验证 ACK、重试、死信、回滚及业务幂等，不能仅以编译通过代替验收。
-
-
-- 模块：[`peach-redission-delayqueue-quickstart`](./peach-redission-delayqueue-quickstart/)
-- 能力样例（订单超时）：
-  - **单消息**：`DelayQueueContext#sendMessage` 短延迟投递 + 实现 `ConsumerTask` 消费确认
-  - **多消息**：可靠队列配置下连续投递多条并全部消费确认
-- 启动后 `DelayQueueDemoRunner` 执行；关闭演示：`quickstart.delayqueue.demo.enabled=false`
-- 最小配置：`peach.delay.queue.*`（示例 `isolation-region-count=1`、`enabled=true`），以及 `peach.redis.*`；消费初始化依赖 `peach-initialize-starter`
-- 运行：`mvn -pl peach-middleware/peach-redission/peach-redission-delayqueue-quickstart -am spring-boot:run`
-- 测试：`mvn -pl peach-middleware/peach-redission/peach-redission-delayqueue-quickstart -am test`
-
-### Bloom Filter
-
-- 模块：[`peach-redission-bloomfilter-quickstart`](./peach-redission-bloomfilter-quickstart/)
-- 能力样例（注入 `BloomFilterService`，商品 SKU 预过滤）：
-  - **成员判断**：`initNamespace` + `add` + `mightContain`（存在 / 不存在）
-  - **批量**：`addAll` / `mightContainAll`
-  - **状态与清理**：`status` / `segments` / `clear`
-- 启动后 `BloomFilterDemoRunner` 依次执行；关闭演示：`quickstart.bloomfilter.demo.enabled=false`
-- 最小配置：`peach.redis.bloom.enabled=true`（缺省启用）及容量/FPP 等，以及 `peach.redis.*`
-- 运行：`mvn -pl peach-middleware/peach-redission/peach-redission-bloomfilter-quickstart -am spring-boot:run`
-- 测试：`mvn -pl peach-middleware/peach-redission/peach-redission-bloomfilter-quickstart -am test`
-
-### Repeat Guard
-
-- 模块：[`peach-redission-repeat-quickstart`](./peach-redission-repeat-quickstart/)
-- 依赖：`peach-redission-repeat-starter`（会传递分布式锁和 Redisson 基础依赖；不必手工添加 `peach-redis-common`）
-- 能力样例（下单防重复，公开能力为 `@RepeatLimit`）：
-  - **同 key 拒绝**：同一 requestId 第二次提交抛出 `IllegalStateException`
-  - **不同 key 隔离**：不同 requestId 互不影响
-- 启动后 `RepeatDemoRunner` 执行；关闭演示：`quickstart.repeat.demo.enabled=false`
-- 运行：`mvn -pl peach-middleware/peach-redission/peach-redission-repeat-quickstart -am spring-boot:run`
-- 测试：`mvn -pl peach-middleware/peach-redission/peach-redission-repeat-quickstart -am test`
-
-`peach.redis.host` 格式为 `host:port`。Quickstart 统一默认：`password` 默认为空（通过 `PEACH_REDIS_PASSWORD` 覆盖）、`database=1`。
+Bloom 的“可能存在”只能作为回查前置过滤。`KeyNamingStrategy`、`CodecProvider` 和 `BloomScalePolicy` 通过 SPI 注册。切换命名或编码会改变存量数据含义，先做迁移。预热不是数据库迁移。
 
 ## 防重与锁生命周期修复
 
 - `RedissionDataHandle#getDuration(long, TimeUnit)` 现保留 `NANOSECONDS`、`MICROSECONDS`、`MILLISECONDS` 等精度，不再错误按秒转换。
 - `LocalCacheLock` 保留公共 `getLock(key, fair)` 入口，但实现改为固定 256 个公平锁条带，避免过期淘汰已锁定对象；不同 key 可能共享同一条带。
 - `@RepeatLimit` 只以 Redisson 分布式锁作为跨实例互斥保障，不再依赖进程内锁预检查。业务执行成功后，如成功标记无法持久化，将明确抛出“业务已执行但防重状态未知”的异常，不再假装成功。**接到该异常不能盲目重试**，必须查询业务幂等记录/订单状态并对账。
-
-## 真实 Redis 多拓扑集成验收（Issue #47）
-
-`peach-redisson-starter` 的独立客户端与 Redis Tool/Jedis 底座现有专用 CI 矩阵，对 Redis 7.2 Sentinel、Cluster（三主三副本）与 TLS 执行真实读写测试，验证 RedissonClient 的 Bean 隔离、Bucket TTL 与删除。具体命令、Surefire 强制不跳过的检查及限制见 [Redis 多拓扑验证说明](../peach-redis/README.md#真实-redis-多拓扑集成验收issue-47)。该测试**不证明** Redisson 分布式锁主节点故障期间的互斥、不保证延迟队列 可靠队列 在 Redis 故障切换时 exactly-once，也不覆盖 Bloom 跨实例行为。
-
-## 两个独立客户端的布隆分段验证（Issue #55）
-
-`BloomTwoClientServerIntegrationTest` 通过真实 Redis 7.2 与两个独立 `RedissonClient` 检查分段扩容：节点 B 在节点 A 扩容前读取旧目录，A 扩容后 B 必须识别新增段、包含新增元素且统计各段独立计数。布隆过滤器仍有假阳性，结果仅作快速预筛；该测试不等于 Redis 故障切换或高并发强一致证明。
-
-## 独立 Worker 恢复与批量并发验收（Issue #59）
-
-`DelayQueueServerIntegrationTest` 增加真实 Redis 7.2 的双 RedissonClient / 双 `RedisDelayQueue` 测试：Worker A 认领后停止且不 ACK，租约过期由 Worker B 回收、重新认领并产生更大的 fencing token；旧 token 无权 ACK，新持有者成功确认。另以两个独立 Worker 并行消费 64 条消息，检查稳定 ID 去重、完成计数和无残留 processing。专用 CI 通过 Surefire 校验全部 8 项测试实际运行。
-
-**范围限制：** 除主动停止模拟租约失效外，现有套件还包含独立 JVM 强制终止后的恢复检查；仍不覆盖 Redis 主从切换、跨存储事务的 fencing、持续大规模压测、真实旧协议排空或混合版本升级。当前队列 Starter 已接入时 `peach.delay.queue.enabled` 缺省为 `true`，未完成历史消息排空的部署应显式设为 `false`；Lua/Redis key 协议保持兼容，业务持久化幂等仍不可省略。
-
-## 部署、验收与回滚
-
-分步迁移、Nacos/Redis key/codec/Sa-Token session 兼容检查、实际 CI 测试证据、故障边界与回滚门禁见 [Redis / Redisson 迁移验收手册](../../docs/redis-redisson/acceptance-and-rollout.md)。真实连通性冒烟测试不代表生产 Redis 故障切换验收。
-
-## 长生命周期 Sentinel 客户端故障恢复（Issue #69）
-
-专项 CI 使用原有 `JedisConnectionFactory` / `RedissonClient` 实例完成真实读写，**实际停止隔离 Sentinel 主节点**，选主后不重建客户端，在有界期限内重试并验证 SET/GET/TTL；随后执行原有的三 Sentinel 共识及新客户端回归测试。仅执行本仓库 Redis 7.2 容器，不操作生产。通过这项测试可以确认对应客户端实例的基础写读恢复，但无法证明执行中业务事务、Stream / DelayQueue 消息幂等、真实历史 Session、Redis Cluster 故障等场景。
-
-## Redis Cluster 主节点故障演练（Issue #73）
-
-在独立 Redis 7.2 CI 的三主三副本 Cluster 中，健康拓扑验收后实际停止 7001 主节点，确认它的原副本晋升、存活主节点数量恢复为 3、`cluster_state:ok`，再进行真实重定向 SET/GET/TTL 和四套 Jedis、Redisson、Redis Tool、Sa-Token 新客户端集成测试。该测试验证故障后的集群恢复与**新连接**，不能替代长连接原位重连、消息处理中的故障窗口、跨 AZ 容灾或高并发压测。见 [Issue #73](https://github.com/Ryan-Guizhou/peach-cloud/issues/73)，以专项 CI 结果判定是否通过。
-
-## 真实 Redis ACL 正反例验收（Issue #75）
-
-Redis 7.2 CI 增加实际启用 ACL 的独立单节点环境：禁用 default 用户、只开放随机临时密码的专用账户；独立 Jedis、Redisson、Redis Tool、Sa-Token 实际读写和 TTL 必须成功，匿名访问及错误密码必须被拒绝。测试密码仅在 GitHub Actions 临时作业生成，不进入源码或 Nacos。这验证的是**单节点数据 ACL 认证**，不代表 Sentinel 自身 ACL 的跨节点轮换、生产秘钥管理、TLS 双向认证或最小权限审计已经完成。
-
-## 独立 JVM 强制终止后恢复（Issue #77）
-
-专用 Redis 7.2 集成测试增加真正的进程级故障注入：一个独立 JVM 中的 Redisson Worker 认领消息并写入就绪标记，父测试进程执行 `Process.destroyForcibly()` 使其**无法优雅 ACK/关闭**；租约到期后另一 RedissonClient 回收相同消息 ID/载荷、获取更大的 fencing token，旧 token 不能确认，新 token ACK 后验证完成且无处理残留。此能力仍为 **at-least-once**，业务执行外部数据库事务时必须保持持久幂等与 fencing 校验；不等于 Redis 主节点故障或跨存储原子性验收。
 
 ## 边界
 
