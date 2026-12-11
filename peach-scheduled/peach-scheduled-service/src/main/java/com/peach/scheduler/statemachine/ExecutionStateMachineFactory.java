@@ -1,7 +1,5 @@
 package com.peach.scheduler.statemachine;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.scheduled.common.ExecutionEvent;
 import com.peach.scheduled.common.ExecutionState;
 import java.util.EnumSet;

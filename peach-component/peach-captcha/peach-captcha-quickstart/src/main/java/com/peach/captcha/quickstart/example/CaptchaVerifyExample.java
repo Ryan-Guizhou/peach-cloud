@@ -5,7 +5,6 @@ import com.peach.captcha.service.CaptchaService;
 import com.peach.common.response.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 /**
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
  * @CreateTime 2026/9/11 18:10
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class CaptchaVerifyExample {

@@ -6,7 +6,6 @@ import com.peach.scheduler.core.JobResult;
 import com.peach.scheduler.quickstart.job.DemoCleanupJob;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Service;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class JobHandlerExecuteExample {

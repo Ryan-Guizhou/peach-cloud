@@ -4,7 +4,6 @@ import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.scheduled.entity.SchedulerOperationLogDO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 调度Operation日志数据访问。
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Indexed;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 @MybatisDao
 public interface SchedulerOperationLogDao extends PeachDao<SchedulerOperationLogDO, SchedulerOperationLogDO> {
 

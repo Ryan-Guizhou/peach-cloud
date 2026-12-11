@@ -5,7 +5,6 @@ import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import com.peach.redission.distributedlock.quickstart.store.InventoryStockStore;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.CountDownLatch;
@@ -21,7 +20,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * @CreateTime 2026/9/11 17:55
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class InventoryTemplateLockExample {

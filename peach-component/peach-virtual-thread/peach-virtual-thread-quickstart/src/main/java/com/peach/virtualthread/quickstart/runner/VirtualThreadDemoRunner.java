@@ -10,7 +10,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 启动后演示分组 submit、受管 {@code cancel(true)} 与 REJECT 背压。
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/9/11 18:50
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.virtual-thread.demo", name = "enabled", havingValue = "true", matchIfMissing = false)

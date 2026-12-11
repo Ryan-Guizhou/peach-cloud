@@ -1,7 +1,5 @@
 package com.peach.scheduler.service.impl;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.scheduler.service.ISchedulerHandlerService;
 import com.peach.scheduler.dao.SchedulerHandlerDao;
@@ -29,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerHandlerServiceImpl implements ISchedulerHandlerService {
 
     private final SchedulerHandlerDao handlerDao;

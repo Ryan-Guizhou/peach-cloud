@@ -14,7 +14,6 @@ import com.peach.setting.service.INoticeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,7 +36,6 @@ import java.util.List;
  * @Description 公告与站内信接口
  */
 @Slf4j
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/setting/notice")
@@ -109,6 +107,7 @@ public class NoticeController {
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'标记公告已读,公告编码:['+#p0+'],用户ID:['+#p1+']'")
     public Response read(@NotBlank(message = "公告编码不能为空") @PathVariable String noticeCode,
+
                          @NotBlank(message = "用户ID不能为空") @PathVariable String userId) {
         noticeService.markNoticeRead(noticeCode, userId);
         return Response.success();

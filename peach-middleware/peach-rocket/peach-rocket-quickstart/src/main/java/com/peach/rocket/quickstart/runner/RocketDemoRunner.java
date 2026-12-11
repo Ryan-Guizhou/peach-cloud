@@ -14,7 +14,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -34,7 +33,6 @@ import java.util.function.BooleanSupplier;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Component
 @ConditionalOnProperty(prefix = "quickstart.rocket.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class RocketDemoRunner implements ApplicationRunner {

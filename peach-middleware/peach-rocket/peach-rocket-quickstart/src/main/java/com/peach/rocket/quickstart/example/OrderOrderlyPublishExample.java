@@ -6,7 +6,6 @@ import com.peach.rocket.quickstart.consumer.OrderPaidConsumer;
 import com.peach.rocket.quickstart.event.OrderPaidEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -23,7 +22,6 @@ import java.util.List;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class OrderOrderlyPublishExample {

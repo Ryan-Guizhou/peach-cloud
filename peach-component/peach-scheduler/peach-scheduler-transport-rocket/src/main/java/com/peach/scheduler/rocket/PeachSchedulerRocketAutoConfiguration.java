@@ -1,6 +1,5 @@
 package com.peach.scheduler.rocket;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.rocket.outbox.MqOutboxPublisher;
 import com.peach.scheduler.transport.ExecutionResultReporter;
@@ -17,7 +16,6 @@ import org.springframework.context.annotation.Bean;
  * @CreateTime 2025/12/29 17:42
  */
 @AutoConfiguration(afterName = "com.peach.rocket.autoconfigure.PeachRocketOutboxAutoConfigure")
-@Indexed
 public class PeachSchedulerRocketAutoConfiguration {
 
     /**

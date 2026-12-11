@@ -9,7 +9,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cloud.openfeign.FeignAutoConfiguration;
 import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Indexed;
 
 import jakarta.annotation.PostConstruct;
 
@@ -26,7 +25,6 @@ import jakarta.annotation.PostConstruct;
  * @CreateTime 2026/8/12 15:30
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @AutoConfigureBefore(FeignAutoConfiguration.class)
 @ConditionalOnClass(name = "feign.RequestInterceptor")

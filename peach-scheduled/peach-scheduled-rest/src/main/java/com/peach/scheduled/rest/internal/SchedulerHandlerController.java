@@ -2,7 +2,6 @@ package com.peach.scheduled.rest.internal;
 
 import com.peach.scheduled.qo.SchedulerHandlerQO;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 
 import com.peach.common.response.Response;
 import com.peach.scheduler.service.ISchedulerHandlerService;
@@ -22,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
  * @CreateTime 2025/12/29 17:42
  */
 @Slf4j
-@Indexed
 @RestController
 @RequestMapping("/scheduler/handlers")
 @Tag(name = "调度 Handler 注册管理", description = "调度 Handler 注册管理")

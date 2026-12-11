@@ -6,7 +6,6 @@ import com.peach.redission.distrbutedlock.locker.LockType;
 import com.peach.redission.distrbutedlock.manage.DistrbutedLockerFactory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -19,7 +18,6 @@ import java.util.function.Supplier;
  * @CreateTime 2026/9/1
  */
 @Slf4j
-@Indexed
 @RequiredArgsConstructor
 public class DistributedLockTemplate {
 

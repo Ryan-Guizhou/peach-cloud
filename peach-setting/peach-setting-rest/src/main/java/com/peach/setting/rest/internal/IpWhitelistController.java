@@ -11,7 +11,6 @@ import com.peach.setting.qo.IpWhitelistQO;
 import com.peach.setting.service.IIpWhitelistService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,7 +31,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/8/12 00:00
  */
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/setting/ipWhitelist")

@@ -12,7 +12,6 @@ import com.peach.message.dto.WebSocketMessageDTO;
 import com.peach.message.service.IWebSocketPushService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Service;
  * @Description WebSocket 推送服务实现
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class WebSocketPushServiceImpl implements IWebSocketPushService {

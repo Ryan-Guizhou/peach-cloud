@@ -9,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -23,7 +22,6 @@ import java.util.List;
  * @Description WebSocket Redis订阅处理器
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class RedisWebSocketSubscriber implements MessageListener {

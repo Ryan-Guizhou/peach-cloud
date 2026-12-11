@@ -1,7 +1,5 @@
 package com.peach.scheduler.runtime;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.scheduler.config.PeachSchedulerProperties;
 import com.peach.scheduler.core.JobContext;
@@ -37,7 +35,6 @@ import org.slf4j.LoggerFactory;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class DefaultPeachJobExecutor implements PeachJobExecutor {
     private static final Logger log = LoggerFactory.getLogger(DefaultPeachJobExecutor.class);
     private static final String SCHEDULER_EXECUTOR_GROUP = "scheduler";

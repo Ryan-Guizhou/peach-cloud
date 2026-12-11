@@ -1,7 +1,5 @@
 package com.peach.scheduled.external;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.response.Response;
 import com.peach.scheduled.dto.ExecutionClaimDTO;
 import com.peach.scheduler.transport.ExecutionLeaseClient;
@@ -13,7 +11,6 @@ import com.peach.scheduler.transport.ExecutionLeaseClient;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class FeignExecutionLeaseClient implements ExecutionLeaseClient {
     private final SchedulerExecutionExternalClient client;
 

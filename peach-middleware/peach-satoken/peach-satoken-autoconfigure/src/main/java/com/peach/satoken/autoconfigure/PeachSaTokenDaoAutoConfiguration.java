@@ -16,7 +16,6 @@ import org.springframework.core.env.Environment;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.lang.NonNull;
-import org.springframework.stereotype.Indexed;
 
 /**
  * Sa-Token DAO 自动配置。
@@ -28,7 +27,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2025/10/10 15:30
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @AutoConfigureAfter(name = "com.peach.redis.autoconfigure.PeachRedisAutoConfiguration")
 @ConditionalOnClass({SaTokenDao.class, RedisConnectionFactory.class})
@@ -57,6 +55,7 @@ public class PeachSaTokenDaoAutoConfiguration {
      * @return startup verifier
      */
     @Bean
+    @ConditionalOnBean(SaTokenDao.class)
     public ApplicationRunner peachSaTokenDaoVerifier(SaTokenDao saTokenDao, Environment environment) {
         return args -> log.info("Peach Sa-Token DAO active, dao={}, tokenName={}, redisMode={}, redisHost={}, redisDatabase={}",
                 saTokenDao.getClass().getName(),

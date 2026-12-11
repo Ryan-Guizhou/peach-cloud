@@ -1,6 +1,5 @@
 package com.peach.scheduler.rocket.jdbc;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.rocket.autoconfigure.PeachRocketAutoConfigure;
 import com.peach.rocket.autoconfigure.PeachRocketOutboxAutoConfigure;
@@ -28,7 +27,6 @@ import org.springframework.context.annotation.Bean;
 @AutoConfigureAfter({SchedulerRocketJdbcAutoConfiguration.class, PeachRocketAutoConfigure.class,
         PeachRocketOutboxAutoConfigure.class})
 @ConditionalOnExpression("${peach.scheduler.enabled:true} && ${peach.scheduler.rocket.require-jdbc:true}")
-@Indexed
 public class SchedulerRocketDurabilityAutoConfiguration {
 
     /**

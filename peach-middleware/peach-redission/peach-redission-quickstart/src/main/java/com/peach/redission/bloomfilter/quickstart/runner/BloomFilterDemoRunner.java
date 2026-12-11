@@ -10,7 +10,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -22,7 +21,6 @@ import java.util.List;
  * @CreateTime 2026/9/11 18:00
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.bloomfilter.demo", name = "enabled", havingValue = "true", matchIfMissing = false)

@@ -25,7 +25,6 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import org.springframework.stereotype.Indexed;
 import org.springframework.util.StringUtils;
 import redis.clients.jedis.JedisPoolConfig;
 
@@ -45,7 +44,6 @@ import java.util.function.Consumer;
  * @CreateTime 2026/11/10
  */
 @Slf4j
-@Indexed
 @AutoConfiguration(before = RedisAutoConfiguration.class)
 @ConditionalOnClass({RedisTemplate.class, JedisConnectionFactory.class})
 @ConditionalOnProperty(prefix = "peach.redis", name = "enabled", havingValue = "true", matchIfMissing = true)

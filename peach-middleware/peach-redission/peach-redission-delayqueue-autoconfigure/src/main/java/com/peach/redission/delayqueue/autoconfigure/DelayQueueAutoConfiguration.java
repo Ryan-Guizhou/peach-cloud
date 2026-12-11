@@ -12,7 +12,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 统一延迟队列自动配置。只创建一套 Lua 可靠队列运行时。
@@ -22,7 +21,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/11/10
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @AutoConfigureAfter(name = {"com.peach.redisson.autoconfigure.PeachRedissonAutoConfiguration",
         "com.peach.virtualthread.autoconfigure.PeachVirtualThreadAutoConfiguration"})

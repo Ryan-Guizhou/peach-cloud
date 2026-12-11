@@ -5,7 +5,6 @@ import com.peach.gateway.core.session.PeachSaSessionForJacksonCustomized;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.stereotype.Indexed;
 
 import jakarta.annotation.PostConstruct;
 
@@ -20,7 +19,6 @@ import jakarta.annotation.PostConstruct;
  * @Version 1.0.0
  * @CreateTime 2026/8/11 14:45
  */
-@Indexed
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnClass(SaStrategy.class)
 @ConditionalOnProperty(prefix = "peach.satoken.session-strategy", name = "enabled",

@@ -7,7 +7,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 启动后演示同 key 二次拒绝与不同 key 互不影响。
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/9/11 18:00
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.repeat.demo", name = "enabled", havingValue = "true", matchIfMissing = false)

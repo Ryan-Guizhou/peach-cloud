@@ -13,7 +13,6 @@ import com.peach.satoken.context.SecurityContextHolder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,7 +32,6 @@ import jakarta.validation.constraints.NotBlank;
  * @CreateTime 2026/6/23 14:45
  * @Description 站内信接口
  */
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/message")
@@ -48,6 +46,7 @@ public class MessageController {
     @GetMapping("/query")
     @Operation(summary = "查询站内信列表")
     public Response query(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
+
                           @RequestParam(value = "pageSize", required = false, defaultValue = "20") Integer pageSize,
                           @RequestParam(value = "readFlag", required = false) Integer readFlag) {
         String userId = SecurityContextHolder.currentUserId();
@@ -65,6 +64,7 @@ public class MessageController {
     @GetMapping("/message")
     @Operation(summary = "查询消息列表")
     public Response queryMessage(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
+
                                  @RequestParam(value = "pageSize", required = false, defaultValue = "20") Integer pageSize,
                                  @RequestParam(value = "readFlag", required = false) Integer readFlag,
                                  @RequestParam(value = "messageType", required = false) String messageType) {
@@ -74,6 +74,7 @@ public class MessageController {
     @GetMapping("/announcement")
     @Operation(summary = "查询公告列表")
     public Response queryAnnouncement(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
+
                                       @RequestParam(value = "pageSize", required = false, defaultValue = "20") Integer pageSize,
                                       @RequestParam(value = "readFlag", required = false) Integer readFlag,
                                       @RequestParam(value = "messageType", required = false) String messageType) {
@@ -83,6 +84,7 @@ public class MessageController {
     @GetMapping("/todo")
     @Operation(summary = "查询待办列表")
     public Response queryTodo(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
+
                               @RequestParam(value = "pageSize", required = false, defaultValue = "20") Integer pageSize,
                               @RequestParam(value = "readFlag", required = false) Integer readFlag,
                               @RequestParam(value = "messageType", required = false) String messageType) {

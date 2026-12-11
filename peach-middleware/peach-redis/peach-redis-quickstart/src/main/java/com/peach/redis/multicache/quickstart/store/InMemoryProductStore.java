@@ -3,7 +3,6 @@ package com.peach.redis.multicache.quickstart.store;
 import com.peach.redis.multicache.quickstart.domain.Product;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -18,7 +17,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @CreateTime 2026/9/11 17:40
  */
 @Slf4j
-@Indexed
 @Component
 public class InMemoryProductStore {
 

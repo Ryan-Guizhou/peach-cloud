@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 生产接线样例：消费控制面执行命令并交给 {@link PeachJobExecutor}。
@@ -22,7 +21,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @MqConsumer(topic = "scheduler-execute-peach-scheduler-quickstart",

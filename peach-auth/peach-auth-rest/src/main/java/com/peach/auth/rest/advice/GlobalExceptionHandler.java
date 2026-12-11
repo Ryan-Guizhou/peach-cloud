@@ -10,7 +10,6 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.BindException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -31,7 +30,6 @@ import org.springframework.web.servlet.NoHandlerFoundException;
  * @CreateTime 2026/11/22 21:00
  */
 @Slf4j
-@Indexed
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(basePackages = "com.peach.auth.rest")
 public class GlobalExceptionHandler {

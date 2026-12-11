@@ -1,6 +1,5 @@
 package com.peach.scheduled.external;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.scheduler.config.PeachSchedulerProperties;
 import com.peach.scheduler.core.JobRegistry;
@@ -22,7 +21,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @AutoConfiguration(afterName = "com.peach.scheduler.PeachSchedulerAutoConfiguration")
 @EnableFeignClients(clients = {SchedulerExecutionExternalClient.class, SchedulerHandlerExternalClient.class})
 @EnableScheduling
-@Indexed
 public class SchedulerExternalAutoConfiguration {
 
     /**

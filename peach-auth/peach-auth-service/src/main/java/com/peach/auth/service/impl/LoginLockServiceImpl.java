@@ -6,7 +6,6 @@ import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -21,7 +20,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/11/30 18:00
  */
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class LoginLockServiceImpl implements LoginLockService {

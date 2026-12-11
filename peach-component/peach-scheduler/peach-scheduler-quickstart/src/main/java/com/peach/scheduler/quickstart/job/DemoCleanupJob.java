@@ -6,7 +6,6 @@ import com.peach.scheduler.core.JobHandler;
 import com.peach.scheduler.core.JobResult;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -18,7 +17,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Component
 @PeachJob(value = DemoCleanupJob.HANDLER_NAME, description = "清理过期示例数据")
 public class DemoCleanupJob implements JobHandler {

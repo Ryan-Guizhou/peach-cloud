@@ -38,7 +38,7 @@ class UserServiceImplCredentialTest {
     private final UserDao users = mock(UserDao.class);
     private final UserOrgDao orgs = mock(UserOrgDao.class);
     private final LoginLockService locks = mock(LoginLockService.class);
-    private final UserServiceImpl service = new UserServiceImpl(null, users, orgs, null, null,
+    private final UserServiceImpl service = new UserServiceImpl(users, orgs, null, null,
             locks, mock(LoginInitConfigSupport.class), null, null);
 
     /**

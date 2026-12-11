@@ -5,7 +5,6 @@ import com.peach.auth.vo.AvatarHistoryVO;
 import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -16,13 +15,13 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/3/20 16:58
  */
-@Indexed
 @MybatisDao
 public interface UserAvatarHistoryDao extends PeachDao<UserAvatarHistoryDO, UserAvatarHistoryDO> {
 
     List<AvatarHistoryVO> selectActiveByUserId(@Param("userId") String userId);
 
     int updateOrder(@Param("avatarHistoryId") String avatarHistoryId,
+
                     @Param("userId") String userId,
                     @Param("sortNo") Integer sortNo,
                     @Param("isCurrent") Integer isCurrent,
@@ -30,6 +29,7 @@ public interface UserAvatarHistoryDao extends PeachDao<UserAvatarHistoryDO, User
                     @Param("modifierId") String modifierId);
 
     int markDeleted(@Param("avatarHistoryIds") List<String> avatarHistoryIds,
+
                     @Param("userId") String userId,
                     @Param("modifyTime") String modifyTime,
                     @Param("modifierId") String modifierId);

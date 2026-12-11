@@ -11,7 +11,6 @@ import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -27,7 +26,6 @@ import reactor.core.scheduler.Schedulers;
  * @CreateTime 2026/8/11 14:45
  */
 @Slf4j
-@Indexed
 @Component
 public class GatewaySameTokenGlobalFilter implements GlobalFilter, Ordered {
 

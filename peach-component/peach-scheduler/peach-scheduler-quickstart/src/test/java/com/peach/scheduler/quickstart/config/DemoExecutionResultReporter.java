@@ -3,7 +3,6 @@ package com.peach.scheduler.quickstart.config;
 import com.peach.scheduler.transport.ExecutionResultReporter;
 import com.peach.scheduler.transport.JobExecutionResultEvent;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -17,7 +16,6 @@ import java.util.List;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 public class DemoExecutionResultReporter implements ExecutionResultReporter {
 
     private final List<JobExecutionResultEvent> events = Collections.synchronizedList(new ArrayList<>());

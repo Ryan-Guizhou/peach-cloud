@@ -7,7 +7,6 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Indexed;
 
 /**
  * Quickstart 进程内装配：提供可投递的 {@link MqPublisher} 与 starter 默认内存幂等存储。
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Indexed;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 19:00
  */
-@Indexed
 @Configuration
 @ConditionalOnProperty(prefix = "peach.rocket", name = "enabled", havingValue = "false")
 public class InProcessRocketConfiguration {

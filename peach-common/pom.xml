@@ -39,6 +39,13 @@
             <artifactId>slf4j-api</artifactId>
         </dependency>
 
+        <!-- 只为编译 @MybatisDao 上的 @Indexed，不向依赖方传递。 -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+            <optional>true</optional>
+        </dependency>
+
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>

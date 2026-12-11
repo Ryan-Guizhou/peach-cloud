@@ -1,7 +1,6 @@
 package com.peach.scheduler.mq;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 
 import com.peach.rocket.annotation.MqConsumer;
 import com.peach.rocket.core.MqConsumeContext;
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Component;
  * @CreateTime 2025/12/29 17:42
  */
 @Slf4j
-@Indexed
 @Component
 @MqConsumer(
         topic = SchedulerConstants.RESULT_TOPIC,

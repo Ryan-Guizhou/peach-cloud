@@ -6,7 +6,6 @@ import com.peach.setting.entity.NoticeDO;
 import com.peach.setting.qo.NoticeQO;
 import com.peach.setting.vo.NoticeVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -18,7 +17,6 @@ import java.util.List;
  * @CreateTime 2026/6/6 20:00
  * @Description 公告数据访问接口
  */
-@Indexed
 @MybatisDao
 public interface NoticeDao extends PeachDao<NoticeDO, NoticeVO> {
 

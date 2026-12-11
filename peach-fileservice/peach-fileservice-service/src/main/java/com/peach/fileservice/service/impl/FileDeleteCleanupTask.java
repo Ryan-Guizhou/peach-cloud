@@ -8,7 +8,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 文件DeleteCleanup任务。
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/6/19
  */
 @Slf4j
-@Indexed
 @Component
 @EnableScheduling
 @RequiredArgsConstructor

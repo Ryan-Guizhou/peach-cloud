@@ -13,7 +13,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.nio.charset.StandardCharsets;
 
@@ -25,7 +24,6 @@ import java.nio.charset.StandardCharsets;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Component
 @ConditionalOnProperty(prefix = "quickstart.store.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class StorageDemoRunner implements ApplicationRunner {

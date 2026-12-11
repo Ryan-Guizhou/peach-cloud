@@ -2,27 +2,27 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.UserAvatarHistoryDao">
     <sql id="allColumn">
-        AVATAR_HISTORY_ID,                               USER_ID,                                          FILE_ID,                                          SORT_NO,
-        IS_CURRENT,                                      IS_DELETE,                                        CREATED_TIME,                                    CREATOR_ID,
-        MODIFY_TIME,                                     MODIFIER_ID
+        AVATAR_HISTORY_ID,                                USER_ID,                                          FILE_ID,                                          SORT_NO,
+        IS_CURRENT,                                       IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID,
+        MODIFY_TIME,                                      MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
-        AVATAR_HISTORY_ID as avatarHistoryId,            USER_ID as userId,                                FILE_ID as fileId,                                SORT_NO as sortNo,
-        IS_CURRENT as isCurrent,                         IS_DELETE as isDelete,                            CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                       MODIFIER_ID as modifierId
+        AVATAR_HISTORY_ID as avatarHistoryId,             USER_ID as userId,                                FILE_ID as fileId,                                SORT_NO as sortNo,
+        IS_CURRENT as isCurrent,                          IS_DELETE as isDelete,                            CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
+        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
-        #{avatarHistoryId,jdbcType=VARCHAR},             #{userId,jdbcType=VARCHAR},                       #{fileId,jdbcType=VARCHAR},                       #{sortNo,jdbcType=INTEGER},
-        #{isCurrent,jdbcType=INTEGER},                   #{isDelete,jdbcType=INTEGER},                     #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},
-        #{modifyTime,jdbcType=VARCHAR},                  #{modifierId,jdbcType=VARCHAR}
+        #{avatarHistoryId,jdbcType=VARCHAR},              #{userId,jdbcType=VARCHAR},                       #{fileId,jdbcType=VARCHAR},                       #{sortNo,jdbcType=INTEGER},
+        #{isCurrent,jdbcType=INTEGER},                    #{isDelete,jdbcType=INTEGER},                     #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},
+        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
-        #{item.avatarHistoryId,jdbcType=VARCHAR},        #{item.userId,jdbcType=VARCHAR},                  #{item.fileId,jdbcType=VARCHAR},                  #{item.sortNo,jdbcType=INTEGER},
-        #{item.isCurrent,jdbcType=INTEGER},              #{item.isDelete,jdbcType=INTEGER},                #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},
-        #{item.modifyTime,jdbcType=VARCHAR},             #{item.modifierId,jdbcType=VARCHAR}
+        #{item.avatarHistoryId,jdbcType=VARCHAR},         #{item.userId,jdbcType=VARCHAR},                  #{item.fileId,jdbcType=VARCHAR},                  #{item.sortNo,jdbcType=INTEGER},
+        #{item.isCurrent,jdbcType=INTEGER},               #{item.isDelete,jdbcType=INTEGER},                #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},
+        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="allColumnSet">

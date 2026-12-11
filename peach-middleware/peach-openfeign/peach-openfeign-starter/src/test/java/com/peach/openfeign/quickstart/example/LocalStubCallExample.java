@@ -5,7 +5,6 @@ import com.peach.openfeign.exception.PeachFeignTimeoutException;
 import com.peach.openfeign.quickstart.client.LocalStubClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -18,7 +17,6 @@ import java.util.Map;
  * @CreateTime 2026/9/11 18:50
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class LocalStubCallExample {

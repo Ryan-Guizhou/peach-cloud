@@ -5,7 +5,6 @@ import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.auth.entity.RoleDO;
 import com.peach.auth.vo.RoleVO;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -16,7 +15,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/1/17 17:44
  */
-@Indexed
 @MybatisDao
 public interface RoleDao extends PeachDao<RoleDO, RoleVO> {
 

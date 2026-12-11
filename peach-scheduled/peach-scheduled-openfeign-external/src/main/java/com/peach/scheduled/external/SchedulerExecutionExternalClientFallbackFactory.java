@@ -1,7 +1,5 @@
 package com.peach.scheduled.external;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.response.Response;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +14,6 @@ import org.springframework.cloud.openfeign.FallbackFactory;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerExecutionExternalClientFallbackFactory
         implements FallbackFactory<SchedulerExecutionExternalClient> {
 

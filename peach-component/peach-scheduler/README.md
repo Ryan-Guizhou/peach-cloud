@@ -133,7 +133,6 @@ peach:
 ### 实现 Handler
 
 ```java
-@Indexed
 @Component
 @PeachJob(value = "orderTimeoutCloseJob", description = "关闭超时未支付订单")
 public class OrderTimeoutCloseJob implements JobHandler {

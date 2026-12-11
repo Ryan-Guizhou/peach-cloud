@@ -5,7 +5,6 @@ import com.peach.email.core.SendResult;
 import com.peach.email.service.EmailSendService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -20,7 +19,6 @@ import java.util.List;
  * @CreateTime 2026/9/11 18:10
  */
 @Slf4j
-@Indexed
 @Service
 public class IdempotentSendExample {
 

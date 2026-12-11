@@ -1,7 +1,5 @@
 package com.peach.scheduler.service;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.scheduled.common.JobState;
 import com.peach.scheduler.dao.SchedulerJobDao;
@@ -24,7 +22,6 @@ import org.springframework.scheduling.annotation.Scheduled;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerReconciler {
     private static final Logger log = LoggerFactory.getLogger(SchedulerReconciler.class);
     private final SchedulerJobDao jobDao;

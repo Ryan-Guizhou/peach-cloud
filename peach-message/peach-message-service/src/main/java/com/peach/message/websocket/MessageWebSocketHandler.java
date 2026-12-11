@@ -13,7 +13,6 @@ import com.peach.message.dto.WebSocketMessageDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.reactive.socket.CloseStatus;
 import org.springframework.web.reactive.socket.WebSocketHandler;
@@ -37,7 +36,6 @@ import java.util.Set;
  * @Description 响应式 WebSocket 处理器
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class MessageWebSocketHandler implements WebSocketHandler {

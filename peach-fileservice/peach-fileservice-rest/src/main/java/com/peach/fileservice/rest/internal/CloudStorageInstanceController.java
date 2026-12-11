@@ -13,7 +13,6 @@ import com.peach.fileservice.service.ICloudStorageInstanceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +34,6 @@ import jakarta.validation.constraints.NotBlank;
  * @CreateTime 2026/7/9 00:01
  */
 @Slf4j
-@Indexed
 @Validated
 @RestController
 @RequestMapping(FileApiConstant.INTERNAL_STORAGE_INSTANCE_PREFIX)

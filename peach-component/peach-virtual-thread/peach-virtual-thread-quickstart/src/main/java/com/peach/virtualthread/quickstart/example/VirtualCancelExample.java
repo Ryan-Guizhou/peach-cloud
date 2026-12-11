@@ -3,7 +3,6 @@ package com.peach.virtualthread.quickstart.example;
 import com.peach.virtualthread.annotation.VirtualGroup;
 import com.peach.virtualthread.api.VirtualExecutorService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.CompletableFuture;
@@ -18,7 +17,6 @@ import java.util.concurrent.TimeUnit;
  * @CreateTime 2026/9/11 18:50
  */
 @Slf4j
-@Indexed
 @Service
 public class VirtualCancelExample {
 

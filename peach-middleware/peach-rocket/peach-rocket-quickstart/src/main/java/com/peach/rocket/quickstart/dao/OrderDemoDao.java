@@ -1,6 +1,5 @@
 package com.peach.rocket.quickstart.dao;
 
-import com.peach.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -38,7 +37,7 @@ public class OrderDemoDao {
                     orderId, amount, LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
                     "quickstart");
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException("Quickstart order already exists");
+            throw new IllegalStateException("Quickstart order already exists", ex);
         }
     }
 
@@ -55,7 +54,7 @@ public class OrderDemoDao {
                     transactionKey, orderId,
                     LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")), "quickstart");
         } catch (DuplicateKeyException ex) {
-            throw new BusinessException("Quickstart transaction already exists");
+            throw new IllegalStateException("Quickstart transaction already exists", ex);
         }
     }
 

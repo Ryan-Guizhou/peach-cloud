@@ -5,7 +5,6 @@ import com.peach.common.annoation.MybatisDao;
 import com.peach.fileservice.entity.FileUploadSessionDO;
 import com.peach.fileservice.vo.FileUploadSessionVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -17,7 +16,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/6/19
  */
-@Indexed
 @MybatisDao
 public interface FileUploadSessionDao extends PeachDao<FileUploadSessionDO, FileUploadSessionVO> {
 
@@ -30,6 +28,7 @@ public interface FileUploadSessionDao extends PeachDao<FileUploadSessionDO, File
      * @param modifier 修改人
      */
     void updateSessionStatus(@Param("sessionId") String sessionId, @Param("sessionStatus") String sessionStatus,
+
                              @Param("modifyTime") String modifyTime, @Param("modifier") String modifier);
 
     /**

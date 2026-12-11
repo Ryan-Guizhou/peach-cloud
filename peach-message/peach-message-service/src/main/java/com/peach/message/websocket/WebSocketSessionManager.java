@@ -3,7 +3,6 @@ package com.peach.message.websocket;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.reactive.socket.WebSocketSession;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
@@ -21,7 +20,6 @@ import java.util.concurrent.CopyOnWriteArraySet;
  * @Description WebSocket 本实例连接管理器
  */
 @Slf4j
-@Indexed
 @Component
 public class WebSocketSessionManager {
 

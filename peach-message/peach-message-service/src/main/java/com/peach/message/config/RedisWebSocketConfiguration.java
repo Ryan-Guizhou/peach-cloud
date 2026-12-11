@@ -8,7 +8,6 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import org.springframework.stereotype.Indexed;
 
 /**
  * WebSocket Redis配置。
@@ -18,7 +17,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/6/23 14:45
  * @Description WebSocket Redis配置
  */
-@Indexed
 @Configuration
 public class RedisWebSocketConfiguration {
 

@@ -8,7 +8,7 @@ class PeachAuditFillerTest {
 
     @Test
     void shouldRejectNullArgumentsWithReadableMessage() {
-        assertThatThrownBy(() -> PeachAuditFiller.fillCreate(null, new AuditSnapshot("u", "t", "o")))
+        assertThatThrownBy(() -> PeachAuditFiller.fillCreate(null, new AuditSnapshot("u", "o")))
                 .isInstanceOf(NullPointerException.class)
                 .hasMessageContaining("entity must not be null");
 

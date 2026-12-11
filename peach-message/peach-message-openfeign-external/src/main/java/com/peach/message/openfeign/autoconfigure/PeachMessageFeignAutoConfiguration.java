@@ -10,7 +10,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.context.annotation.Bean;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 消息服务Feign自动配置。
@@ -21,7 +20,6 @@ import org.springframework.stereotype.Indexed;
  * @Description 消息服务Feign自动配置
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @ConditionalOnClass(FeignClient.class)
 @EnableFeignClients(clients = MessageFeignClient.class)

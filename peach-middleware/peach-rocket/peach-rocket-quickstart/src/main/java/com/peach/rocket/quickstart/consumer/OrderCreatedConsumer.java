@@ -6,7 +6,6 @@ import com.peach.rocket.core.MqMessageHandler;
 import com.peach.rocket.quickstart.event.OrderCreatedEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -19,7 +18,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Component
 @MqConsumer(topic = "order", tag = "created", consumerGroup = "peach-rocket-quickstart-order-created")
 public class OrderCreatedConsumer implements MqMessageHandler<OrderCreatedEvent> {

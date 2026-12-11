@@ -1,7 +1,5 @@
 package com.peach.scheduler.service.impl;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.scheduler.service.ISchedulerJobService;
 import com.peach.scheduler.service.SchedulerJobLifecycleService;
@@ -41,7 +39,6 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerJobServiceImpl implements ISchedulerJobService {
     private static final int MAX_PARAMETER_LENGTH = 16384;
     private static final Set<String> DENIED_PARAMETER_NAMES = new HashSet<String>(Arrays.asList(

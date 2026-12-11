@@ -1,7 +1,5 @@
 package com.peach.scheduler.service;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.rocket.core.MqSendOptions;
 import com.peach.rocket.outbox.MqOutboxPublisher;
 import com.peach.scheduled.common.SchedulerConstants;
@@ -15,7 +13,6 @@ import com.peach.scheduler.transport.JobExecutionCommand;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class RocketJobDispatcher implements JobDispatcher {
     private final MqOutboxPublisher outboxPublisher;
 

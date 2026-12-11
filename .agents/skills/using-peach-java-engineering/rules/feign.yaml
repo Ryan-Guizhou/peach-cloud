@@ -5,9 +5,8 @@ rules:
     appliesTo:
       - "**/*FeignClient.java"
     requirement: |
-      跨服务调用放在调用方或被调方的 openfeign-external 模块。客户端使用 @Indexed 和 @FeignClient。contextId、name、path 分别取 ServiceContextConstant、ServiceNameConstant、ServicePathConstant，不写散落的服务名字符串。每个客户端提供 fallbackFactory，降级实现使用 PeachFeignFallbackSupport。业务代码不使用 RestTemplate 或 WebClient 调用另一个 Peach 服务。五个 CRUD 入口不自动复制到 Feign，只暴露已经被远程调用的方法。
+      跨服务调用放在调用方或被调方的 openfeign-external 模块。客户端使用 @FeignClient。contextId、name、path 分别取 ServiceContextConstant、ServiceNameConstant、ServicePathConstant，不写散落的服务名字符串。每个客户端提供 fallbackFactory，降级实现使用 PeachFeignFallbackSupport。业务代码不使用 RestTemplate 或 WebClient 调用另一个 Peach 服务。五个 CRUD 入口不自动复制到 Feign，只暴露已经被远程调用的方法。
     good: |
-      @Indexed
       @FeignClient(
           contextId = ServiceContextConstant.AUTH_SERVICE_CONTEXT,
           name = ServiceNameConstant.AUTH_SERVICE,

@@ -3,7 +3,6 @@ package com.peach.message.launch.health;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,7 +19,6 @@ import java.util.Map;
  * @CreateTime 2025-11-25 17:47
  */
 @Slf4j
-@Indexed
 @RestController
 @RequestMapping("/message")
 @Tag(name = "HealthController", description = "健康检查")

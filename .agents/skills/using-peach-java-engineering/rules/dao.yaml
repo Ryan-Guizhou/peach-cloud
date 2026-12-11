@@ -5,10 +5,9 @@ rules:
     appliesTo:
       - "**/*Dao.java"
     requirement: |
-      Dao 继承 PeachDao，泛型依次为 DO 和 VO。接口使用 @Indexed 和 @MybatisDao，不使用 @Mapper。除 PeachDao 的方法外，声明 selectByQO。XML 的 namespace 等于接口全名，并实现 insert、batchInsert、update、updateById、batchUpdate、del、delById、delByIds、count、selectById、selectByIds、select、selectByQO。
+      Dao 继承 PeachDao，泛型依次为 DO 和 VO。接口使用 @MybatisDao，不使用 @Mapper，也不再单独声明 @Indexed。除 PeachDao 的方法外，声明 selectByQO。XML 的 namespace 等于接口全名，并实现 insert、batchInsert、update、updateById、batchUpdate、del、delById、delByIds、count、selectById、selectByIds、select、selectByQO。
       以上方法集合适用于单表 CRUD Dao；专用聚合或查询契约先核实实际调用和负责的表，不机械补齐。审查必须同时对照 Java 泛型/方法返回值和 XML 的 resultType、resultMap.type、语句 ID 与参数，不能仅凭有方法和 SQL 就判通过。
     good: |
-      @Indexed
       @MybatisDao
       public interface RoleDao extends PeachDao<RoleDO, RoleVO> {
           List<RoleVO> selectByQO(RoleQO roleQO);

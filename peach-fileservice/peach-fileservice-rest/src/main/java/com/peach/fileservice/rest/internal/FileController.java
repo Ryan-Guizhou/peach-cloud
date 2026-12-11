@@ -9,7 +9,6 @@ import com.peach.fileservice.qo.FileQueryQO;
 import com.peach.fileservice.service.IFileDomainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +34,6 @@ import jakarta.validation.constraints.NotBlank;
  * @Version 1.0.0
  * @CreateTime 2026/6/19
  */
-@Indexed
 @Validated
 @RestController
 @RequestMapping(FileApiConstant.INTERNAL_PREFIX)
@@ -71,6 +69,7 @@ public class FileController {
     @PostMapping("/upload")
     @Operation(summary = "普通文件上传")
     public Response upload(@Valid @ModelAttribute FileUploadCheckDTO data,
+
                            @RequestPart("file") MultipartFile file) {
         return Response.success(fileDomainService.upload(data, file));
     }

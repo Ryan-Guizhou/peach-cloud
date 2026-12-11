@@ -5,7 +5,6 @@ import com.peach.virtualthread.api.VirtualExecutorService;
 import com.peach.virtualthread.exception.VirtualTaskRejectReason;
 import com.peach.virtualthread.exception.VirtualTaskRejectedException;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.concurrent.CountDownLatch;
@@ -20,7 +19,6 @@ import java.util.concurrent.TimeUnit;
  * @CreateTime 2026/9/11 18:50
  */
 @Slf4j
-@Indexed
 @Service
 public class VirtualRejectExample {
 

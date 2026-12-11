@@ -5,7 +5,6 @@ import com.peach.common.util.PeachSecureRandom;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Indexed;
 
 import jakarta.annotation.PostConstruct;
 import java.util.HexFormat;
@@ -17,7 +16,6 @@ import java.util.HexFormat;
  * @Version 1.0.0
  * @CreateTime 2026/8/13 16:30
  */
-@Indexed
 @AutoConfiguration
 @ConditionalOnClass(SaStrategy.class)
 @ConditionalOnProperty(prefix = "peach.satoken.token-strategy", name = "enabled",

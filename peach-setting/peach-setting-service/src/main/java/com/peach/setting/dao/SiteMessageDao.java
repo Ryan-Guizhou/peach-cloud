@@ -6,7 +6,6 @@ import com.peach.setting.entity.SiteMessageDO;
 import com.peach.setting.qo.SiteMessageQO;
 import com.peach.setting.vo.SiteMessageVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -18,7 +17,6 @@ import java.util.List;
  * @CreateTime 2026/6/6 20:00
  * @Description 站内信数据访问接口
  */
-@Indexed
 @MybatisDao
 public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
 

@@ -21,7 +21,7 @@ peach-{name}/
 
 ## 自动配置
 
-新建类使用 `@AutoConfiguration`，类名 `Peach{Name}AutoConfiguration`，不加 `@Indexed`。`PeachRocketAutoConfigure` 保持原名。
+新建类使用 `@AutoConfiguration`，类名 `Peach{Name}AutoConfiguration`。`@AutoConfiguration` 已经通过 `@Configuration` 带上索引，不再声明 `@Indexed`。`PeachRocketAutoConfigure` 保持原名。
 
 类上同时具备：
 

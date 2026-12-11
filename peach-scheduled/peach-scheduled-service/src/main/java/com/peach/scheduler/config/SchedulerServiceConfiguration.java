@@ -1,6 +1,5 @@
 package com.peach.scheduler.config;
 
-import org.springframework.stereotype.Indexed;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
@@ -49,7 +48,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  */
 @Configuration
 @EnableScheduling
-@Indexed
 public class SchedulerServiceConfiguration {
 
     /**

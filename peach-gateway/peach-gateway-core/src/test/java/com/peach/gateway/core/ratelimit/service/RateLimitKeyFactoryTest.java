@@ -28,9 +28,9 @@ class RateLimitKeyFactoryTest {
         RateLimitRule gcra = rule(RateLimitAlgorithm.GCRA);
 
         String tokenBucketKey = factory.create(new MatchedRateLimitRule(tokenBucket, ""),
-                null, null, "GET", "/api/orders");
+                null, "GET", "/api/orders");
         String gcraKey = factory.create(new MatchedRateLimitRule(gcra, ""),
-                null, null, "GET", "/api/orders");
+                null, "GET", "/api/orders");
 
         assertThat(tokenBucketKey).isNotEqualTo(gcraKey);
         assertThat(tokenBucketKey).contains(":token-bucket:");

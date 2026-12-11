@@ -3,7 +3,6 @@ package com.peach.setting.launch.health;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,7 +19,6 @@ import java.util.Map;
  * @Description 健康检查接口
  */
 @Slf4j
-@Indexed
 @RestController
 @RequestMapping("/setting")
 @Tag(name = "系统设置健康管理接口", description = "健康检查接口")

@@ -1,6 +1,5 @@
 package com.peach.scheduled.rest.internal;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.satoken.config.UserContextProperties;
 import com.peach.satoken.security.SatokenEndpointRule;
@@ -22,7 +21,6 @@ import java.util.List;
  * @CreateTime 2025/12/29 17:42
  */
 @Configuration(proxyBeanMethods = false)
-@Indexed
 public class SchedulerInternalSecurityConfiguration {
 
     /**

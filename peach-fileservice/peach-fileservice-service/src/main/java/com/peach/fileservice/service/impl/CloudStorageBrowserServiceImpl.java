@@ -2,7 +2,6 @@ package com.peach.fileservice.service.impl;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.stereotype.Indexed;
 import com.peach.common.util.DateUtil;
 import com.peach.common.util.StringUtil;
 import com.peach.config.StorageProperties;
@@ -37,7 +36,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/3/20 16:58
  */
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserService {

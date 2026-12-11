@@ -6,7 +6,6 @@ import com.peach.message.common.MessageConst;
 import com.peach.message.websocket.MessageWebSocketHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.reactive.HandlerMapping;
 import org.springframework.web.reactive.handler.SimpleUrlHandlerMapping;
 import org.springframework.web.reactive.socket.server.support.WebSocketHandlerAdapter;
@@ -21,7 +20,6 @@ import java.util.Map;
  * @CreateTime 2026/6/23 14:45
  * @Description WebSocket 配置类
  */
-@Indexed
 @Configuration
 @RequiredArgsConstructor
 public class WebSocketConfiguration {

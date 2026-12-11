@@ -15,7 +15,6 @@ import com.peach.setting.service.IMultiMessageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,7 +37,6 @@ import java.util.List;
  * @Description 多语言管理接口
  */
 @Slf4j
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/setting/multiMessage")

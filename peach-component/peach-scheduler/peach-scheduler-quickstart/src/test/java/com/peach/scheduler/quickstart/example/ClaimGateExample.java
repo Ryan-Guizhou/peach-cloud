@@ -3,7 +3,6 @@ package com.peach.scheduler.quickstart.example;
 import com.peach.scheduler.quickstart.config.DemoExecutionLeaseClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
@@ -17,7 +16,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Service
 @ConditionalOnProperty(name = "peach.scheduler.quickstart.local-mode", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor

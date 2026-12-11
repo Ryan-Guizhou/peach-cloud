@@ -5,7 +5,6 @@ import com.peach.common.annoation.MybatisDao;
 import com.peach.setting.entity.LanguageDO;
 import com.peach.setting.qo.LanguageQO;
 import com.peach.setting.vo.LanguageVO;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -17,7 +16,6 @@ import java.util.List;
  * @CreateTime 2026/6/6 20:00
  * @Description 语言配置数据访问接口
  */
-@Indexed
 @MybatisDao
 public interface LanguageDao extends PeachDao<LanguageDO, LanguageVO> {
 

@@ -12,7 +12,6 @@ import org.springframework.core.Ordered;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
@@ -26,7 +25,6 @@ import reactor.core.publisher.Mono;
  * @CreateTime 2026/8/12 00:00
  */
 @Slf4j
-@Indexed
 @Component
 public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 

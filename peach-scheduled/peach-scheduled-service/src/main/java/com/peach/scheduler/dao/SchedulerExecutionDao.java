@@ -5,7 +5,6 @@ import com.peach.common.annoation.MybatisDao;
 import com.peach.scheduled.entity.SchedulerExecutionDO;
 import com.peach.scheduled.qo.SchedulerExecutionQO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -19,7 +18,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 @MybatisDao
 public interface SchedulerExecutionDao extends PeachDao<SchedulerExecutionDO, SchedulerExecutionDO> {
 

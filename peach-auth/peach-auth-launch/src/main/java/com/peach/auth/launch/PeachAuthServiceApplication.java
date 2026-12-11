@@ -40,6 +40,7 @@ import javax.sql.DataSource;
 @MapperScan(basePackages = {"com.peach.*.dao"},
         annotationClass = MybatisDao.class,
         sqlSessionFactoryRef = "mybatisSession")
+
 @SpringBootApplication(scanBasePackages = "com.peach")
 public class PeachAuthServiceApplication {
 

@@ -51,22 +51,21 @@ class RedisCodeCoordinationIntegrationTest {
 
     @Test
     void lossBehindAndAheadStatesReconcileWithoutReusingDurableNumbers() {
-        assertThat(coordinator.next("T001", "MENU", 41, 99999)).isEqualTo(42);
-        assertThat(coordinator.next("T001", "MENU", 0, 99999)).isEqualTo(43);
-        assertThat(coordinator.next("T002", "MENU", 0, 99999)).isEqualTo(1);
-        assertThat(coordinator.next("T001", "ROLE", 0, 99999)).isEqualTo(1);
+        assertThat(coordinator.next("MENU", 41, 99999)).isEqualTo(42);
+        assertThat(coordinator.next("MENU", 0, 99999)).isEqualTo(43);
+        assertThat(coordinator.next("ROLE", 0, 99999)).isEqualTo(1);
         redis.delete(redis.keys("peach:code:sequence:v2:*"));
-        assertThat(coordinator.next("T001", "MENU", 43, 99999)).isEqualTo(44);
-        assertThat(coordinator.next("T001", "MENU", 100, 99999)).isEqualTo(101);
+        assertThat(coordinator.next("MENU", 43, 99999)).isEqualTo(44);
+        assertThat(coordinator.next("MENU", 100, 99999)).isEqualTo(101);
     }
 
     @Test
     void eighteenDigitRedisSequenceIsExactAndOverflowIsRejected() {
-        assertThat(coordinator.next("T001", "MENU", 999999999999999997L, 999999999999999999L))
+        assertThat(coordinator.next("MENU", 999999999999999997L, 999999999999999999L))
                 .isEqualTo(999999999999999998L);
-        assertThat(coordinator.next("T001", "MENU", 999999999999999998L, 999999999999999999L))
+        assertThat(coordinator.next("MENU", 999999999999999998L, 999999999999999999L))
                 .isEqualTo(999999999999999999L);
-        assertThat(coordinator.next("T001", "MENU", 999999999999999998L, 999999999999999999L))
+        assertThat(coordinator.next("MENU", 999999999999999998L, 999999999999999999L))
                 .isEqualTo(-1);
     }
 }

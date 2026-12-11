@@ -1,7 +1,6 @@
 package com.peach.scheduled.rest.internal;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 
 import com.peach.common.response.Response;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -39,7 +38,6 @@ import jakarta.validation.Valid;
  * @CreateTime 2025/12/29 17:42
  */
 @Slf4j
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/scheduler/jobs")

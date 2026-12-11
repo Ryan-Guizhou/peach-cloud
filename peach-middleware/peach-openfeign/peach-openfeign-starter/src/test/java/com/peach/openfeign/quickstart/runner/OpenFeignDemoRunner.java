@@ -9,7 +9,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.Map;
 
@@ -21,7 +20,6 @@ import java.util.Map;
  * @CreateTime 2026/9/11 18:50
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.openfeign.demo", name = "enabled", havingValue = "true", matchIfMissing = true)

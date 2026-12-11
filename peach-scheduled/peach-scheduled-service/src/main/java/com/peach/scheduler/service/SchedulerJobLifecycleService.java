@@ -1,7 +1,5 @@
 package com.peach.scheduler.service;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.scheduled.common.JobEvent;
 import com.peach.scheduled.common.JobState;
 import com.peach.scheduler.dao.SchedulerJobDao;
@@ -19,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerJobLifecycleService {
     private final SchedulerJobDao jobDao;
     private final SchedulerJobVersionDao jobVersionDao;

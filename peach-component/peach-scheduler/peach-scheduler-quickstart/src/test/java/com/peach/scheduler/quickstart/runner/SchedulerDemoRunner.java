@@ -12,7 +12,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 启动后演示 JobHandler、Claim 门闩与 {@code PeachJobExecutor} 编排。
@@ -25,7 +24,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.scheduler.demo", name = "enabled", havingValue = "true")

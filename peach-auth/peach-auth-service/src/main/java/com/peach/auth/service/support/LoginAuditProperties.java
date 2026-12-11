@@ -3,7 +3,6 @@ package com.peach.auth.service.support;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +14,6 @@ import java.util.List;
  * @CreateTime 2026/11/22 20:00
  */
 @Data
-@Indexed
 @Component
 @Validated
 @ConfigurationProperties(prefix = "peach.auth.login-audit")

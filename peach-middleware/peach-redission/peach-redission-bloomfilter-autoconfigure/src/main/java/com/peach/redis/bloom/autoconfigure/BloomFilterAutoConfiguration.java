@@ -1,7 +1,6 @@
 package com.peach.redis.bloom.autoconfigure;
 
 
-import org.springframework.stereotype.Indexed;
 import com.peach.redis.bloom.constant.SpiConstant;
 import com.peach.redis.bloom.core.BloomFilterService;
 import com.peach.redis.bloom.core.SegmentedBloomFilterService;
@@ -33,7 +32,6 @@ import java.util.ServiceLoader;
  * @CreateTime 2026/3/20 16:58
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @AutoConfigureAfter(name = "com.peach.redisson.autoconfigure.PeachRedissonAutoConfiguration")
 @EnableConfigurationProperties(BloomFilterProperties.class)

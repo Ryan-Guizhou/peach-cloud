@@ -12,7 +12,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 在 Redis 底座之后装配默认 RedisDao，并绑定工具扫描配置。
@@ -25,7 +24,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2025/12/19 10:23
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @EnableConfigurationProperties(RedisToolProperties.class)
 @AutoConfigureAfter(name = "com.peach.redis.autoconfigure.PeachRedisAutoConfiguration")

@@ -2,7 +2,6 @@ package com.peach.fileservice.rest.external;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.stereotype.Indexed;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.peach.common.response.Response;
 import com.peach.fileservice.common.FileApiConstant;
@@ -32,7 +31,6 @@ import jakarta.validation.constraints.NotBlank;
  * @CreateTime 2026/3/20 16:58
  */
 @Validated
-@Indexed
 @RestController
 @RequestMapping(FileApiConstant.EXTERNAL_PREFIX)
 @Tag(name = "文件外部接口", description = "供其他业务服务调用的文件 API")
@@ -44,6 +42,7 @@ public class FileExternalController {
     @PostMapping(FileApiConstant.EXTERNAL_UPLOAD)
     @Operation(summary = "外部上传文件")
     public Response upload(@Valid @ModelAttribute FileExternalUploadDTO data,
+
                            @RequestPart("file") MultipartFile file) {
         return Response.success(fileDomainService.uploadExternal(data, file));
     }

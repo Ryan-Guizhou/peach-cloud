@@ -8,7 +8,6 @@ import com.peach.auth.vo.RoleVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
  * @CreateTime 2026/1/18 17:33
  */
 @Slf4j
-@Indexed
 @RestController
 @RequestMapping("/auth/external")
 @Tag(name = "角色管理外部接口")

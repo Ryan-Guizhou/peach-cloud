@@ -4,7 +4,6 @@ import com.peach.redission.delayqueue.context.DelayQueueContext;
 import com.peach.redission.delayqueue.quickstart.consumer.OrderTimeoutConsumerTask;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,7 +17,6 @@ import java.util.concurrent.TimeUnit;
  * @CreateTime 2026/9/11 18:05
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class OrderTimeoutDelayExample {

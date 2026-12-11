@@ -1,6 +1,5 @@
 package com.peach.scheduler.config;
 
-import org.springframework.stereotype.Indexed;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -14,7 +13,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @CreateTime 2025/12/29 17:42
  */
 @ConfigurationProperties(prefix = "peach.scheduler")
-@Indexed
 public class PeachSchedulerProperties {
 
     /**

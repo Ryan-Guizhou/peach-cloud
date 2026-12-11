@@ -1,7 +1,5 @@
 package com.peach.scheduler.quartz;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.scheduler.provider.ScheduleTriggerHandler;
 import org.quartz.Scheduler;
 import org.springframework.beans.factory.InitializingBean;
@@ -13,7 +11,6 @@ import org.springframework.beans.factory.InitializingBean;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class QuartzTriggerHandlerRegistrar implements InitializingBean {
     private final Scheduler scheduler;
     private final ScheduleTriggerHandler triggerHandler;

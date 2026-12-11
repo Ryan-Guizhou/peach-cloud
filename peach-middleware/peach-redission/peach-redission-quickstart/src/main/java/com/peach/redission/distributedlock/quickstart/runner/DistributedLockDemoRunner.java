@@ -9,7 +9,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 启动后演示注解锁、Template 扣库存与并发竞争。
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/9/11 17:55
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.distributedlock.demo", name = "enabled", havingValue = "true", matchIfMissing = false)

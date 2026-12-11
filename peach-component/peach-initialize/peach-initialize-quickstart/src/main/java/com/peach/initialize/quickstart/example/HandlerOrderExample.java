@@ -5,7 +5,6 @@ import com.peach.initialize.quickstart.handler.ResourceCheckInitializeHandler;
 import com.peach.initialize.quickstart.status.InitializeStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -18,7 +17,6 @@ import java.util.List;
  * @CreateTime 2026/9/11 18:20
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class HandlerOrderExample {

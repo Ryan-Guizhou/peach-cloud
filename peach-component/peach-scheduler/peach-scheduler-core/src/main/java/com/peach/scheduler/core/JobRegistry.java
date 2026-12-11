@@ -1,7 +1,5 @@
 package com.peach.scheduler.core;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.scheduler.annotation.PeachJob;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,7 +12,6 @@ import java.util.Map;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class JobRegistry {
 
     private final Map<String, JobHandler> handlers = new LinkedHashMap<>();

@@ -5,7 +5,6 @@ import com.peach.common.annoation.MybatisDao;
 import com.peach.fileservice.entity.FileObjectDO;
 import com.peach.fileservice.vo.FileObjectVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -18,7 +17,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/6/19
  */
-@Indexed
 @MybatisDao
 public interface FileObjectDao extends PeachDao<FileObjectDO, FileObjectVO> {
 
@@ -44,6 +42,7 @@ public interface FileObjectDao extends PeachDao<FileObjectDO, FileObjectVO> {
      * @param modifier 修改人
      */
     void increaseRefCount(@Param("objectId") String objectId, @Param("count") Integer count,
+
                           @Param("modifyTime") String modifyTime, @Param("modifier") String modifier);
 
     /**
@@ -57,6 +56,7 @@ public interface FileObjectDao extends PeachDao<FileObjectDO, FileObjectVO> {
      * @param modifier 修改人
      */
     void decreaseRefCount(@Param("objectId") String objectId, @Param("count") Integer count,
+
                           @Param("modifyTime") String modifyTime, @Param("modifier") String modifier);
 
     /**
@@ -69,6 +69,7 @@ public interface FileObjectDao extends PeachDao<FileObjectDO, FileObjectVO> {
      * @param modifier 修改人
      */
     void updateStorageStatus(@Param("objectId") String objectId, @Param("storageStatus") String storageStatus,
+
                              @Param("isDelete") Integer isDelete, @Param("modifyTime") String modifyTime,
                              @Param("modifier") String modifier);
 

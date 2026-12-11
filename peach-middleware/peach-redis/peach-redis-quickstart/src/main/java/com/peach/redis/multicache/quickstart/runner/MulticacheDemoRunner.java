@@ -10,7 +10,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 启动后演示 CacheManager 编程注入与注解两种多级缓存用法。
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/9/11 17:40
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.multicache.demo", name = "enabled", havingValue = "true", matchIfMissing = false)

@@ -13,7 +13,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.time.Duration;
 import java.util.Map;
@@ -27,7 +26,6 @@ import java.util.Set;
  * @CreateTime 2026/9/11 17:50
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.redis-tool.demo", name = "enabled", havingValue = "true", matchIfMissing = false)

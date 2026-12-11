@@ -7,7 +7,6 @@ import com.peach.fileservice.openfeign.FileFeignClient;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +25,6 @@ import org.springframework.http.MediaType;
  * @CreateTime 2026/2/1 15:07
  */
 @Slf4j
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/auth/file")
@@ -38,6 +36,7 @@ public class FileController {
 
     @PostMapping("/upload")
     public Response upload(@RequestPart("file") MultipartFile file,
+
                            @RequestParam("bizType") String bizType,
                            @RequestParam(value = "bizId", required = false) String bizId,
                            @RequestParam(value = "bizTag", required = false) String bizTag,

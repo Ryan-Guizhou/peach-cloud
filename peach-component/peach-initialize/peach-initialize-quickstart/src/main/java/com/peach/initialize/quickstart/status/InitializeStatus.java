@@ -2,7 +2,6 @@ package com.peach.initialize.quickstart.status;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -17,7 +16,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * @CreateTime 2026/9/11 18:20
  */
 @Slf4j
-@Indexed
 @Component
 public class InitializeStatus {
 

@@ -18,7 +18,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.lang.NonNull;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 网关侧 Sa-Token Redis 自动配置。
@@ -32,7 +31,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/8/11 14:45
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @AutoConfigureAfter(name = "com.peach.gateway.core.GatewayRateLimitRedisConfiguration")
 @AutoConfigureBefore(name = "cn.dev33.satoken.spring.SaBeanInject")

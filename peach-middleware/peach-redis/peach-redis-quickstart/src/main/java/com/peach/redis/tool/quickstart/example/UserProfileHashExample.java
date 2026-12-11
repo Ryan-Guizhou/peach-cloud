@@ -5,7 +5,6 @@ import com.peach.redis.tool.quickstart.config.RedisToolDemoContext;
 import com.peach.redis.tool.quickstart.enums.RedisToolKey;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
@@ -19,7 +18,6 @@ import java.util.Map;
  * @CreateTime 2026/9/11 17:50
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class UserProfileHashExample {

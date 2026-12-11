@@ -5,7 +5,6 @@ import jakarta.annotation.Nullable;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.stereotype.Indexed;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.auth.common.SensitiveFieldCipher;
 import com.peach.auth.service.support.UserSensitiveFieldSupport;
@@ -48,7 +47,6 @@ import java.util.Objects;
  * @CreateTime 2026/3/20 16:58
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class UserProfileServiceImpl implements IUserProfileService {

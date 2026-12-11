@@ -19,7 +19,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.stereotype.Indexed;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,7 +36,6 @@ import java.util.Map;
  * @CreateTime 2026/6/16 14:01
  */
 @Slf4j
-@Indexed
 @Configuration
 @ConditionalOnClass(MultiZoneStorage.class)
 @ConditionalOnProperty(prefix = "peach.storage", name = "enabled", havingValue = "true", matchIfMissing = true)

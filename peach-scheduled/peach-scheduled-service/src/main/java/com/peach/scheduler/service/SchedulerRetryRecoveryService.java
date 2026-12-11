@@ -2,7 +2,6 @@ package com.peach.scheduler.service;
 
 import java.time.ZoneId;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.scheduled.common.ExecutionEvent;
 import com.peach.scheduler.dao.SchedulerExecutionDao;
@@ -22,7 +21,6 @@ import org.springframework.scheduling.annotation.Scheduled;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerRetryRecoveryService {
     private static final String ERROR_MESSAGE_LEASE_EXPIRED = "Executor lease expired";
 

@@ -6,7 +6,6 @@ import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 网关核心配置属性。
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Indexed;
  * @Version 1.0.0
  * @CreateTime 2026/8/11 14:45
  */
-@Indexed
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({
         GatewaySaTokenProperties.class,

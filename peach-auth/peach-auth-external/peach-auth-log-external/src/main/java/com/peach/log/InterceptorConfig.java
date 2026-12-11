@@ -10,7 +10,6 @@ import org.springframework.aop.support.DefaultPointcutAdvisor;
 import org.springframework.aop.support.annotation.AnnotationMatchingPointcut;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 拦截器配置类。
@@ -19,7 +18,6 @@ import org.springframework.stereotype.Indexed;
  * @Version 1.0.0
  * @CreateTime 2026/1/18 18:10
  */
-@Indexed
 @Component
 public class InterceptorConfig {
 

@@ -15,7 +15,6 @@ import com.peach.common.constant.PubCommonConst;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 /**
@@ -27,7 +26,6 @@ import org.springframework.stereotype.Service;
  * @CreateTime 2026/7/8 14:10
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class OrganizationServiceImpl implements IOrganizationService {

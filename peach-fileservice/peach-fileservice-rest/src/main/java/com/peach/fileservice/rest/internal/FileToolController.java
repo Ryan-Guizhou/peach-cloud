@@ -2,7 +2,6 @@ package com.peach.fileservice.rest.internal;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.stereotype.Indexed;
 import com.peach.common.response.Response;
 import com.peach.fileservice.common.FileApiConstant;
 import com.peach.fileservice.service.IFileDomainService;
@@ -23,7 +22,6 @@ import org.springframework.web.multipart.MultipartFile;
  * @CreateTime 2026/3/20 16:58
  */
 @Validated
-@Indexed
 @RestController
 @RequestMapping(FileApiConstant.INTERNAL_TOOLS_PREFIX)
 @Tag(name = "文件内部工具", description = "供内部调用方使用的文件辅助工具")

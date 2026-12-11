@@ -6,7 +6,6 @@ import com.peach.message.entity.SiteMessageDO;
 import com.peach.message.qo.SiteMessageQO;
 import com.peach.message.vo.SiteMessageVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -18,7 +17,6 @@ import java.util.List;
  * @CreateTime 2026/6/6 20:00
  * @Description 站内信数据访问接口
  */
-@Indexed
 @MybatisDao
 public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
 
@@ -37,6 +35,7 @@ public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
      * @return 未读数
      */
     Long countUnread(@Param("receiverId") String receiverId,
+
                      @Param("messageTypeList") List<String> messageTypeList,
                      @Param("messageType") String messageType);
 
@@ -47,6 +46,7 @@ public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
      * @param sourceCode 来源编码
      */
     void revokeBySource(@Param("sourceType") String sourceType,
+
                         @Param("sourceCode") String sourceCode);
 
     /**
@@ -56,6 +56,7 @@ public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
      * @param modifyTime 修改时间
      */
     void readAllByReceiver(@Param("receiverId") String receiverId,
+
                            @Param("messageTypeList") List<String> messageTypeList,
                            @Param("messageType") String messageType,
                            @Param("modifyTime") String modifyTime);

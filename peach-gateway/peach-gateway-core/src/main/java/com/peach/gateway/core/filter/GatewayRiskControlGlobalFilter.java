@@ -15,7 +15,6 @@ import org.springframework.core.Ordered;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
@@ -31,7 +30,6 @@ import java.util.Locale;
  * @CreateTime 2026/8/11 14:45
  */
 @Slf4j
-@Indexed
 @Component
 public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
 

@@ -2,7 +2,6 @@ package com.peach.scheduler.quickstart.config;
 
 import com.peach.scheduler.transport.ExecutionLeaseClient;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -15,7 +14,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 public class DemoExecutionLeaseClient implements ExecutionLeaseClient {
 
     private final AtomicBoolean allow = new AtomicBoolean(true);

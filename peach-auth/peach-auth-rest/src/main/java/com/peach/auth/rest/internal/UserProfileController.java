@@ -3,7 +3,6 @@ package com.peach.auth.rest.internal;
 import lombok.RequiredArgsConstructor;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import com.peach.auth.dto.UserProfileUpdateDTO;
 import com.peach.auth.service.IUserProfileService;
 import com.peach.common.response.Response;
@@ -31,7 +30,6 @@ import jakarta.validation.constraints.NotBlank;
  */
 @Slf4j
 @Validated
-@Indexed
 @RestController
 @RequestMapping("/auth/profile")
 @Tag(name = "UserProfileController", description = "个人中心")

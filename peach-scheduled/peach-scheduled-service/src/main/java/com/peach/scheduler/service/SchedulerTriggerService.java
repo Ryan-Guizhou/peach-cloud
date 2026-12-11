@@ -1,7 +1,5 @@
 package com.peach.scheduler.service;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import com.peach.scheduled.common.ExecutionEvent;
@@ -35,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerTriggerService implements ScheduleTriggerHandler {
     private static final String SYSTEM_OPERATOR = "system";
 

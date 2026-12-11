@@ -14,7 +14,6 @@ import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 防重复ExecuteAuto自动配置。
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2025/12/26 11:36
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @AutoConfigureAfter(name = {
         "com.peach.redisson.autoconfigure.PeachRedissonAutoConfiguration",

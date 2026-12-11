@@ -24,6 +24,7 @@ import static org.mockito.Mockito.mock;
  * @CreateTime 2026/11/21 23:00
  */
 class SettingSchedulerApplicationConfigTest {
+
     @Test
     void applicationYamlShouldRegisterHandlerAndConsumer() throws Exception {
         var sources = new YamlPropertySourceLoader().load("main-application", new ClassPathResource("application.yml"));

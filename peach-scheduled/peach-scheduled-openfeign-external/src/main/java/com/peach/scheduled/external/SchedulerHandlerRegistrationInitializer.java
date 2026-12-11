@@ -1,7 +1,5 @@
 package com.peach.scheduled.external;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.response.Response;
 import com.peach.scheduler.config.PeachSchedulerProperties;
 import com.peach.scheduler.core.JobDescriptor;
@@ -20,7 +18,6 @@ import org.springframework.scheduling.annotation.Scheduled;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerHandlerRegistrationInitializer implements SmartInitializingSingleton {
     private static final Logger log = LoggerFactory.getLogger(SchedulerHandlerRegistrationInitializer.class);
     private final JobRegistry registry;

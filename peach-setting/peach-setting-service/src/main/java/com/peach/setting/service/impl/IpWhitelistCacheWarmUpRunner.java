@@ -1,6 +1,5 @@
 package com.peach.setting.service.impl;
 
-import org.springframework.stereotype.Indexed;
 import com.peach.setting.service.IIpWhitelistService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Component;
  * @CreateTime 2026/8/12 00:00
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class IpWhitelistCacheWarmUpRunner implements ApplicationRunner {

@@ -6,7 +6,6 @@ import com.peach.scheduler.core.JobResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
  * 将清理结果转换为调度结果，避免数据库异常文本泄露 SQL、凭据或业务数据。
@@ -15,7 +14,6 @@ import org.springframework.stereotype.Indexed;
  * @CreateTime 2026/11/30 16:00
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class LogRetentionJobSupport {

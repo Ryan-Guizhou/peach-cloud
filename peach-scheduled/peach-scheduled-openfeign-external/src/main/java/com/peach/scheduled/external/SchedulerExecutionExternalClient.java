@@ -1,7 +1,5 @@
 package com.peach.scheduled.external;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.response.Response;
 import com.peach.scheduled.dto.ExecutionClaimDTO;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -21,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
         contextId = "schedulerExecutionExternalClient",
         fallbackFactory = SchedulerExecutionExternalClientFallbackFactory.class
 )
-@Indexed
 public interface SchedulerExecutionExternalClient {
     /**
      * 调度模块说明。

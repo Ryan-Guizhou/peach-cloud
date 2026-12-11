@@ -1,6 +1,5 @@
 package com.peach.email.quickstart.config;
 
-import org.springframework.stereotype.Indexed;
 import com.peach.email.core.EmailContext;
 import com.peach.email.core.EmailMessage;
 import com.peach.email.core.EmailTransport;
@@ -23,7 +22,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 16:40
  */
-@Indexed
 @Component
 public class MockEmailTransportConfiguration {
 

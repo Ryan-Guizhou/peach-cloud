@@ -5,7 +5,6 @@ import com.peach.common.annoation.MybatisDao;
 import com.peach.setting.entity.IpWhitelistDO;
 import com.peach.setting.qo.IpWhitelistQO;
 import com.peach.setting.vo.IpWhitelistVO;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -16,7 +15,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/8/12 00:00
  */
-@Indexed
 @MybatisDao
 public interface IpWhitelistDao extends PeachDao<IpWhitelistDO, IpWhitelistVO> {
 

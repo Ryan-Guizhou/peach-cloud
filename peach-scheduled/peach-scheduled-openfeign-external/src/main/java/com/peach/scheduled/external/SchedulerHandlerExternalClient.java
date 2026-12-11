@@ -1,7 +1,5 @@
 package com.peach.scheduled.external;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.common.response.Response;
 import com.peach.scheduled.dto.HandlerRegistrationDTO;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -20,7 +18,6 @@ import org.springframework.web.bind.annotation.RequestBody;
         contextId = "schedulerHandlerExternalClient",
         fallbackFactory = SchedulerHandlerExternalClientFallbackFactory.class
 )
-@Indexed
 public interface SchedulerHandlerExternalClient {
     /**
      * 注册相关能力。

@@ -1,6 +1,5 @@
 package com.peach.scheduler.quartz;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.scheduler.provider.ScheduleTriggerHandler;
 import com.peach.scheduler.provider.SchedulingProvider;
@@ -20,7 +19,6 @@ import org.springframework.context.annotation.Bean;
  */
 @AutoConfiguration
 @EnableConfigurationProperties(PeachQuartzProperties.class)
-@Indexed
 public class PeachQuartzAutoConfiguration {
 
     /**

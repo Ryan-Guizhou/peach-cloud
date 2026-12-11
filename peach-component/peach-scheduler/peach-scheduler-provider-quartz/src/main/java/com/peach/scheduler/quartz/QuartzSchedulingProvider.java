@@ -1,7 +1,5 @@
 package com.peach.scheduler.quartz;
 
-import org.springframework.stereotype.Indexed;
-
 import com.peach.scheduler.exception.SchedulerConfigurationException;
 import com.peach.scheduler.exception.SchedulerException;
 import com.peach.scheduler.model.ConcurrencyPolicy;
@@ -40,7 +38,6 @@ import java.util.TimeZone;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class QuartzSchedulingProvider implements SchedulingProvider {
 
     private static final Logger log = LoggerFactory.getLogger(QuartzSchedulingProvider.class);

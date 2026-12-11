@@ -5,7 +5,7 @@ rules:
     appliesTo:
       - "**/*Controller.java"
     requirement: |
-      常规表 CRUD 控制器提供 pageList、selectById、add、delById、update，不新增通用 list。映射依次为 POST /pageList、GET /selectById、POST /add、DELETE /delById、POST /update。主键使用请求参数，不放进路径。登录、退出、切换上下文、个人资料、授权命令、健康检查等专用入口按实际契约审查，不添加无业务用途的 CRUD。审查已有接口时先检查调用方和兼容性，不按方法名直接删除接口。类上使用 @Slf4j、@Indexed、@Validated、@RestController、@RequiredArgsConstructor；没有日志或依赖的专用入口不为了凑注解增加成员。
+      常规表 CRUD 控制器提供 pageList、selectById、add、delById、update，不新增通用 list。映射依次为 POST /pageList、GET /selectById、POST /add、DELETE /delById、POST /update。主键使用请求参数，不放进路径。登录、退出、切换上下文、个人资料、授权命令、健康检查等专用入口按实际契约审查，不添加无业务用途的 CRUD。审查已有接口时先检查调用方和兼容性，不按方法名直接删除接口。类上使用 @Slf4j、@Validated、@RestController、@RequiredArgsConstructor；没有日志或依赖的专用入口不为了凑注解增加成员。
     good: |
       @PostMapping("/pageList")
       public Response pageList(@RequestBody RoleQO roleQO) {

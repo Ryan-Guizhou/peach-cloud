@@ -2,7 +2,6 @@ package com.peach.scheduler.service.impl;
 
 import java.time.ZoneId;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.scheduler.service.ISchedulerExecutionService;
 import com.peach.scheduler.service.SchedulerExecutionLifecycleService;
@@ -32,7 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService {
 
     private static final int MAX_REASON_LENGTH = 500;

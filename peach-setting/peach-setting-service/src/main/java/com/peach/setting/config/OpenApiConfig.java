@@ -11,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -22,7 +21,6 @@ import java.util.List;
  * @Description OpenAPI 3.0 配置
  */
 @Slf4j
-@Indexed
 @Configuration
 public class OpenApiConfig {
 

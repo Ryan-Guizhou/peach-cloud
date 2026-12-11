@@ -27,6 +27,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 @AutoConfiguration
 @AutoConfigureAfter(name = {"org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration",
         "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration"})
+
 @ConditionalOnClass({JdbcTemplate.class, CodeGenerator.class})
 @ConditionalOnProperty(prefix = "peach.code", name = "enabled", havingValue = "true", matchIfMissing = true)
 @EnableConfigurationProperties(CodeProperties.class)

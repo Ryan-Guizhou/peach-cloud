@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @CreateTime 2026/11/21 22:00
  */
 class SettingSchedulerDemoJobTest {
+
     @Test
     void shouldRegisterAndExecuteDemo() {
         JobRegistry registry = new JobRegistry();

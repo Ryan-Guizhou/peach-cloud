@@ -6,7 +6,6 @@ import com.peach.setting.entity.MultiMessageDO;
 import com.peach.setting.qo.MulitMessageQO;
 import com.peach.setting.vo.MulitMessageVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -18,7 +17,6 @@ import java.util.List;
  * @CreateTime 2026/6/6 20:00
  * @Description 多语言消息数据访问接口
  */
-@Indexed
 @MybatisDao
 public interface MultiMessageDao extends PeachDao<MultiMessageDO, MulitMessageVO> {
 

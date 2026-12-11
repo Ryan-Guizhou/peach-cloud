@@ -3,7 +3,6 @@ package com.peach.auth.service.support;
 import com.peach.auth.dao.LoginLogDao;
 import com.peach.auth.entity.LoginLogDO;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
  */
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class LoginLogWriter {

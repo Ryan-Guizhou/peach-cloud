@@ -4,7 +4,6 @@ import com.peach.redis.stream.MessageConsumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.ObjectRecord;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,7 +20,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * @CreateTime 2026/9/11 17:50
  */
 @Slf4j
-@Indexed
 @Component
 public class OrderStatusMessageConsumer implements MessageConsumer {
 

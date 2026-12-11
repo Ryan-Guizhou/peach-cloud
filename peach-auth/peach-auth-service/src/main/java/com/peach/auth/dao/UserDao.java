@@ -6,7 +6,6 @@ import com.peach.common.annoation.MybatisDao;
 import com.peach.auth.entity.UserDO;
 import com.peach.auth.qo.UserQO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 
 import java.util.List;
@@ -18,7 +17,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/1/9 15:52
  */
-@Indexed
 @MybatisDao
 public interface UserDao extends PeachDao<UserDO, UserVO> {
 
@@ -27,6 +25,7 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
     List<UserVO> selectByQO(UserQO userQO);
 
     int updateProfileBasic(@Param("userId") String userId, @Param("userName") String userName,
+
                            @Param("mobilePhone") String mobilePhone, @Param("email") String email,
                            @Param("modifyTime") String modifyTime, @Param("modifierId") String modifierId);
 }

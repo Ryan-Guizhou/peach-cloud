@@ -1,7 +1,6 @@
 package com.peach.redission.distributedlock.quickstart.store;
 
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -13,7 +12,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:55
  */
-@Indexed
 @Component
 public class InventoryStockStore {
 

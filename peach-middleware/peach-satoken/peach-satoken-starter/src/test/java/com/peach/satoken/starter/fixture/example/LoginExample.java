@@ -3,7 +3,6 @@ package com.peach.satoken.starter.fixture.example;
 import cn.dev33.satoken.stp.StpUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.LinkedHashMap;
@@ -17,7 +16,6 @@ import java.util.Map;
  * @CreateTime 2026/9/11 19:10
  */
 @Slf4j
-@Indexed
 @Service
 public class LoginExample {
 

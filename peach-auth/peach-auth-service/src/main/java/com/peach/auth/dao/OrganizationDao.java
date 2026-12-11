@@ -5,7 +5,6 @@ import com.peach.auth.qo.OrganizationQO;
 import com.peach.auth.vo.OrganizationVO;
 import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -17,7 +16,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/7/8 14:10
  */
-@Indexed
 @MybatisDao
 public interface OrganizationDao extends PeachDao<OrganizationDO, OrganizationVO> {
 

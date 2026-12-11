@@ -4,7 +4,6 @@ import com.peach.redis.bloom.core.BloomFilterService;
 import com.peach.redis.bloom.core.BloomStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,7 +14,6 @@ import org.springframework.stereotype.Service;
  * @CreateTime 2026/9/11 18:00
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class SkuStatusClearExample {

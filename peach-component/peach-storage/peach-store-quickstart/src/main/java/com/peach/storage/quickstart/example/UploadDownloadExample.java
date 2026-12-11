@@ -8,7 +8,6 @@ import com.peach.response.UploadResult;
 import com.peach.storage.StorageTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -23,7 +22,6 @@ import java.nio.charset.StandardCharsets;
  * @CreateTime 2026/9/11 19:00
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class UploadDownloadExample {

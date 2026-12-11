@@ -15,7 +15,6 @@ import com.peach.common.response.Response;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +34,6 @@ import jakarta.validation.constraints.NotBlank;
  * @CreateTime 2026/2/1 15:07
  */
 @Slf4j
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/auth/user")

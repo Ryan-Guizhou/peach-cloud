@@ -1,6 +1,5 @@
 package com.peach.redission.repeat.aspect;
 
-
 import com.peach.redission.common.LocalCacheLock;
 import com.peach.redission.common.LockInfoHandle;
 import com.peach.redission.common.LockInfoHandleFactory;
@@ -18,7 +17,6 @@ import org.springframework.core.annotation.AnnotatedElementUtils;
 import java.lang.reflect.Method;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.springframework.stereotype.Indexed;
 
 import java.util.concurrent.TimeUnit;
 
@@ -31,7 +29,6 @@ import java.util.concurrent.TimeUnit;
  * @Description 防重放切面
  */
 @Slf4j
-@Indexed
 @Aspect
 public class RepeatExecuteLimitAspect {
 

@@ -3,7 +3,6 @@ package com.peach.scheduler.service;
 import java.time.ZoneId;
 
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.stereotype.Indexed;
 
 import com.peach.scheduled.common.ExecutionEvent;
 import com.peach.scheduled.common.ExecutionState;
@@ -25,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 public class SchedulerExecutionLifecycleService {
     private static final String ENTITY_TYPE_EXECUTION = "EXECUTION";
 

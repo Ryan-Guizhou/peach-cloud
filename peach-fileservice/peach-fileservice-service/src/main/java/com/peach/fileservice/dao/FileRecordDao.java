@@ -6,7 +6,6 @@ import com.peach.fileservice.entity.FileRecordDO;
 import com.peach.fileservice.qo.FileQueryQO;
 import com.peach.fileservice.vo.FileRecordVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -19,7 +18,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/6/19
  */
-@Indexed
 @MybatisDao
 public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
 
@@ -64,6 +62,7 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
      * @param modifier 修改人
      */
     void logicalDelete(@Param("fileId") String fileId, @Param("fileStatus") String fileStatus,
+
                        @Param("deleteTime") String deleteTime, @Param("expireDeleteTime") String expireDeleteTime,
                        @Param("isDelete") Integer isDelete, @Param("modifyTime") String modifyTime,
                        @Param("modifier") String modifier);
@@ -80,6 +79,7 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
      * @param modifier 修改人
      */
     void restoreByFileId(@Param("fileId") String fileId, @Param("fileStatus") String fileStatus,
+
                          @Param("isDelete") Integer isDelete, @Param("modifyTime") String modifyTime,
                          @Param("modifier") String modifier);
 

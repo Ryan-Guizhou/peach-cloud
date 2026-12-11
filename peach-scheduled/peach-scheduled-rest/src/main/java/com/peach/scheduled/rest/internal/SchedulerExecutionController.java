@@ -1,6 +1,5 @@
 package com.peach.scheduled.rest.internal;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.common.response.Response;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -30,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/scheduler/executions")
 @Tag(name = "调度执行管理", description = "调度执行管理")
-@Indexed
 @RequiredArgsConstructor
 public class SchedulerExecutionController {
 

@@ -3,7 +3,6 @@ package com.peach.redission.delayqueue.quickstart.consumer;
 import com.peach.redission.delayqueue.core.ConsumerTask;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +19,6 @@ import java.util.concurrent.atomic.AtomicReference;
  * @CreateTime 2026/9/11 18:05
  */
 @Slf4j
-@Indexed
 @Component
 public class OrderTimeoutConsumerTask implements ConsumerTask {
 

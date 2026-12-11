@@ -22,7 +22,6 @@ import org.springframework.cloud.openfeign.FeignAutoConfiguration;
 import org.springframework.cloud.openfeign.FeignClientFactoryBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Indexed;
 
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -40,7 +39,6 @@ import java.util.concurrent.TimeUnit;
  * @CreateTime 2026/8/12 15:30
  */
 @Slf4j
-@Indexed
 @AutoConfiguration
 @AutoConfigureBefore(FeignAutoConfiguration.class)
 @ConditionalOnClass(RequestInterceptor.class)

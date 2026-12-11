@@ -16,7 +16,6 @@ import org.springframework.cloud.openfeign.FeignAutoConfiguration;
 import org.springframework.cloud.openfeign.FeignClientProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.stereotype.Indexed;
 
 /**
  * PeachOpenFeignWeb自动配置。
@@ -29,7 +28,6 @@ import org.springframework.stereotype.Indexed;
  * @Version 1.0.0
  * @CreateTime 2026/8/12 15:30
  */
-@Indexed
 @AutoConfiguration
 @AutoConfigureAfter({PeachOpenfeignClientAutoConfiguration.class, FeignAutoConfiguration.class})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)

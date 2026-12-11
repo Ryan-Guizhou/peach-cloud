@@ -6,7 +6,6 @@ import com.peach.common.exception.ValidationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -24,7 +23,6 @@ import java.util.stream.Collectors;
  * @CreateTime 2026/11/30 18:00
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class CommonValidator {

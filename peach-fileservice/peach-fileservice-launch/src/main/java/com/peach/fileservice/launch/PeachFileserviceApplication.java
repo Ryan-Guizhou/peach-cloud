@@ -30,6 +30,7 @@ import javax.sql.DataSource;
 @MapperScan(basePackages = {"com.peach.*.dao"},
         annotationClass = MybatisDao.class,
         sqlSessionFactoryRef = "mybatisSession")
+
 @EnableConfigurationProperties(DataSourceProperties.class)
 public class PeachFileserviceApplication {
 

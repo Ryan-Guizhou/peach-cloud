@@ -5,7 +5,6 @@ import com.peach.satoken.starter.fixture.example.LoginExample;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,7 +21,6 @@ import java.util.Map;
  * @CreateTime 2026/9/11 19:10
  */
 @Slf4j
-@Indexed
 @RestController
 @RequiredArgsConstructor
 public class AuthDemoController {

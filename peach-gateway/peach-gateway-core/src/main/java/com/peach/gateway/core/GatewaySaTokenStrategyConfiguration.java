@@ -8,7 +8,6 @@ import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.stereotype.Indexed;
 
 import jakarta.annotation.PostConstruct;
 import java.text.MessageFormat;
@@ -25,7 +24,6 @@ import java.text.MessageFormat;
  * @CreateTime 2026/8/11 14:45
  */
 @Slf4j
-@Indexed
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnClass(SaStrategy.class)
 public class GatewaySaTokenStrategyConfiguration {

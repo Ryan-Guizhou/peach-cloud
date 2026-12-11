@@ -1,6 +1,5 @@
 package com.peach.scheduler;
 
-import org.springframework.stereotype.Indexed;
 
 import com.peach.scheduler.config.PeachSchedulerProperties;
 import com.peach.scheduler.core.JobHandler;
@@ -32,7 +31,6 @@ import org.springframework.context.annotation.Bean;
 @EnableConfigurationProperties(PeachSchedulerProperties.class)
 @ConditionalOnProperty(prefix = "peach.scheduler", name = "enabled", havingValue = "true", matchIfMissing = true)
 @ConditionalOnClass(VirtualExecutorRegistry.class)
-@Indexed
 public class PeachSchedulerAutoConfiguration {
 
     /**

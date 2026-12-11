@@ -6,7 +6,6 @@ import com.peach.setting.entity.ValueSetItemDO;
 import com.peach.setting.qo.ValueSetItemQO;
 import com.peach.setting.vo.ValueSetItemVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
@@ -18,7 +17,6 @@ import java.util.List;
  * @CreateTime 2026/6/6 20:00
  * @Description 值集项数据访问接口
  */
-@Indexed
 @MybatisDao
 public interface ValueSetItemDao extends PeachDao<ValueSetItemDO, ValueSetItemVO> {
 

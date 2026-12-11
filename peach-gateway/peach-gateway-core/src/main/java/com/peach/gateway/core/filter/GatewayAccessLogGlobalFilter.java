@@ -8,7 +8,6 @@ import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
@@ -21,7 +20,6 @@ import reactor.core.publisher.Mono;
  * @CreateTime 2026/8/11 14:45
  */
 @Slf4j
-@Indexed
 @Component
 public class GatewayAccessLogGlobalFilter implements GlobalFilter, Ordered {
 

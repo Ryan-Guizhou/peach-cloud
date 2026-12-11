@@ -3,7 +3,6 @@ package com.peach.initialize.quickstart.handler;
 import lombok.RequiredArgsConstructor;
 import com.peach.initialize.quickstart.status.InitializeStatus;
 
-import org.springframework.stereotype.Indexed;
 import com.peach.initialize.base.AbstractAppPostConstructHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Component;
  * @CreateTime 2025/12/16 15:33
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class CustomPostConstruct extends AbstractAppPostConstructHandler {

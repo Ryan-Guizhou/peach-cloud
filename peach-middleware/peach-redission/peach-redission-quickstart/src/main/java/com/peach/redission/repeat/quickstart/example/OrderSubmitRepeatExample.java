@@ -2,7 +2,6 @@ package com.peach.redission.repeat.quickstart.example;
 
 import com.peach.redission.repeat.annoation.RepeatLimit;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 /**
@@ -13,7 +12,6 @@ import org.springframework.stereotype.Service;
  * @CreateTime 2026/9/11 18:00
  */
 @Slf4j
-@Indexed
 @Service
 public class OrderSubmitRepeatExample {
 

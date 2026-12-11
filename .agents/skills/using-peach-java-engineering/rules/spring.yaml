@@ -1,19 +1,19 @@
 rules:
   - id: spring.indexed
     severity: required
-    summary: 容器内的业务类添加 Indexed
+    summary: 索引注解只放在元注解没有覆盖的类型上
     requirement: |
-      由组件扫描注册的类都加 @Indexed，包括 @Component、@Service、@RestController、@Controller、@Configuration、@ControllerAdvice，以及带 @MybatisDao 的 Dao。两类类不加 @Indexed：带 @SpringBootApplication 的启动类，以及由 META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports 注册的 @AutoConfiguration。健康检查可以留在 launch 模块。
+      @Component，以及由它组合出来的 @Service、@Repository、@Controller、@RestController、@Configuration、@ControllerAdvice、@RestControllerAdvice、@AutoConfiguration，类上不再声明 @Indexed。@ConfigurationProperties 和 @SpringBootApplication 同样不再声明。自定义扫描注解把 @Indexed 写在注解定义上。@MybatisDao 已经声明 @Indexed，Dao 接口只保留 @MybatisDao。由 @Bean 方法创建的类型不再声明 @Indexed。@FeignClient 的扫描不会读取类上的 @Indexed，客户端不再声明。
     good: |
-      @Indexed
       @Service
       @RequiredArgsConstructor
       public class RoleServiceImpl implements IRoleService {
       }
     bad: |
-      @SpringBootApplication
       @Indexed
-      public class PeachAuthServiceApplication {
+      @Service
+      @RequiredArgsConstructor
+      public class RoleServiceImpl implements IRoleService {
       }
   - id: spring.utility-order
     severity: required

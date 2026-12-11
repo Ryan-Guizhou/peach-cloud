@@ -3,7 +3,6 @@ package com.peach.scheduler.dao;
 import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.scheduled.entity.SchedulerJobVersionDO;
-import org.springframework.stereotype.Indexed;
 import com.peach.scheduled.entity.SchedulerJobDO;
 
 /**
@@ -13,7 +12,6 @@ import com.peach.scheduled.entity.SchedulerJobDO;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
-@Indexed
 @MybatisDao
 public interface SchedulerJobVersionDao extends PeachDao<SchedulerJobVersionDO, SchedulerJobVersionDO> {
 

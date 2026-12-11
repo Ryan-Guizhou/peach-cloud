@@ -10,7 +10,6 @@ import com.peach.fileservice.dto.FileMultipartPartUrlDTO;
 import com.peach.fileservice.service.IFileDomainService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +29,6 @@ import jakarta.validation.constraints.NotBlank;
  * @Version 1.0.0
  * @CreateTime 2026/8/12
  */
-@Indexed
 @Validated
 @RestController
 @RequestMapping(FileApiConstant.INTERNAL_PREFIX + "/multipart")

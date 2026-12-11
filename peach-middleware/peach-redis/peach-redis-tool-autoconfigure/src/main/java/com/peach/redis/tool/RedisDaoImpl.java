@@ -4,7 +4,6 @@ import com.peach.redis.tool.autoconfigure.RedisToolProperties;
 import org.springframework.data.redis.connection.RedisClusterConnection;
 import org.springframework.data.redis.connection.ClusterTopology;
 import org.springframework.data.redis.connection.RedisClusterNode;
-import org.springframework.stereotype.Indexed;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.redis.core.Cursor;
@@ -40,7 +39,6 @@ import java.util.function.Supplier;
  * @CreateTime 2025/12/4 17:39
  */
 @Slf4j
-@Indexed
 public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implements RedisDao {
 
     private static final String REDIS_CLUSTER_MODE = "cluster";
