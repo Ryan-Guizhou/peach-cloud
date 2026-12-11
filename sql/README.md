@@ -6,7 +6,6 @@
 
 - `PEACH_*.sql`：单表建表脚本，每个文件只维护一张表的 `CREATE TABLE` 定义。
 - `USER_OPER_LOG.sql`：独立日志表建表脚本。
-- `PEACH_TENANT.sql`：租户主数据建表脚本。
 - `PEACH_CODE_RULE.sql`：机构维度业务编码规则建表脚本。
 - `PEACH_USER_ORG.sql`：用户与机构关系表建表脚本。
 - `QRTZ_MYSQL.sql`：Quartz JDBC 集群多表脚本（调度 Provider 投影）。
@@ -20,7 +19,6 @@
 
 | 脚本 | 用途 |
 | --- | --- |
-| `PEACH_TENANT.sql` | 租户主数据 |
 | `PEACH_ORGANIZATION.sql` | 组织机构 |
 | `PEACH_USER.sql` | 用户账号 |
 | `PEACH_USER_ORG.sql` | 用户与机构关系 |
@@ -116,7 +114,6 @@
 - `PEACH_SCHEDULER_STATE_LOG.sql`
 - `PEACH_SITE_MESSAGE.sql`
 - `PEACH_STORAGE_INSTANCE.sql`
-- `PEACH_TENANT.sql`
 - `PEACH_USER.sql`
 - `PEACH_USER_AVATAR_HISTORY.sql`
 - `PEACH_USER_ORG.sql`
@@ -163,7 +160,6 @@ $order = @(
   'PEACH_SCHEDULER_STATE_LOG.sql',
   'PEACH_SITE_MESSAGE.sql',
   'PEACH_STORAGE_INSTANCE.sql',
-  'PEACH_TENANT.sql',
   'PEACH_USER.sql',
   'PEACH_USER_AVATAR_HISTORY.sql',
   'PEACH_USER_ORG.sql',

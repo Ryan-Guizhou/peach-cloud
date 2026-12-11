@@ -9,7 +9,7 @@ SET @ROUTER_DDL = (
               AND TABLE_NAME = 'PEACH_ROUTER'
               AND COLUMN_NAME = 'IS_DELETE'
         ),
-        'ALTER TABLE PEACH_ROUTER ADD COLUMN IS_DELETE tinyint(1) DEFAULT 0 COMMENT ''是否删除'' AFTER TENANT_ID',
+        'ALTER TABLE PEACH_ROUTER ADD COLUMN IS_DELETE tinyint(1) DEFAULT 0 COMMENT ''是否删除''',
         'SELECT 1'
     )
 );
