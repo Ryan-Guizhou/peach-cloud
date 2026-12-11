@@ -19,6 +19,8 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import com.peach.common.util.PeachSecureRandom;
+
+import java.security.SecureRandom;
 import java.util.Properties;
 
 /**
@@ -33,9 +35,12 @@ import java.util.Properties;
 public class TextCaptchaServiceImpl extends AbstractCacheService {
 
     private static final int IMAGE_WIDTH = 160;
+
     private static final int IMAGE_HEIGHT = 60;
-    private static final java.security.SecureRandom RANDOM = PeachSecureRandom.get();
-@Override
+
+    private static final SecureRandom RANDOM = PeachSecureRandom.get();
+
+    @Override
     public Response get(CaptchaVO captchaVO) {
         Response response = super.get(captchaVO);
         if (!validatedReq(response)) {
@@ -62,7 +67,7 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
         String codeKey = KeyBuilder
                 .from(CaptchaRedisKey.RUNNING_CAPTCHA, captchaVO.getToken())
                 .getRealKey();
-        
+
         setCaptchaCahche(codeKey, answer + "#" + secretKey);
 
         return Response.success(captchaVO);
@@ -103,7 +108,7 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
             String pointJson = captchaVO.getAnswer();
             // Compatible with cases where pointJson is used for answer / 兼容pointJson用于传答案的情况
             String userAnswer = AesUtil.aesDecrypt(pointJson, secretKey);
-            
+
             // Compare (ignore case) / 比较（忽略大小写）
             if (!rightAnswer.equalsIgnoreCase(userAnswer)) {
                 return Response.fail("validate fail");
@@ -165,14 +170,14 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
 
         String displayText = "";
         String answer = "";
-        
+
         // Retry logic for text length / 文本长度重试逻辑
         int maxRetries = 3;
         // Initial font size / 初始字体大小
         int fontSize = 30;
         Font font = null;
         FontMetrics fm = null;
-        
+
         for (int i = 0; i <= maxRetries; i++) {
             // Generate content / 生成内容
             Object[] content = generateContent();
@@ -195,13 +200,13 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
             // Estimate if it will fit even at size 12 / 估算在12号字体下是否能放下
             // 30px -> width W. 12px -> width approx W * (12/30).
             // We want W_12 < IMAGE_WIDTH - 20
-            
+
             // Simple check: Check width at 12px / 简单检查：检查12px时的宽度
             Font minFont = font.deriveFont(Font.BOLD, 12f);
             g2d.setFont(minFont);
             FontMetrics minFm = g2d.getFontMetrics();
             int minWidth = minFm.stringWidth(displayText);
-            
+
             if (minWidth < IMAGE_WIDTH - 20) {
                 // Fits! Restore original font for scaling logic below / 放得下！恢复原字体用于下方的缩放逻辑
                 g2d.setFont(font);
@@ -216,10 +221,10 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
 
         // Draw text / 绘制文字
         g2d.setColor(Color.BLACK);
-        
+
         // Dynamic font scaling / 动态字体缩放
         int textWidth = fm.stringWidth(displayText);
-        
+
         // Reduce font size if text is too wide / 如果文字太宽则缩小字体
         while (textWidth > IMAGE_WIDTH - 20 && fontSize > 12) {
             fontSize -= 2;

@@ -1,5 +1,6 @@
 package com.peach.captcha.util;
 
+import cn.hutool.core.util.ObjectUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StreamUtils;
 
@@ -75,7 +76,7 @@ public final class FileCopyUtil {
      * @throws IOException IO exception
      */
     public static byte[] copyToByteArray(InputStream in) throws IOException {
-        if (in == null) {
+        if (ObjectUtil.isNull(in)) {
             return new byte[0];
         }
         ByteArrayOutputStream out = new ByteArrayOutputStream(BUFFER_SIZE);
@@ -135,7 +136,7 @@ public final class FileCopyUtil {
      * @throws IOException IO exception
      */
     public static String copyToString(Reader in) throws IOException {
-        if (in == null) {
+        if (ObjectUtil.isNull(in)) {
             log.error("Input stream is null");
             return "";
         }
@@ -172,7 +173,7 @@ public final class FileCopyUtil {
      * @param closeable resource / 资源对象
      */
     private static void closeQuietly(Closeable closeable) {
-        if (closeable != null) {
+        if (ObjectUtil.isNotNull(closeable)) {
             try {
                 closeable.close();
             } catch (IOException ignored) {

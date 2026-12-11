@@ -58,9 +58,9 @@ public class DefaultFrequencyLimitHandler implements FrequencyLimitHandler {
         if (!validateParams(captchaVO)){
             return Response.fail(StatusEnum.API_REQ_PARAM_ERROR);
         }
-        final String getKey  = getClientCid(captchaVO, CaptchaEnum.CaptchaOpertionType.GET.getCode());
-        final String lockKey = getClientCid(captchaVO, CaptchaEnum.CaptchaOpertionType.LOCK.getCode());
-        final String failKey = getClientCid(captchaVO, CaptchaEnum.CaptchaOpertionType.FAIL.getCode());
+        final String getKey  = getClientCid(captchaVO, CaptchaEnum.CaptchaOperationType.GET.getCode());
+        final String lockKey = getClientCid(captchaVO, CaptchaEnum.CaptchaOperationType.LOCK.getCode());
+        final String failKey = getClientCid(captchaVO, CaptchaEnum.CaptchaOperationType.FAIL.getCode());
         // 已锁定，直接失败
         if (captchCacheService.exists(lockKey)) {
             return Response.fail(StatusEnum.API_REQ_LOCK_GET_ERROR);
@@ -98,7 +98,7 @@ public class DefaultFrequencyLimitHandler implements FrequencyLimitHandler {
         if (!validateParams(captchaVO)){
             return Response.fail(StatusEnum.API_REQ_PARAM_ERROR);
         }
-        final String checkKey = getClientCid(captchaVO, CaptchaEnum.CaptchaOpertionType.CHECK.getCode());
+        final String checkKey = getClientCid(captchaVO, CaptchaEnum.CaptchaOperationType.CHECK.getCode());
         long checkLimit = getLongConfig(
                 CaptchaConst.REQ_CHECK_MINUTE_LIMIT,
                 CaptchaConst.DEFAULT_REQ_CHECK_MINUTE_LIMIT
@@ -114,7 +114,7 @@ public class DefaultFrequencyLimitHandler implements FrequencyLimitHandler {
         if (!validateParams(captchaVO)){
             return Response.fail(StatusEnum.API_REQ_PARAM_ERROR);
         }
-        final String verifyKey = getClientCid(captchaVO, CaptchaEnum.CaptchaOpertionType.VERIFY.getCode());
+        final String verifyKey = getClientCid(captchaVO, CaptchaEnum.CaptchaOperationType.VERIFY.getCode());
         long verifyLimit = getLongConfig(
                 CaptchaConst.REQ_VERIFY_MINUTE_LIMIT,
                 CaptchaConst.DEFAULT_REQ_VERIFY_MINUTE_LIMIT

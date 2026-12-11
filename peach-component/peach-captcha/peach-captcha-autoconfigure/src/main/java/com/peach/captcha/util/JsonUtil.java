@@ -1,7 +1,9 @@
 package com.peach.captcha.util;
 
 
+import cn.hutool.core.util.ObjectUtil;
 import com.peach.captcha.model.PointVO;
+import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -28,7 +30,7 @@ public final class JsonUtil {
      * @return PointVO列表
      */
     public static List<PointVO> parseArray(String text) {
-        if (text == null) {
+        if (StringUtil.isBlank(text)) {
             return List.of();
         } else {
             String[] arr = text.replaceFirst("\\[","")
@@ -48,7 +50,7 @@ public final class JsonUtil {
      * @return PointVO
      */
     public static PointVO parseObject(String text, @SuppressWarnings("unused") Class<PointVO> clazz) {
-        if (text == null) {
+        if (StringUtil.isBlank(text)) {
             return null;
         }
         try {
@@ -60,7 +62,7 @@ public final class JsonUtil {
     }
 
     public static String toJsonString(Object object) {
-        if(object == null) {
+        if (ObjectUtil.isNull(object)) {
             return "{}";
         }
         if (object instanceof PointVO pointVO) {

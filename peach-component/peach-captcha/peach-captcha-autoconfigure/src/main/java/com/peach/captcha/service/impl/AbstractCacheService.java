@@ -261,7 +261,7 @@ public abstract class AbstractCacheService implements CaptchaService {
     protected void afterValidateFail(CaptchaVO data) {
         if (frequencyLimitHandler != null) {
             String fails = KeyBuilder
-                    .from(CaptchaRedisKey.CAPTCHA_REQ_LIMIT,data.getClientUid(),CaptchaEnum.CaptchaOpertionType.FAIL.getCode())
+                    .from(CaptchaRedisKey.CAPTCHA_REQ_LIMIT,data.getClientUid(),CaptchaEnum.CaptchaOperationType.FAIL.getCode())
                     .getRealKey();
             CaptchaCacheService cs = getCacheService(CACHE_TYPE);
             cs.incrementAndExpire(fails, 1L, 60L);

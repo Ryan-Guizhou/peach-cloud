@@ -25,10 +25,10 @@ public class CaptchaCacheAutoconfigure {
     @ConditionalOnMissingBean(CaptchaCacheService.class)
     public CaptchaCacheService captchaCacheService(CaptchaProperties captchaProperties, BeanFactory beanFactory) {
         CaptchaEnum.CaptchaCacheType type = captchaProperties.getCacheType();
-        if (type == CaptchaEnum.CaptchaCacheType.MEMORY) {
+        if (CaptchaEnum.CaptchaCacheType.MEMORY == type) {
             return new MemoryCaptchaCacheService(Integer.parseInt(captchaProperties.getCacheNumber()));
         }
-        if (type == CaptchaEnum.CaptchaCacheType.REDIS) {
+        if (CaptchaEnum.CaptchaCacheType.REDIS == type) {
             return new RedisCaptchaCacheService(beanFactory.getBean(StringRedisTemplate.class));
         }
         return CaptchaServiceFactory.getCaptchaCacheService(type.getCode());

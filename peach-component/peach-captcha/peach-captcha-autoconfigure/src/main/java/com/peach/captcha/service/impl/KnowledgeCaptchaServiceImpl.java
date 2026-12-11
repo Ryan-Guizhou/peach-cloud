@@ -56,7 +56,8 @@ public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
             log.error("Failed to parse knowledge.json", e);
         }
     }
-@Override
+
+    @Override
     public Response get(CaptchaVO captchaVO) {
         Response response = super.get(captchaVO);
         if (!validatedReq(response)) {
@@ -122,7 +123,7 @@ public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
         try {
             // 解密用户提交的答案
             String userAnswer = AesUtil.aesDecrypt(captchaVO.getAnswer(), secretKey);
-            
+
             // 简单清洗用户输入（去空格）
             if (userAnswer != null) {
                 userAnswer = userAnswer.trim();
@@ -168,7 +169,7 @@ public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
             return Response.fail(e.getMessage());
         }
     }
-    
+
     private boolean checkAnswer(String right, String user) {
         if (user == null) {
             return false;
@@ -207,7 +208,7 @@ public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
         g2d.dispose();
         return image;
     }
-    
+
     private void drawInterference(Graphics2D g) {
         g.setColor(new Color(200, 200, 200));
         for (int i = 0; i < 10; i++) {

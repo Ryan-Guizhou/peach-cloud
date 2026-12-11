@@ -107,11 +107,11 @@ public final class CaptchaImageUtil {
             PIC_CLICK_CACHE_MAP.putAll(getResourcesImagesFile("defaultImages/pic-click"));
         }
 
-        FILE_NAME_MAP.put(CaptchaEnum.CaptchCacheMapEnum.SLIDING_ORIGINAL.getCode(), SLIDING_ORIGINAL_CACHE_MAP.keySet().toArray(new String[0]));
-        FILE_NAME_MAP.put(CaptchaEnum.CaptchCacheMapEnum.SLIDING_BLOCK.getCode(), SLIDING_BLOCK_CACHE_MAP.keySet().toArray(new String[0]));
-        FILE_NAME_MAP.put(CaptchaEnum.CaptchCacheMapEnum.ROTATE_ORIGINAL.getCode(), ROTATE_ORIGINAL_CACHE_MAP.keySet().toArray(new String[0]));
-        FILE_NAME_MAP.put(CaptchaEnum.CaptchCacheMapEnum.ROTATE_BLOCK.getCode(), ROTATE_BLOCK_CACHE_MAP.keySet().toArray(new String[0]));
-        FILE_NAME_MAP.put(CaptchaEnum.CaptchCacheMapEnum.PIC_CLICK.getCode(), PIC_CLICK_CACHE_MAP.keySet().toArray(new String[0]));
+        FILE_NAME_MAP.put(CaptchaEnum.CaptchaCacheKeyEnum.SLIDING_ORIGINAL.getCode(), SLIDING_ORIGINAL_CACHE_MAP.keySet().toArray(new String[0]));
+        FILE_NAME_MAP.put(CaptchaEnum.CaptchaCacheKeyEnum.SLIDING_BLOCK.getCode(), SLIDING_BLOCK_CACHE_MAP.keySet().toArray(new String[0]));
+        FILE_NAME_MAP.put(CaptchaEnum.CaptchaCacheKeyEnum.ROTATE_ORIGINAL.getCode(), ROTATE_ORIGINAL_CACHE_MAP.keySet().toArray(new String[0]));
+        FILE_NAME_MAP.put(CaptchaEnum.CaptchaCacheKeyEnum.ROTATE_BLOCK.getCode(), ROTATE_BLOCK_CACHE_MAP.keySet().toArray(new String[0]));
+        FILE_NAME_MAP.put(CaptchaEnum.CaptchaCacheKeyEnum.PIC_CLICK.getCode(), PIC_CLICK_CACHE_MAP.keySet().toArray(new String[0]));
 
         log.info("CaptchaImageUtil initCaptcha success, FILE_NAME_MAP: {}", JSON.toJSONString(FILE_NAME_MAP));
     }
@@ -319,7 +319,7 @@ public final class CaptchaImageUtil {
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getPicClickImage() {
-        return getBufferedImage(CaptchaEnum.CaptchCacheMapEnum.PIC_CLICK,PIC_CLICK_CACHE_MAP);
+        return getBufferedImage(CaptchaEnum.CaptchaCacheKeyEnum.PIC_CLICK,PIC_CLICK_CACHE_MAP);
     }
 
     /**
@@ -327,7 +327,7 @@ public final class CaptchaImageUtil {
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getSlidingImage() {
-        return getBufferedImage(CaptchaEnum.CaptchCacheMapEnum.SLIDING_ORIGINAL,SLIDING_ORIGINAL_CACHE_MAP);
+        return getBufferedImage(CaptchaEnum.CaptchaCacheKeyEnum.SLIDING_ORIGINAL,SLIDING_ORIGINAL_CACHE_MAP);
     }
 
     /**
@@ -335,7 +335,7 @@ public final class CaptchaImageUtil {
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getSlidingBlockImage() {
-        return getBufferedImage(CaptchaEnum.CaptchCacheMapEnum.SLIDING_BLOCK,SLIDING_BLOCK_CACHE_MAP);
+        return getBufferedImage(CaptchaEnum.CaptchaCacheKeyEnum.SLIDING_BLOCK,SLIDING_BLOCK_CACHE_MAP);
     }
 
     /**
@@ -343,7 +343,7 @@ public final class CaptchaImageUtil {
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getRotateImage() {
-        return getBufferedImage(CaptchaEnum.CaptchCacheMapEnum.ROTATE_ORIGINAL,ROTATE_ORIGINAL_CACHE_MAP);
+        return getBufferedImage(CaptchaEnum.CaptchaCacheKeyEnum.ROTATE_ORIGINAL,ROTATE_ORIGINAL_CACHE_MAP);
     }
 
     /**
@@ -351,17 +351,17 @@ public final class CaptchaImageUtil {
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getRotateBlockImage() {
-        return getBufferedImage(CaptchaEnum.CaptchCacheMapEnum.ROTATE_BLOCK,ROTATE_BLOCK_CACHE_MAP);
+        return getBufferedImage(CaptchaEnum.CaptchaCacheKeyEnum.ROTATE_BLOCK,ROTATE_BLOCK_CACHE_MAP);
     }
 
     /**
      * 获取图片对象 / Get image object
-     * @param captchCacheMapEnum 验证码缓存枚举 / Captcha cache enum
+     * @param cacheKey 验证码缓存枚举 / Captcha cache enum
      * @param cacheMap 验证码缓存映射 / Captcha cache map
      * @return BufferedImage 图片对象 / Image object
      */
-    private static BufferedImage getBufferedImage(CaptchaEnum.CaptchCacheMapEnum captchCacheMapEnum,Map<String, String> cacheMap) {
-        String[] strings = FILE_NAME_MAP.get(captchCacheMapEnum.getCode());
+    private static BufferedImage getBufferedImage(CaptchaEnum.CaptchaCacheKeyEnum cacheKey, Map<String, String> cacheMap) {
+        String[] strings = FILE_NAME_MAP.get(cacheKey.getCode());
         if (null == strings || strings.length == 0) {
             return null;
         }
@@ -375,7 +375,7 @@ public final class CaptchaImageUtil {
      * @return String 图片名称 / Image name
      */
     public static String getSlidingBlockString() {
-        String[] strings = FILE_NAME_MAP.get(CaptchaEnum.CaptchCacheMapEnum.SLIDING_BLOCK.getCode());
+        String[] strings = FILE_NAME_MAP.get(CaptchaEnum.CaptchaCacheKeyEnum.SLIDING_BLOCK.getCode());
         if (null == strings || strings.length == 0) {
             return null;
         }
@@ -388,7 +388,7 @@ public final class CaptchaImageUtil {
      * @return String 图片名称 / Image name
      */
     public static String getRotateBlockString() {
-        String[] strings = FILE_NAME_MAP.get(CaptchaEnum.CaptchCacheMapEnum.ROTATE_BLOCK.getCode());
+        String[] strings = FILE_NAME_MAP.get(CaptchaEnum.CaptchaCacheKeyEnum.ROTATE_BLOCK.getCode());
         if (null == strings || strings.length == 0) {
             return null;
         }
