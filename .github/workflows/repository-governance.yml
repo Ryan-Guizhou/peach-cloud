@@ -81,7 +81,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          mvn -B -ntp -Dapi.version=1.44 verify 2>&1 | tee maven-build.log
+          # Collect independent reactor failures in a single run; keep the nonzero exit status.
+          mvn -B -ntp --fail-at-end -Dapi.version=1.44 verify 2>&1 | tee maven-build.log
 
       # Use -am only. Sibling *-quickstart modules are selected by
       # scripts/resolve-maven-build-scope.mjs when autoconfigure/starter (or another
