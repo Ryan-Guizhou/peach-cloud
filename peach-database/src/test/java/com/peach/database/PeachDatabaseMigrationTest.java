@@ -70,12 +70,20 @@ class PeachDatabaseMigrationTest {
     }
     private Flyway flyway(DriverManagerDataSource source) { return PeachDatabaseAutoConfiguration.configure(Flyway.configure().dataSource(source)).load(); }
     private void migrate(DriverManagerDataSource source) { new PeachMigrationStrategy().migrate(flyway(source)); }
-    @Test void initializesCompleteFirstVersionAndKeepsRestartChanges() {
+    /**
+     * 验证机构维度首版种子完整，已移除的租户管理功能不再出现，并且重启不会覆盖开发数据。
+     */
+    @Test
+    void initializesCompleteFirstVersionAndKeepsRestartChanges() {
         var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
         assertEquals("1",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
-        assertEquals(27,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
-        assertEquals(257,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE",Integer.class));
+        assertEquals(26,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
+        assertEquals(246,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE",Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER WHERE ROUTER_CODE='RT0025'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FUNCTION WHERE FUNC_CODE='F0025'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE FUNC_CODE='F0025'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE WHERE FUNC_CODE='F0025'", Integer.class));
         assertEquals(4,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_CODE_RULE WHERE MAX_CODE_WIDTH=4",Integer.class));
         for(String spec:List.of("PEACH_MENU:MENU_CODE:M","PEACH_FUNCTION:FUNC_CODE:F","PEACH_ROUTER:ROUTER_CODE:RT","PEACH_ROLE:ROLE_CODE:RL")) {
             String[] p=spec.split(":");assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM "+p[0]+" WHERE "+p[1]+" NOT REGEXP '^"+p[2]+"[0-9]{4}$'",Integer.class));
@@ -83,7 +91,9 @@ class PeachDatabaseMigrationTest {
         assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE WHERE RESOURCE_CODE='POST:/api/auth/router/pageList'",Integer.class));
         assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_MENU m LEFT JOIN PEACH_FUNCTION f ON f.FUNC_CODE=m.FUNC_CODE WHERE m.FUNC_CODE IS NOT NULL AND f.FUNC_ID IS NULL",Integer.class));
         var generator=new com.peach.code.autoconfigure.PeachCodeGenerator(jdbc,new com.peach.code.autoconfigure.CodeProperties(),new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
-        for(String type:List.of("MENU","FUNCTION","ROUTER","ROLE")) assertTrue(generator.next(type).matches(Map.of("MENU","M","FUNCTION","F","ROUTER","RT","ROLE","RL").get(type)+"[0-9]{4}"));
+        for (String type : List.of("MENU", "FUNCTION", "ROUTER", "ROLE")) {
+            assertTrue(generator.next(type).matches(Map.of("MENU", "M", "FUNCTION", "F", "ROUTER", "RT", "ROLE", "RL").get(type) + "[0-9]{4}"));
+        }
         jdbc.update("UPDATE PEACH_CODE_RULE SET CURRENT_VALUE=9999 WHERE CODE_TYPE='MENU'");assertThrows(com.peach.code.CodeGeneratorException.class,()->generator.next("MENU"));
         jdbc.update("UPDATE PEACH_ROLE SET ROLE_NAME='Custom name'");migrate(source);assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE WHERE ROLE_NAME='Custom name'",Integer.class));
     }
@@ -91,12 +101,16 @@ class PeachDatabaseMigrationTest {
         var source=source();var jdbc=new JdbcTemplate(source);jdbc.execute("CREATE TABLE PEACH_USER(USER_ID INT)");assertThrows(Exception.class,()->migrate(source));
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()",Integer.class));
     }
-    @Test void rejectsLegacyHistoryRatherThanSkippingConsolidatedVersion() {
+    /**
+     * 拒绝旧版迁移历史，不通过跳过首版或删除当前数据继续启动。
+     */
+    @Test
+    void rejectsLegacyHistoryRatherThanSkippingConsolidatedVersion() {
         for(String type:List.of("BASELINE","JDBC")) {
             var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
             jdbc.update("UPDATE PEACH_FLYWAY_HISTORY SET VERSION='14',TYPE=?",type);
             assertThrows(Exception.class,()->migrate(source));
-            assertEquals(27,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
+            assertEquals(26,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
             assertEquals("14",jdbc.queryForObject("SELECT DISTINCT VERSION FROM PEACH_FLYWAY_HISTORY",String.class));
         }
     }
