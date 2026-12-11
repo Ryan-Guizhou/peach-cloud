@@ -48,12 +48,6 @@ public class LoginPermissionAssembler {
         Set<String> roleCodes = collectRoleCodes(roleList);
 
         if (roleCodes.isEmpty()) {
-            snapshot.setMenuList(List.of());
-            snapshot.setRouterList(List.of());
-            snapshot.setResourceList(List.of());
-            snapshot.setPermissionList(List.of());
-            snapshot.setApiResourceCodes(List.of());
-            snapshot.setButtonResourceCodes(List.of());
             return snapshot;
         }
 

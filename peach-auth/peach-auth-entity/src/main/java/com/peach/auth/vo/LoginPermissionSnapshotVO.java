@@ -24,23 +24,23 @@ public class LoginPermissionSnapshotVO implements Serializable {
     private static final long serialVersionUID = 2418093756241809375L;
 
     @Schema(description = "已授权角色列表")
-    private List<RoleVO> roleList;
+    private List<RoleVO> roleList = List.of();
 
     @Schema(description = "已授权菜单列表")
-    private List<MenuVO> menuList;
+    private List<MenuVO> menuList = List.of();
 
     @Schema(description = "已授权路由列表")
-    private List<RouterVO> routerList;
+    private List<RouterVO> routerList = List.of();
 
     @Schema(description = "已授权资源列表")
-    private List<AuthResourceVO> resourceList;
+    private List<AuthResourceVO> resourceList = List.of();
 
     @Schema(description = "按钮和 API 权限编码")
-    private List<String> permissionList;
+    private List<String> permissionList = List.of();
 
     @Schema(description = "API 资源编码")
-    private List<String> apiResourceCodes;
+    private List<String> apiResourceCodes = List.of();
 
     @Schema(description = "BUTTON 资源编码")
-    private List<String> buttonResourceCodes;
+    private List<String> buttonResourceCodes = List.of();
 }
