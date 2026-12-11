@@ -1,6 +1,5 @@
-package com.peach.auth.common.util;
+package com.peach.common;
 
-import cn.hutool.extra.spring.SpringUtil;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -87,7 +86,7 @@ public final class InstanceLazyLoader {
     public static <T> T getInstance(Class<T> clazz) {
         return getInstance(clazz, () -> {
             try {
-                return SpringUtil.getBean(clazz);
+                return SpringContextHolder.getBean(clazz);
             } catch (Exception e) {
                 throw new RuntimeException("Failed to create instance for class: " + clazz.getName(), e);
             }

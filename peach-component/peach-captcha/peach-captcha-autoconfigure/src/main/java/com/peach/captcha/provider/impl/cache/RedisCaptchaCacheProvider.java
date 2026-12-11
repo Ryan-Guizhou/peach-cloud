@@ -1,10 +1,10 @@
 package com.peach.captcha.provider.impl.cache;
 
-import cn.hutool.extra.spring.SpringUtil;
-import com.peach.captcha.service.CaptchaCacheService;
 import com.peach.captcha.constant.CaptchaEnum;
 import com.peach.captcha.provider.CaptchaCacheProvider;
+import com.peach.captcha.service.CaptchaCacheService;
 import com.peach.captcha.service.impl.cache.RedisCaptchaCacheService;
+import com.peach.common.SpringContextHolder;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
@@ -24,6 +24,6 @@ public class RedisCaptchaCacheProvider implements CaptchaCacheProvider {
 
     @Override
     public CaptchaCacheService createCaptchaCacheService() {
-        return new RedisCaptchaCacheService(SpringUtil.getBean(StringRedisTemplate.class));
+        return new RedisCaptchaCacheService(SpringContextHolder.getBean(StringRedisTemplate.class));
     }
 }
