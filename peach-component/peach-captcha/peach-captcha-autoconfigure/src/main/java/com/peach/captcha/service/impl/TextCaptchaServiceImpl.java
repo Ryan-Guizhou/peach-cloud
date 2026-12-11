@@ -38,6 +38,9 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
 
     private static final int IMAGE_HEIGHT = 60;
 
+    /**
+     * 复用安全随机数实例，用于选择验证码类型和生成图片噪点。
+     */
     private static final SecureRandom RANDOM = PeachSecureRandom.get();
 
     @Override
