@@ -1,5 +1,6 @@
 package com.peach.auth.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
@@ -93,7 +94,7 @@ public class AuthFunctionServiceImpl implements IAuthFunctionService {
 
     private AuthFunctionDO buildQuery(AuthFunctionQO authFunctionQO) {
         AuthFunctionDO authFunctionDO = new AuthFunctionDO();
-        if (authFunctionQO == null) {
+        if (ObjectUtil.isNull(authFunctionQO)) {
             return authFunctionDO;
         }
         authFunctionDO.setOrgId(authFunctionQO.getOrgId());

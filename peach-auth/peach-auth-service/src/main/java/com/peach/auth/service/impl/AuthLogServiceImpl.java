@@ -1,5 +1,6 @@
 package com.peach.auth.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
@@ -38,7 +39,7 @@ public class AuthLogServiceImpl implements IAuthLogService {
 
     @Override
     public void saveLog(AuthLogDO authLogDO) {
-        if (authLogDO == null) {
+        if (ObjectUtil.isNull(authLogDO)) {
             return;
         }
         if (StringUtil.isBlank(authLogDO.getLogId())) {
@@ -52,7 +53,7 @@ public class AuthLogServiceImpl implements IAuthLogService {
 
     private AuthLogDO buildQuery(AuthLogQO authLogQO) {
         AuthLogDO authLogDO = new AuthLogDO();
-        if (authLogQO == null) {
+        if (ObjectUtil.isNull(authLogQO)) {
             return authLogDO;
         }
         authLogDO.setOrgId(authLogQO.getOrgId());

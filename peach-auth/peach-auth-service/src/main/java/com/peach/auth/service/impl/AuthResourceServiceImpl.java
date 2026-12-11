@@ -1,5 +1,6 @@
 package com.peach.auth.service.impl;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
@@ -94,7 +95,7 @@ public class AuthResourceServiceImpl implements IAuthResourceService {
 
     private AuthResourceDO buildQuery(AuthResourceQO authResourceQO) {
         AuthResourceDO authResourceDO = new AuthResourceDO();
-        if (authResourceQO == null) {
+        if (ObjectUtil.isNull(authResourceQO)) {
             return authResourceDO;
         }
         authResourceDO.setOrgId(authResourceQO.getOrgId());

@@ -1,5 +1,6 @@
 package com.peach.log.core;
 
+import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
@@ -85,7 +86,7 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
                 () -> new BusinessException("Login context is missing"));
         userOperLogDO.setOrgId(actor.getOrgId());
 
-        if (userOperLogQO == null) {
+        if (ObjectUtil.isNull(userOperLogQO)) {
             return userOperLogDO;
         }
         userOperLogDO.setOptTypeCode(userOperLogQO.getOptTypeCode());

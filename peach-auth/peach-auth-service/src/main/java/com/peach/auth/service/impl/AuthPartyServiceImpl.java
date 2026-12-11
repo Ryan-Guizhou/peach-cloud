@@ -1,6 +1,7 @@
 package com.peach.auth.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.util.ObjectUtil;
 import com.peach.auth.dao.AuthPartyDao;
 import com.peach.auth.dto.UserRoleAuthDTO;
 import com.peach.auth.entity.AuthPartyDO;
@@ -91,7 +92,7 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
 
     private AuthPartyDO buildQuery(AuthPartyQO authPartyQO) {
         AuthPartyDO authPartyDO = new AuthPartyDO();
-        if (authPartyQO == null) {
+        if (ObjectUtil.isNull(authPartyQO)) {
             return authPartyDO;
         }
         authPartyDO.setOrgId(authPartyQO.getOrgId());
