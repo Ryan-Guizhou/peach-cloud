@@ -20,10 +20,10 @@ rules:
     requirement: |
       与 mybatis.column-grid 使用同一网格。删除其中一个字段后，按剩余字段顺序重排，每行重新排满 4 个，列起点仍是 8、58、108、158，槽宽仍是 50。不保留被删字段的空槽，不把剩余字段改成单空格分隔，也不把整段收成每行一个字段。
     good: |
-      ROLE_ID,                                          TENANT_ID,                                        ORG_ID,                                           ROLE_CODE,
-      ROLE_NAME,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE
+      ROLE_ID,                                          ORG_ID,                                           ROLE_CODE,                                        ROLE_NAME,
+      ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE
     bad: |
-      ROLE_ID, TENANT_ID, ORG_ID, ROLE_CODE, ROLE_NAME, ROLE_SCOPE, ROLE_TYPE, IS_DELETE
+      ROLE_ID, ORG_ID, ROLE_CODE, ROLE_NAME, ROLE_DESC, ROLE_SCOPE, ROLE_TYPE, IS_DELETE
   - id: format.keep-indent-and-comments
     severity: required
     summary: POM 和 Java 的注释与缩进都不能删
@@ -41,11 +41,11 @@ rules:
       </dependencies>
 
       /**
-       * 按租户生成下一个角色编码。
-       * @param tenantId 租户 ID
+       * 按机构生成下一个角色编码。
+       * @param orgId 机构 ID
        * @return 角色编码
        */
-      String nextRoleCode(String tenantId);
+      String nextRoleCode(String orgId);
     bad: |
       <dependencies>
       <dependency>
@@ -55,6 +55,6 @@ rules:
       </dependencies>
 
       /**
-      * 按租户生成下一个角色编码。
+      * 按机构生成下一个角色编码。
       */
-          String nextRoleCode(String tenantId);
+          String nextRoleCode(String orgId);

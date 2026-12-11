@@ -25,7 +25,6 @@ export interface CrudEndpoint {
 }
 
 export interface RoleFunctionAuthRequest {
-  tenantId: string
   orgId: string
   partyCode: string
   funcCodeList: string[]
@@ -39,14 +38,12 @@ export interface RoleResourceItem {
 }
 
 export interface RoleResourceAuthRequest {
-  tenantId: string
   orgId: string
   partyCode: string
   resourceList: RoleResourceItem[]
 }
 
 export interface UserRoleAuthRequest {
-  tenantId: string
   orgId: string
   userCode: string
   roleCodeList: string[]
@@ -88,7 +85,7 @@ export async function deleteById(
   unwrapApiResponse(data)
 }
 
-export async function switchContext(request: { tenantId: string; orgId: string }): Promise<LoginInfo> {
+export async function switchContext(request: { orgId: string }): Promise<LoginInfo> {
   const { data } = await http.post<ApiResponse<LoginInfo>>('/auth/switchContext', request)
   return unwrapApiResponse(data, '切换机构失败', { requireData: true })
 }

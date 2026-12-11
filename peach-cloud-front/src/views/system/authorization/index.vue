@@ -59,7 +59,6 @@ const formState = reactive({
   userCode: '',
 })
 
-const tenantId = computed(() => authStore.session?.tenantId ?? '')
 const orgId = computed(() => authStore.session?.orgId ?? '')
 
 const canSaveRoleAuth = computed(() => hasPermission('authorization:update'))
@@ -110,7 +109,6 @@ const resourceColumns = [
 
 function buildScopeQuery(extra: DataRecord = {}): DataRecord {
   return {
-    tenantId: tenantId.value,
     orgId: orgId.value,
     pageNum: 1,
     pageSize: 500,
@@ -139,7 +137,6 @@ async function loadRoleAuth() {
   loading.value = true
   try {
     const query: DataRecord = {
-      tenantId: tenantId.value,
       orgId: orgId.value,
       partyCode: formState.partyCode,
     }
@@ -168,7 +165,6 @@ async function loadUserRoles() {
   loading.value = true
   try {
     const records = await fetchUserRoles({
-      tenantId: tenantId.value,
       orgId: orgId.value,
       partyCode: formState.userCode,
       partyType: 'USER',
@@ -196,13 +192,11 @@ async function saveRoleAuth() {
   try {
     const selectedResources = resourceTableData.value.filter(item => selectedResourceKeys.value.includes(item.key))
     await saveRoleFunctions({
-      tenantId: tenantId.value,
       orgId: orgId.value,
       partyCode: formState.partyCode,
       funcCodeList: selectedFuncCodes.value,
     })
     await saveRoleResources({
-      tenantId: tenantId.value,
       orgId: orgId.value,
       partyCode: formState.partyCode,
       resourceList: selectedResources.map((item): RoleResourceItem => ({
@@ -232,7 +226,6 @@ async function saveUserRoleBinding() {
   saving.value = true
   try {
     await saveUserRoles({
-      tenantId: tenantId.value,
       orgId: orgId.value,
       userCode: formState.userCode,
       roleCodeList: selectedUserRoleCodes.value,
@@ -294,7 +287,7 @@ onMounted(async () => {
               </a-col>
               <a-col :xs="24" :md="8">
                 <a-form-item label="当前上下文">
-                  <a-input :value="`${tenantId || '-'} / ${orgId || '-'}`" disabled />
+                  <a-input :value="orgId || '-'" disabled />
                 </a-form-item>
               </a-col>
             </a-row>

@@ -24,10 +24,6 @@ public class RoleFunctionAuthDTO implements Serializable {
     @Serial
     private static final long serialVersionUID = 6984993053452352110L;
 
-    @Schema(description = "租户ID")
-    @NotBlank(message = "Tenant id must not be blank")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     @NotBlank(message = "Organization id must not be blank")
     private String orgId;
@@ -35,8 +31,6 @@ public class RoleFunctionAuthDTO implements Serializable {
     @Schema(description = "角色编码")
     @NotBlank(message = "Role code must not be blank")
     private String partyCode;
-
-
 
     @Schema(description = "功能编码列表")
     private List<String> funcCodeList;

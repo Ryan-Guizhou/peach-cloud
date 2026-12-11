@@ -18,7 +18,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class BloomFilterProperties {
 
     /**
-     * Redis key 前缀，便于多租户或多应用隔离
+     * Redis key 前缀，便于多应用隔离
      */
     private String keyPrefix = "bloom";
 

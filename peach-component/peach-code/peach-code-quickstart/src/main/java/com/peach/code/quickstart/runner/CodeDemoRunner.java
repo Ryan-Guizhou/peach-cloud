@@ -8,17 +8,15 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 /**
- * 启动后演示 {@code CodeGenerator} 的顺序发号与租户/类型隔离。
+ * 启动后演示 {@code CodeGenerator} 的顺序发号与按类型隔离。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:55
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "quickstart.code.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
@@ -42,10 +40,9 @@ public class CodeDemoRunner implements ApplicationRunner {
     }
 
     private void runIsolationDemo() {
-        log.info("=== tenant/type isolation demo ===");
-        String t001Menu = isolatedCodeExample.next("T001", "MENU");
-        String t001Role = isolatedCodeExample.next("T001", "ROLE");
-        String t002Menu = isolatedCodeExample.next("T002", "MENU");
-        log.info("isolation t001Menu={}, t001Role={}, t002Menu={}", t001Menu, t001Role, t002Menu);
+        log.info("=== type isolation demo ===");
+        String menu = isolatedCodeExample.next("MENU");
+        String role = isolatedCodeExample.next("ROLE");
+        log.info("isolation menu={}, role={}", menu, role);
     }
 }

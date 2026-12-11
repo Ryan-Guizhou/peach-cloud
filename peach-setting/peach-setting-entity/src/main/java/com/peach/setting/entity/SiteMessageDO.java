@@ -40,10 +40,6 @@ public class SiteMessageDO extends PeachDO implements Serializable {
     @Schema(description = "消息编码")
     private String messageCode;
 
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Column(name = "ORG_ID")
     @Schema(description = "机构ID")
     private String orgId;

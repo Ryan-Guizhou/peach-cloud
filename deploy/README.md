@@ -275,7 +275,7 @@ peach-openfeign-sentinel-degrade-rules.json
 | `Ports are not available` | 宿主机端口是否被占用 | 修改 `.env` 中对应 `*_HOST_PORT` 或 `NGINX_HTTP_PORT` |
 | MySQL 认证失败 | `runtime/data/mysql` 是否已有旧密码 | 改回旧密码；只有数据可丢时再执行 `clean:data` |
 | MySQL 表名大小写异常 | `lower_case_table_names` 是否为 `1` | 该参数必须在数据目录初始化前生效；数据可丢时重建 |
-| 初始化菜单、用户、租户缺失 | `sql/INIT.sql` 是否导入 | 执行 `./peach.sh mysql:init` |
+| 初始化菜单、用户、机构缺失 | `sql/INIT.sql` 是否导入 | 执行 `./peach.sh mysql:init` |
 | Nacos 配置为空 | namespace、group 是否与 `.env` 一致 | 执行 `./peach.sh nacos:import`，再重启相关服务 |
 | 业务日志持续出现 `Client not connected, current status:STARTING`，并连接 `127.0.0.1:9848` | Sentinel Nacos 数据源是否缺少 `server-addr` | 重新导入最新 `peach-openfeign.yml`，确认服务容器中的 `NACOS_SERVER_ADDR` 正确，然后重启对应服务 |
 | PowerShell 导入提示私密文件不存在或字段缺失 | `nacos/import-nacos.private.json` 是否存在、字段名是否与模板占位符一致 | 创建或补全私密文件；不要将其提交到 Git |

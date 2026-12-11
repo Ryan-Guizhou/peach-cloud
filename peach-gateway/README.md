@@ -13,8 +13,8 @@
 提供能力：
 
 - Spring Cloud Gateway HTTP 与 WebSocket 路由。
-- 多维度、多算法分布式限流：Global、IP、URI、IP_URI、Tenant、Tenant_URI；支持固定窗口、滑动窗口日志、滑动窗口计数器、令牌桶、漏桶和 GCRA。
-- Nacos 限流规则热刷新、可信代理 IP 解析、Token Session 租户隔离、限流白名单/黑名单和 Redis 故障策略。
+- 多维度、多算法分布式限流：Global、IP、URI、IP_URI；支持固定窗口、滑动窗口日志、滑动窗口计数器、令牌桶、漏桶和 GCRA。
+- Nacos 限流规则热刷新、可信代理 IP 解析、限流白名单/黑名单和 Redis 故障策略。
 - 429 标准限流响应头、低基数 Micrometer 指标和真实 Redis 并发集成测试。
 - OSS Lua 脚本精确主机/端口白名单、DNS 解析地址校验与连接固定、SHA-256、受限单 Key 脚本契约和 readiness 指标。
 - Nacos 服务发现和 Nacos 配置导入。
@@ -80,7 +80,7 @@
 | `-300` | `GatewayRequestGlobalFilter` | 生成并传递请求 ID |
 | `-250` | `GatewayRiskControlGlobalFilter` | 执行基础风控 |
 | `-200` | `GatewayAuthorizationGlobalFilter` | 执行 Sa-Token 登录校验 |
-| `-175` | `GatewayRateLimitGlobalFilter` | 使用可信 IP 和 Token Session 租户上下文执行限流 |
+| `-175` | `GatewayRateLimitGlobalFilter` | 使用可信客户端 IP 执行限流 |
 | `-150` | `GatewaySameTokenGlobalFilter` | 注入 Same-Token |
 | `Ordered.LOWEST_PRECEDENCE` | `GatewayAccessLogGlobalFilter` | 请求结束后记录访问日志 |
 
@@ -183,7 +183,7 @@ peach:gateway:risk-control:blocked-ip:
 - 网关必须与业务服务保持 Sa-Token Redis key、`sa-token.token-name` 和 Session 序列化契约一致。
 - 公开端点列表由网关独立维护，不会自动同步业务服务配置。
 - Redis 动态黑名单查询失败时降级放行，并记录英文 WARN 日志。
-- 限流默认关闭。算法、租户身份、Lua 加载、白名单/黑名单和 FAIL_OPEN / FAIL_CLOSED 见 [限流 Guide](../docs/gateway-limit-guide.md)。
+- 限流默认关闭。算法、Lua 加载、白名单/黑名单和 FAIL_OPEN / FAIL_CLOSED 见 [限流 Guide](../docs/gateway-limit-guide.md)。
 - Same-Token 只对非公开端点注入；未登录公开请求不会依赖服务间凭证。
 
 ## 构建与验证
@@ -215,7 +215,6 @@ git diff --check -- peach-gateway
 | 风控未生效 | `peach.gateway.risk-control.enabled` 和公开端点匹配 | 确认 Nacos 已开启风控，且路径未命中公开端点 |
 | 返回 `429` | 命中的规则、算法、限额和 `Retry-After` | 检查 Nacos `peach.gateway.rate-limit.rules` 的 scope、paths、methods、priority 和算法参数 |
 | 返回 `503` | Redis 连接、Lua 脚本加载、`failure-mode` | 检查 `peach.redis.*`、Lettuce 响应式连接、OSS SHA-256；确认是否预期使用 FAIL_CLOSED |
-| 租户限流返回 `401` | 当前 token 的 Token Session 是否包含 `tenantId` | 重新登录或调用租户切换接口刷新 Token Session；不要通过请求头传租户 ID |
 
 
 ## 项目约定

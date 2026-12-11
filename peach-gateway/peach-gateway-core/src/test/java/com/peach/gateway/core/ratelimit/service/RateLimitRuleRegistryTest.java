@@ -31,13 +31,13 @@ class RateLimitRuleRegistryTest {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.setRules(List.of(rule("global", RateLimitScope.GLOBAL)));
         properties.setAllowlistIps(List.of("192.0.2.10"));
-        properties.setDenylistTenants(List.of("tenant-blocked"));
+        properties.setDenylistIps(List.of("192.0.2.20"));
 
         RateLimitRuleRegistry registry = new RateLimitRuleRegistry(properties);
 
         assertThat(registry.getSnapshot().rules()).hasSize(1);
         assertThat(registry.getSnapshot().allowlistIps()).containsExactly("192.0.2.10");
-        assertThat(registry.getSnapshot().denylistTenants()).containsExactly("tenant-blocked");
+        assertThat(registry.getSnapshot().denylistIps()).containsExactly("192.0.2.20");
         assertThatThrownBy(() -> registry.getSnapshot().allowlistIps().add("192.0.2.11"))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
@@ -79,7 +79,6 @@ class RateLimitRuleRegistryTest {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.setEnabled(true);
         properties.setFailureMode(GatewayRateLimitProperties.FailureMode.FAIL_OPEN);
-        properties.setRequireTenantContext(false);
         properties.setMaxMatchedRulesPerRequest(16);
         properties.setTrustedProxies(List.of("10.0.0.0/8"));
 
@@ -87,7 +86,6 @@ class RateLimitRuleRegistryTest {
 
         assertThat(snapshot.enabled()).isTrue();
         assertThat(snapshot.failureMode()).isEqualTo(GatewayRateLimitProperties.FailureMode.FAIL_OPEN);
-        assertThat(snapshot.requireTenantContext()).isFalse();
         assertThat(snapshot.maxMatchedRulesPerRequest()).isEqualTo(16);
         assertThat(snapshot.trustedProxies()).containsExactly("10.0.0.0/8");
     }

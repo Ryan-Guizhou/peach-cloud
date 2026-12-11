@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * 验证公开 {@link CodeGenerator} 的顺序发号、租户/前缀隔离与非法参数拒绝。
+ * 验证公开 {@link CodeGenerator} 的顺序发号、按类型隔离与非法参数拒绝。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -38,7 +38,7 @@ class CodeCapabilityTest {
     }
 
     @Test
-    void shouldAllocateSequentialCodesForSameTenantAndPrefix() {
+    void shouldAllocateSequentialCodesForTheSameType() {
         String first = sequentialCodeExample.nextMenu();
         String second = sequentialCodeExample.nextMenu();
 
@@ -47,29 +47,27 @@ class CodeCapabilityTest {
     }
 
     @Test
-    void shouldIsolateSequencesByTenantAndPrefix() {
-        String t001Menu = isolatedCodeExample.next("T001", "MENU");
-        String t001Notice = isolatedCodeExample.next("T001", "ROLE");
-        String t002Menu = isolatedCodeExample.next("T002", "MENU");
+    void shouldIsolateSequencesByType() {
+        String menu = isolatedCodeExample.next("MENU");
+        String role = isolatedCodeExample.next("ROLE");
 
-        assertThat(t001Menu).isEqualTo("M00001");
-        assertThat(t001Notice).isEqualTo("R00001");
-        assertThat(t002Menu).isEqualTo("M00001");
+        assertThat(menu).isEqualTo("M00001");
+        assertThat(role).isEqualTo("R00001");
     }
 
     @Test
-    void shouldRejectIllegalTenantOrPrefix() {
-        assertThatThrownBy(() -> isolatedCodeExample.next("T001*", "MENU"))
+    void shouldRejectIllegalType() {
+        assertThatThrownBy(() -> isolatedCodeExample.next("MENU*"))
                 .isInstanceOf(CodeGeneratorException.class)
-                .hasMessageContaining("tenantId");
-        assertThatThrownBy(() -> isolatedCodeExample.next("T001", "MENU_X"))
+                .hasMessageContaining("codeType");
+        assertThatThrownBy(() -> isolatedCodeExample.next("MENU_X"))
                 .isInstanceOf(CodeGeneratorException.class)
                 .hasMessageContaining("codeType");
     }
 
     @Test
     void resourceAndFunctionUseStableTypesAndDefaultPrefixes() {
-        assertThat(isolatedCodeExample.next("T001", "RESOURCE")).isEqualTo("RES00001");
-        assertThat(isolatedCodeExample.next("T001", "FUNCTION")).isEqualTo("F00001");
+        assertThat(isolatedCodeExample.next("RESOURCE")).isEqualTo("RES00001");
+        assertThat(isolatedCodeExample.next("FUNCTION")).isEqualTo("F00001");
     }
 }

@@ -24,7 +24,7 @@ defineProps<{
       </div>
 
       <ul class="hero-features" aria-label="平台能力">
-        <li><strong>统一身份</strong><span>管理账户、租户和机构，协同处理日常工作。</span></li>
+        <li><strong>统一身份</strong><span>管理账户与机构，协同处理日常工作。</span></li>
         <li><strong>权限管理</strong><span>通过角色与功能授权，访问属于你的业务空间。</span></li>
         <li><strong>运行与审计</strong><span>查看任务执行与操作记录，让工作有迹可循。</span></li>
       </ul>

@@ -10,5 +10,5 @@ package com.peach.code.autoconfigure;
 interface CodeSequenceCoordinator {
 
     /** 返回大于持久水位的候选值；调用者必须持久化提交后才能向业务暴露。 */
-    long next(String tenantId, String codeType, long durable, long maximum);
+    long next(String codeType, long durable, long maximum);
 }

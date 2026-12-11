@@ -25,9 +25,6 @@ public class NoticeReadRecordQO extends PeachEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = -4904777896920772793L;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 

@@ -19,13 +19,12 @@ const router = useRouter()
 const authStore = useAuthStore()
 const webSocketStore = useWebSocketStore()
 const isSwitching = ref(false)
-const selectedOrgKey = ref(`${authStore.session?.tenantId ?? ''}:${authStore.session?.orgId ?? ''}`)
+const selectedOrgKey = ref(authStore.session?.orgId ?? '')
 
 const menuGroups = computed(() => buildMenuGroups(authStore.loginInfo))
 const userOrgOptions = computed(() => (authStore.loginInfo?.userOrgList ?? []).map(item => ({
-  label: `${item.tenantName ?? item.tenantCode ?? '租户'} / ${item.orgName ?? item.orgCode ?? '机构'}`,
-  value: `${item.tenantId ?? ''}:${item.orgId ?? ''}`,
-  tenantId: item.tenantId ?? '',
+  label: `${item.orgName ?? item.orgCode ?? '机构'}`,
+  value: item.orgId ?? '',
   orgId: item.orgId ?? '',
 })))
 
@@ -51,7 +50,6 @@ async function handleSwitchContext(value: unknown) {
   isSwitching.value = true
   try {
     const loginInfo = await switchContext({
-      tenantId: option.tenantId,
       orgId: option.orgId,
     })
     authStore.replaceLoginInfo(loginInfo)
@@ -60,7 +58,7 @@ async function handleSwitchContext(value: unknown) {
     await router.replace('/workspace')
   } catch (error: unknown) {
     message.error(error instanceof Error ? error.message : '切换机构失败')
-    selectedOrgKey.value = `${authStore.session.tenantId}:${authStore.session.orgId}`
+    selectedOrgKey.value = authStore.session.orgId
   } finally {
     isSwitching.value = false
   }

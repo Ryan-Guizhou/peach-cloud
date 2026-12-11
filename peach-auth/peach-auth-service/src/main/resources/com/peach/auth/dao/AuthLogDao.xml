@@ -2,36 +2,33 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.AuthLogDao">
     <sql id="allColumn">
-        LOG_ID,                                           TENANT_ID,                                        ORG_ID,                                           OPERATOR_USER_ID,
-        OPERATOR_CODE,                                    OPERATOR_NAME,                                    USER_ID,                                          USER_CODE,
-        USER_NAME,                                        AUTH_DESCRIBE,                                    OPERAT_TIME
+        LOG_ID,                                           ORG_ID,                                           OPERATOR_USER_ID,                                 OPERATOR_CODE,
+        OPERATOR_NAME,                                    USER_ID,                                          USER_CODE,                                        USER_NAME,
+        AUTH_DESCRIBE,                                    OPERAT_TIME
     </sql>
 
     <sql id="allColumnAlias">
-        LOG_ID as logId,                                  TENANT_ID as tenantId,                            ORG_ID as orgId,                                  OPERATOR_USER_ID as operatorUserId,
-        OPERATOR_CODE as operatorCode,                    OPERATOR_NAME as operatorName,                    USER_ID as userId,                                USER_CODE as userCode,
-        USER_NAME as userName,                            AUTH_DESCRIBE as authDescribe,                    OPERAT_TIME as operatTime
+        LOG_ID as logId,                                  ORG_ID as orgId,                                  OPERATOR_USER_ID as operatorUserId,               OPERATOR_CODE as operatorCode,
+        OPERATOR_NAME as operatorName,                    USER_ID as userId,                                USER_CODE as userCode,                            USER_NAME as userName,
+        AUTH_DESCRIBE as authDescribe,                    OPERAT_TIME as operatTime
     </sql>
 
     <sql id="allColumnValue">
-        #{logId,jdbcType=VARCHAR},                        #{tenantId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                        #{operatorUserId,jdbcType=VARCHAR},
-        #{operatorCode,jdbcType=VARCHAR},                 #{operatorName,jdbcType=VARCHAR},                 #{userId,jdbcType=VARCHAR},                       #{userCode,jdbcType=VARCHAR},
-        #{userName,jdbcType=VARCHAR},                     #{authDescribe,jdbcType=VARCHAR},                 #{operatTime,jdbcType=VARCHAR}
+        #{logId,jdbcType=VARCHAR},                        #{orgId,jdbcType=VARCHAR},                        #{operatorUserId,jdbcType=VARCHAR},               #{operatorCode,jdbcType=VARCHAR},
+        #{operatorName,jdbcType=VARCHAR},                 #{userId,jdbcType=VARCHAR},                       #{userCode,jdbcType=VARCHAR},                     #{userName,jdbcType=VARCHAR},
+        #{authDescribe,jdbcType=VARCHAR},                 #{operatTime,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="itemAllColumnValue">
-        #{item.logId,jdbcType=VARCHAR},                   #{item.tenantId,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},                   #{item.operatorUserId,jdbcType=VARCHAR},
-        #{item.operatorCode,jdbcType=VARCHAR},            #{item.operatorName,jdbcType=VARCHAR},            #{item.userId,jdbcType=VARCHAR},                  #{item.userCode,jdbcType=VARCHAR},
-        #{item.userName,jdbcType=VARCHAR},                #{item.authDescribe,jdbcType=VARCHAR},            #{item.operatTime,jdbcType=VARCHAR}
+        #{item.logId,jdbcType=VARCHAR},                   #{item.orgId,jdbcType=VARCHAR},                   #{item.operatorUserId,jdbcType=VARCHAR},          #{item.operatorCode,jdbcType=VARCHAR},
+        #{item.operatorName,jdbcType=VARCHAR},            #{item.userId,jdbcType=VARCHAR},                  #{item.userCode,jdbcType=VARCHAR},                #{item.userName,jdbcType=VARCHAR},
+        #{item.authDescribe,jdbcType=VARCHAR},            #{item.operatTime,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="tenantId != null and tenantId != ''">
-                TENANT_ID = #{tenantId,jdbcType=VARCHAR},
-            </if>
             <if test="orgId != null and orgId != ''">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
@@ -65,9 +62,6 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="tenantId != null and tenantId != ''">
-                TENANT_ID,
-            </if>
             <if test="orgId != null and orgId != ''">
                 ORG_ID,
             </if>
@@ -100,9 +94,6 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="tenantId != null and tenantId != ''">
-                #{tenantId,jdbcType=VARCHAR},
-            </if>
             <if test="orgId != null and orgId != ''">
                 #{orgId,jdbcType=VARCHAR},
             </if>
@@ -136,9 +127,6 @@
     <sql id="allColumnCond">
         <if test="logId != null and logId != ''">
             AND LOG_ID = #{logId,jdbcType=VARCHAR}
-        </if>
-        <if test="tenantId != null and tenantId != ''">
-            AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
         </if>
         <if test="orgId != null and orgId != ''">
             AND ORG_ID = #{orgId,jdbcType=VARCHAR}
@@ -217,7 +205,7 @@
     <update id="updateById" parameterType="com.peach.auth.entity.AuthLogDO">
         UPDATE PEACH_AUTH_LOG SET
             <include refid="allColumnSet" />
-        WHERE LOG_ID =  #{logId,jdbcType=VARCHAR}
+        WHERE LOG_ID =                                    #{logId,jdbcType=VARCHAR}
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.auth.entity.AuthLogDO">

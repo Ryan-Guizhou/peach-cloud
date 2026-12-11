@@ -25,9 +25,6 @@ public class SiteMessageQO extends PeachEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = -9185963718739315406L;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 

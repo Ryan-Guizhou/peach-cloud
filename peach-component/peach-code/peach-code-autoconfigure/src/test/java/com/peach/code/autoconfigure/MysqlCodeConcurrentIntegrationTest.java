@@ -68,22 +68,21 @@ class MysqlCodeConcurrentIntegrationTest {
                 MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
         jdbc = new JdbcTemplate(dataSource);
         jdbc.execute("CREATE TABLE IF NOT EXISTS PEACH_CODE_RULE ("
-                + "TENANT_ID VARCHAR(32) NOT NULL,"
                 + "CODE_TYPE VARCHAR(32) NOT NULL,"
                 + "CODE_PREFIX VARCHAR(32) NOT NULL,"
                 + "MAX_CODE_WIDTH INT NOT NULL,"
                 + "CURRENT_VALUE BIGINT NOT NULL,"
                 + "STATUS VARCHAR(16) NOT NULL,"
                 + "MODIFY_TIME VARCHAR(23),"
-                + "PRIMARY KEY (TENANT_ID, CODE_TYPE)"
+                + "PRIMARY KEY (CODE_TYPE)"
                 + ") ENGINE=InnoDB");
         jdbc.execute("DROP TRIGGER IF EXISTS PEACH_CODE_FAIL_UPDATE");
-        jdbc.execute("CREATE TABLE IF NOT EXISTS PEACH_CODE_ISSUED(TENANT_ID VARCHAR(32),CODE_TYPE VARCHAR(32),"
-                + "CODE_VALUE VARCHAR(64),SEQUENCE_VALUE BIGINT,CREATED_TIME VARCHAR(23),PRIMARY KEY(TENANT_ID,CODE_VALUE)) ENGINE=InnoDB");
+        jdbc.execute("CREATE TABLE IF NOT EXISTS PEACH_CODE_ISSUED(CODE_TYPE VARCHAR(32),"
+                + "CODE_VALUE VARCHAR(64),SEQUENCE_VALUE BIGINT,CREATED_TIME VARCHAR(23),PRIMARY KEY(CODE_VALUE)) ENGINE=InnoDB");
         jdbc.update("DELETE FROM PEACH_CODE_ISSUED");
         jdbc.update("DELETE FROM PEACH_CODE_RULE");
-        jdbc.update("INSERT INTO PEACH_CODE_RULE(TENANT_ID,CODE_TYPE,CODE_PREFIX,MAX_CODE_WIDTH,CURRENT_VALUE,STATUS)"
-                        + " VALUES ('T001','MENU','M',5,0,'ENABLE')");
+        jdbc.update("INSERT INTO PEACH_CODE_RULE(CODE_TYPE,CODE_PREFIX,MAX_CODE_WIDTH,CURRENT_VALUE,STATUS)"
+                        + " VALUES ('MENU','M',5,0,'ENABLE')");
         transactionManager = new DataSourceTransactionManager(dataSource);
         redisConnection = new LettuceConnectionFactory(REDIS.getHost(), REDIS.getMappedPort(6379));
         redisConnection.afterPropertiesSet();
@@ -112,7 +111,7 @@ class MysqlCodeConcurrentIntegrationTest {
                     if (!start.await(20, TimeUnit.SECONDS)) {
                         throw new IllegalStateException("MySQL concurrency gate timeout");
                     }
-                    return instance.next("T001", "menu");
+                    return instance.next("menu");
                 }));
             }
             start.countDown();
@@ -124,43 +123,43 @@ class MysqlCodeConcurrentIntegrationTest {
             for (int i = 1; i <= count; i++) {
                 assertThat(allocated).contains(String.format("M%05d", i));
             }
-            Long stored = jdbc.queryForObject("SELECT CURRENT_VALUE FROM PEACH_CODE_RULE WHERE TENANT_ID='T001' AND CODE_TYPE='MENU'", Long.class);
+            Long stored = jdbc.queryForObject("SELECT CURRENT_VALUE FROM PEACH_CODE_RULE WHERE CODE_TYPE='MENU'", Long.class);
             assertThat(stored).isEqualTo((long) count);
         }
     }
 
     @Test
     void injectedDatabaseUpdateFailureMustNotReturnASequenceOrFallbackToRedis() {
-        assertThat(first.next("T001", "MENU")).isEqualTo("M00001");
+        assertThat(first.next("MENU")).isEqualTo("M00001");
         jdbc.execute("CREATE TRIGGER PEACH_CODE_FAIL_UPDATE BEFORE UPDATE ON PEACH_CODE_RULE "
                 + "FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected allocation outage'");
         try {
-            assertThatThrownBy(() -> second.next("T001", "MENU"))
+            assertThatThrownBy(() -> second.next("MENU"))
                     .isInstanceOf(CodeGeneratorException.class);
             assertThat(jdbc.queryForObject("SELECT CURRENT_VALUE FROM PEACH_CODE_RULE", Long.class)).isEqualTo(1L);
         } finally {
             jdbc.execute("DROP TRIGGER IF EXISTS PEACH_CODE_FAIL_UPDATE");
         }
         // Failed SQL reservation advanced only Redis; recovering allocation persists that ahead watermark.
-        assertThat(second.next("T001", "MENU")).isEqualTo("M00003");
+        assertThat(second.next("MENU")).isEqualTo("M00003");
     }
 
     @Test
     void redisLossAndMysqlOnlyInstanceKeepOneDurableSequence() {
-        assertThat(first.next("T001", "MENU")).isEqualTo("M00001");
+        assertThat(first.next("MENU")).isEqualTo("M00001");
         redis.delete(redis.keys("peach:code:sequence:v2:*"));
-        assertThat(second.next("T001", "MENU")).isEqualTo("M00002");
+        assertThat(second.next("MENU")).isEqualTo("M00002");
         var mysqlOnly = new PeachCodeGenerator(jdbc, new CodeProperties(), transactionManager);
-        assertThat(mysqlOnly.next("T001", "MENU")).isEqualTo("M00003");
-        assertThat(first.next("T001", "MENU")).isEqualTo("M00004");
+        assertThat(mysqlOnly.next("MENU")).isEqualTo("M00003");
+        assertThat(first.next("MENU")).isEqualTo("M00004");
     }
 
     @Test
     void changedMysqlRulesAndResetWatermarkNeverRewriteOrReuseIssuedCodes() {
-        assertThat(first.next("T001", "MENU")).isEqualTo("M00001");
+        assertThat(first.next("MENU")).isEqualTo("M00001");
         jdbc.update("UPDATE PEACH_CODE_RULE SET CODE_PREFIX='NAV',MAX_CODE_WIDTH=3,CURRENT_VALUE=0");
         redis.delete(redis.keys("peach:code:sequence:v2:*"));
-        assertThat(second.next("T001", "MENU")).isEqualTo("NAV002");
+        assertThat(second.next("MENU")).isEqualTo("NAV002");
         assertThat(jdbc.queryForList("SELECT CODE_VALUE FROM PEACH_CODE_ISSUED", String.class))
                 .containsExactlyInAnyOrder("M00001", "NAV002");
     }

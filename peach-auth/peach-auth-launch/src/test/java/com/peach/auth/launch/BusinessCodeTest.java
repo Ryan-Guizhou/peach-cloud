@@ -19,12 +19,13 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 /**
- * 四类业务编码生成、不可变性和菜单隔离回归。
+ * 四类业务编码生成、不可变性和菜单访问边界回归。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/23 22:00
  */
 class BusinessCodeTest {
+
     @Mock MenuDao menus;
     @Mock FunctionDao functions;
     @Mock RoleDao roles;
@@ -34,37 +35,50 @@ class BusinessCodeTest {
     @InjectMocks FunctionServiceImpl functionService;
     @InjectMocks RoleServiceImpl roleService;
     AutoCloseable mocks;
+
     @BeforeEach void setup() {
         mocks = MockitoAnnotations.openMocks(this);
-        var actor = new UserContext(); actor.setTenantId("tenant"); actor.setOrgId("org"); actor.setUserId("actor");
+        var actor = new UserContext();
+        actor.setOrgId("org");
+        actor.setUserId("actor");
         SecurityContextHolder.set(actor);
-        when(generator.next("tenant", "MENU")).thenReturn("M0001");
-        when(generator.next("tenant", "FUNCTION")).thenReturn("F0001");
-        when(generator.next("tenant", "ROLE")).thenReturn("RL0001");
+        when(generator.next("MENU")).thenReturn("M0001");
+        when(generator.next("FUNCTION")).thenReturn("F0001");
+        when(generator.next("ROLE")).thenReturn("RL0001");
     }
+
     @AfterEach void cleanup() throws Exception { SecurityContextHolder.clear(); mocks.close(); }
+
     @Test void createsServerCodesAndIdsUsingTrustedContext() {
         var menu = new MenuDTO(); menu.setMenuCode("client"); menu.setMenuId("client-id");
         menuService.add(menu);
-        verify(menus).insert(argThat((MenuDO row) -> "M0001".equals(row.getMenuCode()) && row.getMenuId().length()==32 && !"client-id".equals(row.getMenuId()) && "tenant".equals(row.getTenantId()) && Integer.valueOf(1).equals(row.getIsLeaf())));
+        verify(menus).insert(argThat((MenuDO row) -> "M0001".equals(row.getMenuCode())
+                && row.getMenuId().length() == 32
+                && !"client-id".equals(row.getMenuId())
+                && Integer.valueOf(1).equals(row.getIsLeaf())));
         var function = new FunctionDTO(); function.setFuncCode("client"); function.setFuncId("client-id");
         functionService.add(function);
-        verify(functions).insert(argThat((FunctionDO row) -> "F0001".equals(row.getFuncCode()) && row.getFuncId().length()==32 && "tenant".equals(row.getTenantId())));
-        var role = new RoleDTO(); role.setRoleCode("client"); role.setTenantId("other"); role.setOrgId("other");
+        verify(functions).insert(argThat((FunctionDO row) -> "F0001".equals(row.getFuncCode())
+                && row.getFuncId().length() == 32));
+        var role = new RoleDTO(); role.setRoleCode("client"); role.setOrgId("other");
         roleService.add(role);
-        verify(roles).insert(argThat((RoleDO row) -> "RL0001".equals(row.getRoleCode()) && row.getRoleId().length()==32 && "tenant".equals(row.getTenantId()) && "org".equals(row.getOrgId())));
+        verify(roles).insert(argThat((RoleDO row) -> "RL0001".equals(row.getRoleCode())
+                && row.getRoleId().length() == 32
+                && "org".equals(row.getOrgId())));
     }
-    @Test void menuCannotReadUpdateOrDeleteAnotherTenant() {
-        var foreign = new MenuVO(); foreign.setTenantId("foreign");
-        when(menus.selectById("foreign")).thenReturn(foreign);
-        assertThrows(BusinessException.class, () -> menuService.selectById("foreign"));
-        assertThrows(BusinessException.class, () -> menuService.delById("foreign"));
-        var input = new MenuDTO(); input.setMenuId("foreign");
+
+    @Test void menuCannotReadUpdateOrDeleteADeletedMenu() {
+        var deleted = new MenuVO(); deleted.setIsDelete(1);
+        when(menus.selectById("gone")).thenReturn(deleted);
+        assertThrows(BusinessException.class, () -> menuService.selectById("gone"));
+        assertThrows(BusinessException.class, () -> menuService.delById("gone"));
+        var input = new MenuDTO(); input.setMenuId("gone");
         assertThrows(BusinessException.class, () -> menuService.update(input));
         verify(menus, never()).delById(anyString()); verify(menus, never()).updateById(any());
     }
+
     @Test void menuPreservesCodeAndRejectsForeignParentOrFunction() {
-        var existing = new MenuVO(); existing.setMenuId("id"); existing.setMenuCode("M0007"); existing.setTenantId("tenant"); existing.setFuncCode("F0002");
+        var existing = new MenuVO(); existing.setMenuId("id"); existing.setMenuCode("M0007"); existing.setFuncCode("F0002");
         when(menus.selectById("id")).thenReturn(existing); when(functions.count(any())).thenReturn(1);
         var update = new MenuDTO(); update.setMenuId("id"); menuService.update(update);
         verify(menus).updateById(argThat((MenuDO row) -> "M0007".equals(row.getMenuCode()) && "F0002".equals(row.getFuncCode())));
@@ -75,11 +89,13 @@ class BusinessCodeTest {
         assertThrows(BusinessException.class, () -> menuService.add(create));
         verify(menus, never()).insert(any());
     }
-    @Test void menuQueriesAreScopedBeforeDaoUse() {
-        var query = new MenuQO(); query.setTenantId("foreign");
+
+    @Test void menuQueryPassesOnlyClientFiltersToDao() {
+        var query = new MenuQO(); query.setMenuCode("MENU_A");
         menuService.pageList(query);
-        verify(menus).selectByQO(argThat(q -> "tenant".equals(q.getTenantId())));
+        verify(menus).selectByQO(argThat(q -> "MENU_A".equals(q.getMenuCode())));
     }
+
     @Test void insertValidationDoesNotRequireServerGeneratedCodesOrMenuId() {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
@@ -90,7 +106,7 @@ class BusinessCodeTest {
     }
 
     @Test void roleUpdatePreservesOmittedCodeAndRejectsChanges() {
-        var existing = new RoleVO(); existing.setRoleId("role"); existing.setRoleCode("RL0009"); existing.setTenantId("tenant"); existing.setOrgId("org");
+        var existing = new RoleVO(); existing.setRoleId("role"); existing.setRoleCode("RL0009"); existing.setOrgId("org");
         when(workspace.lockRole(eq("role"), any())).thenReturn(existing);
         var input = new RoleDTO(); input.setRoleId("role"); roleService.update(input);
         verify(roles).updateById(argThat((RoleDO row) -> "RL0009".equals(row.getRoleCode())));
@@ -99,29 +115,33 @@ class BusinessCodeTest {
     }
 
     @Test void exhaustedSequencesDoNotInsertBusinessRows() {
-        when(generator.next("tenant", "MENU")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
-        when(generator.next("tenant", "FUNCTION")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
-        when(generator.next("tenant", "ROLE")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
+        when(generator.next("MENU")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
+        when(generator.next("FUNCTION")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
+        when(generator.next("ROLE")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
         assertThrows(com.peach.code.CodeGeneratorException.class, () -> menuService.add(new MenuDTO()));
         assertThrows(com.peach.code.CodeGeneratorException.class, () -> functionService.add(new FunctionDTO()));
         assertThrows(com.peach.code.CodeGeneratorException.class, () -> roleService.add(new RoleDTO()));
         verify(menus, never()).insert(any()); verify(functions, never()).insert(any()); verify(roles, never()).insert(any());
     }
 
-    @Test void menuMapperIncludesTenantPredicate() throws Exception {
+    @Test void menuMapperKeepsOnlyClientFilters() throws Exception {
         var configuration = new org.apache.ibatis.session.Configuration();
         String resource = "com/peach/auth/dao/MenuDao.xml";
         try (var stream = getClass().getClassLoader().getResourceAsStream(resource)) {
             new org.apache.ibatis.builder.xml.XMLMapperBuilder(stream, configuration, resource, configuration.getSqlFragments()).parse();
         }
-        var query = new MenuQO(); query.setTenantId("tenant");
+        var query = new MenuQO(); query.setMenuCode("MENU_A");
         var sql = configuration.getMappedStatement(MenuDao.class.getName()+".selectByQO").getBoundSql(query);
         var properties = sql.getParameterMappings().stream().map(org.apache.ibatis.mapping.ParameterMapping::getProperty).toList();
-        assertTrue(properties.contains("tenantId")); assertFalse(properties.contains("appId"));
-        var loaded = configuration.getMappedStatement(MenuDao.class.getName()+".selectById").getBoundSql("menu-id");
-        assertTrue(loaded.getSql().contains("TENANT_ID as tenantId"));
+        assertTrue(properties.contains("menuCode"));
+        assertEquals(java.util.List.of("menuCode"), properties);
         var inserted = configuration.getMappedStatement(MenuDao.class.getName()+".insert").getBoundSql(new MenuDO());
-        assertTrue(inserted.getParameterMappings().stream().anyMatch(item -> "tenantId".equals(item.getProperty())));
+        assertEquals(
+                java.util.List.of("menuId", "menuName", "menuCode", "isLeaf", "menuUrl", "menuParam", "parentMenuId",
+                        "menuLevel", "sortNo", "collapseIcon", "expandIcon", "menuSeq", "openMode", "subcount",
+                        "funcCode", "isDelete", "isDisable", "isShow", "sfBlank", "menuIcon", "createdTime",
+                        "creatorId", "modifyTime", "modifierId"),
+                inserted.getParameterMappings().stream().map(org.apache.ibatis.mapping.ParameterMapping::getProperty).toList());
     }
 
     @Test void invalidFunctionParentDoesNotConsumeASequence() {

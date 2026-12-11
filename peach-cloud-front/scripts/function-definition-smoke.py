@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory(prefix="peach-function-chrome-") as profile:
         def fill(selector, value):
             evaluate("(() => { const el = document.querySelector(" + json.dumps(selector) + "); if(!el) throw Error('Input missing'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, " + json.dumps(value) + "); el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); })()")
         cdp("Page.enable")
-        session = dict(token="local-fixture", userId="test", userName="界面测试", tenantId="test", orgId="test", fiscal="2026", expiresAt=int(time.time()*1000)+3600000)
+        session = dict(token="local-fixture", userId="test", userName="界面测试", orgId="test", fiscal="2026", expiresAt=int(time.time()*1000)+3600000)
         info = dict(session, permissionList=[kind + ":" + action for kind in ["function", "resource"] for action in ["view", "add", "update", "delete"]], menuList=[], routerList=[dict(routerUrl='/function',filePath='system/function')], roleList=[], userOrgList=[])
         script = "localStorage.setItem('peach.auth.session.v1'," + json.dumps(json.dumps(session)) + ");localStorage.setItem('peach.auth.loginInfo.v1'," + json.dumps(json.dumps(info)) + ")"
         cdp("Page.addScriptToEvaluateOnNewDocument", dict(source=script))

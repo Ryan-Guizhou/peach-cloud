@@ -61,18 +61,16 @@ test('menu URL wins over a stale function binding and only registered permitted 
     routerList: [
       { routerUrl: '/workspace', filePath: 'workspace/overview', funcCode: 'OLD_FUNC' },
       { routerUrl: '/login-log', filePath: 'log/login', funcCode: 'SYS_LOGIN_LOG' },
-      { routerUrl: '/tenant', filePath: 'system/tenant' },
     ],
     menuList: [
       { menuName: '登录日志', menuCode: 'L00001', menuUrl: '/login-log', funcCode: 'OLD_FUNC', isLeaf: 1 },
-      { menuName: '租户', menuCode: 'T00001', menuUrl: '/tenant', isLeaf: 1 },
       { menuName: '未授权页面', menuCode: 'UNKNOWN', menuUrl: '/user', isLeaf: 1 },
     ],
     permissionList: ['loginLog:view'],
   }
   const menus = buildMenuItems(info)
   assert.equal(menus.find(menu => menu.meta.title === '登录日志').path, '/login-log')
-  assert.equal(menus.some(menu => menu.path === '/tenant' || menu.path === '/user'), false)
+  assert.equal(menus.some(menu => menu.path === '/user'), false)
 })
 
 test('business route names remain unique when backend router codes collide', () => {
@@ -107,7 +105,7 @@ test('partial backend routes retain the login landing page without adding unrela
   assert.equal(workspace.name, 'workspace-overview')
   assert.equal(workspace.meta.requiresAuth, true)
   assert.equal(typeof workspace.component, 'function')
-  assert.equal(routes.some(route => route.path === '/tenant'), false)
+  assert.equal(routes.some(route => route.path === '/organization' || route.path === '/system/organization'), false)
 
   const router = createRouter({ history: createMemoryHistory(), routes })
   assert.equal(router.resolve('/workspace').name, 'workspace-overview')

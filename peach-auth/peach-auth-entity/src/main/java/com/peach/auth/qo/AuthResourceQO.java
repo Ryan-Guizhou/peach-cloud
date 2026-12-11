@@ -24,9 +24,6 @@ public class AuthResourceQO extends PeachEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = -568284397715023676L;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 
@@ -41,6 +38,5 @@ public class AuthResourceQO extends PeachEntity implements Serializable {
 
     @Schema(description = "资源编码")
     private String resourceCode;
-
 
 }

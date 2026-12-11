@@ -129,15 +129,12 @@ public class RateLimitRuleRegistry {
                 previous.generation() + 1,
                 properties.isEnabled(),
                 properties.getFailureMode(),
-                properties.isRequireTenantContext(),
                 maxMatchedRules,
                 trustedProxies,
                 scriptConfiguration,
                 rules,
                 normalizeIpValues(properties.getAllowlistIps()),
-                normalizeValues(properties.getAllowlistTenants()),
-                normalizeIpValues(properties.getDenylistIps()),
-                normalizeValues(properties.getDenylistTenants()));
+                normalizeIpValues(properties.getDenylistIps()));
         snapshot.set(replacement);
         warnBroadOverlap(rules);
     }

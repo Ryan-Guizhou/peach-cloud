@@ -29,7 +29,6 @@ import com.peach.common.util.StringUtil;
 import com.peach.common.util.ThrowUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +56,6 @@ import java.util.stream.Collectors;
  * @CreateTime 2026/11/22 21:00
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class RoleWorkspaceService {
@@ -102,7 +100,6 @@ public class RoleWorkspaceService {
 
         for (String code : functions.stream().sorted().toList()) {
             FunctionDO definition = new FunctionDO();
-            definition.setTenantId(role.getTenantId());
             definition.setFuncCode(code);
             functionDao.lockByCode(definition);
         }
@@ -146,7 +143,6 @@ public class RoleWorkspaceService {
 
             AuthResourceDO row = new AuthResourceDO();
             row.setResourceId(UniqueIdFacade.generateUuid());
-            row.setTenantId(role.getTenantId());
             row.setOrgId(role.getOrgId());
             row.setPartyCode(role.getRoleCode());
             row.setFuncCode(funcCode);
@@ -163,7 +159,6 @@ public class RoleWorkspaceService {
         for (String code : functions) {
             AuthFunctionDO row = new AuthFunctionDO();
             row.setId(UniqueIdFacade.generateUuid());
-            row.setTenantId(role.getTenantId());
             row.setOrgId(role.getOrgId());
             row.setPartyCode(role.getRoleCode());
             row.setFuncCode(code);
@@ -181,9 +176,9 @@ public class RoleWorkspaceService {
             dao.updateDefault(role, "");
         }
 
-        audit.recordRoleGrant(role.getTenantId(), role.getOrgId(), role.getRoleCode(),
+        audit.recordRoleGrant(role.getOrgId(), role.getRoleCode(),
                 "角色工作区授权，功能数量：" + functions.size() + "，资源数量：" + resources.size());
-        afterCommit(() -> refresher.refreshUsersByRole(role.getTenantId(), role.getOrgId(), role.getRoleCode()));
+        afterCommit(() -> refresher.refreshUsersByRole(role.getOrgId(), role.getRoleCode()));
     }
 
     /** 只生成差异，不新增授权，不自动写库。 */
@@ -218,14 +213,13 @@ public class RoleWorkspaceService {
         Set<String> allowed = dao.users(role).stream().map(UserVO::getUserCode).collect(Collectors.toSet());
         allowed.addAll(old);
         ThrowUtil.throwIf(!allowed.containsAll(desired),
-                () -> new BusinessException("Members must belong to the current tenant organization"));
+                () -> new BusinessException("Members must belong to the current organization"));
 
         dao.deleteMembers(role);
 
         for (String code : desired) {
             AuthPartyDO row = new AuthPartyDO();
             row.setId(UniqueIdFacade.generateUuid());
-            row.setTenantId(role.getTenantId());
             row.setOrgId(role.getOrgId());
             row.setRoleCode(role.getRoleCode());
             row.setRoleType(StringUtil.nvl(role.getRoleType(), "CUSTOM"));
@@ -236,11 +230,11 @@ public class RoleWorkspaceService {
 
         Set<String> affected = new HashSet<>(old);
         affected.addAll(desired);
-        audit.recordRoleGrant(role.getTenantId(), role.getOrgId(), role.getRoleCode(),
+        audit.recordRoleGrant(role.getOrgId(), role.getRoleCode(),
                 "角色成员维护，用户数量：" + desired.size());
         afterCommit(() -> {
             for (String code : affected) {
-                refresher.refreshUserByCode(role.getTenantId(), role.getOrgId(), code);
+                refresher.refreshUserByCode(role.getOrgId(), code);
             }
         });
     }
@@ -270,9 +264,7 @@ public class RoleWorkspaceService {
         RoleWorkspaceVO result = new RoleWorkspaceVO();
         result.setRole(role);
         FunctionQO functions = new FunctionQO();
-        functions.setTenantId(role.getTenantId());
         ResourceQO resources = new ResourceQO();
-        resources.setTenantId(role.getTenantId());
         result.setFunctions(functionDao.selectByQO(functions));
         result.setResources(resourceDao.selectByQO(resources));
         result.setFuncCodes(dao.functions(role));
@@ -289,7 +281,7 @@ public class RoleWorkspaceService {
     }
 
     /**
-     * 读取未删除且属于当前租户机构的角色，不可访问时统一抛业务异常。
+     * 读取未删除且属于当前机构的角色，不可访问时统一抛业务异常。
      * @param id 角色 ID
      * @return 当前操作者可访问的角色
      */
@@ -298,7 +290,6 @@ public class RoleWorkspaceService {
         var actor = AdminScope.actor();
         ThrowUtil.throwIf(row == null
                         || Integer.valueOf(1).equals(row.getIsDelete())
-                        || !Objects.equals(row.getTenantId(), actor.getTenantId())
                         || !Objects.equals(row.getOrgId(), actor.getOrgId()),
                 () -> new BusinessException("Role does not exist or is not accessible"));
         return row;
@@ -372,6 +363,7 @@ public class RoleWorkspaceService {
     private static void afterCommit(Runnable refresh) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+
                 @Override
                 public void afterCommit() {
                     try {

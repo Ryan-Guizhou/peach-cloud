@@ -28,23 +28,14 @@ public class GatewayRateLimitProperties {
     /** Redis 或限流执行器不可用时的处理策略。 */
     private FailureMode failureMode = FailureMode.FAIL_CLOSED;
 
-    /** 租户规则命中时，是否要求当前 Token Session 必须包含可信租户上下文。 */
-    private boolean requireTenantContext = true;
-
     /** 允许转发客户端地址的可信代理 CIDR。 */
     private List<String> trustedProxies = new ArrayList<>();
 
     /** 绕过全部限流规则的 IP 白名单。 */
     private List<String> allowlistIps = new ArrayList<>();
 
-    /** 绕过全部限流规则的租户白名单。 */
-    private List<String> allowlistTenants = new ArrayList<>();
-
     /** 命中后直接拒绝请求的 IP 黑名单。 */
     private List<String> denylistIps = new ArrayList<>();
-
-    /** 命中后直接拒绝请求的租户黑名单。 */
-    private List<String> denylistTenants = new ArrayList<>();
 
     /** 同时生效的最大规则数。 */
     private int maxRules = 500;

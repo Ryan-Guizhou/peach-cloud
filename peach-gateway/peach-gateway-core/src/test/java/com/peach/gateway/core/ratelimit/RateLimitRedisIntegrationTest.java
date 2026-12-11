@@ -1,6 +1,5 @@
 package com.peach.gateway.core.ratelimit;
 
-import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.model.RateLimitAlgorithm;
 import com.peach.gateway.core.ratelimit.model.RateLimitCheckResult;
@@ -13,7 +12,6 @@ import com.peach.gateway.core.ratelimit.service.RateLimitEnforcementService;
 import com.peach.gateway.core.ratelimit.service.RateLimitKeyFactory;
 import com.peach.gateway.core.ratelimit.service.RateLimitMetrics;
 import com.peach.gateway.core.ratelimit.service.RateLimitRuleMatcher;
-import com.peach.gateway.core.ratelimit.service.RateLimitTenantContextResolver;
 import com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver;
 import com.peach.gateway.core.ratelimit.service.RateLimitRuleRegistry;
 import org.junit.jupiter.api.AfterAll;
@@ -259,10 +257,8 @@ class RateLimitRedisIntegrationTest {
                 new RateLimitKeyFactory(),
                 new RedisRateLimitExecutor(redisTemplate, repository),
                 new TrustedProxyClientIpResolver(registry),
-                mock(RateLimitTenantContextResolver.class),
                 mock(RateLimitMetrics.class),
-                repository,
-                new GatewaySaTokenProperties());
+                repository);
     }
 
     private MockServerWebExchange newExchange() {

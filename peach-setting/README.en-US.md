@@ -33,7 +33,7 @@ English | [中文](README.md)
 
 | Symptom | Checks | Resolution |
 | --- | --- | --- |
-| Dictionary query returns no data | Verify initialization scripts, tenant scope, and query conditions | Check database data and request parameters |
+| Dictionary query returns no data | Verify initialization scripts, organization scope, and query conditions | Check database data and request parameters |
 
 ## Verification
 

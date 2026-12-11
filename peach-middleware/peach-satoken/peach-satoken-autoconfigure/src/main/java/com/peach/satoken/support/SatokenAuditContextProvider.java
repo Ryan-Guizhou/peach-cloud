@@ -18,11 +18,6 @@ public final class SatokenAuditContextProvider implements AuditContextProvider {
     }
 
     @Override
-    public String currentTenantId() {
-        return SecurityContextHolder.currentTenantId();
-    }
-
-    @Override
     public String currentOrgId() {
         return SecurityContextHolder.currentOrgId();
     }

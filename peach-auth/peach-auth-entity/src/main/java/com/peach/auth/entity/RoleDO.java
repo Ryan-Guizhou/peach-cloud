@@ -34,10 +34,6 @@ public class RoleDO extends PeachDO implements Serializable {
     @Schema(description = "角色ID")
     private String roleId;
 
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Column(name = "ORG_ID")
     @Schema(description = "机构ID")
     private String orgId;
@@ -45,7 +41,6 @@ public class RoleDO extends PeachDO implements Serializable {
     @Column(name = "ROLE_CODE")
     @Schema(description = "角色编码")
     private String roleCode;
-
 
     @Column(name = "ROLE_NAME")
     @Schema(description = "角色名称")

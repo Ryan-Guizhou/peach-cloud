@@ -20,7 +20,6 @@ const roles = computed(() => authStore.loginInfo?.roleList ?? [])
       <h1>你好，{{ session?.userName || '欢迎回来' }}</h1>
       <p>从工作台进入你的业务空间。</p>
       <a-descriptions :column="{ xs: 1, sm: 2, lg: 3 }" size="small">
-        <a-descriptions-item label="当前租户">{{ session?.tenantName || '—' }}</a-descriptions-item>
         <a-descriptions-item label="当前机构">{{ session?.orgName || '—' }}</a-descriptions-item>
         <a-descriptions-item label="当前角色" :span="3">
           <a-space wrap><a-tag v-for="role in roles" :key="role.roleCode">{{ role.roleName || role.roleCode }}</a-tag><span v-if="!roles.length">暂无角色</span></a-space>

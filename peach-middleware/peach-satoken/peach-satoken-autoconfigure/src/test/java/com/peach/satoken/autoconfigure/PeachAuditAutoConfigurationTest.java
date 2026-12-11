@@ -25,13 +25,11 @@ class PeachAuditAutoConfigurationTest {
     void registersDefaultAuditContextProvider() {
         UserContext userContext = new UserContext();
         userContext.setUserId("default-user");
-        userContext.setTenantId("default-tenant");
         userContext.setOrgId("default-org");
         SecurityContextHolder.set(userContext);
 
         contextRunner.run(context -> {
             assertThat(AuditContext.currentUserId()).contains("default-user");
-            assertThat(AuditContext.currentTenantId()).contains("default-tenant");
             assertThat(AuditContext.currentOrgId()).contains("default-org");
         });
     }
@@ -48,11 +46,6 @@ class PeachAuditAutoConfigurationTest {
         @Override
         public String currentUserId() {
             return "custom-user";
-        }
-
-        @Override
-        public String currentTenantId() {
-            return "custom-tenant";
         }
 
         @Override

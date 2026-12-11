@@ -129,7 +129,7 @@ String lockKey = KeyBuilder.from(CommonKey.GLOBAL_LOCK, "job-1").getRealKey();
 
 ## 审计上下文
 
-`PeachDO.fillCreateTime()` 和 `PeachDO.fillModifyTime()` 通过 `AuditContext` 读取当前操作人、租户和组织信息。`peach-common` 只定义 `AuditContextProvider` 接口，不直接依赖 Sa-Token 或其他安全实现。
+`PeachDO.fillCreateTime()` 和 `PeachDO.fillModifyTime()` 通过 `AuditContext` 读取当前操作人和机构信息。`peach-common` 只定义 `AuditContextProvider` 接口，不直接依赖 Sa-Token 或其他安全实现。
 
 默认 Sa-Token 桥接由 `peach-satoken-autoconfigure` 提供。业务方也可以声明自己的 `AuditContextProvider` Bean，自动配置会把最终 Bean 注册到 `AuditContext`。
 
@@ -143,10 +143,6 @@ AuditContextProvider auditContextProvider() {
         }
 
         @Override
-        public String currentTenantId() {
-            return "default-tenant";
-        }
-
         @Override
         public String currentOrgId() {
             return "default-org";
@@ -302,7 +298,7 @@ mvn -pl peach-middleware/peach-satoken/peach-satoken-autoconfigure -am test -Pde
 | 加密时报 `encryption key is not configured` | 对应系统属性、环境变量和 classpath default key 是否缺失或为空 | 补齐显式密钥；兜底 key 仅保证基础能力可用 |
 | 解密历史数据失败 | 密文是否为旧 CBC 十六进制格式，密钥是否与历史数据一致 | 保持旧密钥可用，迁移后逐步重写为 `v1:` 新密文 |
 | 审计字段为空 | 是否存在 `AuditContextProvider` Bean，是否已由 autoconfigure 注册 | 检查 Sa-Token starter 或自定义 provider 的装配 |
-| 租户或组织上下文缺失 | 实体是否包含 `tenantId` / `orgId` 可写属性，provider 是否返回空 | 在服务层确认当前请求已完成租户/组织校验 |
+| 机构上下文缺失 | 实体是否包含 `orgId` 可写属性，provider 是否返回空 | 在服务层确认当前请求已完成机构校验 |
 | ID 生成器报 `No ID generator provider found` | 传入的算法类型是否拼写正确，对应 provider 是否已在 SPI 文件中注册 | 确认算法名称或通过 `IdGeneratorRegistry.register()` 手动注册 |
 | 雪花算法报 `Clock moved backwards` | 系统时钟发生较大幅度（>5ms）回拨或跨时区突变 | 检查服务器 NTP 状态；避免在运行中向后突变服务器时间 |
 | 下游模块编译失败 | 是否修改了公共类签名、常量名、异常构造器或工具方法返回语义 | 使用 `rg` 和 CodeGraph 检查调用方，保持兼容或同步迁移 |

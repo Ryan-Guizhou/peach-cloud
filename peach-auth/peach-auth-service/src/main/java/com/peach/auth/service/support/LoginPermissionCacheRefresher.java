@@ -18,7 +18,6 @@ import com.peach.satoken.constant.SatokenConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -36,7 +35,6 @@ import java.util.Set;
  * @CreateTime 2026/11/06
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class LoginPermissionCacheRefresher {
@@ -53,12 +51,11 @@ public class LoginPermissionCacheRefresher {
 
     private final AuthPartyDao authPartyDao;
 
-    public void refreshUsersByRole(String tenantId, String orgId, String roleCode) {
-        if (StringUtil.isBlank(tenantId) || StringUtil.isBlank(orgId) || StringUtil.isBlank(roleCode)) {
+    public void refreshUsersByRole(String orgId, String roleCode) {
+        if (StringUtil.isBlank(orgId) || StringUtil.isBlank(roleCode)) {
             return;
         }
         AuthPartyDO query = new AuthPartyDO();
-        query.setTenantId(tenantId);
         query.setOrgId(orgId);
         query.setRoleCode(roleCode);
         List<String> userCodes = authPartyDao.selectUserCodesByRole(query);
@@ -66,12 +63,12 @@ public class LoginPermissionCacheRefresher {
             return;
         }
         for (String userCode : userCodes) {
-            refreshUserByCode(tenantId, orgId, userCode);
+            refreshUserByCode(orgId, userCode);
         }
     }
 
-    public void refreshUserByCode(String tenantId, String orgId, String userCode) {
-        if (StringUtil.isBlank(tenantId) || StringUtil.isBlank(orgId) || StringUtil.isBlank(userCode)) {
+    public void refreshUserByCode(String orgId, String userCode) {
+        if (StringUtil.isBlank(orgId) || StringUtil.isBlank(userCode)) {
             return;
         }
         UserDO query = new UserDO();
@@ -82,12 +79,11 @@ public class LoginPermissionCacheRefresher {
         }
         UserVO userVO = users.get(0);
         UserSensitiveFieldSupport.decryptUserFields(userVO);
-        UserOrgVO currentUserOrg = resolveUserOrg(userVO.getUserId(), tenantId, orgId);
+        UserOrgVO currentUserOrg = resolveUserOrg(userVO.getUserId(), orgId);
         if (currentUserOrg == null) {
             return;
         }
         RoleQO roleQO = new RoleQO();
-        roleQO.setTenantId(tenantId);
         roleQO.setOrgId(orgId);
         roleQO.setUserCode(StringUtil.trim(userCode));
         List<RoleVO> roleList = roleService.selectByUserCode(roleQO);
@@ -101,7 +97,7 @@ public class LoginPermissionCacheRefresher {
         String userId = userVO.getUserId();
         String profileKey = SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId;
         String apiKey = SaTokenConstant.userApiResourceCacheKey(
-                userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+                userId, currentUserOrg.getOrgId());
         String legacyApiKey = SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId;
         String buttonKey = "peach:security:user:button-resources:" + userId;
         stringRedisTemplate.delete(profileKey);
@@ -113,8 +109,6 @@ public class LoginPermissionCacheRefresher {
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_ID, userId);
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_CODE, userVO.getUserCode());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_NAME, userVO.getUserName());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_TENANT_ID, currentUserOrg.getTenantId());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_TENANT_NAME, currentUserOrg.getTenantName());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_ID, currentUserOrg.getOrgId());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_CODE, currentUserOrg.getOrgCode());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_NAME, currentUserOrg.getOrgName());
@@ -136,12 +130,12 @@ public class LoginPermissionCacheRefresher {
         if (!buttonResources.isEmpty()) {
             stringRedisTemplate.opsForSet().add(buttonKey, buttonResources.toArray(new String[0]));
         }
-        log.debug("Refreshed login permission cache, userId={}, tenantId={}, orgId={}",
-                userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+        log.debug("Refreshed login permission cache, userId={}, orgId={}",
+                userId, currentUserOrg.getOrgId());
     }
 
-    private UserOrgVO resolveUserOrg(String userId, String tenantId, String orgId) {
-        List<UserOrgVO> userOrgList = userOrgDao.selectByUserIdAndTenantId(userId, tenantId);
+    private UserOrgVO resolveUserOrg(String userId, String orgId) {
+        List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
         if (CollectionUtils.isEmpty(userOrgList)) {
             return null;
         }

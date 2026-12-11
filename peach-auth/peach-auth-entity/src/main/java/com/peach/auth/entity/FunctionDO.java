@@ -70,7 +70,6 @@ public class FunctionDO extends PeachDO implements Serializable {
     @Schema(description = "是否访问授权")
     private Integer isAuthorize;
 
-
     @Column(name = "IS_DISABLE")
     @Schema(description = "是否禁用")
     private Integer isDisable;
@@ -78,10 +77,5 @@ public class FunctionDO extends PeachDO implements Serializable {
     @Column(name = "IS_DELETE")
     @Schema(description = "是否删除")
     private Integer isDelete;
-
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
-
 
 }

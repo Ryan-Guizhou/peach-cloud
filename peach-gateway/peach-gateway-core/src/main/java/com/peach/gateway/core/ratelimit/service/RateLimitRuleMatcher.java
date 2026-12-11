@@ -45,11 +45,8 @@ public class RateLimitRuleMatcher {
     }
 
     public Optional<MatchedRateLimitRule> match(RateLimitRule rule, ServerWebExchange exchange,
-                                                String tenantId, String clientIp) {
+                                                String clientIp) {
         if (!matchesRequest(rule, exchange)) {
-            return Optional.empty();
-        }
-        if (rule.scope().isTenantScope() && isBlank(tenantId)) {
             return Optional.empty();
         }
         if (rule.scope().isIpScope() && isBlank(clientIp)) {

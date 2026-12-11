@@ -26,7 +26,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +40,6 @@ import java.util.List;
  * @Description 值集服务实现
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class ValueSetServiceImpl implements IValueSetService {
@@ -52,7 +50,7 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     @Override
     public PageResult<ValueSetVO> pageList(ValueSetQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<ValueSetVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> valueSetDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -69,6 +67,7 @@ public class ValueSetServiceImpl implements IValueSetService {
             @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET, cacheResolver = "settingCacheResolver", allEntries = true),
             @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void save(ValueSetDTO data) {
         ValueSetDO valueSetDO = new ValueSetDO();
@@ -83,6 +82,7 @@ public class ValueSetServiceImpl implements IValueSetService {
             @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET, cacheResolver = "settingCacheResolver", allEntries = true),
             @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void update(ValueSetDTO data) {
         ValueSetDO valueSetDO = new ValueSetDO();
@@ -96,6 +96,7 @@ public class ValueSetServiceImpl implements IValueSetService {
             @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET, cacheResolver = "settingCacheResolver", allEntries = true),
             @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void delete(List<String> ids) {
         for (String id : ids) {
@@ -109,7 +110,7 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     @Override
     public PageResult<ValueSetItemVO> itemPageList(ValueSetItemQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<ValueSetItemVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> valueSetItemDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -155,20 +156,13 @@ public class ValueSetServiceImpl implements IValueSetService {
         valueSetItemDao.delByIds(ids);
     }
 
-    private void fillCurrentTenantOrg(ValueSetQO qo) {
-        qo.setTenantId(requireTenantId());
+    private void fillCurrentOrg(ValueSetQO qo) {
         qo.setOrgId(requireOrgId());
     }
 
-    private void fillCurrentTenantOrg(ValueSetItemQO qo) {
-        qo.setTenantId(requireTenantId());
+    private void fillCurrentOrg(ValueSetItemQO qo) {
         qo.setOrgId(requireOrgId());
     }
-
-    private String requireTenantId() {
-        return AuditContext.requireTenantId();
-    }
-
     private String requireOrgId() {
         return AuditContext.requireOrgId();
     }

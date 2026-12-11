@@ -16,34 +16,32 @@ import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.Duration;
 import java.util.Objects;
 
 /**
- * 登录日志只读查询；客户端不能指定其他租户或绕过平台权限，保留期与后台清理一致。
+ * 登录日志只读查询；客户端不能指定其他机构或绕过平台权限，保留期与后台清理一致。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class LoginLogService {
     private final LoginLogDao dao;
 
-    /** 当前租户查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。 */
+    /** 当前机构查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。 */
     public PageInfo<LoginLogDO> pageList(LoginLogQO query) {
         UserContext actor = authorized();
         ThrowUtil.throwIf("UNASSIGNED".equals(query.getScope()) && dao.hasPermission(actor, "loginLog:platform") == 0,
                 () -> new BusinessException("No platform audit permission for unassigned login events"));
-        ThrowUtil.throwIf(!"TENANT".equals(query.getScope()) && !"UNASSIGNED".equals(query.getScope()),
+        ThrowUtil.throwIf(!"ORG".equals(query.getScope()) && !"UNASSIGNED".equals(query.getScope()),
                 () -> new BusinessException("Invalid log query scope"));
 
-        query.setTenantId(actor.getTenantId());
+        query.setOrgId(actor.getOrgId());
         query.setAccountHash(query.getAccount() == null || query.getAccount().isBlank()
                 ? null
                 : LoginAuditContext.hashAccount(query.getAccount()));
@@ -69,7 +67,7 @@ public class LoginLogService {
                 .doSelectPageInfo(() -> dao.selectByQO(query));
     }
 
-    /** 按主键查询后再次检查租户归属；平台未归属权限不能读取其他租户日志。 */
+    /** 按主键查询后再次检查机构归属；平台未归属权限不能读取其他机构日志。 */
     public LoginLogDO selectById(String id) {
         UserContext actor = authorized();
         LoginLogDO row = dao.selectById(id);
@@ -77,9 +75,9 @@ public class LoginLogService {
                         || row.getOccurredAt() == null
                         || row.getOccurredAt().compareTo(LogRetentionPolicy.cutoff(DateUtil.nowTime())) < 0,
                 () -> new BusinessException("Log does not exist or is past retention"));
-        boolean allowed = row.getTenantId() == null
+        boolean allowed = row.getOrgId() == null
                 ? dao.hasPermission(actor, "loginLog:platform") > 0
-                : Objects.equals(actor.getTenantId(), row.getTenantId());
+                : Objects.equals(actor.getOrgId(), row.getOrgId());
         ThrowUtil.throwIf(!allowed,
                 () -> new BusinessException("Log does not exist or is not accessible"));
         return row;
@@ -101,7 +99,7 @@ public class LoginLogService {
         UserContext actor = SecurityContextHolder.get();
         ThrowUtil.throwIf(actor == null
                         || actor.getUserId() == null
-                        || actor.getTenantId() == null
+                        || actor.getOrgId() == null
                         || dao.hasPermission(actor, "loginLog:view") == 0,
                 () -> new BusinessException("No permission to view login logs"));
         return actor;

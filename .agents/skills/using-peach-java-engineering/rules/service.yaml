@@ -6,7 +6,7 @@ rules:
       - "**/*Service.java"
       - "**/*ServiceImpl.java"
     requirement: |
-      本条适用于管理单张业务表的常规 CRUD 服务。登录、审计写入、缓存刷新、权限计算等专用服务按实际契约审查，不强行补齐五个方法。常规 CRUD 接口命名为 I 加实体名加 Service，五个方法的 Javadoc 写在接口上。实现类放在 service.impl，使用 @Slf4j、@Indexed、@Service、@RequiredArgsConstructor。pageList 用 PageMethod.startPage 调用 selectByQO，返回 PageInfo。selectById 查不到、已删除或不在当前范围内时抛 BusinessException，提示使用英文。add 将 DTO 拷贝为 DO，主键使用 UniqueIdFacade.generateUuid()，isDelete 为空时设为 PubCommonConst.LOGIC_FLASE，再 fillCreateTime 和 insert。delById 先确认记录存在于当前范围，再做逻辑删除。update 先确认记录，保留不允许修改的字段，空字符串按清空写入，fillModifyTime 后 updateById。属性拷贝使用 Spring 的 BeanUtils，并核对租户、机构、主键、状态等服务端字段不能被请求覆盖。空判断优先使用 StringUtil 和 ThrowUtil。
+      本条适用于管理单张业务表的常规 CRUD 服务。登录、审计写入、缓存刷新、权限计算等专用服务按实际契约审查，不强行补齐五个方法。常规 CRUD 接口命名为 I 加实体名加 Service，五个方法的 Javadoc 写在接口上。实现类放在 service.impl，使用 @Slf4j、@Service、@RequiredArgsConstructor。pageList 用 PageMethod.startPage 调用 selectByQO，返回 PageInfo。selectById 查不到、已删除或不在当前范围内时抛 BusinessException，提示使用英文。add 将 DTO 拷贝为 DO，主键使用 UniqueIdFacade.generateUuid()，isDelete 为空时设为 PubCommonConst.LOGIC_FLASE，再 fillCreateTime 和 insert。delById 先确认记录存在于当前范围，再做逻辑删除。update 先确认记录，保留不允许修改的字段，空字符串按清空写入，fillModifyTime 后 updateById。属性拷贝使用 Spring 的 BeanUtils，并核对机构、主键、状态等服务端字段不能被请求覆盖。空判断优先使用 StringUtil 和 ThrowUtil。
     good: |
       return PageMethod.startPage(roleQO.getPageNum(), roleQO.getPageSize())
               .doSelectPageInfo(() -> roleDao.selectByQO(roleQO));

@@ -27,12 +27,6 @@ public class UserOrgVO extends UserOrgDO implements Serializable {
     @Serial
     private static final long serialVersionUID = 4933915625426423406L;
 
-    @Schema(description = "租户编码")
-    private String tenantCode;
-
-    @Schema(description = "租户名称")
-    private String tenantName;
-
     @Schema(description = "机构编码")
     private String orgCode;
 

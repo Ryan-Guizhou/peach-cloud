@@ -2,40 +2,37 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.RoleDao">
     <sql id="allColumn">
-        ROLE_ID,                                          TENANT_ID,                                        ORG_ID,                                           ROLE_CODE,
-        ROLE_NAME,                                        ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,
-        IS_DELETE,                                        SKIP_URL,                                         CREATED_TIME,                                     CREATOR_ID,
-        MODIFY_TIME,                                      MODIFIER_ID
+        ROLE_ID,                                          ORG_ID,                                           ROLE_CODE,                                        ROLE_NAME,
+        ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE,
+        SKIP_URL,                                         CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
+        MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
-        ROLE_ID as roleId,                                TENANT_ID as tenantId,                            ORG_ID as orgId,                                  ROLE_CODE as roleCode,
-        ROLE_NAME as roleName,                            ROLE_DESC as roleDesc,                            ROLE_SCOPE as roleScope,                          ROLE_TYPE as roleType,
-        IS_DELETE as isDelete,                            SKIP_URL as skipUrl,                              CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        ROLE_ID as roleId,                                ORG_ID as orgId,                                  ROLE_CODE as roleCode,                            ROLE_NAME as roleName,
+        ROLE_DESC as roleDesc,                            ROLE_SCOPE as roleScope,                          ROLE_TYPE as roleType,                            IS_DELETE as isDelete,
+        SKIP_URL as skipUrl,                              CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
+        MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
-        #{roleId,jdbcType=VARCHAR},                       #{tenantId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                        #{roleCode,jdbcType=VARCHAR},
-        #{roleName,jdbcType=VARCHAR},                     #{roleDesc,jdbcType=VARCHAR},                     #{roleScope,jdbcType=VARCHAR},                    #{roleType,jdbcType=VARCHAR},
-        #{isDelete,jdbcType=INTEGER},                     #{skipUrl,jdbcType=VARCHAR},                      #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},
-        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{roleId,jdbcType=VARCHAR},                       #{orgId,jdbcType=VARCHAR},                        #{roleCode,jdbcType=VARCHAR},                     #{roleName,jdbcType=VARCHAR},
+        #{roleDesc,jdbcType=VARCHAR},                     #{roleScope,jdbcType=VARCHAR},                    #{roleType,jdbcType=VARCHAR},                     #{isDelete,jdbcType=INTEGER},
+        #{skipUrl,jdbcType=VARCHAR},                      #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
+        #{modifierId,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="itemAllColumnValue">
-        #{item.roleId,jdbcType=VARCHAR},                  #{item.tenantId,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},                   #{item.roleCode,jdbcType=VARCHAR},
-        #{item.roleName,jdbcType=VARCHAR},                #{item.roleDesc,jdbcType=VARCHAR},                #{item.roleScope,jdbcType=VARCHAR},               #{item.roleType,jdbcType=VARCHAR},
-        #{item.isDelete,jdbcType=INTEGER},                #{item.skipUrl,jdbcType=VARCHAR},                 #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},
-        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.roleId,jdbcType=VARCHAR},                  #{item.orgId,jdbcType=VARCHAR},                   #{item.roleCode,jdbcType=VARCHAR},                #{item.roleName,jdbcType=VARCHAR},
+        #{item.roleDesc,jdbcType=VARCHAR},                #{item.roleScope,jdbcType=VARCHAR},               #{item.roleType,jdbcType=VARCHAR},                #{item.isDelete,jdbcType=INTEGER},
+        #{item.skipUrl,jdbcType=VARCHAR},                 #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
+        #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="tenantId != null">
-                TENANT_ID = #{tenantId,jdbcType=VARCHAR},
-            </if>
             <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
@@ -78,9 +75,6 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="tenantId != null">
-                TENANT_ID,
-            </if>
             <if test="orgId != null">
                 ORG_ID,
             </if>
@@ -122,9 +116,6 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="tenantId != null">
-                #{tenantId,jdbcType=VARCHAR},
-            </if>
             <if test="orgId != null">
                 #{orgId,jdbcType=VARCHAR},
             </if>
@@ -167,9 +158,6 @@
     <sql id="allColumnCond">
         <if test="roleId != null and roleId != ''">
             AND ROLE_ID = #{roleId,jdbcType=VARCHAR}
-        </if>
-        <if test="tenantId != null and tenantId != ''">
-            AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
         </if>
         <if test="orgId != null and orgId != ''">
             AND ORG_ID = #{orgId,jdbcType=VARCHAR}
@@ -264,7 +252,7 @@
     <update id="updateById" parameterType="com.peach.auth.entity.RoleDO">
         UPDATE PEACH_ROLE SET
             <include refid="allColumnSet" />
-        WHERE ROLE_ID =  #{roleId,jdbcType=VARCHAR}
+        WHERE ROLE_ID =                                   #{roleId,jdbcType=VARCHAR}
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -312,19 +300,14 @@
             r.role_name as roleName,
             r.role_id as roleId,
             p.party_code as userCode,
-            r.tenant_id as tenantId,
             r.org_id as orgId,
             r.SKIP_URL as skipUrl
         FROM PEACH_ROLE r INNER JOIN PEACH_AUTH_PARTY p
-            ON r.tenant_id = p.tenant_id
            AND r.org_id = p.org_id
            AND r.role_code = p.role_code
         <where>
             (r.is_delete is null OR r.is_delete != 1)
             AND (p.is_delete is null OR p.is_delete != 1)
-            <if test="tenantId != null and tenantId != ''">
-                AND r.tenant_id = #{tenantId,jdbcType=VARCHAR}
-            </if>
             <if test="orgId != null and orgId != ''">
                 AND r.org_id = #{orgId,jdbcType=VARCHAR}
             </if>
@@ -337,7 +320,7 @@
 
     <select id="selectByQO" resultType="com.peach.auth.vo.RoleVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_ROLE
-        WHERE TENANT_ID = #{tenantId} AND ORG_ID = #{orgId} AND COALESCE(IS_DELETE,0) = 0
+        WHERE ORG_ID = #{orgId} AND COALESCE(IS_DELETE,0) = 0
         <if test="roleId != null and roleId != ''">AND ROLE_ID = #{roleId}</if>
         <if test="roleCode != null and roleCode != ''">AND LOCATE(#{roleCode}, ROLE_CODE) &gt; 0</if>
         <if test="roleName != null and roleName != ''">AND LOCATE(#{roleName}, ROLE_NAME) &gt; 0</if>

@@ -18,7 +18,6 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -34,7 +33,6 @@ import java.util.List;
  * @CreateTime 2026/1/17 18:27
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class AuthResourceServiceImpl implements IAuthResourceService {
@@ -55,7 +53,6 @@ public class AuthResourceServiceImpl implements IAuthResourceService {
     @Transactional(rollbackFor = Exception.class)
     public void saveRoleResources(RoleResourceAuthDTO roleResourceAuthDTO) {
         AuthResourceDO deleteQuery = new AuthResourceDO();
-        deleteQuery.setTenantId(roleResourceAuthDTO.getTenantId());
         deleteQuery.setOrgId(roleResourceAuthDTO.getOrgId());
         deleteQuery.setPartyCode(roleResourceAuthDTO.getPartyCode());
         authResourceDao.del(deleteQuery);
@@ -69,7 +66,6 @@ public class AuthResourceServiceImpl implements IAuthResourceService {
                 }
                 AuthResourceDO authResourceDO = new AuthResourceDO();
                 authResourceDO.setResourceId(UniqueIdFacade.nextId());
-                authResourceDO.setTenantId(roleResourceAuthDTO.getTenantId());
                 authResourceDO.setOrgId(roleResourceAuthDTO.getOrgId());
                 authResourceDO.setPartyCode(roleResourceAuthDTO.getPartyCode());
                 authResourceDO.setFuncCode(itemDTO.getFuncCode());
@@ -86,14 +82,12 @@ public class AuthResourceServiceImpl implements IAuthResourceService {
         }
 
         authLogSupport.recordRoleGrant(
-                roleResourceAuthDTO.getTenantId(),
                 roleResourceAuthDTO.getOrgId(),
                 roleResourceAuthDTO.getPartyCode(),
                 "角色资源授权，角色编码：" + roleResourceAuthDTO.getPartyCode()
                         + "，资源数量：" + resourceList.size());
 
         loginPermissionCacheRefresher.refreshUsersByRole(
-                roleResourceAuthDTO.getTenantId(),
                 roleResourceAuthDTO.getOrgId(),
                 roleResourceAuthDTO.getPartyCode());
     }
@@ -103,7 +97,6 @@ public class AuthResourceServiceImpl implements IAuthResourceService {
         if (authResourceQO == null) {
             return authResourceDO;
         }
-        authResourceDO.setTenantId(authResourceQO.getTenantId());
         authResourceDO.setOrgId(authResourceQO.getOrgId());
         authResourceDO.setPartyCode(authResourceQO.getPartyCode());
         authResourceDO.setFuncCode(authResourceQO.getFuncCode());

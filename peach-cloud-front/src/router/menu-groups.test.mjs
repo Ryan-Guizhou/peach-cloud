@@ -2,11 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { groupMenuItems } from './menu-groups.ts'
 const item = (menuCode, path) => ({ path, name: menuCode, componentPath: '', meta: { menuCode, title: menuCode } })
-test('uses backend directories and keeps authorised tenant and log pages separate', () => {
-  const result = groupMenuItems([item('tenant', '/tenant'), item('loginLog', '/login-log')], [
+test('uses backend directories and keeps authorised organization and log pages separate', () => {
+  const result = groupMenuItems([item('organization', '/organization'), item('loginLog', '/login-log')], [
     { menuId: 'settings', menuName: '系统设置', isLeaf: 0 },
     { menuId: 'audit', menuName: '日志审计', isLeaf: 0 },
-    { menuId: 'tenant', menuCode: 'tenant', menuUrl: '/tenant', parentMenuId: 'settings' },
+    { menuId: 'organization', menuCode: 'organization', menuUrl: '/organization', parentMenuId: 'settings' },
     { menuId: 'logs', menuCode: 'loginLog', menuUrl: '/login-log', parentMenuId: 'audit' },
   ])
   assert.deepEqual(result.map(group => group.title), ['系统设置', '日志审计'])

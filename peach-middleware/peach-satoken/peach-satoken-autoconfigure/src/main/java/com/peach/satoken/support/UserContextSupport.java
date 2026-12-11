@@ -6,13 +6,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.Map;
 
 /**
  * 从 Redis Hash 加载用户上下文，保留缓存键约定并校验用户 ID 一致性。
- * 上下文包含用户ID、编码、姓名、租户、组织和语言等信息，
+ * 上下文包含用户ID、编码、姓名、组织和语言等信息，
  * 缓存 Key 格式为 {@link SatokenConstant#USER_PROFILE_CACHE_PREFIX} + userId，使用 Hash 结构存储字段。
  * 缓存缺失或 userId 不匹配时返回 {@code null}。
  *
@@ -21,7 +20,6 @@ import java.util.Map;
  * @CreateTime 2025/10/10 15:30
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class UserContextSupport {
@@ -65,8 +63,6 @@ public class UserContextSupport {
         context.setUserId(userId);
         context.setUserCode(value(values, SatokenConstant.USER_PROFILE_FIELD_USER_CODE));
         context.setUserName(value(values, SatokenConstant.USER_PROFILE_FIELD_USER_NAME));
-        context.setTenantId(value(values, SatokenConstant.USER_PROFILE_FIELD_TENANT_ID));
-        context.setTenantName(value(values, SatokenConstant.USER_PROFILE_FIELD_TENANT_NAME));
         context.setOrgId(value(values, SatokenConstant.USER_PROFILE_FIELD_ORG_ID));
         context.setOrgCode(value(values, SatokenConstant.USER_PROFILE_FIELD_ORG_CODE));
         context.setOrgName(value(values, SatokenConstant.USER_PROFILE_FIELD_ORG_NAME));

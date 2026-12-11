@@ -37,7 +37,7 @@ class MicrometerMqMetricsTest {
     void shouldReduceUnknownValuesToStableLowCardinalityLabels() {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
             MicrometerMqMetrics metrics = new MicrometerMqMetrics(registry);
-            metrics.publish("dynamic-tenant-123", "dynamic-message-id-abc", 0L);
+            metrics.publish("dynamic-topic-123", "dynamic-message-id-abc", 0L);
 
             assertNotNull(registry.get("peach.rocket.publish.total")
                     .tag("mode", "other").tag("outcome", "other").counter());

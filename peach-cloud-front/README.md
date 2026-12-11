@@ -77,7 +77,7 @@ npm run preview
 
 - 前端接口应优先通过 `peach-gateway` 访问后端服务。
 - 网关本地 Docker Compose 端口为 `18080`，具体代理配置以 `vite.config.ts` 为准。
-- 登录态、Token、租户、语言等上下文不要写死生产值。
+- 登录态、Token、机构、语言等上下文不要写死生产值。
 - 接口路径变化时同步检查网关路由和后端 REST 前缀。
 
 ## 边界与限制

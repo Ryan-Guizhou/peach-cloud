@@ -26,7 +26,6 @@ import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -43,7 +42,6 @@ import java.util.Locale;
  * @CreateTime 2026/8/11 14:45
  */
 @Slf4j
-@Indexed
 @Component
 public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
@@ -139,8 +137,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      */
     private Mono<Boolean> checkApiPermissionForContext(String loginId, GatewayTokenContext context,
                                                         String resourceCode, String method, String path) {
-        String key = SaTokenConstant.userApiResourceCacheKey(
-                loginId, context.tenantId(), context.orgId());
+        String key = SaTokenConstant.userApiResourceCacheKey(loginId, context.orgId());
         return redisTemplate.opsForSet()
                 .isMember(key, resourceCode)
                 .defaultIfEmpty(false)

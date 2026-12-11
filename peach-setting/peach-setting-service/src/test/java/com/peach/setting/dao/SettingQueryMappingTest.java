@@ -48,9 +48,9 @@ class SettingQueryMappingTest {
     @Test void whitelistFiltersRetainScopeAndDisabledStatusWithoutAuditFields() {
         var query = new IpWhitelistQO();
         query.setId("entry"); query.setIpAddress("192.0.2.1"); query.setIpDesc("fixture");
-        query.setStatus(0); query.setTenantId("tenant"); query.setOrgId("org");
+        query.setStatus(0); query.setOrgId("org");
         var sql = configuration.getMappedStatement("com.peach.setting.dao.IpWhitelistDao.selectByQO").getBoundSql(query);
-        assertEquals(List.of("id", "ipAddress", "ipDesc", "status", "tenantId", "orgId"),
+        assertEquals(List.of("id", "ipAddress", "ipDesc", "status", "orgId"),
                 sql.getParameterMappings().stream().map(mapping -> mapping.getProperty()).toList());
         assertTrue(sql.getSql().contains("STATUS = ?"));
         assertTrue(sql.getSql().contains("ORDER BY MODIFY_TIME DESC, CREATED_TIME DESC"));

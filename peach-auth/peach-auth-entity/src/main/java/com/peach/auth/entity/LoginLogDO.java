@@ -61,10 +61,6 @@ public class LoginLogDO implements Serializable {
     @Schema(description = "已认证用户ID")
     private String userId;
 
-    @Column(name = "TENANT_ID")
-    @Schema(description = "已确认租户ID")
-    private String tenantId;
-
     @Column(name = "ORG_ID")
     @Schema(description = "已确认机构ID")
     private String orgId;

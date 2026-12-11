@@ -19,7 +19,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.session.ExecutorType;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -32,7 +31,6 @@ import java.util.List;
  * @CreateTime 2026/1/18 18:59
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class UserOperLogServiceImpl implements IUserOperLogService {
@@ -78,14 +76,13 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
     /**
      * 从可信登录上下文限定日志查询范围，客户端条件只用于范围内筛选。
      * @param userOperLogQO 可选的操作类型、目标与结果筛选条件
-     * @return 包含当前租户机构的查询对象
+     * @return 包含当前机构范围的查询对象
      */
     private UserOperLogDO buildQuery(UserOperLogQO userOperLogQO) {
         UserOperLogDO userOperLogDO = new UserOperLogDO();
         var actor = SecurityContextHolder.get();
-        ThrowUtil.throwIf(actor == null || actor.getTenantId() == null || actor.getOrgId() == null,
+        ThrowUtil.throwIf(actor == null || actor.getOrgId() == null,
                 () -> new BusinessException("Login context is missing"));
-        userOperLogDO.setTenantId(actor.getTenantId());
         userOperLogDO.setOrgId(actor.getOrgId());
 
         if (userOperLogQO == null) {

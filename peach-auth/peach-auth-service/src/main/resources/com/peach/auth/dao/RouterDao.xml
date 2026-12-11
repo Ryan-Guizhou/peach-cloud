@@ -2,32 +2,32 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.RouterDao">
     <sql id="allColumn">
-        TENANT_ID,                                        ROUTER_ID,                                        ROUTER_CODE,                                      ROUTER_NAME,
-        ROUTER_URL,                                       FILE_PATH,                                        FUNC_CODE,                                        IS_AUTH,
-        IS_CACHE,                                         MODULE_CODE,                                      ROUTER_LEVEL,                                     IS_DELETE,
-        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
+        ROUTER_ID,                                        ROUTER_CODE,                                      ROUTER_NAME,                                      ROUTER_URL,
+        FILE_PATH,                                        FUNC_CODE,                                        IS_AUTH,                                          IS_CACHE,
+        MODULE_CODE,                                      ROUTER_LEVEL,                                     IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
-        TENANT_ID as tenantId,                            ROUTER_ID as routerId,                            ROUTER_CODE as routerCode,                        ROUTER_NAME as routerName,
-        ROUTER_URL as routerUrl,                          FILE_PATH as filePath,                            FUNC_CODE as funcCode,                            IS_AUTH as isAuth,
-        IS_CACHE as isCache,                              MODULE_CODE as moduleCode,                        ROUTER_LEVEL as routerLevel,                      IS_DELETE as isDelete,
-        CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        ROUTER_ID as routerId,                            ROUTER_CODE as routerCode,                        ROUTER_NAME as routerName,                        ROUTER_URL as routerUrl,
+        FILE_PATH as filePath,                            FUNC_CODE as funcCode,                            IS_AUTH as isAuth,                                IS_CACHE as isCache,
+        MODULE_CODE as moduleCode,                        ROUTER_LEVEL as routerLevel,                      IS_DELETE as isDelete,                            CREATED_TIME as createdTime,
+        CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
-        #{tenantId,jdbcType=VARCHAR},                     #{routerId,jdbcType=VARCHAR},                     #{routerCode,jdbcType=VARCHAR},                   #{routerName,jdbcType=VARCHAR},
-        #{routerUrl,jdbcType=VARCHAR},                    #{filePath,jdbcType=VARCHAR},                     #{funcCode,jdbcType=VARCHAR},                     #{isAuth,jdbcType=INTEGER},
-        #{isCache,jdbcType=INTEGER},                      #{moduleCode,jdbcType=VARCHAR},                   #{routerLevel,jdbcType=INTEGER},                  #{isDelete,jdbcType=INTEGER},
-        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{routerId,jdbcType=VARCHAR},                     #{routerCode,jdbcType=VARCHAR},                   #{routerName,jdbcType=VARCHAR},                   #{routerUrl,jdbcType=VARCHAR},
+        #{filePath,jdbcType=VARCHAR},                     #{funcCode,jdbcType=VARCHAR},                     #{isAuth,jdbcType=INTEGER},                       #{isCache,jdbcType=INTEGER},
+        #{moduleCode,jdbcType=VARCHAR},                   #{routerLevel,jdbcType=INTEGER},                  #{isDelete,jdbcType=INTEGER},                     #{createdTime,jdbcType=VARCHAR},
+        #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="itemAllColumnValue">
-        #{item.tenantId,jdbcType=VARCHAR},                #{item.routerId,jdbcType=VARCHAR},                #{item.routerCode,jdbcType=VARCHAR},              #{item.routerName,jdbcType=VARCHAR},
-        #{item.routerUrl,jdbcType=VARCHAR},               #{item.filePath,jdbcType=VARCHAR},                #{item.funcCode,jdbcType=VARCHAR},                #{item.isAuth,jdbcType=INTEGER},
-        #{item.isCache,jdbcType=INTEGER},                 #{item.moduleCode,jdbcType=VARCHAR},              #{item.routerLevel,jdbcType=INTEGER},             #{item.isDelete,jdbcType=INTEGER},
-        #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.routerId,jdbcType=VARCHAR},                #{item.routerCode,jdbcType=VARCHAR},              #{item.routerName,jdbcType=VARCHAR},              #{item.routerUrl,jdbcType=VARCHAR},
+        #{item.filePath,jdbcType=VARCHAR},                #{item.funcCode,jdbcType=VARCHAR},                #{item.isAuth,jdbcType=INTEGER},                  #{item.isCache,jdbcType=INTEGER},
+        #{item.moduleCode,jdbcType=VARCHAR},              #{item.routerLevel,jdbcType=INTEGER},             #{item.isDelete,jdbcType=INTEGER},                #{item.createdTime,jdbcType=VARCHAR},
+        #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
 
@@ -222,9 +222,6 @@
     </sql>
 
     <sql id="allColumnCond">
-            <if test="tenantId != null and tenantId != ''">
-                AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
-            </if>
             <if test="routerId != null and routerId != ''">
                 AND ROUTER_ID = #{routerId,jdbcType=VARCHAR}
             </if>
@@ -371,8 +368,7 @@
 
     <select id="selectByQO" resultType="com.peach.auth.vo.RouterVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_ROUTER
-        WHERE TENANT_ID = #{tenantId}
-          AND COALESCE(IS_DELETE, 0) = 0
+        WHERE COALESCE(IS_DELETE, 0) = 0
         <if test="routerCode != null and routerCode != ''">AND LOCATE(#{routerCode}, ROUTER_CODE) &gt; 0</if>
         <if test="routerName != null and routerName != ''">AND LOCATE(#{routerName}, ROUTER_NAME) &gt; 0</if>
         <if test="moduleCode != null and moduleCode != ''">AND LOCATE(#{moduleCode}, MODULE_CODE) &gt; 0</if>
@@ -382,7 +378,7 @@
 
     <select id="countByRouterCode" resultType="java.lang.Integer">
         SELECT COUNT(1) FROM PEACH_ROUTER
-        WHERE TENANT_ID = #{tenantId} AND ROUTER_CODE = #{routerCode}
+        WHERE ROUTER_CODE = #{routerCode}
         <if test="routerId != null">AND ROUTER_ID != #{routerId}</if>
     </select>
 
@@ -390,8 +386,7 @@
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_ROUTER
-        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
-          AND COALESCE(IS_DELETE, 0) = 0
+        WHERE COALESCE(IS_DELETE, 0) = 0
           AND FUNC_CODE IN
         <foreach collection="funcCodes" item="item" open="(" separator="," close=")">
             #{item,jdbcType=VARCHAR}
@@ -402,8 +397,7 @@
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_ROUTER
-        WHERE TENANT_ID = #{tenantId,jdbcType=VARCHAR}
-          AND COALESCE(IS_DELETE, 0) = 0
+        WHERE COALESCE(IS_DELETE, 0) = 0
           AND IS_AUTH = 0
     </select>
 </mapper>

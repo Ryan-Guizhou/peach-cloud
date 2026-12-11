@@ -81,11 +81,10 @@ public final class LoginAuditContext {
     }
 
     /** 身份归属只能在认证或已有会话验证后填写。 */
-    public static void identity(String user, String tenant, String org) {
+    public static void identity(String user, String org) {
         LoginLogDO row = CURRENT.get();
         if (row != null) {
             row.setUserId(user);
-            row.setTenantId(tenant);
             row.setOrgId(org);
         }
     }

@@ -14,7 +14,6 @@ import com.peach.common.constant.PubCommonConst;
 import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -30,7 +29,6 @@ import java.util.List;
  * @CreateTime 2026/11/27 11:10
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class AuthPartyServiceImpl implements IAuthPartyService {
@@ -53,7 +51,6 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
     @Transactional(rollbackFor = Exception.class)
     public void saveUserRoles(UserRoleAuthDTO userRoleAuthDTO) {
         AuthPartyDO deleteQuery = new AuthPartyDO();
-        deleteQuery.setTenantId(userRoleAuthDTO.getTenantId());
         deleteQuery.setOrgId(userRoleAuthDTO.getOrgId());
         deleteQuery.setPartyCode(userRoleAuthDTO.getUserCode());
         deleteQuery.setPartyType("USER");
@@ -67,7 +64,6 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
                 }
                 AuthPartyDO authPartyDO = new AuthPartyDO();
                 authPartyDO.setId(UniqueIdFacade.nextId());
-                authPartyDO.setTenantId(userRoleAuthDTO.getTenantId());
                 authPartyDO.setOrgId(userRoleAuthDTO.getOrgId());
                 authPartyDO.setRoleCode(StringUtil.trim(roleCode));
                 authPartyDO.setRoleType("CUSTOM");
@@ -83,14 +79,12 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
         }
 
         authLogSupport.recordUserRoleGrant(
-                userRoleAuthDTO.getTenantId(),
                 userRoleAuthDTO.getOrgId(),
                 userRoleAuthDTO.getUserCode(),
                 "用户角色绑定，用户账号：" + userRoleAuthDTO.getUserCode()
                         + "，角色数量：" + bindings.size());
 
         loginPermissionCacheRefresher.refreshUserByCode(
-                userRoleAuthDTO.getTenantId(),
                 userRoleAuthDTO.getOrgId(),
                 userRoleAuthDTO.getUserCode());
     }
@@ -100,7 +94,6 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
         if (authPartyQO == null) {
             return authPartyDO;
         }
-        authPartyDO.setTenantId(authPartyQO.getTenantId());
         authPartyDO.setOrgId(authPartyQO.getOrgId());
         authPartyDO.setPartyCode(authPartyQO.getPartyCode());
         authPartyDO.setPartyType(authPartyQO.getPartyType());

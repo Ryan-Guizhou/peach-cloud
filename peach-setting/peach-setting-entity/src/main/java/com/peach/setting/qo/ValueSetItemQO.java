@@ -25,9 +25,6 @@ public class ValueSetItemQO extends PeachEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = -6856549050428742407L;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 

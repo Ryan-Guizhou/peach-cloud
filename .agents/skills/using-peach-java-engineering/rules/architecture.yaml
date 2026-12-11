@@ -34,7 +34,7 @@ rules:
     severity: required
     summary: Controller、Service、Dao 只承担本层职责
     requirement: |
-      Controller 做协议适配和参数校验。Service 做业务、事务和租户机构范围。Dao 与 XML 做持久化。Entity 只表达 DO、DTO、QO、VO 的模型职责。
+      Controller 做协议适配和参数校验。Service 做业务、事务和机构范围。Dao 与 XML 做持久化。Entity 只表达 DO、DTO、QO、VO 的模型职责。
     good: |
       public Response add(@Validated({PeachGroup.InsertGroup.class}) @RequestBody RoleDTO roleDTO) {
           roleService.add(roleDTO);

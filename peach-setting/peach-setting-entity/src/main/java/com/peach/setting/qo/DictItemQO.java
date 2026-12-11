@@ -31,9 +31,6 @@ public class DictItemQO extends PeachEntity implements Serializable {
     @Schema(description = "字典编码")
     private String dictCode;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 
@@ -49,5 +46,4 @@ public class DictItemQO extends PeachEntity implements Serializable {
     @Schema(description = "状态")
     private Integer status;
 }
-
 

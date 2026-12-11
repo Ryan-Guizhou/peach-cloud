@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 限流指标记录器。指标标签不包含 IP、租户、用户、URI 或规则 ID，避免高基数。
+ * 限流指标记录器。指标标签不包含 IP、用户、URI 或规则 ID，避免高基数。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -13,7 +13,6 @@ import com.peach.auth.vo.RouterVO;
 import com.peach.auth.vo.UserOrgVO;
 import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -32,7 +31,6 @@ import java.util.stream.Collectors;
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
  */
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class LoginPermissionAssembler {
@@ -59,12 +57,11 @@ public class LoginPermissionAssembler {
             return snapshot;
         }
 
-        String tenantId = currentUserOrg.getTenantId();
         String orgId = currentUserOrg.getOrgId();
-        Set<String> funcCodes = loadAuthorizedFunctionCodes(tenantId, orgId, roleCodes);
-        List<AuthResourceVO> resources = loadAuthorizedResources(tenantId, orgId, roleCodes);
-        List<MenuVO> menus = loadMenus(tenantId, funcCodes);
-        List<RouterVO> routers = loadRouters(tenantId, funcCodes);
+        Set<String> funcCodes = loadAuthorizedFunctionCodes(orgId, roleCodes);
+        List<AuthResourceVO> resources = loadAuthorizedResources(orgId, roleCodes);
+        List<MenuVO> menus = loadMenus(funcCodes);
+        List<RouterVO> routers = loadRouters(funcCodes);
 
         snapshot.setResourceList(resources);
         snapshot.setMenuList(menus);
@@ -85,14 +82,13 @@ public class LoginPermissionAssembler {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    private Set<String> loadAuthorizedFunctionCodes(String tenantId,
-                                                    String orgId,
+    private Set<String> loadAuthorizedFunctionCodes(String orgId,
                                                     Set<String> roleCodes) {
         if (roleCodes.isEmpty()) {
             return Set.of();
         }
         List<AuthFunctionVO> authFunctions = authFunctionDao.selectByPartyCodes(
-                tenantId, orgId, roleCodes);
+                orgId, roleCodes);
         if (CollectionUtils.isEmpty(authFunctions)) {
             return Set.of();
         }
@@ -102,14 +98,13 @@ public class LoginPermissionAssembler {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    private List<AuthResourceVO> loadAuthorizedResources(String tenantId,
-                                                         String orgId,
+    private List<AuthResourceVO> loadAuthorizedResources(String orgId,
                                                          Set<String> roleCodes) {
         if (roleCodes.isEmpty()) {
             return List.of();
         }
         List<AuthResourceVO> resources = authResourceDao.selectByPartyCodes(
-                tenantId, orgId, roleCodes);
+                orgId, roleCodes);
         if (CollectionUtils.isEmpty(resources)) {
             return List.of();
         }
@@ -124,11 +119,11 @@ public class LoginPermissionAssembler {
         return new ArrayList<>(resourceMap.values());
     }
 
-    private List<MenuVO> loadMenus(String tenantId, Set<String> funcCodes) {
+    private List<MenuVO> loadMenus(Set<String> funcCodes) {
         if (funcCodes.isEmpty()) {
             return List.of();
         }
-        List<MenuVO> menus = menuDao.selectByFuncCodes(tenantId, funcCodes);
+        List<MenuVO> menus = menuDao.selectByFuncCodes(funcCodes);
         if (CollectionUtils.isEmpty(menus)) {
             return List.of();
         }
@@ -141,7 +136,7 @@ public class LoginPermissionAssembler {
         }
 
         Map<String, MenuVO> catalogs = new LinkedHashMap<>();
-        List<MenuVO> available = menuDao.selectCatalogs(tenantId);
+        List<MenuVO> available = menuDao.selectCatalogs();
 
         if (available != null) {
             for (MenuVO catalog : available) {
@@ -171,9 +166,9 @@ public class LoginPermissionAssembler {
         return new ArrayList<>(result.values());
     }
 
-    private List<RouterVO> loadRouters(String tenantId, Set<String> funcCodes) {
+    private List<RouterVO> loadRouters(Set<String> funcCodes) {
         Map<String, RouterVO> routerMap = new LinkedHashMap<>();
-        List<RouterVO> publicRouters = routerDao.selectPublicRouters(tenantId);
+        List<RouterVO> publicRouters = routerDao.selectPublicRouters();
         if (!CollectionUtils.isEmpty(publicRouters)) {
             for (RouterVO router : publicRouters) {
                 if (router != null && StringUtil.isNotBlank(router.getRouterId())) {
@@ -182,7 +177,7 @@ public class LoginPermissionAssembler {
             }
         }
         if (!funcCodes.isEmpty()) {
-            List<RouterVO> authorizedRouters = routerDao.selectByFuncCodes(tenantId, funcCodes);
+            List<RouterVO> authorizedRouters = routerDao.selectByFuncCodes(funcCodes);
             if (!CollectionUtils.isEmpty(authorizedRouters)) {
                 for (RouterVO router : authorizedRouters) {
                     if (router != null && StringUtil.isNotBlank(router.getRouterId())) {

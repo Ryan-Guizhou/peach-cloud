@@ -11,7 +11,7 @@ import java.io.Serializable;
 
 /**
  * 机构查询参数。
- * <p>用于机构列表、分页和详情查询，默认按租户和机构状态过滤。</p>
+ * <p>用于机构列表、分页和详情查询，默认按机构和状态过滤。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -27,9 +27,6 @@ public class OrganizationQO extends PeachEntity implements Serializable {
 
     @Schema(description = "机构ID")
     private String orgId;
-
-    @Schema(description = "租户ID")
-    private String tenantId;
 
     @Schema(description = "机构编码")
     private String orgCode;

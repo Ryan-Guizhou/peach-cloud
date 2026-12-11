@@ -13,7 +13,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 路由新增和更新入参；所属租户和应用由服务端确定，路由编码只允许保持原值。
+ * 路由新增和更新入参；所属应用由服务端确定，路由编码只允许保持原值。
  *
  * @Author Mr Shu
  * @Version 1.0.0

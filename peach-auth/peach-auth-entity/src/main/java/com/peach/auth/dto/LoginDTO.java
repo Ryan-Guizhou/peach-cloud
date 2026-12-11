@@ -34,10 +34,6 @@ public class LoginDTO implements Serializable {
     @Size(max = 1024, message = "Password ciphertext must not exceed 1024 characters", groups = {LoginGroup.Login.class})
     private String password;
 
-
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 

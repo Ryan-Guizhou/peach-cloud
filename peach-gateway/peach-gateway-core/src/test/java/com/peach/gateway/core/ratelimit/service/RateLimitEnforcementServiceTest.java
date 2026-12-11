@@ -1,6 +1,5 @@
 package com.peach.gateway.core.ratelimit.service;
 
-import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.model.RateLimitAlgorithm;
 import com.peach.gateway.core.ratelimit.model.RateLimitCheckResult;
@@ -49,14 +48,13 @@ class RateLimitEnforcementServiceTest {
 
         RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
         TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
         when(executor.execute(any(), anyString(), anyString()))
                 .thenReturn(Mono.just(new RateLimitDecision(true, 5, 1000, 0, 10)))
                 .thenReturn(Mono.just(new RateLimitDecision(false, 0, 1000, 1500, 10)));
 
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
+        RateLimitEnforcementService service = service(properties, executor, ipResolver, metrics);
         RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
 
         assertThat(result).isNotNull();
@@ -66,25 +64,23 @@ class RateLimitEnforcementServiceTest {
     }
 
     @Test
-    void shouldRejectTenantRuleWhenTrustedTokenSessionContextIsMissing() {
+    void shouldRejectDenylistedClientIpBeforeEvaluatingRules() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.setEnabled(true);
-        properties.setRequireTenantContext(true);
+        properties.setDenylistIps(List.of("192.0.2.10"));
         properties.setRules(List.of(
-                rule("tenant-api", RateLimitScope.TENANT_URI, RateLimitAlgorithm.TOKEN_BUCKET, 10)));
+                rule("global", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 10)));
 
         RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
         TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-        when(tenantResolver.resolve(any())).thenReturn(Mono.empty());
 
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
+        RateLimitEnforcementService service = service(properties, executor, ipResolver, metrics);
         RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
 
         assertThat(result).isNotNull();
-        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.TENANT_CONTEXT_MISSING);
+        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.BLOCKED);
         verify(executor, never()).execute(any(), anyString(), anyString());
     }
 
@@ -98,11 +94,10 @@ class RateLimitEnforcementServiceTest {
 
         RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
         TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
 
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
+        RateLimitEnforcementService service = service(properties, executor, ipResolver, metrics);
         RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
 
         assertThat(result).isNotNull();
@@ -111,117 +106,17 @@ class RateLimitEnforcementServiceTest {
     }
 
     @Test
-    void shouldApplyGlobalRulesWhenTenantContextIsOptionalAndMissing() {
+    void shouldAllowWhenNoRuleMatches() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.setEnabled(true);
-        properties.setRequireTenantContext(false);
-        properties.setRules(List.of(
-                rule("global", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 10),
-                rule("tenant", RateLimitScope.TENANT, RateLimitAlgorithm.TOKEN_BUCKET, 20)));
-
-        RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
-        TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
-        RateLimitMetrics metrics = mock(RateLimitMetrics.class);
-        when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-        when(tenantResolver.resolve(any())).thenReturn(Mono.empty());
-        when(executor.execute(any(), anyString(), anyString()))
-                .thenReturn(Mono.just(new RateLimitDecision(true, 8, 1000, 0, 10)));
-
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
-        RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
-
-        assertThat(result).isNotNull();
-        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.ALLOWED);
-        assertThat(result.rule().id()).isEqualTo("global");
-        verify(executor, org.mockito.Mockito.times(1)).execute(any(), anyString(), anyString());
-    }
-
-
-    @Test
-    void shouldEnforceTenantDenylistWithoutTenantScopedRules() {
-        GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
-        properties.setEnabled(true);
-        properties.setDenylistTenants(List.of("tenant-blocked"));
-        properties.setRules(List.of(
-                rule("global", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 10)));
-
-        RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
-        TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
-        RateLimitMetrics metrics = mock(RateLimitMetrics.class);
-        when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-        when(tenantResolver.resolve(any())).thenReturn(Mono.just("tenant-blocked"));
-
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
-        RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
-
-        assertThat(result).isNotNull();
-        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.BLOCKED);
-        verify(executor, never()).execute(any(), anyString(), anyString());
-    }
-
-    @Test
-    void shouldEnforceTenantDenylistWhenNoRateLimitRuleMatches() {
-        GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
-        properties.setEnabled(true);
-        properties.setDenylistTenants(List.of("tenant-blocked"));
         properties.setRules(List.of());
 
         RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
         TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-        when(tenantResolver.resolve(any())).thenReturn(Mono.just("tenant-blocked"));
 
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
-        RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
-
-        assertThat(result).isNotNull();
-        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.BLOCKED);
-        verify(executor, never()).execute(any(), anyString(), anyString());
-    }
-
-    @Test
-    void shouldEnforceTenantDenylistBeforeIpAllowlist() {
-        GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
-        properties.setEnabled(true);
-        properties.setAllowlistIps(List.of("192.0.2.10"));
-        properties.setDenylistTenants(List.of("tenant-blocked"));
-        properties.setRules(List.of());
-
-        RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
-        TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
-        RateLimitMetrics metrics = mock(RateLimitMetrics.class);
-        when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-        when(tenantResolver.resolve(any())).thenReturn(Mono.just("tenant-blocked"));
-
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
-        RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
-
-        assertThat(result).isNotNull();
-        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.BLOCKED);
-        verify(executor, never()).execute(any(), anyString(), anyString());
-    }
-
-    @Test
-    void shouldBypassGlobalRulesForTenantAllowlistedWithoutTenantRules() {
-        GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
-        properties.setEnabled(true);
-        properties.setAllowlistTenants(List.of("tenant-allowed"));
-        properties.setRules(List.of(
-                rule("global", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 10)));
-
-        RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
-        TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
-        RateLimitMetrics metrics = mock(RateLimitMetrics.class);
-        when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-        when(tenantResolver.resolve(any())).thenReturn(Mono.just("tenant-allowed"));
-
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
+        RateLimitEnforcementService service = service(properties, executor, ipResolver, metrics);
         RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
 
         assertThat(result).isNotNull();
@@ -238,7 +133,6 @@ class RateLimitEnforcementServiceTest {
 
         RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
         TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         RateLimitScriptRepository scriptRepository = mock(RateLimitScriptRepository.class);
         when(scriptRepository.getScripts(any())).thenReturn(Map.of());
@@ -246,7 +140,7 @@ class RateLimitEnforcementServiceTest {
 
         RateLimitEnforcementService service = new RateLimitEnforcementService(
                 new RateLimitRuleRegistry(properties), new RateLimitRuleMatcher(), new RateLimitKeyFactory(),
-                executor, ipResolver, tenantResolver, metrics, scriptRepository, new GatewaySaTokenProperties());
+                executor, ipResolver, metrics, scriptRepository);
         RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
 
         assertThat(result).isNotNull();
@@ -258,16 +152,14 @@ class RateLimitEnforcementServiceTest {
     }
 
     @Test
-    void shouldExecuteWithTheScriptSnapshotCapturedBeforeTenantResolution() throws Exception {
+    void shouldExecuteWithTheScriptSnapshotCapturedBeforeRuleEvaluation() throws Exception {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.setEnabled(true);
-        properties.setRequireTenantContext(true);
         properties.setRules(List.of(
-                rule("tenant-api", RateLimitScope.TENANT, RateLimitAlgorithm.TOKEN_BUCKET, 1)));
+                rule("global", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 1)));
 
         RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
         TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         RateLimitScriptRepository scriptRepository = mock(RateLimitScriptRepository.class);
         Map<RateLimitAlgorithm, String> oldScripts = scriptSources();
@@ -281,14 +173,12 @@ class RateLimitEnforcementServiceTest {
         AtomicReference<Map<RateLimitAlgorithm, String>> activeScripts = new AtomicReference<>(oldScripts);
         when(scriptRepository.getScripts(any())).thenAnswer(invocation -> activeScripts.get());
         when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-        when(tenantResolver.resolve(any())).thenReturn(
-                Mono.delay(Duration.ofMillis(150)).thenReturn("tenant-a"));
         when(executor.execute(any(), anyString(), anyString()))
                 .thenReturn(Mono.just(new RateLimitDecision(true, 9, 1000, 0, 10)));
 
         RateLimitEnforcementService service = new RateLimitEnforcementService(
                 new RateLimitRuleRegistry(properties), new RateLimitRuleMatcher(), new RateLimitKeyFactory(),
-                executor, ipResolver, tenantResolver, metrics, scriptRepository, new GatewaySaTokenProperties());
+                executor, ipResolver, metrics, scriptRepository);
 
         CompletableFuture<RateLimitCheckResult> resultFuture = service.check(exchange()).toFuture();
         activeScripts.set(newScripts);
@@ -316,7 +206,6 @@ class RateLimitEnforcementServiceTest {
 
         RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
         TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         RateLimitScriptRepository scriptRepository = mock(RateLimitScriptRepository.class);
         when(scriptRepository.getScripts(any())).thenReturn(scriptSources());
@@ -326,12 +215,36 @@ class RateLimitEnforcementServiceTest {
 
         RateLimitEnforcementService service = new RateLimitEnforcementService(registry,
                 new RateLimitRuleMatcher(), new RateLimitKeyFactory(), executor,
-                ipResolver, tenantResolver, metrics, scriptRepository, new GatewaySaTokenProperties());
+                ipResolver, metrics, scriptRepository);
         RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
 
         assertThat(result).isNotNull();
         assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.ALLOWED);
         verify(executor, org.mockito.Mockito.times(2)).execute(any(), anyString(), anyString());
+    }
+
+    @Test
+    void shouldStopBeforeRedisWhenMatchedRulesExceedRequestCap() {
+        GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
+        properties.setEnabled(true);
+        properties.setMaxMatchedRulesPerRequest(1);
+        properties.setRules(List.of(
+                rule("first", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 1),
+                rule("second", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 2)));
+
+        RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
+        TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
+        RateLimitMetrics metrics = mock(RateLimitMetrics.class);
+        when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
+
+        RateLimitEnforcementService service = service(properties, executor, ipResolver, metrics);
+        RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
+
+        assertThat(result).isNotNull();
+        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.UNAVAILABLE);
+        assertThat(result.reason()).isEqualTo("matched-rules-exceeded");
+        verify(executor, never()).execute(any(), anyString(), anyString());
+        verify(metrics).recordPolicy("matched-rules-exceeded");
     }
 
     private Map<RateLimitAlgorithm, String> scriptSources() {
@@ -347,13 +260,12 @@ class RateLimitEnforcementServiceTest {
     private RateLimitEnforcementService service(GatewayRateLimitProperties properties,
                                                 RedisRateLimitExecutor executor,
                                                 TrustedProxyClientIpResolver ipResolver,
-                                                RateLimitTenantContextResolver tenantResolver,
                                                 RateLimitMetrics metrics) {
         RateLimitScriptRepository scriptRepository = mock(RateLimitScriptRepository.class);
         when(scriptRepository.getScripts(any())).thenReturn(scriptSources());
         return new RateLimitEnforcementService(new RateLimitRuleRegistry(properties),
                 new RateLimitRuleMatcher(), new RateLimitKeyFactory(), executor,
-                ipResolver, tenantResolver, metrics, scriptRepository, new GatewaySaTokenProperties());
+                ipResolver, metrics, scriptRepository);
     }
 
     private GatewayRateLimitProperties.RuleProperties rule(String id, RateLimitScope scope,
@@ -367,60 +279,6 @@ class RateLimitEnforcementServiceTest {
         rule.setLimit(10);
         rule.setWindow(Duration.ofSeconds(1));
         return rule;
-    }
-
-    @Test
-    void shouldNotRequireTenantContextForPublicLoginEvenWhenTenantRuleMatches() {
-        GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
-        properties.setEnabled(true);
-        GatewayRateLimitProperties.RuleProperties tenantRule =
-                rule("tenant-login", RateLimitScope.TENANT, RateLimitAlgorithm.TOKEN_BUCKET, 1);
-        tenantRule.setPaths(List.of("/api/auth/**"));
-        properties.setRules(List.of(tenantRule));
-        properties.setDenylistTenants(List.of("tenant-blocked"));
-
-        RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
-        TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
-        RateLimitMetrics metrics = mock(RateLimitMetrics.class);
-        when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
-        MockServerWebExchange login = MockServerWebExchange.from(
-                MockServerHttpRequest.post("/api/auth/login")
-                        .remoteAddress(new InetSocketAddress("192.0.2.10", 8080))
-                        .build());
-        RateLimitCheckResult result = service.check(login).block(Duration.ofSeconds(3));
-
-        assertThat(result).isNotNull();
-        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.ALLOWED);
-        verify(tenantResolver, never()).resolve(any());
-        verify(executor, never()).execute(any(), anyString(), anyString());
-    }
-
-    @Test
-    void shouldStopBeforeRedisWhenMatchedRulesExceedRequestCap() {
-        GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
-        properties.setEnabled(true);
-        properties.setMaxMatchedRulesPerRequest(1);
-        properties.setRules(List.of(
-                rule("first", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 1),
-                rule("second", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET, 2)));
-
-        RedisRateLimitExecutor executor = mock(RedisRateLimitExecutor.class);
-        TrustedProxyClientIpResolver ipResolver = mock(TrustedProxyClientIpResolver.class);
-        RateLimitTenantContextResolver tenantResolver = mock(RateLimitTenantContextResolver.class);
-        RateLimitMetrics metrics = mock(RateLimitMetrics.class);
-        when(ipResolver.resolve(any(), any())).thenReturn("192.0.2.10");
-
-        RateLimitEnforcementService service = service(properties, executor, ipResolver, tenantResolver, metrics);
-        RateLimitCheckResult result = service.check(exchange()).block(Duration.ofSeconds(3));
-
-        assertThat(result).isNotNull();
-        assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.UNAVAILABLE);
-        assertThat(result.reason()).isEqualTo("matched-rules-exceeded");
-        verify(executor, never()).execute(any(), anyString(), anyString());
-        verify(metrics).recordPolicy("matched-rules-exceeded");
     }
 
     private MockServerWebExchange exchange() {

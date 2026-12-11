@@ -36,7 +36,7 @@ public interface IUserService {
     Response login(LoginDTO loginDTO);
 
     /**
-     * 切换当前租户机构上下文。
+     * 切换当前机构上下文。
      *
      * @param switchContextDTO 上下文参数
      * @return 切换后的登录信息

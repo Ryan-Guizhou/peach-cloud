@@ -36,9 +36,10 @@ class PeachDatabaseMigrationTest {
         if ("true".equals(System.getenv("PEACH_FLYWAY_DB_SMOKE"))) {
             String address=System.getenv().getOrDefault("NACOS_SERVER_ADDR","127.0.0.1:8848");
             String namespace=System.getenv().getOrDefault("NACOS_NAMESPACE","dba0fbb1-fe66-464e-afce-33ba45c43b2b");
-            var response=HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://"+address+"/nacos/v1/cs/configs?dataId=peach-datasource.yml&group=PEACH-CLOUD&tenant="+namespace)).GET().build(),HttpResponse.BodyHandlers.ofString());
+            var response=HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://"+address+"/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId="+namespace)).GET().build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(200,response.statusCode());
-            Map<?,?> config=new Yaml().load(response.body());
+            var body=new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+            Map<?,?> config=new Yaml().load(body.path("data").asText());
             var db=(Map<?,?>)((Map<?,?>)((Map<?,?>)config.get("spring")).get("datasource")).get("hikari");
             url=db.get("jdbc-url").toString();username=db.get("username").toString();password=db.get("password").toString();
         } else {
@@ -80,11 +81,10 @@ class PeachDatabaseMigrationTest {
             String[] p=spec.split(":");assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM "+p[0]+" WHERE "+p[1]+" NOT REGEXP '^"+p[2]+"[0-9]{4}$'",Integer.class));
         }
         assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE WHERE RESOURCE_CODE='POST:/api/auth/router/pageList'",Integer.class));
-        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_MENU m LEFT JOIN PEACH_FUNCTION f ON f.TENANT_ID=m.TENANT_ID AND f.FUNC_CODE=m.FUNC_CODE WHERE m.FUNC_CODE IS NOT NULL AND f.FUNC_ID IS NULL",Integer.class));
-        String tenant=jdbc.queryForObject("SELECT TENANT_ID FROM PEACH_TENANT LIMIT 1",String.class);
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_MENU m LEFT JOIN PEACH_FUNCTION f ON f.FUNC_CODE=m.FUNC_CODE WHERE m.FUNC_CODE IS NOT NULL AND f.FUNC_ID IS NULL",Integer.class));
         var generator=new com.peach.code.autoconfigure.PeachCodeGenerator(jdbc,new com.peach.code.autoconfigure.CodeProperties(),new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
-        for(String type:List.of("MENU","FUNCTION","ROUTER","ROLE")) assertTrue(generator.next(tenant,type).matches(Map.of("MENU","M","FUNCTION","F","ROUTER","RT","ROLE","RL").get(type)+"[0-9]{4}"));
-        jdbc.update("UPDATE PEACH_CODE_RULE SET CURRENT_VALUE=9999 WHERE CODE_TYPE='MENU'");assertThrows(com.peach.code.CodeGeneratorException.class,()->generator.next(tenant,"MENU"));
+        for(String type:List.of("MENU","FUNCTION","ROUTER","ROLE")) assertTrue(generator.next(type).matches(Map.of("MENU","M","FUNCTION","F","ROUTER","RT","ROLE","RL").get(type)+"[0-9]{4}"));
+        jdbc.update("UPDATE PEACH_CODE_RULE SET CURRENT_VALUE=9999 WHERE CODE_TYPE='MENU'");assertThrows(com.peach.code.CodeGeneratorException.class,()->generator.next("MENU"));
         jdbc.update("UPDATE PEACH_ROLE SET ROLE_NAME='Custom name'");migrate(source);assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE WHERE ROLE_NAME='Custom name'",Integer.class));
     }
     @Test void refusesNonEmptyUnversionedSchemas() {

@@ -28,7 +28,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +45,6 @@ import java.util.Optional;
  * @Description 公告服务实现
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class NoticeServiceImpl implements INoticeService {
@@ -59,7 +57,7 @@ public class NoticeServiceImpl implements INoticeService {
 
     @Override
     public PageResult<NoticeVO> noticePageList(NoticeQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<NoticeVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> noticeDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -133,7 +131,8 @@ public class NoticeServiceImpl implements INoticeService {
             message.setSourceCode(db.getNoticeCode());
             message.setReadFlag(PubCommonConst.LOGIC_FLASE);
             message.setSendStatus(SettingEnum.SendStatus.SENT.getCode());
-            message.fillCreateTime(db.getTenantId(), db.getOrgId());
+            message.fillCreateTime();
+            message.fillOrg(db.getOrgId());
             list.add(message);
         }
         if (!list.isEmpty()) {
@@ -170,7 +169,7 @@ public class NoticeServiceImpl implements INoticeService {
 
     @Override
     public PageResult<SiteMessageVO> siteMessagePageList(SiteMessageQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<SiteMessageVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> siteMessageDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -186,13 +185,11 @@ public class NoticeServiceImpl implements INoticeService {
         siteMessageDao.updateById(update);
     }
 
-    private void fillCurrentTenantOrg(NoticeQO qo) {
-        qo.setTenantId(AuditContext.requireTenantId());
+    private void fillCurrentOrg(NoticeQO qo) {
         qo.setOrgId(AuditContext.requireOrgId());
     }
 
-    private void fillCurrentTenantOrg(SiteMessageQO qo) {
-        qo.setTenantId(AuditContext.requireTenantId());
+    private void fillCurrentOrg(SiteMessageQO qo) {
         qo.setOrgId(AuditContext.requireOrgId());
     }
 }

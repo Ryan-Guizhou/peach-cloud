@@ -29,10 +29,6 @@ public class OrganizationDTO implements Serializable {
     @NotBlank(message = "Organization id must not be blank", groups = {PeachGroup.UpdateGroup.class})
     private String orgId;
 
-    @Schema(description = "租户ID")
-    @NotBlank(message = "Tenant id must not be blank", groups = {PeachGroup.InsertGroup.class})
-    private String tenantId;
-
     @Schema(description = "机构编码")
     @NotBlank(message = "Organization code must not be blank", groups = {PeachGroup.InsertGroup.class})
     @Size(max = 64, message = "Organization code must not exceed 64 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})

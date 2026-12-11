@@ -19,8 +19,7 @@ import java.util.HexFormat;
 @Component
 public class RateLimitKeyFactory {
 
-    public String create(MatchedRateLimitRule matched, String clientIp, String tenantId,
-                         String method, String path) {
+    public String create(MatchedRateLimitRule matched, String clientIp, String method, String path) {
         var rule = matched.rule();
         String uriIdentity = matched.matchedPathPattern() == null || matched.matchedPathPattern().isBlank()
                 ? normalizePath(path) : matched.matchedPathPattern();
@@ -29,8 +28,6 @@ public class RateLimitKeyFactory {
             case IP -> "ip:" + hash(clientIp);
             case URI -> "uri:" + hash(rule.id() + ':' + method + ':' + uriIdentity);
             case IP_URI -> "ip-uri:" + hash(clientIp + ':' + method + ':' + uriIdentity);
-            case TENANT -> "tenant:" + hash(tenantId);
-            case TENANT_URI -> "tenant-uri:" + hash(tenantId + ':' + method + ':' + uriIdentity);
         };
         return GatewayRateLimitConstants.REDIS_KEY_PREFIX + rule.id() + ':'
                 + rule.algorithm().getConfigKey() + ':' + identity;

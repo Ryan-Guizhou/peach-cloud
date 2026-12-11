@@ -112,18 +112,22 @@ exists_config() {
   data_id=$1
   existing_file="$GENERATED_DIR/existing.$$.tmp"
   if [ -s "$TOKEN_FILE" ]; then
-    code=$(curl -sS -G -o "$existing_file" -w '%{http_code}' "$NACOS_ADDR/nacos/v1/cs/configs" \
+    curl -sS -G -o "$existing_file" "$NACOS_ADDR/nacos/v2/cs/config" \
       --data-urlencode "dataId=$data_id" \
       --data-urlencode "group=$NACOS_GROUP" \
-      --data-urlencode "tenant=$NACOS_NAMESPACE_ID" \
-      --data-urlencode "accessToken@$TOKEN_FILE" || true)
+      --data-urlencode "namespaceId=$NACOS_NAMESPACE_ID" \
+      --data-urlencode "accessToken@$TOKEN_FILE" >/dev/null 2>&1 || true
   else
-    code=$(curl -sS -G -o "$existing_file" -w '%{http_code}' "$NACOS_ADDR/nacos/v1/cs/configs" \
+    curl -sS -G -o "$existing_file" "$NACOS_ADDR/nacos/v2/cs/config" \
       --data-urlencode "dataId=$data_id" \
       --data-urlencode "group=$NACOS_GROUP" \
-      --data-urlencode "tenant=$NACOS_NAMESPACE_ID" || true)
+      --data-urlencode "namespaceId=$NACOS_NAMESPACE_ID" >/dev/null 2>&1 || true
   fi
-  [ "$code" = "200" ] && [ -s "$existing_file" ]
+  if grep -q '"code":0' "$existing_file" 2>/dev/null; then
+    return 0
+  fi
+  rm -f "$existing_file"
+  return 1
 }
 
 publish() {
@@ -141,8 +145,8 @@ publish() {
     *.json) type=json ;;
     *) type=text ;;
   esac
-  nacos_post "$NACOS_ADDR/nacos/v1/cs/configs" \
-    --data-urlencode "tenant=$NACOS_NAMESPACE_ID" \
+  nacos_post "$NACOS_ADDR/nacos/v2/cs/config" \
+    --data-urlencode "namespaceId=$NACOS_NAMESPACE_ID" \
     --data-urlencode "group=$NACOS_GROUP" \
     --data-urlencode "dataId=$data_id" \
     --data-urlencode "type=$type" \

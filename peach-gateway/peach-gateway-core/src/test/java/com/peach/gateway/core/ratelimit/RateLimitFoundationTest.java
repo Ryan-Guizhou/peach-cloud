@@ -54,7 +54,7 @@ class RateLimitFoundationTest {
                 rule("global-token", RateLimitScope.GLOBAL, RateLimitAlgorithm.TOKEN_BUCKET),
                 rule("ip-fixed", RateLimitScope.IP, RateLimitAlgorithm.FIXED_WINDOW),
                 uriRule("uri-log", RateLimitAlgorithm.SLIDING_WINDOW_LOG),
-                rule("tenant-gcra", RateLimitScope.TENANT, RateLimitAlgorithm.GCRA)));
+                rule("ip-uri-token", RateLimitScope.IP_URI, RateLimitAlgorithm.TOKEN_BUCKET)));
 
         RateLimitRuleRegistry registry = new RateLimitRuleRegistry(properties);
 
@@ -64,7 +64,7 @@ class RateLimitFoundationTest {
                         RateLimitAlgorithm.TOKEN_BUCKET,
                         RateLimitAlgorithm.FIXED_WINDOW,
                         RateLimitAlgorithm.SLIDING_WINDOW_LOG,
-                        RateLimitAlgorithm.GCRA);
+                        RateLimitAlgorithm.TOKEN_BUCKET);
     }
 
     @Test
@@ -123,14 +123,14 @@ class RateLimitFoundationTest {
         MockServerWebExchange otherExchange = MockServerWebExchange.from(
                 MockServerHttpRequest.post("/api/auth/register").build());
 
-        MatchedRateLimitRule matched = matcher.match(rule, loginExchange, null, "127.0.0.1").orElseThrow();
+        MatchedRateLimitRule matched = matcher.match(rule, loginExchange, "127.0.0.1").orElseThrow();
 
-        assertThat(matcher.match(rule, otherExchange, null, "127.0.0.1")).isEmpty();
-        assertThat(new RateLimitKeyFactory().create(matched, "127.0.0.1", null,
+        assertThat(matcher.match(rule, otherExchange, "127.0.0.1")).isEmpty();
+        assertThat(new RateLimitKeyFactory().create(matched, "127.0.0.1",
                 "POST", "/api/auth/login"))
                 .isEqualTo(new RateLimitKeyFactory().create(
                         new MatchedRateLimitRule(rule, "/api/auth/register"),
-                        "127.0.0.1", null, "POST", "/api/auth/register"));
+                        "127.0.0.1", "POST", "/api/auth/register"));
     }
 
     @Test

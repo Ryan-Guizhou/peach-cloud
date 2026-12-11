@@ -40,7 +40,6 @@ import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -56,11 +55,9 @@ import java.util.Optional;
  * @CreateTime 2026/7/8 14:10
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements IUserService {
-    private final com.peach.auth.service.support.TenantLoginAvailability tenantLoginAvailability;
 
     private final UserDao userDao;
 
@@ -140,29 +137,22 @@ public class UserServiceImpl implements IUserService {
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
         if (CollectionUtils.isEmpty(userOrgList)) {
             LoginAuditContext.reason("NO_MEMBERSHIP");
-            return Response.fail("The current user is not bound to a tenant or organization");
+            return Response.fail("The current user is not bound to an organization");
         }
 
         UserOrgVO currentUserOrg = resolveUserOrg(loginDTO, userVO, userOrgList);
         if (currentUserOrg == null) {
             LoginAuditContext.reason("CONTEXT_UNAVAILABLE");
-            return Response.fail("No matching tenant or organization was found");
+            return Response.fail("No matching organization was found");
         }
 
         StpUtil.login(userId, new SaLoginParameter().setIsConcurrent(true).setIsShare(false));
         refreshTokenSessionContext(currentUserOrg);
-        if (!tenantLoginAvailability.isAvailable(userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId())) {
-            StpUtil.logout();
-            LoginAuditContext.reason("TENANT_UNAVAILABLE");
-            return Response.fail("The current tenant is disabled or the binding changed, sign in again");
-        }
         String token = StpUtil.getTokenValue();
-        log.info("User login succeeded, userId={}, tenantId={}, orgId={}", userId,
-                currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+        log.info("User login succeeded, userId={}, orgId={}", userId, currentUserOrg.getOrgId());
 
         RoleQO roleQO = new RoleQO();
         roleQO.setUserCode(userVO.getUserCode());
-        roleQO.setTenantId(currentUserOrg.getTenantId());
         roleQO.setOrgId(currentUserOrg.getOrgId());
         List<RoleVO> roleList = iRoleService.selectByUserCode(roleQO);
         LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
@@ -181,9 +171,9 @@ public class UserServiceImpl implements IUserService {
             return Response.fail("The current user does not exist");
         }
         UserSensitiveFieldSupport.decryptUserFields(userVO);
-        List<UserOrgVO> userOrgList = userOrgDao.selectByUserIdAndTenantId(userId, switchContextDTO.getTenantId());
+        List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
         if (CollectionUtils.isEmpty(userOrgList)) {
-            return Response.fail("The current user is not bound to the target tenant");
+            return Response.fail("The current user is not bound to any organization");
         }
         UserOrgVO currentUserOrg = null;
         for (UserOrgVO userOrgVO : userOrgList) {
@@ -198,20 +188,14 @@ public class UserServiceImpl implements IUserService {
 
         RoleQO roleQO = new RoleQO();
         roleQO.setUserCode(userVO.getUserCode());
-        roleQO.setTenantId(currentUserOrg.getTenantId());
         roleQO.setOrgId(currentUserOrg.getOrgId());
         List<RoleVO> roleList = iRoleService.selectByUserCode(roleQO);
         LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
                 currentUserOrg, roleList);
         refreshLoginPermissionCache(userVO, currentUserOrg, snapshot);
         refreshTokenSessionContext(currentUserOrg);
-        if (!tenantLoginAvailability.isAvailable(userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId())) {
-            StpUtil.logout();
-            return Response.fail("The current tenant is disabled or the binding changed, sign in again");
-        }
 
-        log.info("User context switched, userId={}, tenantId={}, orgId={}",
-                userId, currentUserOrg.getTenantId(), currentUserOrg.getOrgId());
+        log.info("User context switched, userId={}, orgId={}", userId, currentUserOrg.getOrgId());
 
         LoginInfo loginInfo = buildLoginInfo(userVO, currentUserOrg,
                 StpUtil.getTokenValue(), userOrgDao.selectByUserId(userId), snapshot);
@@ -270,15 +254,14 @@ public class UserServiceImpl implements IUserService {
     }
 
     /**
-     * 将当前租户和机构写入当前 Token 专属 Session。
+     * 将当前机构写入当前 Token 专属 Session。
      *
-     * <p>Token Session 按登录凭证隔离，避免同一用户在不同设备切换租户时相互覆盖。</p>
+     * <p>Token Session 按登录凭证隔离，避免同一用户在不同设备切换机构时相互覆盖。</p>
      *
-     * @param currentUserOrg 当前租户机构
+     * @param currentUserOrg 当前机构
      */
     private void refreshTokenSessionContext(UserOrgVO currentUserOrg) {
         var tokenSession = StpUtil.getTokenSession();
-        tokenSession.set(SaTokenConstant.TOKEN_SESSION_TENANT_ID, currentUserOrg.getTenantId());
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_ORG_ID, currentUserOrg.getOrgId());
         tokenSession.set(SaTokenConstant.TOKEN_SESSION_CONTEXT_VERSION, System.currentTimeMillis());
     }
@@ -287,7 +270,7 @@ public class UserServiceImpl implements IUserService {
      * 用同一机构、令牌和权限快照组装登录及切换上下文的响应。
      *
      * @param userVO 已通过校验的用户
-     * @param currentUserOrg 当前令牌选择的租户机构
+     * @param currentUserOrg 当前令牌选择的机构
      * @param token 当前会话令牌
      * @param userOrgList 用户可选择的机构绑定
      * @param snapshot 当前机构的权限快照
@@ -301,9 +284,6 @@ public class UserServiceImpl implements IUserService {
         LoginInfo loginInfo = new LoginInfo();
         loginInfo.setUserId(userVO.getUserId());
         loginInfo.setUserName(userVO.getUserName());
-        loginInfo.setTenantId(currentUserOrg.getTenantId());
-        loginInfo.setTenantCode(currentUserOrg.getTenantCode());
-        loginInfo.setTenantName(currentUserOrg.getTenantName());
         loginInfo.setOrgId(currentUserOrg.getOrgId());
         loginInfo.setOrgCode(currentUserOrg.getOrgCode());
         loginInfo.setOrgName(currentUserOrg.getOrgName());
@@ -336,7 +316,7 @@ public class UserServiceImpl implements IUserService {
     /**
      * 依次使用请求选择、用户默认机构、默认绑定和首个可用绑定确定登录上下文。
      *
-     * @param loginDTO 客户端请求选择的租户机构
+     * @param loginDTO 客户端请求选择的机构
      * @param userVO 包含默认机构的用户
      * @param userOrgList 非空的可用机构绑定
      * @return 用于建立会话的机构绑定
@@ -358,22 +338,18 @@ public class UserServiceImpl implements IUserService {
     }
 
     /**
-     * 在可用绑定中查找同时符合请求指定范围的首个机构。
+     * 在可用绑定中查找符合请求指定机构的绑定。
      *
-     * @param loginDTO 登录请求，缺省的租户或机构字段不参与匹配
+     * @param loginDTO 登录请求，缺省的机构字段不参与匹配
      * @param userOrgList 数据库返回的可用机构绑定
      * @return 匹配的机构绑定，未指定范围或无匹配时返回 null
      */
     private UserOrgVO matchUserOrgByLoginSelection(LoginDTO loginDTO, List<UserOrgVO> userOrgList) {
-        if (StringUtil.isBlank(loginDTO.getTenantId()) && StringUtil.isBlank(loginDTO.getOrgId())) {
+        if (StringUtil.isBlank(loginDTO.getOrgId())) {
             return null;
         }
         for (UserOrgVO userOrgVO : userOrgList) {
-            boolean tenantMatch = StringUtil.isBlank(loginDTO.getTenantId())
-                    || loginDTO.getTenantId().equals(userOrgVO.getTenantId());
-            boolean orgMatch = StringUtil.isBlank(loginDTO.getOrgId())
-                    || loginDTO.getOrgId().equals(userOrgVO.getOrgId());
-            if (tenantMatch && orgMatch) {
+            if (loginDTO.getOrgId().equals(userOrgVO.getOrgId())) {
                 return userOrgVO;
             }
         }

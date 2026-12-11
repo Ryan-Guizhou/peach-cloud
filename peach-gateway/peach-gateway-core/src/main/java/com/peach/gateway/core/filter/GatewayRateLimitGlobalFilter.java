@@ -16,22 +16,19 @@ import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 /**
  * 网关多算法限流全局过滤器。
  *
- * <p>顺序位于 Sa-Token 鉴权之后、Same-Token 注入之前。租户上下文由当前 Token Session 提供，
- * 不接受客户端自定义租户请求头。</p>
+ * <p>顺序位于 Sa-Token 鉴权之后、Same-Token 注入之前。限流身份只使用可信客户端 IP，不接受客户端自定义身份请求头。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/05
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
@@ -68,12 +65,6 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
                         requestId(exchange), result.reason());
                 yield GatewayFilterSupport.writeError(exchange, HttpStatus.FORBIDDEN,
                         "Request blocked by gateway rate limit policy");
-            }
-            case TENANT_CONTEXT_MISSING -> {
-                log.warn("Gateway tenant rate limit rejected request, requestId={}, reason={}",
-                        requestId(exchange), result.reason());
-                yield GatewayFilterSupport.writeError(exchange, HttpStatus.UNAUTHORIZED,
-                        "Trusted tenant context is required");
             }
             case UNAVAILABLE -> handleUnavailable(exchange, chain,
                     new IllegalStateException(result.reason()));

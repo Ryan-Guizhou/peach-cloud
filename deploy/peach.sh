@@ -107,7 +107,7 @@ check_mysql_case_insensitive() {
 }
 
 mysql_seed_count() {
-  compose exec -T mysql sh -c 'mysql --default-character-set=utf8mb4 -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -Nse "SELECT MIN(seed_count) FROM (SELECT COUNT(*) seed_count FROM PEACH_TENANT UNION ALL SELECT COUNT(*) FROM PEACH_APPLICATION UNION ALL SELECT COUNT(*) FROM PEACH_USER UNION ALL SELECT COUNT(*) FROM PEACH_MENU) seed_check;"'
+  compose exec -T mysql sh -c 'mysql --default-character-set=utf8mb4 -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -Nse "SELECT MIN(seed_count) FROM (SELECT COUNT(*) seed_count FROM PEACH_ORGANIZATION UNION ALL SELECT COUNT(*) FROM PEACH_USER UNION ALL SELECT COUNT(*) FROM PEACH_MENU) seed_check;"'
 }
 
 import_mysql_seed_data() {

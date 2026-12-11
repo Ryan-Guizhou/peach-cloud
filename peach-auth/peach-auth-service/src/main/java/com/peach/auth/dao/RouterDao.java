@@ -6,7 +6,6 @@ import com.peach.auth.entity.RouterDO;
 import com.peach.auth.qo.RouterQO;
 import com.peach.auth.vo.RouterVO;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.Collection;
 import java.util.List;
@@ -18,7 +17,6 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/1/17 17:45
  */
-@Indexed
 @MybatisDao
 public interface RouterDao extends PeachDao<RouterDO, RouterVO> {
 
@@ -26,8 +24,7 @@ public interface RouterDao extends PeachDao<RouterDO, RouterVO> {
 
     int countByRouterCode(RouterDO routerDO);
 
-    List<RouterVO> selectByFuncCodes(@Param("tenantId") String tenantId,
-                                     @Param("funcCodes") Collection<String> funcCodes);
+    List<RouterVO> selectByFuncCodes(@Param("funcCodes") Collection<String> funcCodes);
 
-    List<RouterVO> selectPublicRouters(@Param("tenantId") String tenantId);
+    List<RouterVO> selectPublicRouters();
 }

@@ -21,7 +21,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
@@ -36,7 +35,6 @@ import java.util.Optional;
  * @CreateTime 2026/1/17 18:30
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class MenuServiceImpl implements IMenuService {
@@ -47,7 +45,6 @@ public class MenuServiceImpl implements IMenuService {
 
     @Override
     public PageInfo<MenuVO> pageList(MenuQO menuQO) {
-        menuQO.setTenantId(AdminScope.actor().getTenantId());
         menuQO.setIsDelete(0);
         return PageMethod.startPage(menuQO.getPageNum(), menuQO.getPageSize())
                 .doSelectPageInfo(() -> menuDao.selectByQO(menuQO));
@@ -56,9 +53,7 @@ public class MenuServiceImpl implements IMenuService {
     @Override
     public MenuVO selectById(String id) {
         MenuVO row = menuDao.selectById(id);
-        ThrowUtil.throwIf(row == null
-                        || Integer.valueOf(1).equals(row.getIsDelete())
-                        || !Objects.equals(row.getTenantId(), AdminScope.actor().getTenantId()),
+        ThrowUtil.throwIf(row == null || Integer.valueOf(1).equals(row.getIsDelete()),
                 () -> new BusinessException("Menu does not exist or is not accessible"));
         return row;
     }
@@ -68,12 +63,11 @@ public class MenuServiceImpl implements IMenuService {
         MenuDO menuDO = new MenuDO();
         BeanUtils.copyProperties(menuDTO, menuDO);
         menuDO.setMenuId(UniqueIdFacade.generateUuid());
-        menuDO.setTenantId(AdminScope.actor().getTenantId());
         menuDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         menuDO.setIsLeaf(Optional.ofNullable(menuDO.getIsLeaf()).orElse(PubCommonConst.LOGIC_TRUE));
         menuDO.setIsDisable(Optional.ofNullable(menuDO.getIsDisable()).orElse(PubCommonConst.LOGIC_FLASE));
         menuDO.setIsShow(Optional.ofNullable(menuDO.getIsShow()).orElse(PubCommonConst.LOGIC_TRUE));
-        menuDO.setMenuCode(codeGenerator.next(menuDO.getTenantId(), "MENU"));
+        menuDO.setMenuCode(codeGenerator.next("MENU"));
         menuDO.fillCreateTime(AdminScope.actor().getUserId());
         validateRelations(menuDO);
 
@@ -99,7 +93,6 @@ public class MenuServiceImpl implements IMenuService {
         MenuDO row = new MenuDO();
         BeanUtils.copyProperties(menuDTO, row);
         row.setMenuCode(existing.getMenuCode());
-        row.setTenantId(existing.getTenantId());
         row.setIsDelete(existing.getIsDelete());
         row.setFuncCode(StringUtil.nvl(row.getFuncCode(), existing.getFuncCode()));
         row.setParentMenuId(StringUtil.nvl(row.getParentMenuId(), existing.getParentMenuId()));
@@ -125,7 +118,6 @@ public class MenuServiceImpl implements IMenuService {
 
         if (StringUtil.isNotBlank(row.getFuncCode())) {
             FunctionDO query = new FunctionDO();
-            query.setTenantId(row.getTenantId());
             query.setFuncCode(row.getFuncCode());
             query.setIsDelete(0);
             ThrowUtil.throwIf(functionDao.count(query) == 0,

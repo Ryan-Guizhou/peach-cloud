@@ -17,13 +17,6 @@ public interface AuditContextProvider {
     String currentUserId();
 
     /**
-     * 当前租户 ID。
-     *
-     * @return 租户 ID；无上下文时返回 {@code null}
-     */
-    String currentTenantId();
-
-    /**
      * 当前组织 ID。
      *
      * @return 组织 ID；无上下文时返回 {@code null}

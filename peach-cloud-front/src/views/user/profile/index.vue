@@ -394,7 +394,6 @@ onBeforeUnmount(clearLoadingTipTimer)
             <h2>{{ displayProfile.userName }}</h2>
             <p>@{{ displayProfile.userCode }}</p>
             <div class="profile-context">
-              <div><span>租户</span><strong>{{ authStore.session?.tenantName || authStore.session?.tenantId }}</strong></div>
               <div><span>机构</span><strong>{{ authStore.session?.orgName || authStore.session?.orgId }}</strong></div>
             </div>
           </article>

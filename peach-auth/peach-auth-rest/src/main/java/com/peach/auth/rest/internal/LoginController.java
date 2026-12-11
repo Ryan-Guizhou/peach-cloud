@@ -21,7 +21,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,7 +36,6 @@ import org.springframework.validation.annotation.Validated;
  * @CreateTime 2026/1/24 15:17
  */
 @Slf4j
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/auth")
@@ -62,14 +60,14 @@ public class LoginController {
         if (response.isSuccess()) {
             response.setMsg("Login succeeded");
             if (response.getData() instanceof LoginInfo info) {
-                LoginAuditContext.identity(info.getUserId(), info.getTenantId(), info.getOrgId());
+                LoginAuditContext.identity(info.getUserId(), info.getOrgId());
             }
             LoginAuditContext.success();
         }
         return response;
     }
 
-    @Operation(summary = "切换当前租户机构上下文")
+    @Operation(summary = "切换当前机构上下文")
     @PostMapping("/switchContext")
     public Response switchContext(@RequestBody @Validated SwitchContextDTO switchContextDTO) {
         return userService.switchContext(switchContextDTO);
@@ -91,13 +89,12 @@ public class LoginController {
         var actor = SecurityContextHolder.get();
         if (actor != null) {
             LoginAuditContext.account(actor.getUserCode());
-            LoginAuditContext.identity(actor.getUserId(), actor.getTenantId(), actor.getOrgId());
+            LoginAuditContext.identity(actor.getUserId(), actor.getOrgId());
         }
         Object userId = StpUtil.getLoginId();
         if (actor == null) {
             var session = StpUtil.getTokenSession();
             LoginAuditContext.identity(String.valueOf(userId),
-                    session.getString(com.peach.common.constant.SaTokenConstant.TOKEN_SESSION_TENANT_ID),
                     session.getString(com.peach.common.constant.SaTokenConstant.TOKEN_SESSION_ORG_ID));
         }
         if (StringUtil.isNotBlank(userId)) {

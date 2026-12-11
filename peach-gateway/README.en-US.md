@@ -13,8 +13,8 @@ This module handles external HTTP/WebSocket traffic before it reaches backend bu
 It provides:
 
 - HTTP and WebSocket routing through Spring Cloud Gateway.
-- Multi-dimensional distributed rate limiting across Global, IP, URI, IP_URI, Tenant, and Tenant_URI scopes, with fixed window, sliding-window log, sliding-window counter, token bucket, leaky bucket, and GCRA algorithms.
-- Nacos rule refresh, trusted-proxy IP resolution, per-token tenant isolation, rate-limit allow/deny lists, and Redis failure policies.
+- Multi-dimensional distributed rate limiting across Global, IP, URI, and IP_URI scopes, with fixed window, sliding-window log, sliding-window counter, token bucket, leaky bucket, and GCRA algorithms.
+- Nacos rule refresh, trusted-proxy IP resolution, per-token context isolation, rate-limit allow/deny lists, and Redis failure policies.
 - Standard 429 rate-limit headers, low-cardinality Micrometer metrics, and real-Redis concurrency integration tests.
 - Exact OSS Lua host/port allowlists, DNS address validation and connection pinning, SHA-256, a constrained single-key Lua contract, and readiness metrics.
 - Nacos service discovery and Nacos configuration import.
@@ -80,7 +80,7 @@ The class names intentionally avoid the `AutoConfiguration` suffix to prevent co
 | `-300` | `GatewayRequestGlobalFilter` | Creates and propagates request ID |
 | `-250` | `GatewayRiskControlGlobalFilter` | Applies basic gateway risk-control checks |
 | `-200` | `GatewayAuthorizationGlobalFilter` | Checks Sa-Token login state |
-| `-175` | `GatewayRateLimitGlobalFilter` | Applies limits using trusted IP and Token Session tenant context |
+| `-175` | `GatewayRateLimitGlobalFilter` | Applies limits using the trusted client IP |
 | `-150` | `GatewaySameTokenGlobalFilter` | Adds Same-Token |
 | `Ordered.LOWEST_PRECEDENCE` | `GatewayAccessLogGlobalFilter` | Writes final access logs |
 
@@ -183,7 +183,7 @@ Gateway Redis connectivity uses `peach.redis.*` from `peach-redis.yml` and must 
 - Gateway must keep Sa-Token Redis keys, `sa-token.token-name`, and Session serialization compatible with business services.
 - Public endpoint rules are maintained by gateway config and are not automatically synchronized from business services.
 - Redis dynamic blocklist lookup fails open and logs an English WARN message.
-- Rate limiting is disabled by default. Algorithms, tenant identity, Lua loading, allowlists, denylists, and FAIL_OPEN / FAIL_CLOSED are in the [rate-limiting guide](../docs/gateway-limit-guide.en-US.md).
+- Rate limiting is disabled by default. Algorithms, Lua loading, allowlists, denylists, and FAIL_OPEN / FAIL_CLOSED are in the [rate-limiting guide](../docs/gateway-limit-guide.en-US.md).
 - Same-Token is injected only for non-public endpoints. Unauthenticated public requests do not depend on service credentials.
 
 ## Verification
@@ -215,7 +215,6 @@ git diff --check -- peach-gateway
 | Risk control does not work | `peach.gateway.risk-control.enabled` and public endpoint match | Ensure Nacos enables risk control and the path is not public |
 | `429` response | Matched rule, algorithm, quota, and `Retry-After` | Check `peach.gateway.rate-limit.rules` scope, paths, methods, priority, and algorithm parameters |
 | `503` response | Redis connectivity, Lua loading, and `failure-mode` | Check `peach.redis.*`, the Lettuce reactive connection, OSS SHA-256 values, and whether FAIL_CLOSED is expected |
-| Tenant limit returns `401` | Whether the current token's Token Session contains `tenantId` | Sign in again or call the tenant-switch endpoint to refresh Token Session; do not send tenant ID in a request header |
 
 
 ## Project conventions

@@ -91,18 +91,6 @@ function Encode-UrlValue {
     return [System.Uri]::EscapeDataString([string]$Value)
 }
 
-function Get-LegacyTenant {
-    if ([string]::IsNullOrWhiteSpace($NAMESPACE)) {
-        return ""
-    }
-
-    if ($NAMESPACE -ieq "public") {
-        return ""
-    }
-
-    return $NAMESPACE
-}
-
 function Get-HttpError {
     param($ErrorRecord)
 
@@ -191,7 +179,7 @@ function Test-NacosNamespace {
         return $true
     }
 
-    # public namespace is represented by empty tenant in Nacos 1.x/2.x API.
+    # The public namespace is represented by an empty namespace ID in Nacos 2.x.
     if ([string]::IsNullOrWhiteSpace($NAMESPACE) -or ($NAMESPACE -ieq "public")) {
         Write-Ok "Using public namespace."
         return $true
@@ -359,12 +347,12 @@ function Publish-NacosConfig {
         return
     }
 
-    $url = Get-NacosUrl "/v1/cs/configs"
+    $url = Get-NacosUrl "/v2/cs/config"
 
     $body = @{
         dataId = $DataId
         group = $GROUP
-        tenant = (Get-LegacyTenant)
+        namespaceId = $NAMESPACE
         type = $Type
         content = $Content
     }
@@ -381,8 +369,8 @@ function Publish-NacosConfig {
         -TimeoutSec $REQUEST_TIMEOUT_SECONDS `
         -ErrorAction Stop
 
-    if ([string]$response -ne "True") {
-        throw ("Nacos 1.x/2.x publish failed. Response: " + [string]$response)
+    if ($response.code -ne 0) {
+        throw ("Nacos 2.x publish failed. code={0}, message={1}" -f $response.code, $response.message)
     }
 }
 
@@ -425,25 +413,28 @@ function Get-NacosConfig {
     }
 
     $encodedGroup = Encode-UrlValue $GROUP
-    $encodedTenant = Encode-UrlValue (Get-LegacyTenant)
+    $encodedNamespace = Encode-UrlValue $NAMESPACE
 
-    $baseUrl = Get-NacosUrl "/v1/cs/configs"
-    $url = "{0}?dataId={1}&group={2}&tenant={3}" -f `
-        $baseUrl, $encodedDataId, $encodedGroup, $encodedTenant
+    $baseUrl = Get-NacosUrl "/v2/cs/config"
+    $url = "{0}?dataId={1}&group={2}&namespaceId={3}" -f `
+        $baseUrl, $encodedDataId, $encodedGroup, $encodedNamespace
 
     if ($ENABLE_AUTH -and -not [string]::IsNullOrWhiteSpace($Token)) {
         $encodedToken = Encode-UrlValue $Token
         $url = "{0}&accessToken={1}" -f $url, $encodedToken
     }
 
-    $response = Invoke-WebRequest `
+    $response = Invoke-RestMethod `
         -Uri $url `
         -Method Get `
-        -UseBasicParsing `
         -TimeoutSec $REQUEST_TIMEOUT_SECONDS `
         -ErrorAction Stop
 
-    return [string]$response.Content
+    if ($response.code -ne 0) {
+        throw ("Nacos 2.x read failed. code={0}, message={1}" -f $response.code, $response.message)
+    }
+
+    return [string]$response.data
 }
 
 function Normalize-Content {

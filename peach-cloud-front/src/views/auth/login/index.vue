@@ -129,7 +129,7 @@ onMounted(initializeLogin)
         {{ isInitializing ? '正在建立安全上下文' : initInfo ? '安全上下文已就绪' : '初始化失败' }}
       </div>
       <h2>进入数据中枢</h2>
-      <p>认证成功后，将按当前租户与机构装配你的数据视图、菜单和权限。</p>
+      <p>认证成功后，将按当前机构装配你的数据视图、菜单和权限。</p>
     </header>
 
     <form class="login-form" novalidate @submit.prevent="handleSubmit">

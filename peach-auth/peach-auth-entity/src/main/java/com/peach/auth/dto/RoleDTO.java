@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 
 /**
- * 用于角色的新增、修改和授权，按租户和机构隔离。
+ * 用于角色的新增、修改和授权，按机构隔离。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -28,9 +28,6 @@ public class RoleDTO implements Serializable {
     @Schema(description = "角色ID")
     @NotBlank(message = "Role id must not be blank", groups = {PeachGroup.UpdateGroup.class})
     private String roleId;
-
-    @Schema(description = "租户ID")
-    private String tenantId;
 
     @Schema(description = "机构ID")
     private String orgId;

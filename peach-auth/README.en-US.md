@@ -66,26 +66,18 @@ Task registration follows service startup automatically; inspect its definition 
 
 Services declare stable `jobCode` and `jobName` in `@PeachJob` and supply complete defaults through Nacos `peach.scheduler.executor.jobs[handlerName]`: schedule, time zone, misfire and concurrency policies, timeout, retries and parameters. The control plane validates the first definition and creates a draft task. Handlers without a declared task identity only register capabilities and refresh heartbeats. A declared identity without its default definition fails startup. Later heartbeats preserve administrator-maintained schedules, parameters and lifecycle or deleted states. Additional tasks may use the same Handler; initial tasks are always drafts enabled by administrators.
 
-## Tenant management
-
-The `/tenant` page uses `/auth/tenant` APIs for pagination, details, creation, editing, status changes and logical deletion. It uses existing administrator, menu, API and button grants without introducing a platform role.
-
-Lifecycle: `PENDING → ACTIVE ↔ SUSPENDED → CLOSED`; pending tenants can also close directly. Only pending or closed tenants may be logically deleted. The current login tenant cannot be suspended, closed or deleted. Updates, transitions and deletion check the version. Organization/account provisioning is outside this feature.
-
-Back up existing databases before applying the [tenant migration](../sql/migrations/20261121_tenant_management.sql). It preserves tenant identifiers and user/organization bindings, maps legacy `ENABLE` to `ACTIVE` and retains legacy columns for rollback. MySQL DDL cannot be transactionally rolled back. Unavailable tenants reject new logins/context switches and revoke matching sessions after commit. Administrators should sign in again to load the new menu/resource grants.
-
 ## Function Definition maintenance
 
-`POST /auth/function/list` returns the authenticated tenant's complete function list, ordered by sequence and code, for tree construction. `/auth/resource/pageList` supports function code, resource type and a code/name `keyword` filter. IDs may be omitted when creating functions or resources; the server generates them.
+`POST /auth/function/list` returns the complete function list, ordered by sequence and code, for tree construction. `/auth/resource/pageList` supports function code, resource type and a code/name `keyword` filter. IDs may be omitted when creating functions or resources; the server generates them.
 
-Function codes are immutable after creation. Parents must belong to the same tenant, without cycles. Function deletion checks children, resources, menus, routes and authorization references. Authorized resources cannot be deleted or have their code/type changed. Function and resource maintenance uses transactions and function row locks; other modules writing related tables must still respect reference constraints.
+Function codes are immutable after creation. Parents must not form cycles. Function deletion checks children, resources, menus, routes and authorization references. Authorized resources cannot be deleted or have their code/type changed. Function and resource maintenance uses transactions and function row locks; other modules writing related tables must still respect reference constraints.
 
 Existing environments must run the [migration SQL](../sql/migrations/20261122_function_definition.sql) and sign in again. `FunctionDefinitionTest` covers service rules. With `PEACH_FUNCTION_DB_SMOKE=true`, `FunctionDefinitionDatabaseTest` reads datasource configuration from Nacos in memory, verifies the workflow against MySQL, and rolls back all test writes.
 
 ## Login audit and function categories
 
-Provides independent-transaction login auditing and tenant-isolated read-only queries. Three Peach Scheduler jobs retain operation, authorization and login logs for six calendar months. Jobs are initially registered as drafts; administrators enable them after the index migration. The function tree contains a function-list root, System Settings, Log Audit, Files and Storage, and Scheduling. This section and Nacos `peach-auth.yml` define upgrade steps, cleanup policy, permissions, and capture boundaries.
+Provides independent-transaction login auditing and organization-isolated read-only queries. Three Peach Scheduler jobs retain operation, authorization and login logs for six calendar months. Jobs are initially registered as drafts; administrators enable them after the index migration. The function tree contains a function-list root, System Settings, Log Audit, Files and Storage, and Scheduling. This section and Nacos `peach-auth.yml` define upgrade steps, cleanup policy, permissions, and capture boundaries.
 
 ## Roles, routes and operation logs
 
-The role workspace supports atomic function/resource grants, membership, default menus and calibration previews. Routes support combined filters. Operation logging maps tenant/organization and retries retained failed batches. This section and Nacos `peach-auth.yml` define migration, activation, and reliability boundaries.
+The role workspace supports atomic function/resource grants, membership, default menus and calibration previews. Routes support combined filters. Operation logging maps organization and retries retained failed batches. This section and Nacos `peach-auth.yml` define migration, activation, and reliability boundaries.

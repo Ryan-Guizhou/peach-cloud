@@ -11,7 +11,7 @@ Runtime baseline: Java 21, Spring Boot 3.5.4, Spring Cloud 2025.0.0
 
 It provides internal file management APIs, internal storage administration APIs, external service-to-service file APIs, `FileFeignClient`, and cleanup jobs for expired deleted files and upload sessions.
 
-It does not provide vendor SDK abstraction, business authorization, tenant isolation, download auditing, CDN invalidation, content review, virus-scanning integration, or distributed transactions between the database and object storage.
+It does not provide vendor SDK abstraction, business authorization, cross-organization isolation, download auditing, CDN invalidation, content review, virus-scanning integration, or distributed transactions between the database and object storage.
 
 ## API boundaries
 

@@ -37,7 +37,7 @@ import { fetchLoginLogs, type LoginLog, type LoginLogQuery } from '../../../api/
 const query = reactive<LoginLogQuery>({
   pageNum: 1,
   pageSize: 20,
-  scope: 'TENANT',
+  scope: 'ORG',
   account: '',
   ipAddress: '',
 })

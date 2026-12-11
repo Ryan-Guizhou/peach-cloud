@@ -136,14 +136,14 @@ publish_config() {
   esac
   render_template "$file" "$tmp"
 
-  config_url=$(with_token_url "$NACOS_ADDR/nacos/v1/cs/configs")
+  config_url=$(with_token_url "$NACOS_ADDR/nacos/v2/cs/config")
   (
     cd "$RUNTIME_NACOS_DIR"
     curl -fsS -X POST "$config_url" \
-      -d "tenant=$NACOS_NAMESPACE_ID" \
-      -d "group=$NACOS_GROUP" \
-      -d "dataId=$data_id" \
-      -d "type=$config_type" \
+      --data-urlencode "namespaceId=$NACOS_NAMESPACE_ID" \
+      --data-urlencode "group=$NACOS_GROUP" \
+      --data-urlencode "dataId=$data_id" \
+      --data-urlencode "type=$config_type" \
       --data-urlencode "content@$tmp_name" >/dev/null
   )
 

@@ -17,13 +17,11 @@ import com.peach.common.util.StringUtil;
 import com.peach.common.util.ThrowUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.entity.FunctionDO;
-import com.peach.auth.service.support.DefinitionScope;
 import com.peach.common.exception.BusinessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Isolation;
@@ -37,7 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
  * @CreateTime 2026/1/17 18:35
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class ResouceServceImpl implements IResouceService {
@@ -47,7 +44,6 @@ public class ResouceServceImpl implements IResouceService {
 
     @Override
     public PageInfo<ResourceVO> pageList(ResourceQO resourceQO) {
-        resourceQO.setTenantId(DefinitionScope.tenantId());
         return PageMethod.startPage(resourceQO.getPageNum(), resourceQO.getPageSize())
                 .doSelectPageInfo(() -> resourceDao.selectByQO(resourceQO));
     }
@@ -57,7 +53,6 @@ public class ResouceServceImpl implements IResouceService {
         ResourceVO row = resourceDao.selectById(id);
         ThrowUtil.throwIf(row == null || Integer.valueOf(1).equals(row.getIsDelete()),
                 () -> new BusinessException("Resource does not exist"));
-        DefinitionScope.requireTenant(row.getTenantId());
         return row;
     }
 
@@ -69,7 +64,6 @@ public class ResouceServceImpl implements IResouceService {
         if (StringUtil.isBlank(resourceDO.getResourceId())) {
             resourceDO.setResourceId(UniqueIdFacade.generateUuid());
         }
-        resourceDO.setTenantId(DefinitionScope.tenantId());
         resourceDO.fillCreateTime(null);
         resourceDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         lockFunction(resourceDO);
@@ -107,7 +101,6 @@ public class ResouceServceImpl implements IResouceService {
                 () -> new BusinessException("Code and type of a granted resource cannot be changed until grants are removed"));
 
         change.setIsDelete(existing.getIsDelete());
-        change.setTenantId(existing.getTenantId());
         change.fillModifyTime(null);
 
         try {
@@ -121,7 +114,6 @@ public class ResouceServceImpl implements IResouceService {
         ThrowUtil.throwIf(StringUtil.isBlank(row.getFuncCode()),
                 () -> new BusinessException("Function code must not be blank"));
         FunctionDO query = new FunctionDO();
-        query.setTenantId(row.getTenantId());
         query.setFuncCode(row.getFuncCode());
         ThrowUtil.throwIfNull(functionDao.lockByCode(query),
                 () -> new BusinessException("Owning function does not exist or is not accessible"));

@@ -53,11 +53,6 @@ public final class SecurityContextHolder {
         return context == null ? null : trimToNull(context.getUserId());
     }
 
-    public static String currentTenantId() {
-        UserContext context = get();
-        return context == null ? null : trimToNull(context.getTenantId());
-    }
-
     public static String currentOrgId() {
         UserContext context = get();
         return context == null ? null : trimToNull(context.getOrgId());

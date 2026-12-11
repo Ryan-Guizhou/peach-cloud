@@ -14,7 +14,6 @@ import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import com.peach.manager.CloudStorageManagerService;
 import com.peach.common.audit.AuditContext;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +28,6 @@ import java.util.List;
  * @CreateTime 2026/3/20 16:58
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceService {
@@ -107,12 +105,11 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         if (data == null) {
             data = new CloudStorageInstanceQO();
         }
-        fillCurrentTenantOrg(data);
+        fillCurrentOrg(data);
         CloudStorageInstanceDO query = new CloudStorageInstanceDO();
         query.setInstanceName(data.getInstanceName());
         query.setStoreType(data.getStoreType());
         query.setEnabled(data.getEnabled());
-        query.setTenantId(data.getTenantId());
         query.setOrgId(data.getOrgId());
         List<CloudStorageInstanceVO> records = cloudStorageInstanceDao.select(query);
         return sanitize(records);
@@ -189,15 +186,9 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         return result;
     }
 
-    private void fillCurrentTenantOrg(CloudStorageInstanceQO qo) {
-        qo.setTenantId(requireTenantId());
+    private void fillCurrentOrg(CloudStorageInstanceQO qo) {
         qo.setOrgId(requireOrgId());
     }
-
-    private String requireTenantId() {
-        return AuditContext.requireTenantId();
-    }
-
     private String requireOrgId() {
         return AuditContext.requireOrgId();
     }

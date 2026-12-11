@@ -25,7 +25,6 @@ import com.peach.common.audit.AuditContext;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,7 +42,6 @@ import java.util.Map;
  * @Description 消息服务实现
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class MessageServiceImpl implements IMessageService {
@@ -136,7 +134,7 @@ public class MessageServiceImpl implements IMessageService {
 
     @Override
     public Response pageList(SiteMessageQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<SiteMessageVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> siteMessageDao.selectByQO(qo));
         return Response.success(new PageResult<SiteMessageVO>(pageInfo.getList(), pageInfo.getTotal()));
@@ -279,8 +277,7 @@ public class MessageServiceImpl implements IMessageService {
         webSocketPushService.pushToUser(receiverId, MessageEnum.WebSocketEventType.UNREAD_COUNT_CHANGED.getCode(), payload);
     }
 
-    private void fillCurrentTenantOrg(SiteMessageQO qo) {
-        qo.setTenantId(AuditContext.requireTenantId());
+    private void fillCurrentOrg(SiteMessageQO qo) {
         qo.setOrgId(AuditContext.requireOrgId());
     }
 

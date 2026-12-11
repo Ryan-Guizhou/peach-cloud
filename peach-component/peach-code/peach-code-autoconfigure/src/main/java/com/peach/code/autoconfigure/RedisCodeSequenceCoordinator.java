@@ -6,10 +6,6 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -54,23 +50,14 @@ final class RedisCodeSequenceCoordinator implements CodeSequenceCoordinator {
     }
 
     @Override
-    public long next(String tenantId, String codeType, long durable, long maximum) {
+    public long next(String codeType, long durable, long maximum) {
         try {
-            String value = redis.execute(ALLOCATE, List.of(keyPrefix + digest(tenantId) + ":" + codeType),
+            String value = redis.execute(ALLOCATE, List.of(keyPrefix + codeType),
                     Long.toString(durable), Long.toString(maximum));
             return value == null ? durable + 1 : Long.parseLong(value);
         } catch (DataAccessException | NumberFormatException ex) {
             LOGGER.warn("Redis code coordination unavailable; continuing under the MySQL rule lock");
             return durable + 1;
-        }
-    }
-
-    private static String digest(String tenantId) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(tenantId.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256 is required", ex);
         }
     }
 }

@@ -31,10 +31,6 @@ public class AuthLogDO implements Serializable {
     @Schema(description = "日志ID")
     private String logId;
 
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Column(name = "ORG_ID")
     @Schema(description = "机构ID")
     private String orgId;
@@ -70,6 +66,5 @@ public class AuthLogDO implements Serializable {
     @Column(name = "OPERAT_TIME")
     @Schema(description = "操作时间")
     private String operatTime;
-
 
 }

@@ -27,7 +27,7 @@ import static org.mockito.ArgumentMatchers.*;
  */
 @ExtendWith(MockitoExtension.class)
 class LoginAuditAuthenticationTest {
-    @Mock TenantLoginAvailability availability;
+
     @Mock UserDao users;
     @Mock UserOrgDao orgs;
     @Mock IRoleService roles;
@@ -38,10 +38,12 @@ class LoginAuditAuthenticationTest {
     @Mock LoginPermissionCacheRefresher refresher;
     @InjectMocks UserServiceImpl service;
     LoginDTO request;
+
     @BeforeEach void begin() {
         request = new LoginDTO(); request.setUsername("audit-account"); request.setPassword("encrypted-fixture");
         LoginAuditContext.begin("LOGIN", "127.0.0.1", "Other", "trace");
     }
+
     @AfterEach void clear() { LoginAuditContext.clear(); }
     @Test void captchaFailureIsRecordedBeforeAccountLookup() {
         when(init.isCaptchaRequired()).thenReturn(true);
@@ -49,6 +51,7 @@ class LoginAuditAuthenticationTest {
         assertEquals("CAPTCHA_FAILED", LoginAuditContext.finish().getReasonCode());
         verifyNoInteractions(users, locks);
     }
+
     @Test void lockedAccountIsRecordedWithoutCredentialProcessing() {
         var locked = new LoginLockStatusVO(); locked.setLocked(true);
         when(locks.checkLock("audit-account")).thenReturn(locked);
@@ -56,10 +59,11 @@ class LoginAuditAuthenticationTest {
         assertEquals("ACCOUNT_LOCKED", LoginAuditContext.finish().getReasonCode());
         verifyNoInteractions(users);
     }
-    @Test void failedCredentialLookupDoesNotTrustRequestedTenant() {
+
+    @Test void failedCredentialLookupDoesNotTrustRequestedScope() {
         when(locks.checkLock("audit-account")).thenReturn(new LoginLockStatusVO());
         when(locks.recordFailure("audit-account")).thenReturn(new LoginLockStatusVO());
-        request.setTenantId("untrusted-requested-tenant");
+
         try (var loader = mockStatic(com.peach.auth.common.util.InstanceLazyLoader.class)) {
             loader.when(() -> com.peach.auth.common.util.InstanceLazyLoader.getInstance(org.redisson.api.RedissonClient.class))
                     .thenReturn(mock(org.redisson.api.RedissonClient.class));
@@ -69,6 +73,6 @@ class LoginAuditAuthenticationTest {
             }
         }
         assertEquals("BAD_CREDENTIALS", LoginAuditContext.finish().getReasonCode());
-        assertNull(LoginAuditContext.finish().getTenantId());
+        assertNull(LoginAuditContext.finish().getOrgId());
     }
 }

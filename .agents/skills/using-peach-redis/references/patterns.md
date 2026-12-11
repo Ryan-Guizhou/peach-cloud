@@ -2,7 +2,7 @@
 
 ## 键值与 TTL
 
-调用方核对 peach-redis-tool-starter，构造器注入 com.peach.redis.tool.RedisDao。key 由当前模块键工厂生成，包含必要的应用、业务与租户隔离。value 为允许缓存的数据，ttl 为业务校验后的 java.time.Duration。以下写入片段位于返回 boolean 的方法，ttl 必须大于零。
+调用方核对 peach-redis-tool-starter，构造器注入 com.peach.redis.tool.RedisDao。key 由当前模块键工厂生成，包含必要的应用与业务隔离。value 为允许缓存的数据，ttl 为业务校验后的 java.time.Duration。以下写入片段位于返回 boolean 的方法，ttl 必须大于零。
 
 ```java
 return redisDao.vSet(key, value, ttl);

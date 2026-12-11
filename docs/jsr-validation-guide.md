@@ -511,7 +511,7 @@ ValidationConfigurationCustomizer mappingCustomizer() {
 }
 ```
 
-`HibernateValidatorConfiguration`、`ConstraintMapping`（`org.hibernate.validator.cfg`）、`NotBlankDef`/`SizeDef`（`org.hibernate.validator.cfg.defs`）。需结合当前 Provider 配置；工厂构建后元数据缓存，不可当作动态规则热更新引擎。对用户运行时定义 JSON 结构选 JSON Schema；租户动态规则应独立安全治理。
+`HibernateValidatorConfiguration`、`ConstraintMapping`（`org.hibernate.validator.cfg`）、`NotBlankDef`/`SizeDef`（`org.hibernate.validator.cfg.defs`）。需结合当前 Provider 配置；工厂构建后元数据缓存，不可当作动态规则热更新引擎。对用户运行时定义 JSON 结构选 JSON Schema；机构级动态规则应独立安全治理。
 
 ### 10.5 其他扩展点
 
@@ -530,7 +530,7 @@ ValidationConfigurationCustomizer mappingCustomizer() {
 
 Spring 默认 HTTP 状态与 peach-cloud `Response.code` 是两种概念；现有 `StatusEnum.PARAM_ERROR` 是字符串 `420`，`BUSINESS_FAIL_CODE` 为 `400`，不代表 HTTP 协议状态。不要新增无条件全局 Advice。业务中已有 BusinessException 继续使用，系统异常传播。对外响应不完整序列化 ConstraintViolation（含 rootBean、invalidValue 等）。定制模板必须安全；Map 键、字段值、日志不泄漏敏感内容。
 
-校验五层：协议绑定 → 参数约束 → 对象语义 → 业务状态/权限 → 事务/唯一索引/原子写入。数据库查询式“唯一性 Validator”不能防止并发竞争；权限与租户范围不应被可选规则跳过。校验链不是事务、幂等或权限组件。
+校验五层：协议绑定 → 参数约束 → 对象语义 → 业务状态/权限 → 事务/唯一索引/原子写入。数据库查询式“唯一性 Validator”不能防止并发竞争；权限与机构范围不应被可选规则跳过。校验链不是事务、幂等或权限组件。
 
 ## 12. 性能与替代方案
 

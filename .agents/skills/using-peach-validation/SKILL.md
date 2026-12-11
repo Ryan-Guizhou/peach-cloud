@@ -31,7 +31,7 @@ description: 给请求、DTO/QO、嵌套数据、服务方法或配置属性添�
 5. 同组约束无固定执行顺序；阶段依赖用 GroupSequence 等明确表达。Fail Fast 不保证首个字段顺序，不因局部需求改变全局 Validator。已有 Controller 类级 `@Validated` 不擅自切换到 MVC 原生方法校验路径。
 6. 自定义约束先查现有实现，明确支持类型、null、分组与英文 message；注解具备运行期保留、正确 Target、`message/groups/payload`。Validator 不保存请求状态，`isValid` 线程安全，空值职责独立。跨字段约束须安全处理缺失/非法格式，不能假定字段约束先执行；字符串时间严格解析，不直接套用只支持时间类型的约束。
 7. 方法校验核对 Spring Bean、`@Validated`、外部代理调用与继承契约；自调用或手动 new 不视为生效。编程式校验复用注入的 Validator，不逐请求创建工厂，不关闭 Spring 管理的 Factory；`validateProperty/validateValue` 不能替代完整对象校验。
-8. 参数约束不替代权限、租户范围、业务状态、事务或唯一索引；不在逐字段/逐行 Validator 中重复查库或远程调用。声明/类型错误不能伪装成用户参数错误，不完整输出 Violation、invalidValue、rootBean 或敏感 Map 键，不把用户输入拼进 EL/消息模板。
+8. 参数约束不替代权限、机构范围、业务状态、事务或唯一索引；不在逐字段/逐行 Validator 中重复查库或远程调用。声明/类型错误不能伪装成用户参数错误，不完整输出 Violation、invalidValue、rootBean 或敏感 Map 键，不把用户输入拼进 EL/消息模板。
 
 ## 当前实现边界
 

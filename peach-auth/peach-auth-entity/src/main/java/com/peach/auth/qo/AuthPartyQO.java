@@ -24,9 +24,6 @@ public class AuthPartyQO extends PeachEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = -5377212985478753324L;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 

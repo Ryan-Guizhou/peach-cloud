@@ -35,13 +35,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 @EnabledIfEnvironmentVariable(named = "PEACH_FUNCTION_DB_SMOKE", matches = "true")
 class FunctionDefinitionDatabaseTest {
+
     @Test void definitionAndResourceWorkflowRollsBack() throws Exception {
         String address = System.getenv().getOrDefault("NACOS_SERVER_ADDR", "127.0.0.1:8848");
         String namespace = System.getenv().getOrDefault("NACOS_NAMESPACE", "dba0fbb1-fe66-464e-afce-33ba45c43b2b");
-        var uri = URI.create("http://" + address + "/nacos/v1/cs/configs?dataId=peach-datasource.yml&group=PEACH-CLOUD&tenant=" + namespace);
+        var uri = URI.create("http://" + address + "/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId=" + namespace);
         var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(200);
-        Map<?, ?> root = new Yaml().load(response.body());
+        var body = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+        Map<?, ?> root = new Yaml().load(body.path("data").asText());
         var hikari = (Map<?, ?>) ((Map<?, ?>) ((Map<?, ?>) root.get("spring")).get("datasource")).get("hikari");
         var config = new Configuration();
         var pagination = new com.github.pagehelper.PageInterceptor();
@@ -60,11 +62,11 @@ class FunctionDefinitionDatabaseTest {
             connection.setAutoCommit(false);
             try (var session = new SqlSessionFactoryBuilder().build(config).openSession(connection)) {
                 UserContext user = new UserContext();
-                user.setTenantId(UUID.randomUUID().toString().replace("-", "")); user.setUserId("smoke");
+                user.setOrgId("smoke-org"); user.setUserId("smoke");
                 SecurityContextHolder.set(user);
                 try {
                     var sequence = new java.util.concurrent.atomic.AtomicInteger();
-                    var functions = new FunctionServiceImpl(session.getMapper(FunctionDao.class), (tenant, type) -> "F" + String.format("%04d", sequence.incrementAndGet()));
+                    var functions = new FunctionServiceImpl(session.getMapper(FunctionDao.class), (type) -> "F" + String.format("%04d", sequence.incrementAndGet()));
                     var resources = new ResouceServceImpl(session.getMapper(ResourceDao.class), session.getMapper(FunctionDao.class));
                     FunctionDTO parent = new FunctionDTO();
                     parent.setFuncCode("F0001"); parent.setFuncName("Root");
@@ -86,11 +88,11 @@ class FunctionDefinitionDatabaseTest {
                     var found = resources.pageList(query);
                     assertThat(found.getTotal()).isEqualTo(1);
                     var saved = found.getList().getFirst();
-                    assertThat(resources.selectById(saved.getResourceId()).getTenantId()).isEqualTo(user.getTenantId());
+                    assertThat(resources.selectById(saved.getResourceId()).getResourceCode()).isEqualTo("child:add");
                     assertThrows(BusinessException.class, () -> functions.delById(childRow.getFuncId()));
                     String authorizationId = UUID.randomUUID().toString().replace("-", "");
-                    try (var insert = connection.prepareStatement("INSERT INTO PEACH_AUTH_RESOURCE (RESOURCE_ID,TENANT_ID,FUNC_CODE,RESOURCE_CODE,PARTY_CODE,ORG_ID,OP_TYPE,IS_DELETE) VALUES (?,?,'F0002','child:add','smoke-role','smoke-org','BUTTON',0)")) {
-                        insert.setString(1, authorizationId); insert.setString(2, user.getTenantId()); insert.executeUpdate();
+                    try (var insert = connection.prepareStatement("INSERT INTO PEACH_AUTH_RESOURCE (RESOURCE_ID,FUNC_CODE,RESOURCE_CODE,PARTY_CODE,ORG_ID,OP_TYPE,IS_DELETE) VALUES (?,'F0002','child:add','smoke-role','smoke-org','BUTTON',0)")) {
+                        insert.setString(1, authorizationId); insert.executeUpdate();
                     }
                     session.clearCache();
                     assertThrows(BusinessException.class, () -> resources.delById(saved.getResourceId()));

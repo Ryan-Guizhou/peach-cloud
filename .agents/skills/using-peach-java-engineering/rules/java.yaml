@@ -32,7 +32,6 @@ rules:
       类、字段和方法上的注解都按整段注解源码的长度从短到长排列，参数也算进长度。长度相同的按注解名排序。新建和本次修改的声明按这个顺序写，不批量重排无关类。
     good: |
       @Slf4j
-      @Indexed
       @Validated
       @RestController
       @RequiredArgsConstructor
@@ -88,11 +87,11 @@ rules:
     severity: required
     summary: 控制流必须写大括号，代码块和方法之间留空行
     requirement: |
-      if、else、for、while、do、try、catch、finally 的代码体必须使用大括号。禁止把语句写在控制流同一行，例如 if (tenant == null) throw、for (...) statement、try { ... } catch { throw }。条件成立就抛异常时，使用 ThrowUtil.throwIf 或 throwIfNull，异常用 Supplier 延迟创建，并换行书写。if 或 for 里还有赋值、调用、return 或 continue 时，保留控制流并写上大括号。
+      if、else、for、while、do、try、catch、finally 的代码体必须使用大括号。禁止把语句写在控制流同一行，例如 if (actor == null) throw、for (...) statement、try { ... } catch { throw }。条件成立就抛异常时，使用 ThrowUtil.throwIf 或 throwIfNull，异常用 Supplier 延迟创建，并换行书写。if 或 for 里还有赋值、调用、return 或 continue 时，保留控制流并写上大括号。
       方法与方法之间空一行。同一方法里，try、for、while，以及前面已有语句的 if 代码块，与前后语句之间空一行。连续的 throwIf 守卫属于同一段校验，可以挨在一起。不把多条语句挤在同一行，也不把方法签名和方法体写在同一行。
     good: |
-      ThrowUtil.throwIfNull(tenant,
-              () -> new BusinessException("Login tenant context is missing"));
+      ThrowUtil.throwIfNull(actor,
+              () -> new BusinessException("Login context is missing"));
 
       try {
           roleDao.insert(roleDO);
@@ -105,7 +104,7 @@ rules:
                   () -> new BusinessException("Function does not exist or is disabled"));
       }
     bad: |
-      if (tenant == null) throw new BusinessException("Login tenant context is missing");
+      if (actor == null) throw new BusinessException("Login context is missing");
       try { roleDao.insert(roleDO); }
       catch (DuplicateKeyException ex) { throw new BusinessException("Role code already exists"); }
       for (String code : functions) if (!available.containsKey(code)) throw new BusinessException("Function does not exist");

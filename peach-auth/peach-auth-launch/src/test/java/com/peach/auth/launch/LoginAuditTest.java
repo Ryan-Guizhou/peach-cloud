@@ -19,12 +19,13 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * 登录审计的数据最小化、租户隔离和写入故障回归。
+ * 登录审计的数据最小化、机构隔离和写入故障回归。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
  */
 class LoginAuditTest {
+
     @AfterEach void clear() { SecurityContextHolder.clear(); LoginAuditContext.clear(); }
 
     @Test void contextOnlyStoresMaskedAccountAndClearsBetweenRequests() {
@@ -36,7 +37,7 @@ class LoginAuditTest {
         assertEquals("FAILED", record.getResult());
         assertEquals("BAD_CREDENTIALS", record.getReasonCode());
         assertNotNull(record.getAccountHash());
-        assertNull(record.getTenantId());
+        assertNull(record.getOrgId());
         LoginAuditContext.clear();
         assertNull(LoginAuditContext.finish());
     }
@@ -45,7 +46,7 @@ class LoginAuditTest {
         var dao = mock(LoginLogDao.class);
         var service = new LoginLogService(dao);
         UserContext actor = new UserContext();
-        actor.setTenantId("tenant"); actor.setUserId("user"); actor.setOrgId("org");
+        actor.setUserId("user"); actor.setOrgId("org");
         SecurityContextHolder.set(actor);
         when(dao.hasPermission(eq(actor), eq("loginLog:view"))).thenReturn(1);
         LoginLogQO query = new LoginLogQO(); query.setScope("UNASSIGNED");
@@ -53,13 +54,13 @@ class LoginAuditTest {
         verify(dao, never()).selectByQO(any());
     }
 
-    @Test void recordDetailCannotCrossTenantEvenWithPlatformPermission() {
+    @Test void recordDetailCannotCrossOrganizationEvenWithPlatformPermission() {
         var dao = mock(LoginLogDao.class);
         var service = new LoginLogService(dao);
-        UserContext actor = new UserContext(); actor.setTenantId("tenant"); actor.setUserId("user");
+        UserContext actor = new UserContext(); actor.setUserId("user"); actor.setOrgId("org");
         SecurityContextHolder.set(actor);
         when(dao.hasPermission(eq(actor), eq("loginLog:view"))).thenReturn(1);
-        LoginLogDO row = new LoginLogDO(); row.setTenantId("other"); row.setOccurredAt(com.peach.common.util.DateUtil.nowTime());
+        LoginLogDO row = new LoginLogDO(); row.setOrgId("other"); row.setOccurredAt(com.peach.common.util.DateUtil.nowTime());
         when(dao.selectById("id")).thenReturn(row);
         assertThrows(BusinessException.class, () -> service.selectById("id"));
     }
@@ -83,6 +84,7 @@ class LoginAuditTest {
         assertEquals("Chrome / Windows", captured.getValue().getBrowser());
         assertNull(LoginAuditContext.finish());
     }
+
     @Test void trustedProxyParsingStopsAtFirstUntrustedHop() {
         var properties = new LoginAuditProperties(); properties.setTrustedProxies(java.util.List.of("127.0.0.1"));
         var filter = new com.peach.auth.rest.audit.LoginAuditFilter(mock(LoginLogWriter.class), properties);
@@ -90,6 +92,7 @@ class LoginAuditTest {
         request.setRemoteAddr("127.0.0.1"); request.addHeader("X-Forwarded-For", "198.51.100.1, 203.0.113.2");
         assertEquals("203.0.113.2", filter.sourceIp(request));
     }
+
     @Test void onlyFailedCaptchaEventsAreWritten() throws Exception {
         var writer = mock(LoginLogWriter.class);
         var filter = new com.peach.auth.rest.audit.LoginAuditFilter(writer, new LoginAuditProperties());
@@ -99,6 +102,7 @@ class LoginAuditTest {
         filter.doFilter(new org.springframework.mock.web.MockHttpServletRequest("POST", "/auth/checkCaptcha"), new org.springframework.mock.web.MockHttpServletResponse(), (req, res) -> { });
         verify(writer).save(argThat(row -> "CAPTCHA_FAILED".equals(row.getReasonCode()) && "FAILED".equals(row.getResult())));
     }
+
     @Test void genericExceptionIsRecordedWithoutExceptionTextAndRethrown() {
         var writer = mock(LoginLogWriter.class);
         var filter = new com.peach.auth.rest.audit.LoginAuditFilter(writer, new LoginAuditProperties());
@@ -108,6 +112,7 @@ class LoginAuditTest {
         verify(writer).save(argThat(row -> "INTERNAL_ERROR".equals(row.getReasonCode())));
         assertNull(LoginAuditContext.finish());
     }
+
     @Test void accountDigestIsNotSerializedInResponses() throws Exception {
         LoginLogDO row = new LoginLogDO(); row.setAccountHash("internal-digest");
         String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(row);

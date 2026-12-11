@@ -25,9 +25,6 @@ public class MulitMessageQO extends PeachEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = -6189454104208896201L;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 

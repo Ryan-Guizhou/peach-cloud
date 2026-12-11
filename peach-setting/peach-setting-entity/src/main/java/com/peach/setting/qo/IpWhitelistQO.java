@@ -36,9 +36,6 @@ public class IpWhitelistQO extends PeachEntity implements Serializable {
     @Schema(description = "状态，1启用，0禁用")
     private Integer status;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 }

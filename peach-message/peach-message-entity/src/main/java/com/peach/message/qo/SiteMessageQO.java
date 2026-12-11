@@ -31,9 +31,6 @@ public class SiteMessageQO extends PeachEntity implements Serializable {
     @Schema(description = "消息编码")
     private String messageCode;
 
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Schema(description = "机构ID")
     private String orgId;
 
@@ -60,6 +57,5 @@ public class SiteMessageQO extends PeachEntity implements Serializable {
 
     @Schema(description = "信息")
     private String titleMessageKey;
-
 
 }

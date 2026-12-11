@@ -17,15 +17,12 @@ public record RateLimitConfigurationSnapshot(
         long generation,
         boolean enabled,
         GatewayRateLimitProperties.FailureMode failureMode,
-        boolean requireTenantContext,
         int maxMatchedRulesPerRequest,
         List<String> trustedProxies,
         RateLimitScriptConfiguration scripts,
         List<RateLimitRule> rules,
         Set<String> allowlistIps,
-        Set<String> allowlistTenants,
-        Set<String> denylistIps,
-        Set<String> denylistTenants) {
+        Set<String> denylistIps) {
 
     public RateLimitConfigurationSnapshot {
         if (generation < 0) {
@@ -39,9 +36,7 @@ public record RateLimitConfigurationSnapshot(
         Objects.requireNonNull(scripts, "scripts");
         rules = List.copyOf(rules);
         allowlistIps = Set.copyOf(allowlistIps);
-        allowlistTenants = Set.copyOf(allowlistTenants);
         denylistIps = Set.copyOf(denylistIps);
-        denylistTenants = Set.copyOf(denylistTenants);
     }
 
     public static RateLimitConfigurationSnapshot empty() {
@@ -49,13 +44,10 @@ public record RateLimitConfigurationSnapshot(
                 0L,
                 false,
                 GatewayRateLimitProperties.FailureMode.FAIL_CLOSED,
-                true,
                 32,
                 List.of(),
                 RateLimitScriptConfiguration.empty(),
                 List.of(),
-                Set.of(),
-                Set.of(),
                 Set.of(),
                 Set.of());
     }

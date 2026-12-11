@@ -35,10 +35,6 @@ public class AuthPartyDO extends PeachDO implements Serializable {
     @Schema(description = "主键ID")
     private String id;
 
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Column(name = "ORG_ID")
     @Schema(description = "机构ID")
     private String orgId;
@@ -51,7 +47,6 @@ public class AuthPartyDO extends PeachDO implements Serializable {
     @Schema(description = "角色类型")
     private String roleType;
 
-
     @Column(name = "PARTY_CODE")
     @Schema(description = "参与者代码")
     private String partyCode;
@@ -63,6 +58,5 @@ public class AuthPartyDO extends PeachDO implements Serializable {
     @Column(name = "IS_DELETE")
     @Schema(description = "是否删除")
     private Integer isDelete;
-
 
 }

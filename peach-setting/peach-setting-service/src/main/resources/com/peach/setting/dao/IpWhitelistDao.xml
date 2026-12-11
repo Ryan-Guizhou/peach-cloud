@@ -2,27 +2,27 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.setting.dao.IpWhitelistDao">
     <sql id="allColumn">
-        ID,                                               IP_ADDRESS,                                      IP_DESC,                                         STATUS,
-        TENANT_ID,                                        ORG_ID,                                          CREATED_TIME,                                    CREATOR_ID,
-        MODIFY_TIME,                                      MODIFIER_ID
+        ID,                                               IP_ADDRESS,                                       IP_DESC,                                          STATUS,
+        ORG_ID,                                           CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
+        MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
-        ID as id,                                         IP_ADDRESS as ipAddress,                         IP_DESC as ipDesc,                               STATUS as status,
-        TENANT_ID as tenantId,                            ORG_ID as orgId,                                  CREATED_TIME as createdTime,                     CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        ID as id,                                         IP_ADDRESS as ipAddress,                          IP_DESC as ipDesc,                                STATUS as status,
+        ORG_ID as orgId,                                  CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
+        MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
-        #{id,jdbcType=VARCHAR},                           #{ipAddress,jdbcType=VARCHAR},                   #{ipDesc,jdbcType=VARCHAR},                      #{status,jdbcType=INTEGER},
-        #{tenantId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                       #{createdTime,jdbcType=VARCHAR},                 #{creatorId,jdbcType=VARCHAR},
-        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{id,jdbcType=VARCHAR},                           #{ipAddress,jdbcType=VARCHAR},                    #{ipDesc,jdbcType=VARCHAR},                       #{status,jdbcType=INTEGER},
+        #{orgId,jdbcType=VARCHAR},                        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
+        #{modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
-        #{item.id,jdbcType=VARCHAR},                      #{item.ipAddress,jdbcType=VARCHAR},              #{item.ipDesc,jdbcType=VARCHAR},                 #{item.status,jdbcType=INTEGER},
-        #{item.tenantId,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},                  #{item.createdTime,jdbcType=VARCHAR},            #{item.creatorId,jdbcType=VARCHAR},
-        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.id,jdbcType=VARCHAR},                      #{item.ipAddress,jdbcType=VARCHAR},               #{item.ipDesc,jdbcType=VARCHAR},                  #{item.status,jdbcType=INTEGER},
+        #{item.orgId,jdbcType=VARCHAR},                   #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
+        #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="allColumnSet">
@@ -35,9 +35,6 @@
             </if>
             <if test="status != null">
                 STATUS = #{status,jdbcType=INTEGER},
-            </if>
-            <if test="tenantId != null and tenantId != ''">
-                TENANT_ID = #{tenantId,jdbcType=VARCHAR},
             </if>
             <if test="orgId != null and orgId != ''">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
@@ -68,9 +65,6 @@
             <if test="status != null">
                 STATUS,
             </if>
-            <if test="tenantId != null and tenantId != ''">
-                TENANT_ID,
-            </if>
             <if test="orgId != null and orgId != ''">
                 ORG_ID,
             </if>
@@ -99,9 +93,6 @@
             </if>
             <if test="status != null">
                 #{status,jdbcType=INTEGER},
-            </if>
-            <if test="tenantId != null and tenantId != ''">
-                #{tenantId,jdbcType=VARCHAR},
             </if>
             <if test="orgId != null and orgId != ''">
                 #{orgId,jdbcType=VARCHAR},
@@ -133,9 +124,6 @@
         </if>
         <if test="status != null">
             AND STATUS = #{status,jdbcType=INTEGER}
-        </if>
-        <if test="tenantId != null and tenantId != ''">
-            AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
         </if>
         <if test="orgId != null and orgId != ''">
             AND ORG_ID = #{orgId,jdbcType=VARCHAR}
@@ -202,7 +190,7 @@
     <update id="updateById" parameterType="com.peach.setting.entity.IpWhitelistDO">
         UPDATE PEACH_IP_WHITELIST SET
             <include refid="allColumnSet" />
-        WHERE ID =  #{id,jdbcType=VARCHAR}
+        WHERE ID =                                        #{id,jdbcType=VARCHAR}
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.IpWhitelistVO">
@@ -252,9 +240,6 @@
         </if>
         <if test="status != null">
             AND STATUS = #{status,jdbcType=INTEGER}
-        </if>
-        <if test="tenantId != null and tenantId != ''">
-            AND TENANT_ID = #{tenantId,jdbcType=VARCHAR}
         </if>
         <if test="orgId != null and orgId != ''">
             AND ORG_ID = #{orgId,jdbcType=VARCHAR}

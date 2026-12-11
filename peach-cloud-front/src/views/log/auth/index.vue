@@ -16,7 +16,6 @@ import CrudPage from '../../../components/admin/CrudPage.vue'
       { title: '被授权对象', dataIndex: 'userCode', width: 140 },
       { title: '对象名称', dataIndex: 'userName', width: 140 },
       { title: '授权描述', dataIndex: 'authDescribe', ellipsis: true },
-      { title: '租户', dataIndex: 'tenantId', width: 120 },
       { title: '机构', dataIndex: 'orgId', width: 120 },
     ]"
     :fields="[]"

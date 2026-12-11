@@ -14,7 +14,6 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 /**
@@ -25,7 +24,6 @@ import org.springframework.stereotype.Service;
  * @CreateTime 2026/1/17 18:27
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class AuthLogServiceImpl implements IAuthLogService {
@@ -57,7 +55,6 @@ public class AuthLogServiceImpl implements IAuthLogService {
         if (authLogQO == null) {
             return authLogDO;
         }
-        authLogDO.setTenantId(authLogQO.getTenantId());
         authLogDO.setOrgId(authLogQO.getOrgId());
         authLogDO.setOperatorUserId(authLogQO.getOperatorUserId());
         authLogDO.setUserId(authLogQO.getUserId());

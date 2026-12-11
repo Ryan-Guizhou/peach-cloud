@@ -1,6 +1,5 @@
 package com.peach.gateway.core.ratelimit.service;
 
-import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.model.MatchedRateLimitRule;
 import com.peach.gateway.core.ratelimit.model.RateLimitCheckResult;
@@ -9,7 +8,6 @@ import com.peach.gateway.core.ratelimit.model.RateLimitDecision;
 import com.peach.gateway.core.ratelimit.model.RateLimitAlgorithm;
 import com.peach.gateway.core.ratelimit.model.RateLimitRule;
 import com.peach.gateway.core.ratelimit.script.RateLimitScriptRepository;
-import com.peach.gateway.core.security.GatewaySecurityEndpointMatcher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -40,14 +38,10 @@ public class RateLimitEnforcementService {
     private final RateLimitKeyFactory keyFactory;
     private final RedisRateLimitExecutor redisExecutor;
     private final TrustedProxyClientIpResolver clientIpResolver;
-    private final RateLimitTenantContextResolver tenantContextResolver;
     private final RateLimitMetrics metrics;
     private final RateLimitScriptRepository scriptRepository;
-    private final GatewaySaTokenProperties saTokenProperties;
     private static final String CONFIGURATION_ATTRIBUTE =
             RateLimitEnforcementService.class.getName() + ".configuration";
-
-    private final GatewaySecurityEndpointMatcher endpointMatcher = new GatewaySecurityEndpointMatcher();
 
     public Mono<RateLimitCheckResult> check(ServerWebExchange exchange) {
         return Mono.defer(() -> {
@@ -64,60 +58,27 @@ public class RateLimitEnforcementService {
                 return Mono.just(RateLimitCheckResult.blocked("ip-denylist"));
             }
             boolean ipAllowlisted = clientIp != null && configuration.allowlistIps().contains(clientIp);
-            List<RateLimitRule> matchedCandidates = configuration.rules().stream()
+            List<RateLimitRule> candidates = configuration.rules().stream()
                     .filter(rule -> ruleMatcher.matchesRequest(rule, exchange))
                     .toList();
-            boolean publicEndpoint = isPublicEndpoint(exchange);
-            List<RateLimitRule> candidates = publicEndpoint
-                    ? matchedCandidates.stream().filter(rule -> !rule.scope().isTenantScope()).toList()
-                    : matchedCandidates;
-            boolean tenantScopeMatched = !publicEndpoint
-                    && candidates.stream().anyMatch(rule -> rule.scope().isTenantScope());
-            boolean tenantPolicyConfigured = !publicEndpoint && (!configuration.allowlistTenants().isEmpty()
-                    || !configuration.denylistTenants().isEmpty());
             Map<RateLimitAlgorithm, String> requestScripts = scriptRepository.getScripts(configuration.scripts());
 
-            if (candidates.isEmpty() && !tenantPolicyConfigured) {
+            if (candidates.isEmpty()) {
                 if (ipAllowlisted) {
                     metrics.recordPolicy("allowlisted");
                 }
                 return Mono.just(RateLimitCheckResult.allowed());
             }
-            if (!tenantScopeMatched && !tenantPolicyConfigured) {
-                if (ipAllowlisted) {
-                    metrics.recordPolicy("allowlisted");
-                    return Mono.just(RateLimitCheckResult.allowed());
-                }
-                return evaluate(candidates, exchange, null, clientIp, configuration, requestScripts);
+            if (ipAllowlisted) {
+                metrics.recordPolicy("allowlisted");
+                return Mono.just(RateLimitCheckResult.allowed());
             }
-
-            return tenantContextResolver.resolve(exchange)
-                    .defaultIfEmpty("")
-                    .flatMap(tenantId -> {
-                        if (!isBlank(tenantId) && configuration.denylistTenants().contains(tenantId)) {
-                            metrics.recordPolicy("blocked");
-                            return Mono.just(RateLimitCheckResult.blocked("tenant-denylist"));
-                        }
-                        if (ipAllowlisted
-                                || (!isBlank(tenantId) && configuration.allowlistTenants().contains(tenantId))) {
-                            metrics.recordPolicy("allowlisted");
-                            return Mono.just(RateLimitCheckResult.allowed());
-                        }
-                        if (tenantScopeMatched && isBlank(tenantId) && configuration.requireTenantContext()) {
-                            metrics.recordPolicy("tenant-context-missing");
-                            return Mono.just(RateLimitCheckResult.tenantContextMissing());
-                        }
-                        if (candidates.isEmpty()) {
-                            return Mono.just(RateLimitCheckResult.allowed());
-                        }
-                        return evaluate(candidates, exchange, tenantId, clientIp, configuration, requestScripts);
-                    });
+            return evaluate(candidates, exchange, clientIp, configuration, requestScripts);
         });
     }
 
     private Mono<RateLimitCheckResult> evaluate(List<RateLimitRule> candidates,
                                                 ServerWebExchange exchange,
-                                                String tenantId,
                                                 String clientIp,
                                                 RateLimitConfigurationSnapshot configuration,
                                                 Map<RateLimitAlgorithm, String> requestScripts) {
@@ -127,7 +88,7 @@ public class RateLimitEnforcementService {
                 metrics.recordPolicy("client-ip-unavailable");
                 return Mono.just(RateLimitCheckResult.unavailable("client-ip-unavailable"));
             }
-            ruleMatcher.match(rule, exchange, tenantId, clientIp).ifPresent(matchedRules::add);
+            ruleMatcher.match(rule, exchange, clientIp).ifPresent(matchedRules::add);
         }
         if (matchedRules.isEmpty()) {
             return Mono.just(RateLimitCheckResult.allowed());
@@ -141,21 +102,20 @@ public class RateLimitEnforcementService {
         }
 
         return Flux.fromIterable(matchedRules)
-                .concatMap(matched -> executeRule(matched, tenantId, clientIp, exchange, requestScripts))
+                .concatMap(matched -> executeRule(matched, clientIp, exchange, requestScripts))
                 .takeUntil(result -> result.status() != RateLimitCheckResult.Status.ALLOWED)
                 .collectList()
                 .map(this::selectResult);
     }
 
     private Mono<RateLimitCheckResult> executeRule(MatchedRateLimitRule matched,
-                                                   String tenantId,
                                                    String clientIp,
                                                    ServerWebExchange exchange,
                                                    Map<RateLimitAlgorithm, String> requestScripts) {
         RateLimitRule rule = matched.rule();
         String method = exchange.getRequest().getMethod().name();
         String path = exchange.getRequest().getURI().getRawPath();
-        String key = keyFactory.create(matched, clientIp, tenantId, method, path);
+        String key = keyFactory.create(matched, clientIp, method, path);
         long startNanos = System.nanoTime();
         return redisExecutor.execute(rule, key, requestScripts.get(rule.algorithm()))
                 .doOnNext(decision -> metrics.record(rule,
@@ -183,12 +143,6 @@ public class RateLimitEnforcementService {
             return 1D;
         }
         return (double) Math.max(0L, decision.remaining()) / decision.limit();
-    }
-
-    private boolean isPublicEndpoint(ServerWebExchange exchange) {
-        String path = exchange.getRequest().getURI().getRawPath();
-        String method = exchange.getRequest().getMethod().name();
-        return endpointMatcher.matches(saTokenProperties.getPublicEndpoints(), method, path);
     }
 
     public boolean isEnabled() {

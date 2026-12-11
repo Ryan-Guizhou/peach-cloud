@@ -58,9 +58,8 @@ function parseSession(raw: string | null): AuthSession | null {
     const token = normalizeRequiredString(value.token)
     const userId = normalizeRequiredString(value.userId)
     const userName = normalizeRequiredString(value.userName)
-    const tenantId = normalizeRequiredString(value.tenantId)
     const orgId = normalizeRequiredString(value.orgId)
-    if (!token || !userId || !userName || !tenantId || !orgId) {
+    if (!token || !userId || !userName || !orgId) {
       return null
     }
     if (value.expiresAt <= Date.now()) {
@@ -70,8 +69,6 @@ function parseSession(raw: string | null): AuthSession | null {
       token,
       userId,
       userName,
-      tenantId,
-      tenantName: normalizeOptionalString(value.tenantName),
       orgId,
       orgName: normalizeOptionalString(value.orgName),
       expiresAt: value.expiresAt,
@@ -110,7 +107,6 @@ export function readAuthLoginInfo(): LoginInfo | null {
       || !isRequiredString(value.token)
       || !isRequiredString(value.userId)
       || !isRequiredString(value.userName)
-      || !isRequiredString(value.tenantId)
       || !isRequiredString(value.orgId)) {
       return null
     }
@@ -118,9 +114,6 @@ export function readAuthLoginInfo(): LoginInfo | null {
       defaultRoute: normalizeOptionalString(value.defaultRoute),
       userId: value.userId,
       userName: value.userName,
-      tenantId: value.tenantId,
-      tenantCode: normalizeOptionalString(value.tenantCode),
-      tenantName: normalizeOptionalString(value.tenantName),
       orgId: value.orgId,
       orgCode: normalizeOptionalString(value.orgCode),
       orgName: normalizeOptionalString(value.orgName),

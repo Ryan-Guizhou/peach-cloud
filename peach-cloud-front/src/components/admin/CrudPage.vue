@@ -72,9 +72,6 @@ const tableColumns = computed(() => {
 })
 
 function applySessionScope() {
-  if (authStore.session?.tenantId) {
-    query.tenantId = authStore.session.tenantId
-  }
   if (authStore.session?.orgId) {
     query.orgId = authStore.session.orgId
   }

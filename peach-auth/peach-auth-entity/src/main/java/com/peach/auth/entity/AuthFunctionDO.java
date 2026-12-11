@@ -35,10 +35,6 @@ public class AuthFunctionDO extends PeachDO implements Serializable {
     @Schema(description = "主键ID")
     private String id;
 
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Column(name = "ORG_ID")
     @Schema(description = "机构ID")
     private String orgId;
@@ -55,16 +51,12 @@ public class AuthFunctionDO extends PeachDO implements Serializable {
     @Schema(description = "功能代码")
     private String funcCode;
 
-
     @Column(name = "STATE")
     @Schema(description = "功能状态")
     private String state;
 
-
-
     @Column(name = "IS_DELETE")
     @Schema(description = "是否删除")
     private Integer isDelete;
-
 
 }

@@ -49,17 +49,21 @@ class AdminWorkspaceDatabaseTest {
      * @CreateTime 2026/11/22 21:00
      */
     public static class Fixture {
+
         @UserOperLog(optContent = "'操作示例,对象:['+#p0+']'")
         public Response success(Object payload) { return Response.success(payload); }
+
         @UserOperLog(optContent = "失败操作示例")
         public Response failure() { throw new IllegalStateException("private payload"); }
     }
+
     @Test void workflowsAndAuditActuallyReachMysql() throws Exception {
         String address = System.getenv().getOrDefault("NACOS_SERVER_ADDR", "127.0.0.1:8848");
         String namespace = System.getenv().getOrDefault("NACOS_NAMESPACE", "dba0fbb1-fe66-464e-afce-33ba45c43b2b");
-        var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://"+address+"/nacos/v1/cs/configs?dataId=peach-datasource.yml&group=PEACH-CLOUD&tenant="+namespace)).GET().build(),HttpResponse.BodyHandlers.ofString());
+        var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://"+address+"/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId="+namespace)).GET().build(),HttpResponse.BodyHandlers.ofString());
         assertEquals(200,response.statusCode());
-        Map<?,?> data = new Yaml().load(response.body());
+        var body = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+        Map<?,?> data = new Yaml().load(body.path("data").asText());
         var db = (Map<?,?>)((Map<?,?>)((Map<?,?>)data.get("spring")).get("datasource")).get("hikari");
         var source = new UnpooledDataSource("com.mysql.cj.jdbc.Driver",db.get("jdbc-url").toString(),db.get("username").toString(),db.get("password").toString());
         Configuration config = new Configuration(new Environment("test",new JdbcTransactionFactory(),source));
@@ -69,15 +73,15 @@ class AdminWorkspaceDatabaseTest {
             try (var stream = resource.getInputStream()) { new XMLMapperBuilder(stream,config,resource.toString(),config.getSqlFragments()).parse(); }
         }
         SqlSessionFactory factory = new SqlSessionFactoryBuilder().build(config);
-        String tenant = uuid(), org = uuid();
-        UserContext actor = new UserContext(); actor.setUserId("fixture"); actor.setUserCode("fixture"); actor.setTenantId(tenant); actor.setOrgId(org);
+        String org = uuid();
+        UserContext actor = new UserContext(); actor.setUserId("fixture"); actor.setUserCode("fixture"); actor.setOrgId(org);
         SecurityContextHolder.set(actor);
         try (SqlSession session = factory.openSession(false)) {
             try {
                 var functionDao = session.getMapper(FunctionDao.class); var resourceDao = session.getMapper(ResourceDao.class); var roleDao = session.getMapper(RoleDao.class);
-                FunctionDO function = new FunctionDO(); function.setFuncId(uuid()); function.setTenantId(tenant); function.setFuncCode("FIXTURE"); function.setFuncName("Fixture"); function.setIsDelete(0); function.setIsDisable(0); functionDao.insert(function);
-                ResourceDO resource = new ResourceDO(); resource.setResourceId(uuid()); resource.setTenantId(tenant); resource.setFuncCode("FIXTURE"); resource.setResourceCode("fixture:read"); resource.setResourceName("Fixture read"); resource.setResourceType("BUTTON"); resource.setIsDelete(0); resourceDao.insert(resource);
-                var routes = new RouterServiceImpl(session.getMapper(RouterDao.class),functionDao, (tenantId, type) -> "FIXTURE_ROUTE");
+                FunctionDO function = new FunctionDO(); function.setFuncId(uuid()); function.setFuncCode("FIXTURE"); function.setFuncName("Fixture"); function.setIsDelete(0); function.setIsDisable(0); functionDao.insert(function);
+                ResourceDO resource = new ResourceDO(); resource.setResourceId(uuid()); resource.setFuncCode("FIXTURE"); resource.setResourceCode("fixture:read"); resource.setResourceName("Fixture read"); resource.setResourceType("BUTTON"); resource.setIsDelete(0); resourceDao.insert(resource);
+                var routes = new RouterServiceImpl(session.getMapper(RouterDao.class),functionDao, (type) -> "FIXTURE_ROUTE");
                 RouterDTO route = new RouterDTO(); route.setRouterCode("FIXTURE_ROUTE"); route.setRouterName("Before"); route.setRouterUrl("/fixture/route"); route.setFilePath("system/role"); route.setModuleCode("fixture"); route.setFuncCode("FIXTURE"); routes.add(route);
                 RouterQO query = new RouterQO(); query.setRouterUrl("fixture/route"); query.setModuleCode("fixture"); query.setRouterCode("FIXTURE");
                 var found = routes.pageList(query); assertEquals(1,found.getTotal()); route.setRouterId(found.getList().getFirst().getRouterId());
@@ -87,7 +91,7 @@ class AdminWorkspaceDatabaseTest {
                 var real = session.getMapper(RoleWorkspaceDao.class);
                 RoleWorkspaceDao workspaceDao = mock(RoleWorkspaceDao.class,delegatesTo(real));
                 doReturn(1).when(workspaceDao).hasPermission(any(),anyString());
-                var roles = new RoleServiceImpl(roleDao,(tenantId, type) -> "RL0001",workspaceDao);
+                var roles = new RoleServiceImpl(roleDao,(type) -> "RL0001",workspaceDao);
                 RoleDTO create = new RoleDTO(); create.setRoleCode("FIXTURE_ROLE"); create.setRoleName("角色筛选样例"); create.setRoleType("CUSTOM"); roles.add(create);
                 RoleQO roleQuery = new RoleQO(); roleQuery.setKeyword("筛选"); var rolePage = roles.pageList(roleQuery); assertEquals(1,rolePage.getTotal());
                 RoleVO role = rolePage.getList().getFirst();
@@ -97,7 +101,7 @@ class AdminWorkspaceDatabaseTest {
                 service.saveGrants(grant);
                 assertThrows(BusinessException.class,() -> service.saveGrants(grant),"Stale drafts must not overwrite new grants");
                 var current = service.get(role.getRoleId()); assertEquals(List.of("FIXTURE"),current.getFuncCodes()); assertEquals(1,current.getResourceGrants().size());
-                var orphan = new AuthResourceDO(); orphan.setResourceId(uuid()); orphan.setTenantId(tenant); orphan.setOrgId(org); orphan.setPartyCode(role.getRoleCode()); orphan.setFuncCode("FIXTURE"); orphan.setOpType("BUTTON"); orphan.setResourceCode("deleted"); real.insertResource(orphan);
+                var orphan = new AuthResourceDO(); orphan.setResourceId(uuid()); orphan.setOrgId(org); orphan.setPartyCode(role.getRoleCode()); orphan.setFuncCode("FIXTURE"); orphan.setOpType("BUTTON"); orphan.setResourceCode("deleted"); real.insertResource(orphan);
                 current=service.get(role.getRoleId()); grant.setRevision(current.getRevision()); grant.setResourceKeys(current.getResourceGrants().stream().map(r -> RoleWorkspaceService.key(r.getFuncCode(),r.getOpType(),r.getResourceCode())).toList());
                 var preview=service.calibrate(grant); assertEquals(1,preview.getRemovedResourceKeys().size()); assertEquals(2,real.resources(role).size(),"Preview must not write");
                 grant.setResourceKeys(grant.getResourceKeys().stream().filter(k -> !preview.getRemovedResourceKeys().contains(k)).toList()); service.saveGrants(grant);
@@ -105,10 +109,10 @@ class AdminWorkspaceDatabaseTest {
                 assertThrows(BusinessException.class,() -> roles.delById(role.getRoleId()));
                 // Only the target role's membership is replaced; another role is retained.
                 for (String code : List.of(role.getRoleCode(),"OTHER_FIXTURE")) {
-                    AuthPartyDO membership=new AuthPartyDO(); membership.setId(uuid()); membership.setTenantId(tenant); membership.setOrgId(org); membership.setRoleCode(code); membership.setRoleType("CUSTOM"); membership.setPartyCode("fixture-member"); real.insertMember(membership);
+                    AuthPartyDO membership=new AuthPartyDO(); membership.setId(uuid()); membership.setOrgId(org); membership.setRoleCode(code); membership.setRoleType("CUSTOM"); membership.setPartyCode("fixture-member"); real.insertMember(membership);
                 }
                 var memberState=service.members(role.getRoleId()); RoleWorkspaceDTO memberCommand=new RoleWorkspaceDTO(); memberCommand.setRoleId(role.getRoleId()); memberCommand.setRevision(memberState.getRevision()); memberCommand.setUserCodes(List.of()); service.saveMembers(memberCommand);
-                RoleDO other=new RoleDO(); other.setTenantId(tenant); other.setOrgId(org); other.setRoleCode("OTHER_FIXTURE"); assertEquals(List.of("fixture-member"),real.memberCodes(other));
+                RoleDO other=new RoleDO(); other.setOrgId(org); other.setRoleCode("OTHER_FIXTURE"); assertEquals(List.of("fixture-member"),real.memberCodes(other));
                 assertTrue(real.memberCodes(role).isEmpty());
                 // Full interceptor -> queue -> consumer -> separate committed MySQL transaction.
                 UserOperLogQueue.getInstance().getAllUserOperLog();
@@ -116,13 +120,13 @@ class AdminWorkspaceDatabaseTest {
                 ProxyFactory proxy=new ProxyFactory(new Fixture()); proxy.setProxyTargetClass(true); proxy.addAdvice(new UserOperLogInterceptor()); Fixture target=(Fixture)proxy.getProxy();
                 target.success(Map.of("password","private fixture value")); assertThrows(IllegalStateException.class,target::failure);
                 var records=UserOperLogQueue.getInstance().getAllUserOperLog(); assertEquals(2,records.size());
-                for(var record:records) { assertEquals(tenant,record.getTenantId()); assertEquals(org,record.getOrgId()); assertNull(record.getResponseData()); assertFalse(record.getOptContent().contains("private")); UserOperLogQueue.getInstance().addOperLogQueue(record); }
+                for(var record:records) { assertEquals(org,record.getOrgId()); assertNull(record.getResponseData()); assertFalse(record.getOptContent().contains("private")); UserOperLogQueue.getInstance().addOperLogQueue(record); }
                 var logger=new UserOperLogServiceImpl(session.getMapper(UserOperLogDao.class),factory); new UserOperLogTask(logger).handleUserOperLog(); logger.batchInsert(records);
                 try (SqlSession read=factory.openSession()) {
-                    var dao=read.getMapper(UserOperLogDao.class); var filter=new com.peach.log.entity.UserOperLogDO(); filter.setTenantId(tenant); filter.setOrgId(org);
+                    var dao=read.getMapper(UserOperLogDao.class); var filter=new com.peach.log.entity.UserOperLogDO(); filter.setOrgId(org);
                     assertEquals(2,dao.count(filter)); assertEquals(Set.of("Y","N"),records.stream().map(r -> dao.selectById(r.getId()).getIsSuccess()).collect(java.util.stream.Collectors.toSet()));
                 } finally {
-                    try(var connection=source.getConnection();var delete=connection.prepareStatement("DELETE FROM USER_OPER_LOG WHERE TENANT_ID=? AND ORG_ID=?")) { delete.setString(1,tenant);delete.setString(2,org);delete.executeUpdate(); }
+                    try(var connection=source.getConnection();var delete=connection.prepareStatement("DELETE FROM USER_OPER_LOG WHERE ORG_ID=?")) { delete.setString(1,org);delete.executeUpdate(); }
                 }
             } finally { session.rollback(); SecurityContextHolder.clear(); RequestContextHolder.resetRequestAttributes(); UserOperLogQueue.getInstance().getAllUserOperLog(); }
         }

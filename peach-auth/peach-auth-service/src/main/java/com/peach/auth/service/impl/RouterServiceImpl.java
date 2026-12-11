@@ -21,19 +21,17 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
 /**
- * 当前租户应用的路由查询和维护，按主键更新并验证功能归属。
+ * 路由查询和维护，按主键更新并验证功能归属。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 21:00
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class RouterServiceImpl implements IRouterService {
@@ -44,19 +42,14 @@ public class RouterServiceImpl implements IRouterService {
 
     @Override
     public PageInfo<RouterVO> pageList(RouterQO query) {
-        scope(query);
         return PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> routerDao.selectByQO(query));
-    }
-
-    private void scope(RouterQO query) {
-        query.setTenantId(AdminScope.actor().getTenantId());
     }
 
     @Override
     public RouterVO selectById(String id) {
         RouterVO row = routerDao.selectById(id);
-        ThrowUtil.throwIf(row == null || !Objects.equals(row.getTenantId(), AdminScope.actor().getTenantId()),
+        ThrowUtil.throwIf(row == null,
                 () -> new BusinessException("Route does not exist or is not accessible"));
         return row;
     }
@@ -66,12 +59,11 @@ public class RouterServiceImpl implements IRouterService {
         RouterDO row = new RouterDO();
         BeanUtils.copyProperties(input, row);
         row.setRouterId(UniqueIdFacade.generateUuid());
-        row.setTenantId(AdminScope.actor().getTenantId());
         row.setIsAuth(row.getIsAuth() == null ? PubCommonConst.LOGIC_TRUE : row.getIsAuth());
         row.setIsCache(row.getIsCache() == null ? PubCommonConst.LOGIC_FLASE : row.getIsCache());
         row.setRouterLevel(row.getRouterLevel() == null ? 2 : row.getRouterLevel());
         row.setIsDelete(PubCommonConst.LOGIC_FLASE);
-        row.setRouterCode(codeGenerator.next(row.getTenantId(), "ROUTER"));
+        row.setRouterCode(codeGenerator.next("ROUTER"));
         row.fillCreateTime(AdminScope.actor().getUserId());
         validateFunction(row);
 
@@ -92,7 +84,6 @@ public class RouterServiceImpl implements IRouterService {
         StringUtil.overrideIfNotNull(input.getFuncCode(), row::setFuncCode);
         StringUtil.overrideIfNotNull(input.getIsAuth(), row::setIsAuth);
         StringUtil.overrideIfNotNull(input.getIsCache(), row::setIsCache);
-        row.setTenantId(AdminScope.actor().getTenantId());
         validateFunction(row);
         row.fillModifyTime(AdminScope.actor().getUserId());
         row.setIsAuth(input.getIsAuth());
@@ -116,7 +107,6 @@ public class RouterServiceImpl implements IRouterService {
         RouterDO query = new RouterDO();
         query.setRouterId(input.getRouterId());
         query.setRouterCode(input.getRouterCode());
-        query.setTenantId(AdminScope.actor().getTenantId());
         return routerDao.countByRouterCode(query) > 0;
     }
 
@@ -128,7 +118,6 @@ public class RouterServiceImpl implements IRouterService {
         }
 
         FunctionDO query = new FunctionDO();
-        query.setTenantId(row.getTenantId());
         query.setFuncCode(row.getFuncCode());
         query.setIsDelete(0);
         ThrowUtil.throwIf(functionDao.count(query) == 0,

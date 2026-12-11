@@ -16,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.stereotype.Indexed;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -30,7 +29,6 @@ import java.util.Map;
  * @Description 公告阅读记录定时落库任务
  */
 @Slf4j
-@Indexed
 @Component
 @EnableScheduling
 @RequiredArgsConstructor
@@ -86,15 +84,13 @@ public class NoticeReadFlushTask {
         if (notice == null) {
             return;
         }
-        if (notice.getTenantId() == null || notice.getTenantId().isBlank()
-                || notice.getOrgId() == null || notice.getOrgId().isBlank()) {
-            log.warn("skip notice read record flush because notice tenant or organization is missing, noticeCode={}", noticeCode);
+        if (notice.getOrgId() == null || notice.getOrgId().isBlank()) {
+            log.warn("skip notice read record flush because organization is missing, noticeCode={}", noticeCode);
             return;
         }
         NoticeReadRecordDO readRecord = new NoticeReadRecordDO();
         readRecord.setId(UniqueIdFacade.nextId());
         readRecord.setNoticeCode(noticeCode);
-        readRecord.setTenantId(notice.getTenantId());
         readRecord.setOrgId(notice.getOrgId());
         readRecord.setReadUserId(readUserId);
         readRecord.setReadTime(readTime);

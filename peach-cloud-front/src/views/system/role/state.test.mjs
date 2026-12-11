@@ -10,8 +10,8 @@ test('resource identities do not collide when codes contain delimiters', () => {
 
 test('migrated function codes retain unchanged resource permission identities in grant drafts', () => {
   const loginGrant = resourceKey('F0001', 'BUTTON', 'loginLog:view')
-  const tenantGrant = resourceKey('F0002', 'BUTTON', 'tenant:view')
+  const auditGrant = resourceKey('F0002', 'BUTTON', 'audit:view')
   assert.equal(loginGrant, '5:F00016:BUTTON13:loginLog:view')
   assert.notEqual(loginGrant, resourceKey('F0002', 'BUTTON', 'loginLog:view'))
-  assert.deepEqual(mergeVisibleChecks([loginGrant, tenantGrant], [loginGrant], []), [tenantGrant])
+  assert.deepEqual(mergeVisibleChecks([loginGrant, auditGrant], [loginGrant], []), [auditGrant])
 })

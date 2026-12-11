@@ -35,7 +35,4 @@ public class RouterQO extends PeachEntity implements Serializable {
 
     @Schema(description = "路由URL关键词")
     private String routerUrl;
-
-    @Schema(description = "租户ID")
-    private String tenantId;
 }

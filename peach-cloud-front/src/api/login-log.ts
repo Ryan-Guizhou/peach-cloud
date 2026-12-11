@@ -10,7 +10,6 @@ export interface LoginLog {
   reasonCode: string
   account?: string
   userId?: string
-  tenantId?: string
   orgId?: string
   ipAddress: string
   browser: string
@@ -20,7 +19,7 @@ export interface LoginLog {
 export interface LoginLogQuery {
   pageNum: number
   pageSize: number
-  scope: 'TENANT' | 'UNASSIGNED'
+  scope: 'ORG' | 'UNASSIGNED'
   account: string
   ipAddress: string
   result?: string

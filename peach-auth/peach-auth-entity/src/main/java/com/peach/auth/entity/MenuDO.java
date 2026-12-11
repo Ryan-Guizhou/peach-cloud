@@ -90,8 +90,6 @@ public class MenuDO extends PeachDO implements Serializable {
     @Schema(description = "功能编码")
     private String funcCode;
 
-
-
     @Column(name = "IS_DELETE")
     @Schema(description = "是否删除")
     private Integer isDelete;
@@ -111,10 +109,5 @@ public class MenuDO extends PeachDO implements Serializable {
     @Column(name = "MENU_ICON")
     @Schema(description = "菜单图标")
     private String menuIcon;
-
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
-
 
 }

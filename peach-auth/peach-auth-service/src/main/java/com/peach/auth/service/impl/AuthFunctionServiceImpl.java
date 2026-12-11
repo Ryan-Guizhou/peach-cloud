@@ -17,7 +17,6 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -35,7 +34,6 @@ import java.util.List;
  * @CreateTime 2026/1/17 18:27
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class AuthFunctionServiceImpl implements IAuthFunctionService {
@@ -56,7 +54,6 @@ public class AuthFunctionServiceImpl implements IAuthFunctionService {
     @Transactional(rollbackFor = Exception.class)
     public void saveRoleFunctions(RoleFunctionAuthDTO roleFunctionAuthDTO) {
         AuthFunctionDO deleteQuery = new AuthFunctionDO();
-        deleteQuery.setTenantId(roleFunctionAuthDTO.getTenantId());
         deleteQuery.setOrgId(roleFunctionAuthDTO.getOrgId());
         deleteQuery.setPartyCode(roleFunctionAuthDTO.getPartyCode());
         authFunctionDao.del(deleteQuery);
@@ -69,7 +66,6 @@ public class AuthFunctionServiceImpl implements IAuthFunctionService {
                 }
                 AuthFunctionDO authFunctionDO = new AuthFunctionDO();
                 authFunctionDO.setId(UniqueIdFacade.nextId());
-                authFunctionDO.setTenantId(roleFunctionAuthDTO.getTenantId());
                 authFunctionDO.setOrgId(roleFunctionAuthDTO.getOrgId());
                 authFunctionDO.setPartyCode(roleFunctionAuthDTO.getPartyCode());
                 authFunctionDO.setPartyType("ROLE");
@@ -85,14 +81,12 @@ public class AuthFunctionServiceImpl implements IAuthFunctionService {
         }
 
         authLogSupport.recordRoleGrant(
-                roleFunctionAuthDTO.getTenantId(),
                 roleFunctionAuthDTO.getOrgId(),
                 roleFunctionAuthDTO.getPartyCode(),
                 "角色功能授权，角色编码：" + roleFunctionAuthDTO.getPartyCode()
                         + "，功能数量：" + functionList.size());
 
         loginPermissionCacheRefresher.refreshUsersByRole(
-                roleFunctionAuthDTO.getTenantId(),
                 roleFunctionAuthDTO.getOrgId(),
                 roleFunctionAuthDTO.getPartyCode());
     }
@@ -102,7 +96,6 @@ public class AuthFunctionServiceImpl implements IAuthFunctionService {
         if (authFunctionQO == null) {
             return authFunctionDO;
         }
-        authFunctionDO.setTenantId(authFunctionQO.getTenantId());
         authFunctionDO.setOrgId(authFunctionQO.getOrgId());
         authFunctionDO.setPartyCode(authFunctionQO.getPartyCode());
         authFunctionDO.setPartyType(authFunctionQO.getPartyType());

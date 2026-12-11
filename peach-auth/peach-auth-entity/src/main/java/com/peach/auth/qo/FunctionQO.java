@@ -24,9 +24,6 @@ public class FunctionQO extends PeachEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = 6621689789612402150L;
 
-    @Schema(description = "租户ID，由服务端登录上下文覆盖")
-    private String tenantId;
-
     @Schema(description = "功能编码")
     private String funcCode;
 

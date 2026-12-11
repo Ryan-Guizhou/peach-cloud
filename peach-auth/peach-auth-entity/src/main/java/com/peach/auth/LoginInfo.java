@@ -29,16 +29,6 @@ public class LoginInfo {
     @Schema(description = "用户名称")
     private String userName;
 
-
-    @Schema(description = "当前租户ID")
-    private String tenantId;
-
-    @Schema(description = "当前租户编码")
-    private String tenantCode;
-
-    @Schema(description = "当前租户名称")
-    private String tenantName;
-
     @Schema(description = "当前机构ID")
     private String orgId;
 

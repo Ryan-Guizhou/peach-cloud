@@ -159,7 +159,7 @@ class LocalFileStorageProviderTest {
         provider.setType(com.peach.enums.StorageType.LOCAL);
         provider.setBucketName("bucket");
         provider.setRootPath(tempDir.toString());
-        provider.setPrefix("tenant-a");
+        provider.setPrefix("org-a");
         provider.setDomain("http://localhost/files");
         provider.setExtraProperties(Collections.<String, String>emptyMap());
         return provider;

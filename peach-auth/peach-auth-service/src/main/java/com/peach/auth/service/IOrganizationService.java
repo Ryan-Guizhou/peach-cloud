@@ -18,7 +18,7 @@ public interface IOrganizationService {
     /**
      * 分页查询机构列表。
      *
-     * @param organizationQO 查询条件，包含租户、机构编码、机构名称等过滤字段
+     * @param organizationQO 查询条件，包含机构编码、机构名称等过滤字段
      * @return 机构分页结果
      */
     PageInfo<OrganizationVO> pageList(OrganizationQO organizationQO);

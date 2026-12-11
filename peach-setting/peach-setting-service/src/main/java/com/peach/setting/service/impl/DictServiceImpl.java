@@ -26,7 +26,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +40,6 @@ import java.util.List;
  * @Description 字典服务实现
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class DictServiceImpl implements IDictService {
@@ -52,7 +50,7 @@ public class DictServiceImpl implements IDictService {
 
     @Override
     public PageResult<DictTypeVO> typePageList(DictTypeQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<DictTypeVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> dictTypeDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -69,6 +67,7 @@ public class DictServiceImpl implements IDictService {
             @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
             @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void saveType(DictTypeDTO data) {
         DictTypeDO dictTypeDO = new DictTypeDO();
@@ -83,6 +82,7 @@ public class DictServiceImpl implements IDictService {
             @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
             @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void updateType(DictTypeDTO data) {
         DictTypeDO dictTypeDO = new DictTypeDO();
@@ -96,6 +96,7 @@ public class DictServiceImpl implements IDictService {
             @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
             @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void deleteType(List<String> ids) {
         for (String id : ids) {
@@ -109,7 +110,7 @@ public class DictServiceImpl implements IDictService {
 
     @Override
     public PageResult<DictItemVO> itemPageList(DictItemQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<DictItemVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> dictItemDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -155,20 +156,13 @@ public class DictServiceImpl implements IDictService {
         dictItemDao.delByIds(ids);
     }
 
-    private void fillCurrentTenantOrg(DictTypeQO qo) {
-        qo.setTenantId(requireTenantId());
+    private void fillCurrentOrg(DictTypeQO qo) {
         qo.setOrgId(requireOrgId());
     }
 
-    private void fillCurrentTenantOrg(DictItemQO qo) {
-        qo.setTenantId(requireTenantId());
+    private void fillCurrentOrg(DictItemQO qo) {
         qo.setOrgId(requireOrgId());
     }
-
-    private String requireTenantId() {
-        return AuditContext.requireTenantId();
-    }
-
     private String requireOrgId() {
         return AuditContext.requireOrgId();
     }

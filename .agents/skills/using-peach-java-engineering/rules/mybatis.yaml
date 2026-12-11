@@ -38,10 +38,9 @@ rules:
     requirement: |
       allColumn、allColumnAlias、allColumnValue、itemAllColumnValue 按字段顺序每行排满 4 个。行首缩进 8 个空格，后续三列的起点分别是第 58、108、158 列，槽宽 50。除整个片段的最后一项外，每一项都以逗号结尾。最后一行不足 4 个时，已有项仍落在原来的槽位，行尾不补空格。删除或新增字段后按剩余字段顺序重排，每行重新排满 4 个，不保留空槽，也不把槽宽收成单空格。条件片段和 SET 片段保持一个 if 一块，不使用这个四列网格。可执行定义见 scripts/dao-column-grid.mjs，样例见 examples/mybatis/column-grid.good.xml。Dao XML 里任意一行最多 4 个列项。单表 Dao 使用这四个片段，不用另一条挤在一行里的列清单。scripts/check-dao-xml.mjs 核对网格和行宽。
     good: |
-      ROLE_ID,                                          TENANT_ID,                                        ORG_ID,                                           ROLE_CODE,
-      ROLE_NAME,                                        ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,
-      IS_DELETE
+      ROLE_ID,                                          ORG_ID,                                           ROLE_CODE,                                        ROLE_NAME,
+      ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE
     bad: |
-      ROLE_ID, TENANT_ID, ORG_ID, ROLE_CODE, ROLE_NAME,
+      ROLE_ID, ORG_ID, ROLE_CODE, ROLE_NAME,
       ROLE_DESC,
       ROLE_SCOPE, ROLE_TYPE, IS_DELETE

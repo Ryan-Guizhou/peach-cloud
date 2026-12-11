@@ -34,16 +34,6 @@ public final class SatokenConstant {
     public static final String USER_PROFILE_FIELD_USER_NAME = "userName";
 
     /**
-     * 用户上下文 Hash 字段：租户ID。
-     */
-    public static final String USER_PROFILE_FIELD_TENANT_ID = "tenantId";
-
-    /**
-     * 用户上下文 Hash 字段：租户名称。
-     */
-    public static final String USER_PROFILE_FIELD_TENANT_NAME = "tenantName";
-
-    /**
      * 用户上下文 Hash 字段：组织ID。
      */
     public static final String USER_PROFILE_FIELD_ORG_ID = "orgId";

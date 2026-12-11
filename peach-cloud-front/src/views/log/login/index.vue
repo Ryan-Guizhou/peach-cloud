@@ -7,7 +7,7 @@ import { fetchLoginLogs, fetchLoginLog, type LoginLog, type LoginLogQuery } from
 
 const { hasPermission } = usePermission()
 const canPlatform = computed(() => hasPermission('loginLog:platform'))
-const query = reactive<LoginLogQuery>({ pageNum: 1, pageSize: 20, scope: 'TENANT', account: '', ipAddress: '' })
+const query = reactive<LoginLogQuery>({ pageNum: 1, pageSize: 20, scope: 'ORG', account: '', ipAddress: '' })
 const startInput = ref('')
 const endInput = ref('')
 const rows = ref<LoginLog[]>([])
@@ -24,8 +24,8 @@ const results = [{ value: 'SUCCESS', label: '成功' }, { value: 'FAILED', label
 const reasons: Record<string, string> = {
   OK: '成功', REQUEST_REJECTED: '请求校验未通过', CAPTCHA_FAILED: '验证码校验失败',
   ACCOUNT_LOCKED: '账户已锁定', CREDENTIAL_DECRYPT_FAILED: '登录凭据解密失败', BAD_CREDENTIALS: '账户或密码错误',
-  NO_MEMBERSHIP: '未绑定有效租户或机构', CONTEXT_UNAVAILABLE: '租户或机构不匹配',
-  TENANT_UNAVAILABLE: '租户不可用或绑定已变更', INTERNAL_ERROR: '认证处理异常',
+  NO_MEMBERSHIP: '未绑定有效机构', CONTEXT_UNAVAILABLE: '机构不匹配',
+  INTERNAL_ERROR: '认证处理异常',
 }
 const columns = [
   { title: '时间', dataIndex: 'occurredAt', width: 205 },
@@ -73,7 +73,7 @@ function search() {
   void load()
 }
 function reset() {
-  Object.assign(query, { pageNum: 1, pageSize: 20, scope: 'TENANT', account: '', ipAddress: '', result: undefined, eventType: undefined, startTime: undefined, endTime: undefined })
+  Object.assign(query, { pageNum: 1, pageSize: 20, scope: 'ORG', account: '', ipAddress: '', result: undefined, eventType: undefined, startTime: undefined, endTime: undefined })
   startInput.value = ''; endInput.value = ''
   void load()
 }
@@ -111,7 +111,7 @@ onBeforeUnmount(() => { disposed = true; request?.abort(); detailRequest?.abort(
       </template>
       <a-alert class="audit-note" type="info" show-icon message="默认查询最近 7 天，日志默认保留 90 天；支持按完整账户精确查询。" />
       <a-form :model="query" layout="vertical" class="audit-filters" @finish="search">
-        <a-form-item label="查询范围" name="scope"><a-select v-model:value="query.scope" :options="[{ value: 'TENANT', label: '当前租户' }, ...(canPlatform ? [{ value: 'UNASSIGNED', label: '未归属事件（平台审计）' }] : [])]" /></a-form-item>
+        <a-form-item label="查询范围" name="scope"><a-select v-model:value="query.scope" :options="[{ value: 'ORG', label: '当前机构' }, ...(canPlatform ? [{ value: 'UNASSIGNED', label: '未归属事件（平台审计）' }] : [])]" /></a-form-item>
         <a-form-item label="账户" name="account"><a-input v-model:value="query.account" placeholder="输入完整账户" :maxlength="128" allow-clear /></a-form-item>
         <a-form-item label="结果" name="result"><a-select v-model:value="query.result" :options="results" placeholder="全部结果" allow-clear /></a-form-item>
         <a-form-item label="事件" name="eventType"><a-select v-model:value="query.eventType" :options="events" placeholder="全部事件" allow-clear /></a-form-item>
@@ -143,8 +143,7 @@ onBeforeUnmount(() => { disposed = true; request?.abort(); detailRequest?.abort(
           <a-descriptions-item label="原因">{{ reasonLabel(detail.reasonCode) }}</a-descriptions-item>
           <a-descriptions-item label="账户">{{ detail.account || '未提供' }}</a-descriptions-item>
           <a-descriptions-item label="用户ID">{{ detail.userId || '未确认' }}</a-descriptions-item>
-          <a-descriptions-item label="租户ID">{{ detail.tenantId || '未归属' }}</a-descriptions-item>
-          <a-descriptions-item label="机构ID">{{ detail.orgId || '未归属' }}</a-descriptions-item>
+                    <a-descriptions-item label="机构ID">{{ detail.orgId || '未归属' }}</a-descriptions-item>
           <a-descriptions-item label="来源 IP">{{ detail.ipAddress }}</a-descriptions-item>
           <a-descriptions-item label="浏览器 / 系统">{{ detail.browser }}</a-descriptions-item>
           <a-descriptions-item label="耗时">{{ detail.durationMs }} ms</a-descriptions-item>

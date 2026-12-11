@@ -23,7 +23,7 @@ public final class PeachAuditFiller {
     }
 
     /**
-     * 按快照填充创建字段、租户及组织信息。
+     * 按快照填充创建字段及机构信息。
      *
      * @param entity   目标实体
      * @param snapshot 审计快照
@@ -32,7 +32,7 @@ public final class PeachAuditFiller {
         Objects.requireNonNull(entity, "entity must not be null");
         Objects.requireNonNull(snapshot, "snapshot must not be null");
         entity.fillCreateTime(snapshot.userId());
-        entity.fillTenantOrg(snapshot.tenantId(), snapshot.orgId());
+        entity.fillOrg(snapshot.orgId());
     }
 
     public static void fillModifyFromContext(PeachDO entity) {

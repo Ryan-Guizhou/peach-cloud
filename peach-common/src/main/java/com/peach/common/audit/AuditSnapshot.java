@@ -7,7 +7,7 @@ package com.peach.common.audit;
  * @Version 1.0.0
  * @CreateTime 2025/12/30 16:13
  */
-public record AuditSnapshot(String userId, String tenantId, String orgId) {
+public record AuditSnapshot(String userId, String orgId) {
 
     /**
      * 从当前注册的 {@link AuditContextProvider} 构建快照。
@@ -17,7 +17,6 @@ public record AuditSnapshot(String userId, String tenantId, String orgId) {
     public static AuditSnapshot fromContext() {
         return new AuditSnapshot(
                 AuditContext.currentUserId().orElse(null),
-                AuditContext.currentTenantId().orElse(null),
                 AuditContext.currentOrgId().orElse(null)
         );
     }

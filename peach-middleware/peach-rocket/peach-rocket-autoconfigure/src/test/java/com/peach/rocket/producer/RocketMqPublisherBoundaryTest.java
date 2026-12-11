@@ -106,16 +106,16 @@ class RocketMqPublisherBoundaryTest {
         RocketMqPublisher publisher = new RocketMqPublisher(
                 template, codec, routes, new DefaultMqHeaderResolver(), new PeachRocketProperties());
         Map<String, String> headers = new LinkedHashMap<>();
-        headers.put("tenant", "alpha");
+        headers.put("region", "alpha");
         MqSendOptions original = MqSendOptions.builder()
                 .topic("orders").timeoutMillis(0).build();
         original.setHeaders(headers);
 
-        headers.put("tenant", "changed");
-        assertThat(original.getHeaders()).containsEntry("tenant", "alpha");
+        headers.put("region", "changed");
+        assertThat(original.getHeaders()).containsEntry("region", "alpha");
         publisher.publish("payload", original);
         assertThat(original.getTimeoutMillis()).isZero();
-        assertThat(original.getHeaders()).containsEntry("tenant", "alpha");
+        assertThat(original.getHeaders()).containsEntry("region", "alpha");
 
         ArgumentCaptor<MqSendOptions> captor = ArgumentCaptor.forClass(MqSendOptions.class);
         verify(routes).resolve(eq("payload"), captor.capture());

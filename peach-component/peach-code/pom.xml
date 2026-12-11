@@ -6,7 +6,7 @@
     <groupId>com.peach</groupId>
     <artifactId>peach-code</artifactId>
     <name>peach-code</name>
-    <description>Tenant-aware business code generator</description>
+    <description>Business code generator</description>
     <packaging>pom</packaging>
 
     <parent>

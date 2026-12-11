@@ -1,14 +1,12 @@
 package com.peach.satoken.context;
 
 import java.io.Serial;
-
-
 import java.io.Serializable;
 
 /**
  * 用户上下文。
  * <p>
- * 用于在系统各层之间传递当前登录用户的基本信息、组织信息、租户信息以及请求上下文相关属性。
+ * 用于在系统各层之间传递当前登录用户的基本信息、组织信息以及请求上下文相关属性。
  * 该类实现了 {@link Serializable} 接口，支持跨线程、跨会话或分布式环境下的序列化传输。
  * </p>
  *
@@ -38,18 +36,6 @@ public class UserContext implements Serializable {
      * <p>用于界面展示、日志记录及审批流中显示操作人姓名。</p>
      */
     private String userName;
-
-    /**
-     * 租户ID
-     * <p>在多租户架构中标识当前用户所属租户，用于数据隔离和权限控制。</p>
-     */
-    private String tenantId;
-
-    /**
-     * 租户名称
-     * <p>租户的显示名称，便于业务操作时展示租户信息。</p>
-     */
-    private String tenantName;
 
     /**
      * 组织机构ID
@@ -112,22 +98,6 @@ public class UserContext implements Serializable {
         this.userName = userName;
     }
 
-    public String getTenantId() {
-        return tenantId;
-    }
-
-    public void setTenantId(String tenantId) {
-        this.tenantId = tenantId;
-    }
-
-    public String getTenantName() {
-        return tenantName;
-    }
-
-    public void setTenantName(String tenantName) {
-        this.tenantName = tenantName;
-    }
-
     public String getOrgId() {
         return orgId;
     }
@@ -183,8 +153,6 @@ public class UserContext implements Serializable {
                 "userId='" + userId + '\'' +
                 ", userCode='" + userCode + '\'' +
                 ", userName='" + userName + '\'' +
-                ", tenantId='" + tenantId + '\'' +
-                ", tenantName='" + tenantName + '\'' +
                 ", orgId='" + orgId + '\'' +
                 ", orgCode='" + orgCode + '\'' +
                 ", orgName='" + orgName + '\'' +

@@ -20,11 +20,9 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "AuthFunctionQO查询参数")
 public class AuthFunctionQO extends PeachEntity implements Serializable {
+
     @Serial
     private static final long serialVersionUID = -6300198139602166763L;
-
-    @Schema(description = "租户ID")
-    private String tenantId;
 
     @Schema(description = "机构ID")
     private String orgId;
@@ -37,7 +35,6 @@ public class AuthFunctionQO extends PeachEntity implements Serializable {
 
     @Schema(description = "功能代码")
     private String funcCode;
-
 
     @Schema(description = "功能状态")
     private String state;

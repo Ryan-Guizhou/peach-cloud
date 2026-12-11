@@ -24,12 +24,12 @@ class DefaultMqHeaderResolverTest {
         MqTraceContextPropagator propagator = new TraceInjectingPropagator(injected);
         DefaultMqHeaderResolver resolver = new DefaultMqHeaderResolver(propagator);
         Map<String, String> source = new LinkedHashMap<>();
-        source.put("tenant", "tenant-a");
+        source.put("region", "region-a");
 
         Map<String, String> resolved = resolver.resolve(source);
 
         assertThat(injected).isTrue();
-        assertThat(resolved).containsEntry("tenant", "tenant-a")
+        assertThat(resolved).containsEntry("region", "region-a")
                 .containsEntry("traceparent", "trace-value");
         assertThat(source).doesNotContainKey("traceparent");
     }

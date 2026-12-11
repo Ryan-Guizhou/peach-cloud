@@ -35,16 +35,8 @@ public final class AuditContext {
         return optionalValue(provider == null ? null : provider.currentUserId());
     }
 
-    public static Optional<String> currentTenantId() {
-        return optionalValue(provider == null ? null : provider.currentTenantId());
-    }
-
     public static Optional<String> currentOrgId() {
         return optionalValue(provider == null ? null : provider.currentOrgId());
-    }
-
-    public static String requireTenantId() {
-        return currentTenantId().orElseThrow(() -> new IllegalStateException("Current tenant context is missing"));
     }
 
     public static String requireOrgId() {

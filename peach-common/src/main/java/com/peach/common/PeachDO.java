@@ -44,11 +44,6 @@ public class PeachDO implements Serializable {
     private static final Map<Class<?>, Field> ID_FIELD_CACHE = new ConcurrentHashMap<>();
 
     /**
-     * 租户字段的 Java 属性名。
-     */
-    private static final String TENANT_ID_FIELD = "tenantId";
-
-    /**
      * 机构字段的 Java 属性名。
      */
     private static final String ORG_ID_FIELD = "orgId";
@@ -254,11 +249,6 @@ public class PeachDO implements Serializable {
         PeachAuditFiller.fillCreateFromContext(this);
     }
 
-    public void fillCreateTime(String tenantId, String orgId) {
-        fillCreateTime(AuditContext.currentUserId().orElse(null));
-        fillTenantOrg(tenantId, orgId);
-    }
-
     public void fillModifyTime(String modifierId) {
         this.modifyTime = getCurrentTime();
         this.modifierId = modifierId;
@@ -268,26 +258,25 @@ public class PeachDO implements Serializable {
         PeachAuditFiller.fillModifyFromContext(this);
     }
 
-    public void fillCurrentTenantOrg() {
-        setPropertyIfWritable(TENANT_ID_FIELD, AuditContext.currentTenantId().orElse(null));
+    /**
+     * 用当前审计上下文填充机构 ID（若实体存在对应可写属性）。
+     */
+    public void fillCurrentOrg() {
         setPropertyIfWritable(ORG_ID_FIELD, AuditContext.currentOrgId().orElse(null));
     }
 
     /**
-     * 显式填充租户 ID 和组织 ID（若实体存在对应可写属性），并触发非空校验。
+     * 显式填充组织 ID（若实体存在对应可写属性），并触发非空校验。
      *
-     * @param tenantId 租户 ID
-     * @param orgId    组织 ID
-     * @throws IllegalStateException 当传入的租户或组织 ID 为空时抛出
+     * @param orgId 组织 ID
+     * @throws IllegalStateException 当传入的组织 ID 为空时抛出
      */
-    public void fillTenantOrg(String tenantId, String orgId) {
-        setPropertyIfWritable(TENANT_ID_FIELD, tenantId);
+    public void fillOrg(String orgId) {
         setPropertyIfWritable(ORG_ID_FIELD, orgId);
-        requireTenantOrgIfPresent();
+        requireOrgIfPresent();
     }
 
-    public void requireTenantOrgIfPresent() {
-        requirePropertyIfWritable(TENANT_ID_FIELD, "Current tenant context is missing");
+    public void requireOrgIfPresent() {
         requirePropertyIfWritable(ORG_ID_FIELD, "Current organization context is missing");
     }
 

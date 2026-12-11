@@ -27,7 +27,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +41,6 @@ import java.util.List;
  * @Description 多语言服务实现
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class MultiMessageServiceImpl implements IMultiMessageService {
@@ -53,7 +51,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     @Override
     public PageResult<LanguageVO> languagePageList(LanguageQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<LanguageVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> languageDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -69,6 +67,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     @Caching(evict = {
             @CacheEvict(cacheNames = SettingConst.CACHE_LANGUAGE, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void saveLanguage(LanguageDTO data) {
         LanguageDO languageDO = new LanguageDO();
@@ -85,6 +84,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     @Caching(evict = {
             @CacheEvict(cacheNames = SettingConst.CACHE_LANGUAGE, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void updateLanguage(LanguageDTO data) {
         LanguageDO languageDO = new LanguageDO();
@@ -100,6 +100,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
     @Caching(evict = {
             @CacheEvict(cacheNames = SettingConst.CACHE_LANGUAGE, cacheResolver = "settingCacheResolver", allEntries = true)
     })
+
     @Transactional(rollbackFor = Exception.class)
     public void deleteLanguage(List<String> ids) {
         languageDao.delByIds(ids);
@@ -107,7 +108,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     @Override
     public PageResult<MulitMessageVO> messagePageList(MulitMessageQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<MulitMessageVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> multiMessageDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -153,13 +154,11 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         multiMessageDao.delByIds(ids);
     }
 
-    private void fillCurrentTenantOrg(LanguageQO qo) {
-        qo.setTenantId(AuditContext.requireTenantId());
+    private void fillCurrentOrg(LanguageQO qo) {
         qo.setOrgId(AuditContext.requireOrgId());
     }
 
-    private void fillCurrentTenantOrg(MulitMessageQO qo) {
-        qo.setTenantId(AuditContext.requireTenantId());
+    private void fillCurrentOrg(MulitMessageQO qo) {
         qo.setOrgId(AuditContext.requireOrgId());
     }
 

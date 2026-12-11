@@ -15,7 +15,6 @@ import CrudPage from '../../../components/admin/CrudPage.vue'
       { title: '资源类型', dataIndex: 'resourceType' },
       { title: '资源编码', dataIndex: 'resourceCode' },
       { title: '资源名称', dataIndex: 'resourceName' },
-      { title: '租户ID', dataIndex: 'tenantId' },
     ]"
     :fields="[
       { label: '资源ID', name: 'resourceId' },

@@ -11,7 +11,6 @@ import com.peach.setting.openfeign.SettingFeignClient;
 import com.peach.setting.vo.ValueSetItemVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -27,7 +26,6 @@ import java.util.Map;
  * @CreateTime 2026/11/27 11:10
  */
 @Slf4j
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class LoginInitConfigSupport {
@@ -40,7 +38,7 @@ public class LoginInitConfigSupport {
     /**
      * 值集没有系统描述时使用的默认描述。
      */
-    private static final String DEFAULT_SYSTEM_DESCRIPTION = "面向租户与机构的数据治理、权限和业务协同平台";
+    private static final String DEFAULT_SYSTEM_DESCRIPTION = "面向机构的数据治理、权限和业务协同平台";
 
     /**
      * 值集没有加密算法时使用的默认算法。

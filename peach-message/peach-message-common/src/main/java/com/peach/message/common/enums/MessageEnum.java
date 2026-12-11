@@ -26,7 +26,6 @@ public interface MessageEnum {
         USER("USER", "指定用户"),
         ROLE("ROLE", "指定角色"),
         DEPT("DEPT", "指定部门"),
-        TENANT("TENANT", "指定租户"),
         ALL("ALL", "全部在线用户");
 
         private final String code;

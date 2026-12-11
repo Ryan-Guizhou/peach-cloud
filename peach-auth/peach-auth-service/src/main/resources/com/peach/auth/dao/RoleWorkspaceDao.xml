@@ -2,27 +2,23 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.RoleWorkspaceDao">
     <sql id="scope">
-        TENANT_ID = #{tenantId}
-        AND ORG_ID = #{orgId}
+        ORG_ID = #{orgId}
     </sql>
 
     <select id="hasPermission" resultType="int">
         SELECT COUNT(*)
         FROM PEACH_AUTH_RESOURCE a
         JOIN PEACH_AUTH_PARTY p
-          ON p.TENANT_ID = a.TENANT_ID
-         AND p.ORG_ID = a.ORG_ID
+          ON p.ORG_ID = a.ORG_ID
          AND p.ROLE_CODE = a.PARTY_CODE
          AND p.PARTY_TYPE = 'USER'
         JOIN PEACH_USER u
           ON u.USER_CODE = p.PARTY_CODE
          AND u.USER_ID = #{actor.userId}
         JOIN PEACH_ROLE r
-          ON r.TENANT_ID = p.TENANT_ID
-         AND r.ORG_ID = p.ORG_ID
+          ON r.ORG_ID = p.ORG_ID
          AND r.ROLE_CODE = p.ROLE_CODE
-        WHERE a.TENANT_ID = #{actor.tenantId}
-          AND a.ORG_ID = #{actor.orgId}
+        WHERE a.ORG_ID = #{actor.orgId}
           AND a.OP_TYPE = 'BUTTON'
           AND a.RESOURCE_CODE = #{permission}
           AND COALESCE(a.IS_DELETE, 0) = 0
@@ -33,12 +29,11 @@
 
     <select id="lockRole" resultType="com.peach.auth.vo.RoleVO">
         SELECT
-        ROLE_ID AS roleId,                                TENANT_ID AS tenantId,                            ORG_ID AS orgId,                                  ROLE_CODE AS roleCode,
-        ROLE_NAME AS roleName,                            ROLE_TYPE AS roleType,                            ROLE_SCOPE AS roleScope,                          ROLE_DESC AS roleDesc,
+        ROLE_ID AS roleId,                                ORG_ID AS orgId,                                  ROLE_CODE AS roleCode,                            ROLE_NAME AS roleName,
+        ROLE_TYPE AS roleType,                            ROLE_SCOPE AS roleScope,                          ROLE_DESC AS roleDesc,
         SKIP_URL AS skipUrl
         FROM PEACH_ROLE
         WHERE ROLE_ID = #{id}
-          AND TENANT_ID = #{actor.tenantId}
           AND ORG_ID = #{actor.orgId}
           AND COALESCE(IS_DELETE, 0) = 0
         FOR UPDATE
@@ -69,20 +64,17 @@
         m.MENU_ID AS menuId,                              m.MENU_NAME AS menuName,                          m.MENU_URL AS menuUrl,                            m.FUNC_CODE AS funcCode
         FROM PEACH_MENU m
         JOIN PEACH_ROUTER r
-          ON r.TENANT_ID = m.TENANT_ID
-         AND r.ROUTER_URL = m.MENU_URL
+          ON r.ROUTER_URL = m.MENU_URL
          AND r.FUNC_CODE = m.FUNC_CODE
          AND COALESCE(r.IS_DELETE, 0) = 0
-        WHERE m.TENANT_ID = #{tenantId}
-          AND m.IS_LEAF = 1
+        WHERE m.IS_LEAF = 1
           AND COALESCE(m.IS_DELETE, 0) = 0
           AND m.IS_DISABLE = 0
           AND m.IS_SHOW = 1
           AND EXISTS (
               SELECT 1
               FROM PEACH_AUTH_FUNCTION a
-              WHERE a.TENANT_ID = #{tenantId}
-                AND a.ORG_ID = #{orgId}
+              WHERE a.ORG_ID = #{orgId}
                 AND a.PARTY_CODE = #{roleCode}
                 AND a.PARTY_TYPE = 'ROLE'
                 AND a.FUNC_CODE = m.FUNC_CODE
@@ -97,8 +89,7 @@
         FROM PEACH_USER u
         JOIN PEACH_USER_ORG o
           ON o.USER_ID = u.USER_ID
-        WHERE o.TENANT_ID = #{tenantId}
-          AND o.ORG_ID = #{orgId}
+        WHERE o.ORG_ID = #{orgId}
           AND COALESCE(o.IS_DELETE, 0) = 0
           AND COALESCE(u.IS_DELETE, 0) = 0
         ORDER BY u.USER_CODE, u.USER_ID
@@ -142,13 +133,13 @@
 
     <insert id="insertFunction">
         INSERT INTO PEACH_AUTH_FUNCTION (
-        ID,                                               TENANT_ID,                                        ORG_ID,                                           PARTY_CODE,
-        PARTY_TYPE,                                       FUNC_CODE,                                        STATE,                                            IS_DELETE,
-        CREATED_TIME,                                     CREATOR_ID
+        ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+        FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID
         ) VALUES (
-        #{id},                                            #{tenantId},                                      #{orgId},                                         #{partyCode},
-        'ROLE',                                           #{funcCode},                                      'ENABLE',                                         0,
-        #{createdTime},                                   #{creatorId}
+        #{id},                                            #{orgId},                                         #{partyCode},                                     'ROLE',
+        #{funcCode},                                      'ENABLE',                                         0,                                                #{createdTime},
+        #{creatorId}
         )
         ON DUPLICATE KEY UPDATE
             IS_DELETE = 0,
@@ -159,13 +150,13 @@
 
     <insert id="insertResource">
         INSERT INTO PEACH_AUTH_RESOURCE (
-        RESOURCE_ID,                                      TENANT_ID,                                        ORG_ID,                                           PARTY_CODE,
-        FUNC_CODE,                                        OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,
-        IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID
+        RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+        OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID
         ) VALUES (
-        #{resourceId},                                    #{tenantId},                                      #{orgId},                                         #{partyCode},
-        #{funcCode},                                      #{opType},                                        #{resourceCode},                                  #{resourceName},
-        0,                                                #{createdTime},                                   #{creatorId}
+        #{resourceId},                                    #{orgId},                                         #{partyCode},                                     #{funcCode},
+        #{opType},                                        #{resourceCode},                                  #{resourceName},                                  0,
+        #{createdTime},                                   #{creatorId}
         )
         ON DUPLICATE KEY UPDATE
             IS_DELETE = 0,
@@ -177,13 +168,13 @@
 
     <insert id="insertMember">
         INSERT INTO PEACH_AUTH_PARTY (
-        ID,                                               TENANT_ID,                                        ORG_ID,                                           ROLE_CODE,
-        ROLE_TYPE,                                        PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,
-        CREATED_TIME,                                     CREATOR_ID
+        ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
+        PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID
         ) VALUES (
-        #{id},                                            #{tenantId},                                      #{orgId},                                         #{roleCode},
-        #{roleType},                                      #{partyCode},                                     'USER',                                           0,
-        #{createdTime},                                   #{creatorId}
+        #{id},                                            #{orgId},                                         #{roleCode},                                      #{roleType},
+        #{partyCode},                                     'USER',                                           0,                                                #{createdTime},
+        #{creatorId}
         )
         ON DUPLICATE KEY UPDATE
             IS_DELETE = 0,
@@ -218,7 +209,6 @@
         UPDATE PEACH_ROLE
         SET SKIP_URL = #{url}
         WHERE ROLE_ID = #{role.roleId}
-          AND TENANT_ID = #{role.tenantId}
           AND ORG_ID = #{role.orgId}
           AND COALESCE(IS_DELETE, 0) = 0
     </update>

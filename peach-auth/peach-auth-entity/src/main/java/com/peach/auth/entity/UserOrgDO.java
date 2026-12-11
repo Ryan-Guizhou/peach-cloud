@@ -15,7 +15,7 @@ import java.io.Serializable;
 
 /**
  * 用户机构关系实体。
- * <p>描述一个用户可关联的多个机构，并记录默认机构和当前租户下的归属关系。</p>
+ * <p>描述一个用户可关联的多个机构，并记录默认机构和归属关系。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -40,10 +40,6 @@ public class UserOrgDO extends PeachDO implements Serializable {
     @Column(name = "USER_ID")
     @Schema(description = "用户ID")
     private String userId;
-
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
 
     @Column(name = "ORG_ID")
     @Schema(description = "机构ID")

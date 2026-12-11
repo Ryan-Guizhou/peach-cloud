@@ -15,7 +15,7 @@
     {
       "name": "peach.code.redis-key-prefix",
       "type": "java.lang.String",
-      "description": "Redis 水位键前缀；包含租户摘要和稳定业务类型，不设置 TTL。",
+      "description": "Redis 水位键前缀；包含稳定业务类型，不设置 TTL。",
       "defaultValue": "peach:code:sequence:v2:"
     }
   ],

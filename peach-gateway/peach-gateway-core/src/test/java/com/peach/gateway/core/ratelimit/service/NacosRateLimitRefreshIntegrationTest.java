@@ -133,7 +133,6 @@ class NacosRateLimitRefreshIntegrationTest {
                     rate-limit:
                       enabled: true
                       failure-mode: FAIL_OPEN
-                      require-tenant-context: true
                       max-matched-rules-per-request: 7
                       allowlist-ips:
                         - 192.0.2.55

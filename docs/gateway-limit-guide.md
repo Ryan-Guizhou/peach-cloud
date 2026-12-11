@@ -21,7 +21,7 @@ Gateway 限流由 peach-gateway-core 实现，使用 Spring Cloud Gateway Global
 
 算法由每条规则独立选择，不存在全局固定算法。
 
-支持六种限流维度：
+支持四种限流维度：
 
 | Scope | Redis 身份维度 | 说明 |
 | --- | --- | --- |
@@ -29,27 +29,21 @@ Gateway 限流由 peach-gateway-core 实现，使用 Spring Cloud Gateway Global
 | IP | 客户端 IP | 同一 IP 共享额度 |
 | URI | HTTP Method + URI/匹配模式 | 同一接口共享额度 |
 | IP_URI | IP + Method + URI/匹配模式 | 每个 IP 对每个接口独立额度 |
-| TENANT | Token Session 中的 tenantId | 同一租户跨接口共享额度 |
-| TENANT_URI | tenantId + Method + URI/匹配模式 | 每个租户对每个接口独立额度 |
 
 规则还可以配置 methods、paths、route-ids 三种选择器；同一选择器列表内为 OR 关系，不同选择器之间为 AND 关系。
 
 ## 2. 请求执行链
 
-限流过滤器在全链路中的位置见网关 README。没有配额规则时仍会先执行 IP/租户黑白名单；公开登录接口会跳过租户规则和租户名单，避免无 Token 的登录请求被误返回 401。
+限流过滤器在全链路中的位置见网关 README。没有配额规则时仍会先执行 IP 黑白名单；公开登录接口同样按普通请求处理，不依赖 Token。
 
 ```mermaid
 flowchart TD
     E[Rate limit filter] --> F[Resolve trusted client IP]
     F --> G{IP denylist}
     G -->|Hit| H[HTTP 403]
-    G -->|Miss| I{Public endpoint}
-    I -->|Yes| J[Skip tenant rules and tenant lists]
-    I -->|No| K{Tenant denylist or allowlist}
-    J --> L{Quota rules}
-    K -->|Denylist| H
-    K -->|Allowlist| M[Forward]
-    K -->|Neither| L
+    G -->|Miss| I{IP allowlist}
+    I -->|Hit| M[Forward]
+    I -->|Miss| L{Quota rules}
     L -->|None| M
     L -->|Over per-request cap| N[Unavailable then failure-mode]
     L -->|Within cap| O[Execute Lua by priority]
@@ -66,19 +60,7 @@ flowchart TD
 4. 全部通过时，响应头描述剩余额度比例最低的匹配规则；拒绝时描述拒绝规则。
 5. 规则和白/黑名单通过不可变配置快照原子替换，刷新失败保留上一份有效快照。
 
-## 3. 租户身份与 IP 安全
-
-### 租户上下文
-
-租户限流只读取当前 Sa-Token Token Session：
-
-- 登录成功后，认证服务写入当前 token 对应的 tenantId、orgId 和上下文版本。认证服务在登录时显式设置 Sa-Token `isShare=false`、`isConcurrent=true`，覆盖全局 `sa-token.is-share: true`，确保每次登录发放独立 token，避免不同设备共享 Token Session 后相互覆盖租户上下文。
-- 调用租户切换接口后，更新当前 token 的 Token Session。
-- Gateway 使用请求中的 token 查询对应 Token Session；查询在 boundedElastic 执行，避免阻塞 Netty EventLoop。
-- 读取时不创建缺失的 Token Session。
-- 不读取 X-Tenant-Id 等客户端请求头，也不使用按 userId 共享的用户上下文 Hash 作为限流身份。
-
-默认 require-tenant-context: true。如果租户规则匹配但当前 Token Session 没有租户 ID，请求返回 401，不会静默跳过租户规则。设为 false 时，仅跳过缺少租户上下文的租户规则，其他匹配规则仍执行。
+## 3. 客户端 IP 安全
 
 ### 客户端 IP
 
@@ -101,14 +83,11 @@ peach:
     rate-limit:
       enabled: true
       failure-mode: fail-closed
-      require-tenant-context: true
       max-matched-rules-per-request: 32
       trusted-proxies:
         - 10.20.0.0/16
       allowlist-ips: []
-      allowlist-tenants: []
       denylist-ips: []
-      denylist-tenants: []
       rules:
         - id: global-api
           enabled: true
@@ -130,16 +109,6 @@ peach:
           limit: 10
           window: 60s
           cost: 1
-        - id: tenant-api
-          enabled: true
-          scope: TENANT
-          algorithm: GCRA
-          priority: 30
-          methods: [GET, POST, PUT, PATCH, DELETE]
-          paths: [/api/orders/**]
-          replenish-rate: 100
-          burst-capacity: 200
-          cost: 1
 ```
 
 ### 规则属性
@@ -148,7 +117,7 @@ peach:
 | --- | --- | --- | --- |
 | id | String | 必填 | 全局唯一规则 ID，1–64 个字母、数字、点、下划线或连字符 |
 | enabled | Boolean | true | 是否启用该规则 |
-| scope | Enum | 必填 | 六种限流维度之一 |
+| scope | Enum | 必填 | 四种限流维度之一 |
 | algorithm | Enum | TOKEN_BUCKET | 六种算法之一 |
 | priority | Integer | 100 | 数值越小越先执行 |
 | methods | List | 空 | HTTP Method；空表示全部，支持 ANY / * |
@@ -163,8 +132,8 @@ peach:
 
 ### 白名单和黑名单
 
-- allowlist-ips、allowlist-tenants：命中后绕过所有限流规则。
-- denylist-ips、denylist-tenants：命中后直接返回 403。
+- allowlist-ips：命中后绕过所有限流规则。
+- denylist-ips：命中后直接返回 403。
 - 黑名单优先于白名单。
 - 这些列表由 Nacos 动态刷新；已有 GatewayIpWhitelistGlobalFilter 和 GatewayRiskControlGlobalFilter 的访问控制行为保持不变。
 
@@ -178,7 +147,7 @@ peach:
 2. scripts.remote-base-url + 算法脚本文件名。
 3. 未配置该算法远程 URL 时，读取 scripts.local-location 的 classpath 文件。
 
-配置远程 URL 后，远程下载或 SHA-256 校验失败会报错，不会静默回退本地脚本。配置 `remote-base-url` 时会加载全部六种算法脚本，因此必须提供六种算法各自的 SHA-256；如果只托管部分算法，请使用 `remote-urls` 为这些算法单独配置地址，其余算法读取本地脚本。首次启动时脚本加载失败会阻止限流功能以未知脚本运行；运行时刷新失败保留上一份完整脚本快照。网关启动时限流关闭、之后再用 Nacos 打开时，六种脚本全部加载成功前配额检查不可用，HTTP 结果见第 6 节。IP/租户黑名单和白名单仍执行。脚本加载失败会记录错误；修复远程地址或校验值后，后续 Nacos 刷新会再次触发加载。
+配置远程 URL 后，远程下载或 SHA-256 校验失败会报错，不会静默回退本地脚本。配置 `remote-base-url` 时会加载全部六种算法脚本，因此必须提供六种算法各自的 SHA-256；如果只托管部分算法，请使用 `remote-urls` 为这些算法单独配置地址，其余算法读取本地脚本。首次启动时脚本加载失败会阻止限流功能以未知脚本运行；运行时刷新失败保留上一份完整脚本快照。网关启动时限流关闭、之后再用 Nacos 打开时，六种脚本全部加载成功前配额检查不可用，HTTP 结果见第 6 节。IP 黑名单和白名单仍执行。脚本加载失败会记录错误；修复远程地址或校验值后，后续 Nacos 刷新会再次触发加载。
 
 远程 OSS 示例：
 
@@ -222,8 +191,7 @@ Redis 或限流执行器不可用时：
 
 - FAIL_OPEN：记录指标和 WARN 日志，继续转发请求。
 - FAIL_CLOSED：记录指标和 ERROR 日志，返回 HTTP 503。
-- 缺少必需的租户上下文始终返回 401，不受 Redis 故障策略影响。
-- 动态开启限流时，如果脚本尚未全部加载，配额算法返回服务不可用，并按 `failure-mode` 处理：FAIL_CLOSED 返回 503，FAIL_OPEN 放行；同时记录 `scripts-not-ready` 指标。IP/租户白名单和黑名单仍执行，脚本加载成功后自动开始配额检查。
+- 动态开启限流时，如果脚本尚未全部加载，配额算法返回服务不可用，并按 `failure-mode` 处理：FAIL_CLOSED 返回 503，FAIL_OPEN 放行；同时记录 `scripts-not-ready` 指标。IP 白名单和黑名单仍执行，脚本加载成功后自动开始配额检查。
 
 ## 7. Nacos 动态刷新与指标
 
@@ -233,22 +201,22 @@ Redis 或限流执行器不可用时：
 - 指标名称：
   - peach.gateway.rate.limit.requests
   - peach.gateway.rate.limit.execution
-- 标签仅包含 scope、algorithm、outcome；不包含 IP、租户、用户、URI 或规则 ID，避免高基数。
+- 标签仅包含 scope、algorithm、outcome；不包含 IP、用户、URI 或规则 ID，避免高基数。
 
 ## 8. Redis Cluster 与热点说明
 
 所有 Lua 脚本只访问一个 KEYS[1]，避免 Redis Cluster 跨 Slot。固定窗口使用单 Hash Key 保存窗口 ID 和计数，不在 Lua 中拼接第二个 Redis Key。
 
-Redis Key 前缀为 peach:gateway:rate-limit:v2:；IP、租户、URI 身份使用 SHA-256，避免将原始身份值写入 Redis Key，并限制 Key 长度。
+Redis Key 前缀为 peach:gateway:rate-limit:v2:；IP 和 URI 身份使用 SHA-256，避免将原始身份值写入 Redis Key，并限制 Key 长度。
 
-严格 Global 限流天然共享单个热点 Key。需要水平扩展且能接受配额语义变化时，按租户、IP 或 URI 分区。把 Global Key 分片之后，结果不再是全局精确限流。
+严格 Global 限流天然共享单个热点 Key。需要水平扩展且能接受配额语义变化时，按 IP 或 URI 分区。把 Global Key 分片之后，结果不再是全局精确限流。
 
 ## 9. 测试与验证
 
 Gateway Core 测试覆盖：
 
 - 可信代理链和伪造转发头。
-- 多规则优先级、拒绝短路、租户上下文缺失和白名单绕过。
+- 多规则优先级、拒绝短路和白名单绕过。
 - 429 响应头、FAIL_OPEN / FAIL_CLOSED。
 - 远程 OSS 优先、本地脚本来源、SHA-256 和远程失败不回退。
 - Testcontainers 真实 Redis 六算法执行。

@@ -15,7 +15,7 @@ import java.io.Serializable;
 
 /**
  * 机构实体。
- * <p>对应机构主数据表，记录租户下的组织编码、名称、状态以及基础审计信息。</p>
+ * <p>对应机构主数据表，记录组织编码、名称、状态以及基础审计信息。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -35,10 +35,6 @@ public class OrganizationDO extends PeachDO implements Serializable {
     @Column(name = "ORG_ID")
     @Schema(description = "机构ID")
     private String orgId;
-
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
 
     @Column(name = "ORG_CODE")
     @Schema(description = "机构编码")

@@ -2,39 +2,35 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.FunctionDao">
     <sql id="allColumn">
-        TENANT_ID,
         FUNC_ID,                                          FUNC_CODE,                                        PARENT_FUNC_CODE,                                 FUNC_NAME,
         FUNC_DESC,                                        FUNC_URL,                                         FUNC_SEQ,                                         FUNC_TYPE,
-        IS_MENU,                                          IS_AUTHORIZE,                                     IS_DISABLE,
-        IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
+        IS_MENU,                                          IS_AUTHORIZE,                                     IS_DISABLE,                                       IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
         MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
-        TENANT_ID as tenantId,
         FUNC_ID as funcId,                                FUNC_CODE as funcCode,                            PARENT_FUNC_CODE as parentFuncCode,               FUNC_NAME as funcName,
         FUNC_DESC as funcDesc,                            FUNC_URL as funcUrl,                              FUNC_SEQ as funcSeq,                              FUNC_TYPE as funcType,
-        IS_MENU as isMenu,                                IS_AUTHORIZE as isAuthorize,                      IS_DISABLE as isDisable,
-        IS_DELETE as isDelete,                            CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
+        IS_MENU as isMenu,                                IS_AUTHORIZE as isAuthorize,                      IS_DISABLE as isDisable,                          IS_DELETE as isDelete,
+        CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
         MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
-        #{tenantId,jdbcType=VARCHAR},
         #{funcId,jdbcType=VARCHAR},                       #{funcCode,jdbcType=VARCHAR},                     #{parentFuncCode,jdbcType=VARCHAR},               #{funcName,jdbcType=VARCHAR},
         #{funcDesc,jdbcType=VARCHAR},                     #{funcUrl,jdbcType=VARCHAR},                      #{funcSeq,jdbcType=VARCHAR},                      #{funcType,jdbcType=VARCHAR},
-        #{isMenu,jdbcType=INTEGER},                       #{isAuthorize,jdbcType=INTEGER},                  #{isDisable,jdbcType=INTEGER},
-        #{isDelete,jdbcType=INTEGER},                     #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
+        #{isMenu,jdbcType=INTEGER},                       #{isAuthorize,jdbcType=INTEGER},                  #{isDisable,jdbcType=INTEGER},                    #{isDelete,jdbcType=INTEGER},
+        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
         #{modifierId,jdbcType=VARCHAR}
     </sql>
 
 
     <sql id="itemAllColumnValue">
-        #{item.tenantId,jdbcType=VARCHAR},
         #{item.funcId,jdbcType=VARCHAR},                  #{item.funcCode,jdbcType=VARCHAR},                #{item.parentFuncCode,jdbcType=VARCHAR},          #{item.funcName,jdbcType=VARCHAR},
         #{item.funcDesc,jdbcType=VARCHAR},                #{item.funcUrl,jdbcType=VARCHAR},                 #{item.funcSeq,jdbcType=VARCHAR},                 #{item.funcType,jdbcType=VARCHAR},
-        #{item.isMenu,jdbcType=INTEGER},                  #{item.isAuthorize,jdbcType=INTEGER},             #{item.isDisable,jdbcType=INTEGER},
-        #{item.isDelete,jdbcType=INTEGER},                #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
+        #{item.isMenu,jdbcType=INTEGER},                  #{item.isAuthorize,jdbcType=INTEGER},             #{item.isDisable,jdbcType=INTEGER},               #{item.isDelete,jdbcType=INTEGER},
+        #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
         #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
@@ -191,7 +187,6 @@
     </sql>
 
     <sql id="allColumnCond">
-        <if test="tenantId != null and tenantId != ''">AND TENANT_ID = #{tenantId}</if>
         <if test="funcId != null and funcId != ''">
             AND FUNC_ID = #{funcId,jdbcType=VARCHAR}
         </if>
@@ -297,7 +292,7 @@
     <update id="updateById" parameterType="java.lang.String">
         UPDATE PEACH_FUNCTION SET
             <include refid="allColumnSet" />
-        WHERE FUNC_ID =  #{funcId,jdbcType=VARCHAR}
+        WHERE FUNC_ID =                                   #{funcId,jdbcType=VARCHAR}
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
@@ -341,23 +336,23 @@
 
     <select id="selectByQO" resultType="com.peach.auth.vo.FunctionVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_FUNCTION
-        WHERE TENANT_ID = #{tenantId} AND IS_DELETE = 0
+        WHERE IS_DELETE = 0
         <if test="funcCode != null and funcCode != ''">AND FUNC_CODE = #{funcCode}</if>
         <if test="funcName != null and funcName != ''">AND LOCATE(#{funcName}, FUNC_NAME) &gt; 0</if>
         ORDER BY FUNC_SEQ, FUNC_CODE, FUNC_ID
     </select>
     <select id="lockByCode" resultType="com.peach.auth.vo.FunctionVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_FUNCTION
-        WHERE TENANT_ID = #{tenantId} AND FUNC_CODE = #{funcCode} AND IS_DELETE = 0
+        WHERE FUNC_CODE = #{funcCode} AND IS_DELETE = 0
         FOR UPDATE
     </select>
     <select id="countReferences" resultType="int">
         SELECT
-        (SELECT COUNT(*) FROM PEACH_FUNCTION WHERE TENANT_ID = #{tenantId} AND PARENT_FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
-        (SELECT COUNT(*) FROM PEACH_RESOURCE WHERE TENANT_ID = #{tenantId} AND FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
-        (SELECT COUNT(*) FROM PEACH_MENU WHERE TENANT_ID = #{tenantId} AND FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
-        (SELECT COUNT(*) FROM PEACH_ROUTER WHERE TENANT_ID = #{tenantId} AND FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
-        (SELECT COUNT(*) FROM PEACH_AUTH_FUNCTION WHERE TENANT_ID = #{tenantId} AND FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
-        (SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE WHERE TENANT_ID = #{tenantId} AND FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0)
+        (SELECT COUNT(*) FROM PEACH_FUNCTION WHERE PARENT_FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
+        (SELECT COUNT(*) FROM PEACH_RESOURCE WHERE FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
+        (SELECT COUNT(*) FROM PEACH_MENU WHERE FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
+        (SELECT COUNT(*) FROM PEACH_ROUTER WHERE FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
+        (SELECT COUNT(*) FROM PEACH_AUTH_FUNCTION WHERE FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0) +
+        (SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE WHERE FUNC_CODE = #{funcCode} AND COALESCE(IS_DELETE, 0) = 0)
     </select>
 </mapper>

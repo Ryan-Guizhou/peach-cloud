@@ -18,7 +18,6 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,7 +37,6 @@ import org.springframework.transaction.annotation.Isolation;
  * @CreateTime 2026/1/17 18:30
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class RoleServiceImpl implements IRoleService {
@@ -49,7 +47,6 @@ public class RoleServiceImpl implements IRoleService {
 
     @Override
     public PageInfo<RoleVO> pageList(RoleQO roleQO) {
-        roleQO.setTenantId(AdminScope.actor().getTenantId());
         roleQO.setOrgId(AdminScope.actor().getOrgId());
         return PageMethod.startPage(roleQO.getPageNum(), roleQO.getPageSize())
                 .doSelectPageInfo(() -> roleDao.selectByQO(roleQO));
@@ -60,7 +57,6 @@ public class RoleServiceImpl implements IRoleService {
         RoleVO role = roleDao.selectById(id);
         boolean inaccessible = role == null
                 || PubCommonConst.LOGIC_TRUE.equals(role.getIsDelete())
-                || !Objects.equals(role.getTenantId(), AdminScope.actor().getTenantId())
                 || !Objects.equals(role.getOrgId(), AdminScope.actor().getOrgId());
         ThrowUtil.throwIf(inaccessible,
                 () -> new BusinessException("Role does not exist or is not accessible"));
@@ -72,9 +68,8 @@ public class RoleServiceImpl implements IRoleService {
         RoleDO roleDO = new RoleDO();
         BeanUtils.copyProperties(roleDTO, roleDO);
         roleDO.setRoleId(UniqueIdFacade.generateUuid());
-        roleDO.setTenantId(AdminScope.actor().getTenantId());
         roleDO.setOrgId(AdminScope.actor().getOrgId());
-        roleDO.setRoleCode(codeGenerator.next(roleDO.getTenantId(), "ROLE"));
+        roleDO.setRoleCode(codeGenerator.next("ROLE"));
         roleDO.setSkipUrl("");
         roleDO.setRoleScope(StringUtil.nvl(roleDO.getRoleScope(),"ORG"));
         roleDO.setRoleType(StringUtil.nvl(roleDO.getRoleType(),"CUSTOM"));
@@ -114,7 +109,6 @@ public class RoleServiceImpl implements IRoleService {
         RoleDO change = new RoleDO();
         BeanUtils.copyProperties(input,change);
         change.setRoleCode(current.getRoleCode());
-        change.setTenantId(current.getTenantId());
         change.setOrgId(current.getOrgId());
         change.setIsDelete(PubCommonConst.LOGIC_FLASE);
         change.setSkipUrl(current.getSkipUrl());

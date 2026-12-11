@@ -90,7 +90,7 @@ Concrete business or component keys must live in the module that owns them. For 
 
 ## Audit Context
 
-`PeachDO.fillCreateTime()` and `PeachDO.fillModifyTime()` read current user, tenant, and organization information via `AuditContext`. `peach-common` only defines the `AuditContextProvider` interface and does not directly depend on Sa-Token or any specific security framework.
+`PeachDO.fillCreateTime()` and `PeachDO.fillModifyTime()` read the current user and organization information via `AuditContext`. `peach-common` only defines the `AuditContextProvider` interface and does not directly depend on Sa-Token or any specific security framework.
 
 The default Sa-Token bridge is provided by `peach-satoken-autoconfigure`. Applications can also declare a custom `AuditContextProvider` Spring Bean:
 
@@ -104,10 +104,6 @@ AuditContextProvider auditContextProvider() {
         }
 
         @Override
-        public String currentTenantId() {
-            return "default-tenant";
-        }
-
         @Override
         public String currentOrgId() {
             return "default-org";
@@ -261,7 +257,7 @@ Ensure `JAVA_HOME` points to JDK 21 before running Maven commands.
 | `encryption key is not configured` during encryption | Whether system properties, env vars, or classpath default keys are empty | Configure explicit keys; default keys are only for local development |
 | Decryption failure for legacy data | Whether ciphertext is legacy CBC format and key matches historical data | Maintain old key accessibility, then migrate to `v1:` ciphertext format |
 | Audit fields (`creatorId`, etc.) are empty | Whether `AuditContextProvider` bean exists and is registered by auto-configuration | Verify `peach-satoken-starter` or custom provider configuration |
-| Missing tenant or organization context | Whether entity has writable `tenantId`/`orgId` fields and provider returns non-empty values | Ensure tenant and org context validation occurred in service layer |
+| Missing organization context | Whether the entity has a writable `orgId` field and the provider returns a non-empty value | Ensure organization validation occurred in the service layer |
 | `No ID generator provider found for type: ...` | Whether algorithm name is spelled correctly and declared in SPI file | Verify algorithm name or manually register via `IdGeneratorRegistry.register()` |
 | `Clock moved backwards` in Snowflake | System clock experienced backward drift (>5ms) or sudden timezone shift | Check server NTP sync status; avoid abrupt backward clock adjustments |
 | Downstream module compilation failure | Public method signatures, constants, or exception constructors modified | Use `rg` and CodeGraph to verify downstream callers and maintain compatibility |

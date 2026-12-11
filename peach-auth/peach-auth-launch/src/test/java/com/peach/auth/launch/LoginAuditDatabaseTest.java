@@ -46,9 +46,10 @@ class LoginAuditDatabaseTest {
     @Test void requiresNewPersistsAcrossOuterRollbackAndMapperScopesAreEnforced() throws Exception {
         String address = System.getenv().getOrDefault("NACOS_SERVER_ADDR", "127.0.0.1:8848");
         String namespace = System.getenv().getOrDefault("NACOS_NAMESPACE", "dba0fbb1-fe66-464e-afce-33ba45c43b2b");
-        var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://" + address + "/nacos/v1/cs/configs?dataId=peach-datasource.yml&group=PEACH-CLOUD&tenant=" + namespace)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://" + address + "/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId=" + namespace)).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode());
-        Map<?, ?> config = new Yaml().load(response.body());
+        var body = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+        Map<?, ?> config = new Yaml().load(body.path("data").asText());
         var hikari = (Map<?, ?>) ((Map<?, ?>) ((Map<?, ?>) config.get("spring")).get("datasource")).get("hikari");
         var ds = new DriverManagerDataSource(hikari.get("jdbc-url").toString(), hikari.get("username").toString(), hikari.get("password").toString());
         var factory = new SqlSessionFactoryBean(); factory.setDataSource(ds);
@@ -62,20 +63,20 @@ class LoginAuditDatabaseTest {
             context.registerBean(LoginLogDao.class, () -> dao);
             context.registerBean(LoginLogWriter.class);
             context.refresh();
-            String tenant = UUID.randomUUID().toString().replace("-", "");
+            String org = UUID.randomUUID().toString().replace("-", "");
             String id = UUID.randomUUID().toString().replace("-", "");
             String unassignedId = UUID.randomUUID().toString().replace("-", "");
             try {
-                LoginLogDO row = record(id, tenant, LocalDateTime.now());
+                LoginLogDO row = record(id, org, LocalDateTime.now());
                 new TransactionTemplate(tx).execute(status -> {
                     context.getBean(LoginLogWriter.class).save(row);
                     status.setRollbackOnly(); return null;
                 });
                 assertNotNull(dao.selectById(id));
-                LoginLogQO query = new LoginLogQO(); query.setTenantId(tenant); query.setStartTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().minusHours(1))); query.setEndTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().plusHours(1)));
+                LoginLogQO query = new LoginLogQO(); query.setOrgId(org); query.setStartTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().minusHours(1))); query.setEndTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().plusHours(1)));
                 query.setAccountHash(LoginAuditContext.hashAccount("fixture-account"));
                 assertEquals(1, dao.selectByQO(query).size());
-                query.setTenantId("different"); assertTrue(dao.selectByQO(query).isEmpty());
+                query.setOrgId("different"); assertTrue(dao.selectByQO(query).isEmpty());
                 var missing = record(unassignedId, null, LocalDateTime.now().minusMonths(7));
                 context.getBean(LoginLogWriter.class).save(missing);
                 query.setScope("UNASSIGNED"); query.setStartTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().minusMonths(8))); query.setEndTime(com.peach.common.util.DateUtil.formatTime(LocalDateTime.now().minusMonths(6)));
@@ -94,8 +95,8 @@ class LoginAuditDatabaseTest {
             }
         }
     }
-    private static LoginLogDO record(String id, String tenant, LocalDateTime time) {
-        LoginLogDO row = new LoginLogDO(); row.setLogId(id); row.setTenantId(tenant); row.setOccurredAt(com.peach.common.util.DateUtil.formatTime(time));
+    private static LoginLogDO record(String id, String org, LocalDateTime time) {
+        LoginLogDO row = new LoginLogDO(); row.setLogId(id); row.setOrgId(org); row.setOccurredAt(com.peach.common.util.DateUtil.formatTime(time));
         row.setEventType("LOGIN"); row.setResult("FAILED"); row.setReasonCode("BAD_CREDENTIALS");
         row.setAccount("fi***t"); row.setAccountHash(LoginAuditContext.hashAccount("fixture-account"));
         row.setIpAddress("192.0.2.1"); row.setBrowser("Other"); row.setDurationMs(1L); row.setTraceId(id);

@@ -28,7 +28,7 @@ Response 来自 com.peach.common.response，PeachGroup 来自 com.peach.common�
 
 1. 在实际 QO 增加输入字段，分页继续来自 PeachEntity。
 2. 联动 Service、DAO 与 XML 的参数映射，输出字段对应 DO/VO。
-3. 保留已有租户/机构与删除标志范围，筛选条件使用真实字段和查询语义。
+3. 保留已有机构与删除标志范围，筛选条件使用真实字段和查询语义。
 4. 通过现有 Response 契约返回，调用方结构保持兼容。
 
 ## 场景与规则
@@ -46,7 +46,7 @@ Response 来自 com.peach.common.response，PeachGroup 来自 com.peach.common�
 | 业务动作 | 当前源码示例与容易误用的边界 |
 | --- | --- |
 | 初始化 / 预热 | [initialize README](../../../../peach-component/peach-initialize/README.md) 覆盖四阶段；executeOrder 仅排序同阶段 Handler，启动逻辑必须有界且考虑多实例重复 |
-| 业务编码 | [code README](../../../../peach-component/peach-code/README.md) 使用真实 JDBC；先准备租户/类型规则及永久账本，Redis 可选，数据库失败不能回退内存 |
+| 业务编码 | [code README](../../../../peach-component/peach-code/README.md) 使用真实 JDBC；先准备类型规则及永久账本，Redis 可选，数据库失败不能回退内存 |
 | 验证码 | [captcha README](../../../../peach-component/peach-captcha/README.md) 覆盖生成、错误、过期、缺少 token 和业务二次验证；先检查 Response 再执行受保护动作 |
 | Mongo 文档 | [mongo README](../../../../peach-middleware/peach-mongo/README.md) 通过 IMongoService 展示读写、更新、分页、计数和删除；真实业务提供查询隔离，事务要求支持的拓扑 |
 

@@ -11,18 +11,16 @@ import com.peach.auth.vo.UserVO;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.satoken.context.UserContext;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.stereotype.Indexed;
 
 import java.util.List;
 
 /**
- * 角色工作区的限定作用域查询与原子写入；role 携带服务端验证后的租户和机构。
+ * 角色工作区的限定作用域查询与原子写入；role 携带服务端验证后的机构。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 21:00
  */
-@Indexed
 @MybatisDao
 public interface RoleWorkspaceDao {
 

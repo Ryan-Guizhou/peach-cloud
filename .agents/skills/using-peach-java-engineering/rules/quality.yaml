@@ -23,8 +23,8 @@ rules:
     requirement: |
       两个及以上业务模块使用的枚举和常量放在 peach-common。只在一个服务使用的放该服务的 common 模块。只在一个 starter 使用的放该 starter 的 autoconfigure。一组闭合取值使用 enum，业务状态包含编码和中文描述。同一领域的多组取值使用接口，并在接口内声明多个子枚举，参照 SettingEnum。不相关的枚举不合并到一个类型里。常量类为 final，构造器私有。
     good: |
-      public enum TenantStatusEnum {
-          ACTIVE("ACTIVE", "正常");
+      public enum OrderStatusEnum {
+          PAID("PAID", "已支付");
       }
     bad: |
       public enum SettingEnum {

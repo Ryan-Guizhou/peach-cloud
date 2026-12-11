@@ -70,10 +70,6 @@ public class RouterDO extends PeachDO implements Serializable {
     @Schema(description = "路由级次")
     private Integer routerLevel;
 
-    @Column(name = "TENANT_ID")
-    @Schema(description = "租户ID")
-    private String tenantId;
-
     @Column(name = "IS_DELETE")
     @Schema(description = "是否删除")
     private Integer isDelete;

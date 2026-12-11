@@ -18,13 +18,11 @@ import com.peach.common.util.StringUtil;
 import com.peach.common.util.ThrowUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 import java.util.HashSet;
 import java.util.Set;
-import com.peach.auth.service.support.DefinitionScope;
 import com.peach.common.exception.BusinessException;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +36,6 @@ import org.springframework.dao.DuplicateKeyException;
  * @CreateTime 2026/1/17 18:30
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class FunctionServiceImpl implements IFunctionService {
@@ -48,7 +45,6 @@ public class FunctionServiceImpl implements IFunctionService {
 
     @Override
     public PageInfo<FunctionVO> pageList(FunctionQO functionQO) {
-        functionQO.setTenantId(DefinitionScope.tenantId());
         return PageMethod.startPage(functionQO.getPageNum(), functionQO.getPageSize())
                 .doSelectPageInfo(() -> functionDao.selectByQO(functionQO));
     }
@@ -58,7 +54,6 @@ public class FunctionServiceImpl implements IFunctionService {
         FunctionVO row = functionDao.selectById(id);
         ThrowUtil.throwIf(row == null || Integer.valueOf(1).equals(row.getIsDelete()),
                 () -> new BusinessException("Function does not exist"));
-        DefinitionScope.requireTenant(row.getTenantId());
         return row;
     }
 
@@ -68,10 +63,9 @@ public class FunctionServiceImpl implements IFunctionService {
         FunctionDO functionDO = new FunctionDO();
         BeanUtils.copyProperties(functionDTO, functionDO);
         functionDO.setFuncId(UniqueIdFacade.generateUuid());
-        functionDO.setTenantId(DefinitionScope.tenantId());
         functionDO.setFuncCode(null);
         validateParent(functionDO);
-        functionDO.setFuncCode(codeGenerator.next(functionDO.getTenantId(), "FUNCTION"));
+        functionDO.setFuncCode(codeGenerator.next("FUNCTION"));
         functionDO.fillCreateTime(null);
         functionDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
 
@@ -116,7 +110,6 @@ public class FunctionServiceImpl implements IFunctionService {
         FunctionDO change = new FunctionDO();
         BeanUtils.copyProperties(functionDTO, change);
         change.setIsDelete(existing.getIsDelete());
-        change.setTenantId(existing.getTenantId());
         change.setFuncCode(existing.getFuncCode());
         if (change.getParentFuncCode() == null) {
             change.setParentFuncCode(existing.getParentFuncCode());
@@ -134,7 +127,6 @@ public class FunctionServiceImpl implements IFunctionService {
             ThrowUtil.throwIf(!visited.add(parent),
                     () -> new BusinessException("Parent function cannot point to itself or a descendant; fix existing cycles first"));
             FunctionDO query = new FunctionDO();
-            query.setTenantId(row.getTenantId());
             query.setFuncCode(parent);
             FunctionVO ancestor = functionDao.lockByCode(query);
             ThrowUtil.throwIfNull(ancestor,

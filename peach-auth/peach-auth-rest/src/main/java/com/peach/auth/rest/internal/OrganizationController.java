@@ -15,7 +15,6 @@ import com.peach.common.response.Response;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Indexed;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,14 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.constraints.NotBlank;
 
 /**
- * 适配机构分页与维护请求，交由机构服务处理，不承载登录租户切换逻辑。
+ * 适配机构分页与维护请求，交由机构服务处理，不承载登录机构切换逻辑。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/7/8 14:10
  */
 @Slf4j
-@Indexed
 @Validated
 @RestController
 @RequestMapping("/auth/organization")

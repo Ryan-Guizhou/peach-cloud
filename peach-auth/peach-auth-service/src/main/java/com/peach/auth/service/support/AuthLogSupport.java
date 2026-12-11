@@ -9,7 +9,6 @@ import com.peach.auth.entity.UserDO;
 import com.peach.auth.service.IAuthLogService;
 import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,7 +17,6 @@ import org.springframework.stereotype.Component;
  * @Version 1.0.0
  * @CreateTime 2026/11/30 18:00
  */
-@Indexed
 @Component
 @RequiredArgsConstructor
 public class AuthLogSupport {
@@ -34,25 +32,24 @@ public class AuthLogSupport {
 
     private final RoleDao roleDao;
 
-    public void recordRoleGrant(String tenantId, String orgId, String roleCode, String authDescribe) {
-        AuthLogDO authLogDO = baseLog(tenantId, orgId);
+    public void recordRoleGrant(String orgId, String roleCode, String authDescribe) {
+        AuthLogDO authLogDO = baseLog(orgId);
         fillOperator(authLogDO);
-        fillRoleTarget(authLogDO, tenantId, orgId, roleCode);
+        fillRoleTarget(authLogDO, orgId, roleCode);
         authLogDO.setAuthDescribe(authDescribe);
         authLogService.saveLog(authLogDO);
     }
 
-    public void recordUserRoleGrant(String tenantId, String orgId, String userCode, String authDescribe) {
-        AuthLogDO authLogDO = baseLog(tenantId, orgId);
+    public void recordUserRoleGrant(String orgId, String userCode, String authDescribe) {
+        AuthLogDO authLogDO = baseLog(orgId);
         fillOperator(authLogDO);
         fillUserTarget(authLogDO, userCode);
         authLogDO.setAuthDescribe(authDescribe);
         authLogService.saveLog(authLogDO);
     }
 
-    private AuthLogDO baseLog(String tenantId, String orgId) {
+    private AuthLogDO baseLog(String orgId) {
         AuthLogDO authLogDO = new AuthLogDO();
-        authLogDO.setTenantId(tenantId);
         authLogDO.setOrgId(orgId);
         return authLogDO;
     }
@@ -64,12 +61,11 @@ public class AuthLogSupport {
         authLogDO.setOperatorName(operator.userName());
     }
 
-    private void fillRoleTarget(AuthLogDO authLogDO, String tenantId, String orgId, String roleCode) {
+    private void fillRoleTarget(AuthLogDO authLogDO, String orgId, String roleCode) {
         String safeRoleCode = StringUtil.isBlank(roleCode) ? UNKNOWN : StringUtil.trim(roleCode);
         authLogDO.setUserId(safeRoleCode);
         authLogDO.setUserCode(safeRoleCode);
         RoleDO query = new RoleDO();
-        query.setTenantId(tenantId);
         query.setOrgId(orgId);
         query.setRoleCode(safeRoleCode);
         var roles = roleDao.select(query);

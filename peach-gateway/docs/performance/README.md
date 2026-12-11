@@ -23,13 +23,13 @@ Prerequisites:
 - A deployed Gateway with the intended rate-limit rule enabled.
 - A separate load-generator host/container. Do not run the generator on the Gateway host for capacity measurements.
 - k6 installed.
-- For authenticated tenant scenarios, a JSON file containing valid Sa-Token values for distinct tenants. Keep that file outside Git.
+- For authenticated scenarios, a JSON file containing valid Sa-Token values for distinct test accounts. Keep that file outside Git.
 
 The script is `rate-limit-k6.js`. It records 2xx responses, 429 rejections, 503 unavailable responses, and unexpected responses as separate custom counters. Built-in k6 HTTP metrics provide throughput and latency percentiles. Create the result directory before running the examples with `mkdir -p results`. The command examples use a Bash-compatible shell; adapt volume/path syntax when using Windows PowerShell.
 
 ### Single hot key
 
-All virtual users call the same path. This is useful for GLOBAL and single-tenant hot-key contention.
+All virtual users call the same path. This is useful for GLOBAL and single-key hot-key contention.
 
 ```bash
 k6 run \
@@ -57,14 +57,14 @@ k6 run \
   rate-limit-k6.js
 ```
 
-### Tenant token pool
+### Authenticated token pool
 
-Create a local JSON file containing valid tokens belonging to distinct test tenants, for example:
+Create a local JSON file containing valid tokens for distinct test accounts, for example:
 
 ```json
 [
-  "token-for-tenant-a",
-  "token-for-tenant-b"
+  "token-for-account-a",
+  "token-for-account-b"
 ]
 ```
 
@@ -73,12 +73,12 @@ Then run:
 ```bash
 k6 run \
   --vus 5000 --duration 5m \
-  --summary-export results/tenant-distributed-5k.json \
+  --summary-export results/auth-distributed-5k.json \
   -e BASE_URL=https://gateway.example.com \
   -e PATH_TEMPLATE=/api/orders \
-  -e AUTH_TOKENS_FILE=./secrets/test-tenant-tokens.json \
+  -e AUTH_TOKENS_FILE=./secrets/test-auth-tokens.json \
   -e AUTH_HEADER=Authorization \
-  -e SCENARIO=tenant-distributed-5k \
+  -e SCENARIO=auth-distributed-5k \
   rate-limit-k6.js
 ```
 

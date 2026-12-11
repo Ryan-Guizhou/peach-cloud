@@ -8,13 +8,12 @@ rules:
       log.warn("Login failed, username={}", username);
     bad: |
       log.warn("Login failed, password={}", password);
-  - id: security.tenant-boundary
+  - id: security.data-boundary
     severity: required
-    summary: 带租户和机构的数据限定当前上下文
+    summary: 带机构归属的数据限定当前上下文
     requirement: |
-      数据属于租户或机构时，所有读取、写入、授权、替换集合和自定义入口都限定可信操作者上下文，不能只检查五个 CRUD 方法。范围可通过表字段或用户机构绑定间接确定。请求 DTO/QO 的 tenantId、orgId、目标用户和角色标识不是授权事实；服务端从当前已认证上下文取得范围，验证目标记录及关联对象属于允许范围。单主键操作也要验证范围。平台级管理和跨租户操作必须有明确的权限与范围契约，不机械追加当前机构条件。入口权限和行级数据范围分别核实。
+      数据属于机构时，所有读取、写入、授权、替换集合和自定义入口都限定可信操作者上下文，不能只检查五个 CRUD 方法。范围可通过表字段或用户机构绑定间接确定。请求 DTO/QO 的 orgId、目标用户和角色标识不是授权事实；服务端从当前已认证上下文取得范围，验证目标记录及关联对象属于允许范围。单主键操作也要验证范围。平台级管理和跨机构操作必须有明确的权限与范围契约，不机械追加当前机构条件。入口权限和行级数据范围分别核实。
     good: |
-      roleQO.setTenantId(AdminScope.actor().getTenantId());
       roleQO.setOrgId(AdminScope.actor().getOrgId());
     bad: |
       return roleDao.selectById(roleId);

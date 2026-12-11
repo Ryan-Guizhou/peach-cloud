@@ -15,7 +15,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 登录日志只读查询；租户与账户摘要由服务端计算，调用方不能指定。
+ * 登录日志只读查询；机构与账户摘要由服务端计算，调用方不能指定。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,9 +29,9 @@ public class LoginLogQO extends PeachEntity implements Serializable {
     @Serial
     private static final long serialVersionUID = 4261809375426180937L;
 
-    @Schema(description = "查询范围：TENANT 或 UNASSIGNED")
-    @Pattern(regexp = "TENANT|UNASSIGNED", message = "Scope must be TENANT or UNASSIGNED")
-    private String scope = "TENANT";
+    @Schema(description = "查询范围：ORG 或 UNASSIGNED")
+    @Pattern(regexp = "ORG|UNASSIGNED", message = "Scope must be ORG or UNASSIGNED")
+    private String scope = "ORG";
 
     @Schema(description = "登录账户")
     @Size(max = 128, message = "Account must not exceed 128 characters")
@@ -58,12 +58,12 @@ public class LoginLogQO extends PeachEntity implements Serializable {
     private String endTime;
 
     @JsonIgnore
-    @Schema(description = "服务端写入的租户ID")
-    private String tenantId;
-
-    @JsonIgnore
     @Schema(description = "服务端计算的账户摘要")
     private String accountHash;
+
+    @JsonIgnore
+    @Schema(description = "服务端计算的机构范围")
+    private String orgId;
 
     @Override
     @NotNull(message = "Page number must not be null")

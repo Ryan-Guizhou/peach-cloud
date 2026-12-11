@@ -30,7 +30,7 @@ class MqAuthenticatedEnvelopeTest {
 
     private MqMessageEnvelope<Map<String, Integer>> envelope() {
         return MqMessageEnvelope.create("event-1", "orders", "created", "order-1", "app",
-                "map", 1, Map.of("tenant", "tenant-1"), Map.of("amount", 10), null);
+                "map", 1, Map.of("region", "region-1"), Map.of("amount", 10), null);
     }
 
     @Test
@@ -55,7 +55,7 @@ class MqAuthenticatedEnvelopeTest {
     void rejectAlteredHeaderAndAlgorithm() throws Exception {
         var codec = codec();
         ObjectNode altered = (ObjectNode) mapper.readTree(codec.encode(envelope()));
-        ((ObjectNode) altered.get("headers")).put("tenant", "tenant-2");
+        ((ObjectNode) altered.get("headers")).put("region", "region-2");
         assertThrows(RuntimeException.class, () -> codec.decode(mapper.writeValueAsBytes(altered), Map.class));
         ObjectNode algorithmAltered = (ObjectNode) mapper.readTree(codec.encode(envelope()));
         algorithmAltered.put("encryptionAlgorithm", "unknown");

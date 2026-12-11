@@ -38,16 +38,12 @@ export interface CaptchaCheckResult {
 export interface LoginRequest {
   username: string
   password: string
-  tenantId?: string
   orgId?: string
   captchaVerification?: string
   clientUid?: string
 }
 
 export interface UserOrgInfo {
-  tenantId?: string
-  tenantCode?: string
-  tenantName?: string
   orgId?: string
   orgCode?: string
   orgName?: string
@@ -94,7 +90,6 @@ export interface LoginPermissionSnapshot {
 
 export interface AuthResourceInfo {
   resourceId?: string
-  tenantId?: string
   orgId?: string
   partyCode?: string
   funcCode?: string
@@ -107,9 +102,6 @@ export interface LoginInfo {
   defaultRoute?: string
   userId: string
   userName: string
-  tenantId: string
-  tenantCode?: string
-  tenantName?: string
   orgId: string
   orgCode?: string
   orgName?: string
@@ -128,8 +120,6 @@ export interface AuthSession {
   token: string
   userId: string
   userName: string
-  tenantId: string
-  tenantName?: string
   orgId: string
   orgName?: string
   expiresAt: number

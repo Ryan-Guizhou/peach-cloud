@@ -56,7 +56,6 @@ import com.peach.satoken.context.UserContext;
 import com.peach.service.MultiZoneStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -102,7 +101,6 @@ import java.util.Locale;
  * @see IFileDomainService
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class FileDomainServiceImpl implements IFileDomainService {
@@ -346,7 +344,8 @@ public class FileDomainServiceImpl implements IFileDomainService {
             objectDO.setUploadTime(DateUtil.nowTime());
             objectDO.setLastAccessTime(DateUtil.nowTime());
             objectDO.setIsDelete(FileDomainConstant.LogicDelete.NO);
-            objectDO.fillCreateTime(sessionVO.getTenantId(), sessionVO.getOrgId());
+            objectDO.fillCreateTime();
+            objectDO.fillOrg(sessionVO.getOrgId());
             fileObjectDao.insert(objectDO);
 
             FileRecordDO recordDO = buildFileRecord(sessionVO, sessionVO.getObjectId(), sessionVO.getFileSize());
@@ -412,7 +411,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     @Override
     public PageResult<FileRecordVO> pageList(FileQueryQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<FileRecordVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> fileRecordDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -578,7 +577,8 @@ public class FileDomainServiceImpl implements IFileDomainService {
         recordDO.setFileStatus(FileDomainConstant.FileStatus.ACTIVE);
         recordDO.setRemark(sessionVO.getRemark());
         recordDO.setIsDelete(FileDomainConstant.LogicDelete.NO);
-        recordDO.fillCreateTime(sessionVO.getTenantId(), sessionVO.getOrgId());
+            recordDO.fillCreateTime();
+            recordDO.fillOrg(sessionVO.getOrgId());
         return recordDO;
     }
 
@@ -829,15 +829,9 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return context.getUserId();
     }
 
-    private void fillCurrentTenantOrg(FileQueryQO qo) {
-        qo.setTenantId(requireTenantId());
+    private void fillCurrentOrg(FileQueryQO qo) {
         qo.setOrgId(requireOrgId());
     }
-
-    private String requireTenantId() {
-        return AuditContext.requireTenantId();
-    }
-
     private String requireOrgId() {
         return AuditContext.requireOrgId();
     }

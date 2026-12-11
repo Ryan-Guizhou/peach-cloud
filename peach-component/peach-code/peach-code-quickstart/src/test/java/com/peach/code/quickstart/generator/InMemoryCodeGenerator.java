@@ -10,8 +10,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
- * 内存版 {@link CodeGenerator}：在无 MySQL/Redis 时复现公开契约——租户+类型隔离、顺序递增、
- * 规则默认前缀补零格式，以及租户/类型字符校验。
+ * 内存版 {@link CodeGenerator}：在无 MySQL/Redis 时复现公开契约——按类型隔离、顺序递增、
+ * 规则默认前缀补零格式，以及类型字符校验。
  *
  * <p>不替代默认 {@code PeachCodeGenerator}；生产必须使用 MySQL 单一发号权威的自动配置实现。</p>
  *
@@ -28,16 +28,14 @@ public class InMemoryCodeGenerator implements CodeGenerator {
     private final Map<String, AtomicLong> sequences = new ConcurrentHashMap<>();
 
     /**
-     * 为指定租户和类型分配下一个业务编码。
+     * 为指定类型分配下一个业务编码。
      *
-     * @param tenantId 租户标识，只允许字母、数字和连字符
      * @param codeType 稳定业务类型，只允许字母、数字和连字符
      * @return 格式为“前缀补零数字”的编码，例如 {@code M00001}
-     * @throws CodeGeneratorException 租户或类型非法、类型未配置或序号溢出时抛出
+     * @throws CodeGeneratorException 类型非法、类型未配置或序号溢出时抛出
      */
     @Override
-    public String next(String tenantId, String codeType) {
-        validatePart(tenantId, "tenantId");
+    public String next(String codeType) {
         validatePart(codeType, "codeType");
         String type = codeType.toUpperCase(Locale.ROOT);
         String prefix = switch (type) {
@@ -47,8 +45,7 @@ public class InMemoryCodeGenerator implements CodeGenerator {
             case "FUNCTION" -> "F";
             default -> throw new CodeGeneratorException("Unknown codeType in quickstart");
         };
-        String key = tenantId + ":" + type;
-        long value = sequences.computeIfAbsent(key, ignored -> new AtomicLong(0)).incrementAndGet();
+        long value = sequences.computeIfAbsent(type, ignored -> new AtomicLong(0)).incrementAndGet();
         if (value > 99999) {
             throw new CodeGeneratorException("Code sequence exceeds MAX_CODE_WIDTH");
         }

@@ -17,7 +17,6 @@ public record RateLimitCheckResult(
         ALLOWED,
         REJECTED,
         BLOCKED,
-        TENANT_CONTEXT_MISSING,
         UNAVAILABLE
     }
 
@@ -35,10 +34,6 @@ public record RateLimitCheckResult(
 
     public static RateLimitCheckResult blocked(String reason) {
         return new RateLimitCheckResult(Status.BLOCKED, null, null, reason);
-    }
-
-    public static RateLimitCheckResult tenantContextMissing() {
-        return new RateLimitCheckResult(Status.TENANT_CONTEXT_MISSING, null, null, "tenant-context-missing");
     }
 
     public static RateLimitCheckResult unavailable(String reason) {

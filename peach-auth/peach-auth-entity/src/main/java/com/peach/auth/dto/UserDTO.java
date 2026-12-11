@@ -97,10 +97,6 @@ public class UserDTO implements Serializable {
     @Size(max = 100, message = "Email must not exceed 100 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String email;
 
-    @Schema(description = "默认租户ID")
-    @Size(max = 32, message = "Default tenant id must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
-    private String defaultTenantId;
-
     @Schema(description = "默认机构ID")
     @Size(max = 32, message = "Default organization id must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String defaultOrgId;

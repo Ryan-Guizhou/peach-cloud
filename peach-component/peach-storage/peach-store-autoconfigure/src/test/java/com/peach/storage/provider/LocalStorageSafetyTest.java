@@ -59,8 +59,8 @@ class LocalStorageSafetyTest {
         assertThrows(StorageException.class, () -> provider.upload(UploadObjectRequest.builder()
                 .objectKey("existing.txt").content(broken).build()));
 
-        assertEquals("original", Files.readString(root.resolve("tenant/existing.txt")));
-        try (Stream<Path> children = Files.list(root.resolve("tenant"))) {
+        assertEquals("original", Files.readString(root.resolve("org/existing.txt")));
+        try (Stream<Path> children = Files.list(root.resolve("org"))) {
             assertFalse(children.anyMatch(p -> p.getFileName().toString().startsWith(".peach-upload-")));
         }
     }
@@ -69,7 +69,7 @@ class LocalStorageSafetyTest {
     void shouldRefuseSymbolicLinkWithinObjectPath() throws IOException {
         LocalFileStorageProvider provider = new LocalFileStorageProvider(config());
         Path external = Files.createTempDirectory("peach-external-");
-        Path link = root.resolve("tenant/link");
+        Path link = root.resolve("org/link");
         Files.createDirectories(link.getParent());
         try {
             try {
@@ -94,7 +94,7 @@ class LocalStorageSafetyTest {
         c.setType(StorageType.LOCAL);
         c.setName("local");
         c.setBucketName("bucket");
-        c.setPrefix("tenant");
+        c.setPrefix("org");
         c.setRootPath(root.toString());
         return c;
     }

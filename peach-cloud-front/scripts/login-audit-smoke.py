@@ -19,7 +19,7 @@ TEST_INFO = None
 CAPTCHA_REQUIRED = False
 PUBLIC_KEY = base64.b64encode(rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key().public_bytes(
     serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)).decode()
-LOGS = [dict(logId="known", occurredAt="2026-11-22 20:00:00.000", eventType="LOGIN", result="SUCCESS", reasonCode="OK", account="au***t", tenantId="test", orgId="test", userId="test", ipAddress="192.0.2.10", browser="Chrome / Windows", durationMs=32, traceId="0123456789abcdef0123456789abcdef"), dict(logId="unknown", occurredAt="2026-11-22 20:01:00.000", eventType="LOGIN", result="FAILED", reasonCode="BAD_CREDENTIALS", account="gu***t", tenantId=None, ipAddress="198.51.100.20", browser="Other", durationMs=8, traceId="1123456789abcdef0123456789abcdef")]
+LOGS = [dict(logId="known", occurredAt="2026-11-22 20:00:00.000", eventType="LOGIN", result="SUCCESS", reasonCode="OK", account="au***t", orgId="test", userId="test", ipAddress="192.0.2.10", browser="Chrome / Windows", durationMs=32, traceId="0123456789abcdef0123456789abcdef"), dict(logId="unknown", occurredAt="2026-11-22 20:01:00.000", eventType="LOGIN", result="FAILED", reasonCode="BAD_CREDENTIALS", account="gu***t", ipAddress="198.51.100.20", browser="Other", durationMs=8, traceId="1123456789abcdef0123456789abcdef")]
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs): super().__init__(*args, directory=str(ROOT / "dist"), **kwargs)
     def log_message(self, *args): pass
@@ -48,7 +48,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.endswith("/loginLog/pageList"):
             if body.get("account") == "failure": self.reply(dict(code="500", msg="查询失败，请重试")); return
             unassigned = body.get("scope") == "UNASSIGNED"
-            rows = [row for row in LOGS if (row["tenantId"] is None) == unassigned and (not body.get("account") or body["account"] == "audit-account")]
+            rows = [row for row in LOGS if (row.get("orgId") is None) == unassigned and (not body.get("account") or body["account"] == "audit-account")]
             self.reply(dict(code="200", data=dict(list=rows, total=len(rows)))); return
         if self.path.endswith("/logout"): LOGOUT_CALLS.append(True)
         self.reply(dict(code="200", data=None))
@@ -97,8 +97,8 @@ with tempfile.TemporaryDirectory(prefix="peach-login-audit-chrome-") as profile:
         def fill(selector, value):
             evaluate("(() => { const el = document.querySelector(" + json.dumps(selector) + "); if(!el) throw Error('Input missing'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, " + json.dumps(value) + "); el.dispatchEvent(new Event('input', {bubbles:true})); el.dispatchEvent(new Event('change', {bubbles:true})); })()")
         cdp("Page.enable")
-        session = dict(token="local-fixture", userId="test", userName="界面测试", tenantId="test", orgId="test", fiscal="2026", expiresAt=int(time.time()*1000)+3600000)
-        info = dict(session, permissionList=["loginLog:view", "loginLog:platform", "tenant:view"], menuList=[dict(menuId="settings", menuName="系统设置", isLeaf=0), dict(menuId="audit", menuName="日志审计", isLeaf=0), dict(menuId="tenant", menuName="租户管理", menuCode="tenant", menuUrl="/tenant", parentMenuId="settings", isLeaf=1), dict(menuId="logs", menuName="登录日志", menuCode="loginLog", menuUrl="/login-log", parentMenuId="audit", isLeaf=1)], routerList=[dict(routerCode="SYS_TENANT_MGMT", routerName="租户管理", routerUrl="/tenant", filePath="system/tenant"), dict(routerCode="SYS_LOGIN_LOG", routerName="登录日志", routerUrl="/login-log", filePath="log/login")], roleList=[], userOrgList=[])
+        session = dict(token="local-fixture", userId="test", userName="界面测试", orgId="test", fiscal="2026", expiresAt=int(time.time()*1000)+3600000)
+        info = dict(session, permissionList=["loginLog:view", "loginLog:platform"], menuList=[dict(menuId="settings", menuName="系统设置", isLeaf=0), dict(menuId="audit", menuName="日志审计", isLeaf=0), dict(menuId="logs", menuName="登录日志", menuCode="loginLog", menuUrl="/login-log", parentMenuId="audit", isLeaf=1)], routerList=[dict(routerCode="SYS_LOGIN_LOG", routerName="登录日志", routerUrl="/login-log", filePath="log/login")], roleList=[], userOrgList=[])
         for code, title, path, component in [
             ('fileRecord', '文件管理', '/file-record', 'file/record'),
             ('storageInstance', '存储实例', '/storage-instance', 'file/storage-instance'),

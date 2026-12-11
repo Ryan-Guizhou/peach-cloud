@@ -42,7 +42,7 @@ class JacksonMqMessageEnvelopeRecordTest {
                 "peach-demo",
                 SampleRecordPayload.class.getName(),
                 1,
-                Map.of("tenant", "t1"),
+                Map.of("region", "r1"),
                 payload,
                 createdAt);
 
@@ -56,7 +56,7 @@ class JacksonMqMessageEnvelopeRecordTest {
         assertThat(decoded.producerApp()).isEqualTo("peach-demo");
         assertThat(decoded.payloadType()).isEqualTo(SampleRecordPayload.class.getName());
         assertThat(decoded.version()).isEqualTo(1);
-        assertThat(decoded.headers()).containsEntry("tenant", "t1");
+        assertThat(decoded.headers()).containsEntry("region", "r1");
         assertThat(decoded.createdAt()).isEqualTo(createdAt);
         assertThat(decoded.payload()).isEqualTo(payload);
     }

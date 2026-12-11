@@ -21,7 +21,6 @@ import com.peach.setting.vo.IpWhitelistVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Indexed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +35,6 @@ import java.util.UUID;
  * @CreateTime 2026/8/12 00:00
  */
 @Slf4j
-@Indexed
 @Service
 @RequiredArgsConstructor
 public class IpWhitelistServiceImpl implements IIpWhitelistService {
@@ -47,7 +45,7 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
 
     @Override
     public PageResult<IpWhitelistVO> pageList(IpWhitelistQO qo) {
-        fillCurrentTenantOrg(qo);
+        fillCurrentOrg(qo);
         PageInfo<IpWhitelistVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> ipWhitelistDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -126,8 +124,7 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
         TransactionUtils.runAfterCommit(this::refreshCache);
     }
 
-    private void fillCurrentTenantOrg(IpWhitelistQO qo) {
-        qo.setTenantId(AuditContext.requireTenantId());
+    private void fillCurrentOrg(IpWhitelistQO qo) {
         qo.setOrgId(AuditContext.requireOrgId());
     }
 

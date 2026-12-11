@@ -10,7 +10,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 /**
- * 从当前请求 Token Session 解析可信租户上下文，并在同一请求内复用解析结果。
+ * 从当前请求 Token Session 解析可信机构上下文，并在同一请求内复用解析结果。
  *
  * <p>Sa-Token DAO 通过 Lettuce 阻塞 API 读取 Token Session。读取和上下文绑定都在 boundedElastic 上完成，
  * 避免在 Netty EventLoop 中等待 Redis。解析结果存放在当前 ServerWebExchange 属性中，供认证和限流复用。</p>
@@ -25,10 +25,10 @@ public class GatewayTokenContextResolver {
     private static final String EXCHANGE_ATTRIBUTE = "peach.gateway.token-context";
 
     /**
-     * 解析当前请求凭证对应的租户上下文。
+     * 解析当前请求凭证对应的机构上下文。
      *
      * @param exchange 当前请求上下文
-     * @return 完整租户上下文；Token Session 缺失或上下文不完整时返回空信号
+     * @return 机构上下文；Token Session 缺失或上下文不完整时返回空信号
      */
     public Mono<GatewayTokenContext> resolve(ServerWebExchange exchange) {
         return Mono.defer(() -> {
@@ -59,17 +59,16 @@ public class GatewayTokenContextResolver {
      * 将 Sa-Token Session 转换为完整业务上下文。
      *
      * @param session Token Session
-     * @return 完整上下文；租户或机构信息缺失时返回空信号
+     * @return 完整上下文；机构信息缺失时返回空信号
      */
     Mono<GatewayTokenContext> toContext(SaSession session) {
         return Mono.justOrEmpty(session)
                 .flatMap(value -> {
-                    String tenantId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_TENANT_ID));
                     String orgId = normalize(value.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
-                    if (tenantId == null || orgId == null) {
+                    if (orgId == null) {
                         return Mono.empty();
                     }
-                    return Mono.just(new GatewayTokenContext(tenantId, orgId));
+                    return Mono.just(new GatewayTokenContext(orgId));
                 });
     }
 

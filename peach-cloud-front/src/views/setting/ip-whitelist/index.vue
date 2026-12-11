@@ -21,7 +21,6 @@ import CrudPage from '../../../components/admin/CrudPage.vue'
       { title: 'IP/CIDR', dataIndex: 'ipAddress' },
       { title: '说明', dataIndex: 'ipDesc' },
       { title: '状态', dataIndex: 'status' },
-      { title: '租户ID', dataIndex: 'tenantId' },
       { title: '机构ID', dataIndex: 'orgId' },
     ]"
     :fields="[
