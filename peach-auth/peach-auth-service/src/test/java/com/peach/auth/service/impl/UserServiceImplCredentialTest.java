@@ -2,7 +2,6 @@ package com.peach.auth.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.common.RsaPasswordUtil;
-import com.peach.auth.common.util.InstanceLazyLoader;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.dto.LoginDTO;
@@ -10,6 +9,7 @@ import com.peach.auth.service.LoginLockService;
 import com.peach.auth.service.support.LoginInitConfigSupport;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.auth.vo.UserVO;
+import com.peach.common.InstanceLazyLoader;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RedissonClient;
 
