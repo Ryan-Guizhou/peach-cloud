@@ -6,7 +6,7 @@ Shared MySQL initialization for JDBC applications. The project has not been rele
 
 ## Starting a development database
 
-Configure a new empty development schema using `utf8mb4` and start an application with its existing datasource settings. V1 creates the complete schema, 27 page routes, menus, function relationships, administrator grants and four-digit M/F/RT/RL codes. There are 257 resources: 255 console definitions plus the retained platform-login-log and router-delete permissions. Four code rules and the issuance ledger are initialized; new databases have no historical code mapping table.
+Configure a new empty development schema using `utf8mb4` and start an application with its existing datasource settings. V1 creates the complete schema, 26 page routes, menus, function relationships, administrator grants and four-digit M/F/RT/RL codes. After removing tenant management, there are 246 resources: 244 console definitions plus the retained platform-login-log and router-delete permissions. Four code rules and the issuance ledger are initialized; new databases have no historical code mapping table.
 
 Login `OCCURRED_AT` is created as `VARCHAR(19)` using `yyyy-MM-dd HH:mm:ss`. V1 also includes cleanup indexes on operation logs `(CREATE_TIME, ID)` and authorization logs `(OPERAT_TIME, LOG_ID)`; login logs reuse their existing time index. Every table and column in the creation scripts has a `COMMENT`.
 

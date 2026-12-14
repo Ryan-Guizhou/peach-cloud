@@ -11,10 +11,12 @@ import com.peach.auth.service.support.*;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.captcha.service.CaptchaService;
 import com.peach.auth.common.RsaPasswordUtil;
+import com.peach.common.InstanceLazyLoader;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.redisson.api.RedissonClient;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -60,13 +62,17 @@ class LoginAuditAuthenticationTest {
         verifyNoInteractions(users);
     }
 
-    @Test void failedCredentialLookupDoesNotTrustRequestedScope() {
+    /**
+     * 凭证查找未命中时只记录认证失败原因，不采信请求中的机构归属。
+     */
+    @Test
+    void failedCredentialLookupDoesNotTrustRequestedScope() {
         when(locks.checkLock("audit-account")).thenReturn(new LoginLockStatusVO());
         when(locks.recordFailure("audit-account")).thenReturn(new LoginLockStatusVO());
 
-        try (var loader = mockStatic(com.peach.auth.common.util.InstanceLazyLoader.class)) {
-            loader.when(() -> com.peach.auth.common.util.InstanceLazyLoader.getInstance(org.redisson.api.RedissonClient.class))
-                    .thenReturn(mock(org.redisson.api.RedissonClient.class));
+        try (var loader = mockStatic(InstanceLazyLoader.class)) {
+            loader.when(() -> InstanceLazyLoader.getInstance(RedissonClient.class))
+                    .thenReturn(mock(RedissonClient.class));
             try (var rsa = mockStatic(RsaPasswordUtil.class)) {
                 rsa.when(() -> RsaPasswordUtil.decrypt(anyString())).thenReturn("fixture-plaintext");
                 assertFalse(service.login(request).isSuccess());
