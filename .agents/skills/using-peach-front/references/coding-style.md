@@ -1,5 +1,7 @@
 # Coding Style
 
+本页为前端编码约束；末节仅说明已获授权后的验证选择，不增加执行授权。
+
 ## Vue And TypeScript
 
 - 使用 `<script setup lang="ts">`、Composition API 和单向数据流；SFC 顺序为 `script`、`template`、`style`。

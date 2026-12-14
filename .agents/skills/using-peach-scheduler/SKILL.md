@@ -3,9 +3,11 @@ name: using-peach-scheduler
 description: 新增周期或后台调度任务、实现 JobHandler、接入任务执行与结果上报时使用，也用于修改调度控制面和执行 SDK。
 ---
 
-# Peach Scheduler
+# Peach 调度
 
-常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
+## 接入起点
+
+先区分触发、领取和业务完成。[批次清理](references/patterns.md#把业务完成状态转换为结果)演示 Handler 如何根据真实业务完成情况上报。
 
 新增业务任务时在承载 Handler 的服务核对 `peach-scheduler-starter`，沿用稳定的 `@PeachJob` 标识并实现 `JobHandler`。同步核对控制面的目标服务与任务定义，通过现有执行链领取和上报。
 
@@ -39,13 +41,11 @@ Transport 变化同时检查 `using-peach-rocket`；虚拟线程执行边界变�
 
 接入样例与排障入口仅按需读取 [usage.md](references/usage.md)。
 
-## 完整示例入口
+## 按需资料
 
-[家族 README](../../../peach-component/peach-scheduler/README.md) 写依赖和 Handler 写法，执行链路见 [Guide](../../../docs/scheduler-guide.md)。可运行示例在 `peach-scheduler-quickstart`，该目录不放 Markdown。profile 与 Nacos `peach-quickstart.yml` 见仓库根 README。业务接入仍使用原有能力属性前缀，不把示例开关复制到生产业务。Mock 只隔离测试，不能据此推断真实依赖已装配或已完成投递。
+[家族 README](../../../peach-component/peach-scheduler/README.md) 写依赖和 Handler 写法，执行链路见 [Guide](../../../docs/scheduler-guide.md)，可运行示例在 `peach-scheduler-quickstart`。
 
 ## 使用后增量自查
-
-修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
 - [ ] 核对本次任务标识、Handler、目标应用/实例与参数；Trigger 和 Execute 角色没有混合，登记和路由与控制面一致。
 - [ ] 沿 command → consumer → executor → Claim/Lease → Handler → reporter 检查本次变动，重复命令没有绕过 Claim。

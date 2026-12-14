@@ -3,9 +3,11 @@ name: using-peach-email
 description: 接入邮件通知、模板邮件、附件、自动重试或指定 SMTP provider 时使用，也用于修改邮件传输与幂等契约。
 ---
 
-# Peach Email
+# Peach 邮件
 
-常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
+## 接入起点
+
+先选择指定发送或自动治理。自动发送应把成功、可重试、永久失败和待确认分别写回业务状态。见[通知发送与结果处理](references/patterns.md#把发送结果写回通知状态)。
 
 在发送方模块核对 `peach-email-starter`，构造器注入 `EmailSendService`。先选指定发送或自动发送，再按 [接入步骤](references/usage.md#业务接入) 构造消息和处理结果。
 
@@ -31,13 +33,11 @@ description: 接入邮件通知、模板邮件、附件、自动重试或指定 
 
 具体配置和当前默认实现按需读取现有 `references/usage.md`。
 
-## 完整示例入口
+## 按需资料
 
-[家族 README](../../../peach-component/peach-email/README.md) 写依赖、调用和失败语义。可运行示例在 `peach-email-quickstart`，该目录不放 Markdown。profile 与 Nacos `peach-quickstart.yml` 见仓库根 README。业务接入仍使用原有能力属性前缀，不把示例开关复制到生产业务。Mock 只隔离测试，不能据此推断真实依赖已装配或已完成投递。
+[家族 README](../../../peach-component/peach-email/README.md) 写依赖、调用和失败语义，可运行示例在 `peach-email-quickstart`。
 
 ## 使用后增量自查
-
-修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
 - [ ] 核对本次 send / sendAuto 选择、Provider 名称、真实账号来源、注册和优先级；未把直接发送当作自动治理链。
 - [ ] 核对通知幂等键跨重试稳定；共享 Store 保留原子认领/所有权/UNKNOWN 语义，单 JVM TTL 不被写成多实例保证。

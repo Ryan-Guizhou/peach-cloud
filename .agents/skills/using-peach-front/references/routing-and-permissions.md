@@ -1,8 +1,10 @@
 # Routing And Permissions
 
-## Source Anchors And Status
+“当前实现定位”用于查证现状，其余章节为路由、权限与请求边界的编码约束；示意片段不代表已实现的业务协议。
 
-当前后端源码已确认：
+## 当前实现定位
+
+接入时核对以下后端模型及其实际响应映射：
 
 - `peach-auth/.../LoginInfo.java` 的登录信息包含 `token`、`menuList` 和 `routerList`。
 - `RouterDTO.java` / `RouterDO.java` 包含 `routerCode`、`routerName`、`routerUrl`、`filePath`、`isAuth`、`isCache`、`moduleCode`、`routerLevel`。

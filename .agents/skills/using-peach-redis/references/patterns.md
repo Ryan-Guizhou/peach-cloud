@@ -17,6 +17,19 @@ return cached;
 
 该片段返回 Object；读取为空按业务契约回源，回填沿上方写入方式处理。转换为业务类型时核对写入方 codec 与已有数据。失效使用 redisDao.delete(key)，其 false 可能表示键已不存在，不自动视为业务失败。
 
+### 带过期的重复提交标记
+
+以下片段放在业务方法中。通过构造器注入 `RedisDao`。调用方提供 `submissionKey` 和 `dedupWindow`，前者包含应用、业务、机构与请求标识，后者为满足当前接口要求的正数毫秒级窗口。这里的 `onDuplicateSubmission` 是业务自己的重复受理结果，不代表上次提交已完成。
+
+```java
+if (!redisDao.vSetIfAbsent(submissionKey, "accepted", dedupWindow)) {
+    return onDuplicateSubmission();
+}
+return submitOrder(command);
+```
+
+本例仅限短窗口防重复。标记写入后业务仍可能失败或结果未知，重复请求应查询权威订单状态或返回待确认。Redis 调用异常按依赖故障处理。业务要求跨重试严格幂等时，以数据库唯一约束或持久幂等记录收口。
+
 ## 查询缓存与失效
 
 依赖 peach-redis-multicache-starter。下面方法依据 ProductAnnotationCacheExample 摘编，Product 和 productStore 是该 quickstart 的演示模型与内存 Store，业务模块应使用自身真实查询服务，不能依赖 quickstart。Cacheable/CacheEvict 来自 org.springframework.cache.annotation；CACHE_NAME 是该类已有常量。

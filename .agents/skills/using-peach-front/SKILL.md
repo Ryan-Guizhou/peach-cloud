@@ -3,19 +3,21 @@ name: using-peach-front
 description: 在 Peach Vue 前端新增页面、对接接口、处理表单或共享状态、接入菜单与路由权限时使用。
 ---
 
-# Peach Frontend
+# Peach 前端
 
-常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
+## 接入起点
+
+先定位相邻页面的接口与权限，再按动作选样例。[列表查询](references/patterns.md#列表查询过期响应与卸载)处理过期响应，[表单提交](references/patterns.md#提交期间禁用重复操作)处理重复写入与失败后的编辑状态。
 
 从现有相邻页面定位 API 封装、请求入口和权限约定。新增受控页面时同时核对后端路由数据、组件标识与前端映射。
 
-## 按场景选择资料
+## 按场景选择入口
 
 | 当前目标 | 只读所需规范 / 容易忽略的边界 |
 | --- | --- |
-| 页面目录、命名 | `references/structure-and-naming.md` 对应条目 |
-| 动态路由、权限、Axios | `references/routing-and-permissions.md`；组件标识只能进入本地白名单 |
-| Vue/TypeScript/Pinia 编码 | `references/coding-style.md` 对应章节，不全文加载无关规则 |
+| 页面目录、命名 | [结构与命名](references/structure-and-naming.md) 对应条目 |
+| 动态路由、权限、Axios | [路由与权限](references/routing-and-permissions.md)；组件标识只能进入本地白名单 |
+| Vue/TypeScript/Pinia 编码 | [编码风格](references/coding-style.md) 对应章节，不全文加载无关规则 |
 | 纯类型/API/Store 修复 | 保持现有 UI，不加载设计工作流 |
 | 确有视觉/交互设计缺口 | 再按目标选择 UX 或 token 资料，不换成参考 Skill 的 UI 技术栈 |
 
@@ -33,8 +35,6 @@ description: 在 Peach Vue 前端新增页面、对接接口、处理表单或�
 视觉/交互重设计沿项目现有组件、样式和 token 规范；确有知识缺口时才使用当前可用的设计能力，不引用已删除的 Skill。纯 API、类型、Store、权限、构建修复不展开设计工作流。
 
 ## 使用后增量自查
-
-修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
 - [ ] 沿本次页面到 API、响应解包、DTO 类型和后端接口检查输入/返回契约；错误经过项目统一入口，不以 any、断言或 ignore 隐藏问题。
 - [ ] 新增受控页面同时核对菜单/路由、组件白名单和权限；身份/机构切换清理真实共享状态，不把服务端路由当任意执行路径。

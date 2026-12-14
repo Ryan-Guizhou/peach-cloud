@@ -16,6 +16,16 @@ private String roleName;
 
 Controller 新增参数使用 @Validated(PeachGroup.InsertGroup.class) @RequestBody RoleDTO input，更新参数使用 UpdateGroup。PeachGroup 未继承 Default，字段与实际入口选择的组必须对应。
 
+更新入口收到 `{"roleName":"审核员"}` 时，应在请求绑定后因缺少 `roleId` 拒绝请求。如果把示例中的角色 ID 改成下面的注解，约束将落在 Default，更新入口选择的 UpdateGroup 不会执行它。
+
+```java
+// 反例：更新入口仅选择 UpdateGroup，主键校验未生效。
+@NotBlank(message = "Role id must not be blank")
+private String roleId;
+```
+
+把主键约束声明回 UpdateGroup 即可。名称是否必填与长度约束分别判断。示例保留新增必填、更新可省略名称的入口校验语义，实际字段合并与空串处理仍按更新契约实现。主键通过格式校验后，Service 还需判断当前用户是否有权操作目标角色。
+
 ## 嵌套对象与集合
 
 以下为组合父 DTO 的改写片段，并非仓库已有父模型；字段中文 Javadoc 和 @Schema 随业务补齐。在父 DTO 中声明以下字段，使用 jakarta.validation.Valid 和 java.util.List，NotNull、NotEmpty、NotBlank 来自 jakarta.validation.constraints。父入口选择 InsertGroup，子 RoleDTO 的同组约束沿级联执行，元素上的分组也显式对应入口。

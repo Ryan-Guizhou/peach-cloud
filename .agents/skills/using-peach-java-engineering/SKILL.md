@@ -3,9 +3,11 @@ name: using-peach-java-engineering
 description: 在 Peach 新增或修改 Java API、服务、模型、DAO、配置或公共模块时定位工程规范，也用于源码审查。
 ---
 
-# Peach Java Engineering
+# Peach Java 工程
 
-常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
+## 接入起点
+
+[角色新增与更新](references/patterns.md#角色新增与更新)演示从 Controller 分组与响应到 Service 授权和受控字段的一条写入链路。
 
 先按本次改动的职责选下表的规则，例如新增查询核对 QO、DAO/XML 和返回模型，接入基础设施再读该能力的领域 Skill。
 
@@ -33,8 +35,6 @@ description: 在 Peach 新增或修改 Java API、服务、模型、DAO、配置
 质量检查执行范围遵循根 AGENTS.md 第 7 节；规则/检测器、schema、ID 保持现有契约，不维护静态历史豁免。检查器提示的语义候选须结合源码判断。
 
 ## 使用后增量自查
-
-修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
 - [ ] 沿本次入口到 Service、DAO/XML、模型与直接调用方检查签名和映射；只对实际涉及的职责应用规范，不机械补齐 CRUD 或清理邻近旧代码。
 - [ ] 核对本次新增依赖、Starter 装配条件、配置前缀、默认值和环境来源；公共契约变化检查直接影响面的闭合。

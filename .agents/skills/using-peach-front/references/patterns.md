@@ -79,3 +79,27 @@ onBeforeUnmount(() => {
 加载、搜索和分页事件调用 load，页码与筛选沿当前页面契约更新；空列表与错误分开呈现。list/result、total/topTotal 是当前 PageResult 的兼容结构，新增 API 应依据真实响应选择字段，不能把兼容回退复制为所有接口的固定规则。此处保留当前登录日志 API 的 scope，不能向其他列表硬塞该参数。组件卸载后不再写状态，新请求也不会被旧请求的 finally 关闭 loading。
 
 表单提交与列表查询不同：提交前校验、进行中禁止重复提交，服务端失败保留可编辑内容；中止前端请求不代表后端写入回滚，不照搬“新查询取消旧查询”实现重复写入。沿用现有认证和业务码解包，不在页面另建 HTTP 客户端或手动拼接认证头。
+
+## 提交期间禁用重复操作
+
+以下放在 Vue 页面的 `script setup` 中，`ref` 来自 Vue。`validateForm`、`saveRole`、`showSaveError` 和 `closeEditor` 是业务占位函数，分别接入当前表单校验、统一 API、反馈组件和页面状态。API 函数约定业务失败时抛出异常。
+
+```typescript
+const submitting = ref(false)
+
+async function handleSubmit(): Promise<void> {
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    if (!(await validateForm())) return
+    await saveRole()
+    closeEditor()
+  } catch (error: unknown) {
+    showSaveError(error)
+  } finally {
+    submitting.value = false
+  }
+}
+```
+
+提交按钮绑定 `submitting` 的加载和禁用状态。表单未通过时保留现有字段提示，保存失败时保留编辑内容。校验开始前先锁定提交状态，避免连点触发两次异步校验和保存。重试可能跨页面或客户端时，服务端按实际命令契约控制重复写入。

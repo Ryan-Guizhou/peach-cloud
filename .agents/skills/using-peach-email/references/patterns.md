@@ -29,6 +29,24 @@ return result;
 
 跨实例幂等需要核对生产 Store 的持久化与原子认领。指定 send 不经过 sendAuto 的治理链，不能因消息填写了 idempotencyKey 就假设具备相同的重试、故障转移或幂等保证。
 
+### 把发送结果写回通知状态
+
+以下接在自动发送方法的 `sendAuto(message)` 之后。假设业务已有通知记录，`notificationId` 是该记录的稳定业务标识，也是构造消息时的幂等键。`notifications` 是业务自行实现的状态服务，示例方法名表示状态转换，Peach 邮件模块提供的是 `SendResult`。
+
+```java
+if (result.isSuccess()) {
+    notifications.markSent(notificationId);
+} else {
+    switch (result.getFailureKind()) {
+        case DELIVERY_UNKNOWN -> notifications.markPendingConfirmation(notificationId);
+        case RETRYABLE_BEFORE_SEND -> notifications.recordRetryableFailure(notificationId);
+        case PERMANENT_BEFORE_SEND -> notifications.recordPermanentFailure(notificationId);
+    }
+}
+```
+
+通知状态写入使用当前业务的并发保护。可重试状态由既有调度按剩余预算决定下一次尝试，重建消息时沿用 `notificationId`。待确认状态先核实投递情况，避免自动换键、切换 provider 或直接重发。SMTP 返回成功后若状态写入失败，也按结果不确定处理，保留同一标识供核对。状态服务只记录必要标识和失败分类。
+
 ## 文本附件与内嵌资源
 
 以下片段依据 AttachmentEmailExample，额外使用 com.peach.email.core.Attachment 和 java.nio.charset.StandardCharsets；guideText 为已校验大小的文本，其他输入与上方一致，所在方法返回 SendResult。

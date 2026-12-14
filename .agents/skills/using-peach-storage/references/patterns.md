@@ -13,21 +13,22 @@ UploadResult uploaded = storageTemplate.upload(UploadObjectRequest.builder()
 return uploaded;
 ```
 
-业务方法返回 UploadResult，调用方保存 getProviderName() 与 getObjectKey()，供后续定位对象。对象成功而业务记录失败时，按业务约定清理或补偿。
+业务方法返回 UploadResult，调用方保存 getProviderName()、getBucketName() 与 getObjectKey()，供后续定位对象。对象成功而业务记录失败时，按业务约定清理或补偿。
 
 ## 下载与资源关闭
 
-使用 com.peach.request.DownloadObjectRequest 和 java.io.InputStream。outputStream 由调用方提供与管理，providerName 和 objectKey 从已授权的业务记录取得；默认上传返回的 providerName 也应保存，避免后续默认路由变化后读取错误位置。所在方法声明 IOException 或按项目异常约定处理。
+使用 com.peach.request.DownloadObjectRequest 和 java.io.InputStream。outputStream 由调用方提供与管理。以下为档案下载方法体，providerName、bucketName 和 objectKey 从授权通过的业务记录取得。上传时从结果保存这些定位字段，下载时沿用。所在方法声明 IOException 或按项目异常约定处理。
 
 ```java
 try (InputStream input = storageTemplate.download(providerName, DownloadObjectRequest.builder()
+        .bucketName(bucketName)
         .objectKey(objectKey)
         .build())) {
     input.transferTo(outputStream);
 }
 ```
 
-若业务指定了非默认 bucket，上传结果的 getBucketName() 也要保存，下载、签名等请求通过 bucketName(...) 传回；只保存对象键不足以定位跨 provider/bucket 的对象。业务显式固定默认路由时才省略 providerName。
+授权或定位失败在打开流前处理。传输失败通过调用方已有下载契约报告，已流出的部分字节不能撤回。代码关闭存储输入流，调用方继续管理输出流。业务显式固定默认路由时才省略 providerName。
 
 ## 临时下载地址与能力判断
 

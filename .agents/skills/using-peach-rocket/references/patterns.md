@@ -20,17 +20,16 @@ return result;
 
 ## 消费方法与失败传播
 
-以下方法摘自 OrderCreatedConsumer，置于带 @Component、@MqConsumer(topic = "order", tag = "created", consumerGroup = "peach-rocket-quickstart-order-created") 的类中，类实现 MqMessageHandler<OrderCreatedEvent>。MqConsumer 来自 com.peach.rocket.annotation，Handler/Context 来自 com.peach.rocket.core。
+以下为自写的订单履约场景。消费类实现 MqMessageHandler<OrderCreatedEvent>，声明 @Component 与 @MqConsumer(topic = "order", tag = "created", consumerGroup = "order-fulfillment")。MqConsumer 来自 com.peach.rocket.annotation，Handler/Context 来自 com.peach.rocket.core。`fulfillmentService` 是通过构造器注入的业务服务。
 
 ```java
 @Override
 public void handle(OrderCreatedEvent message, MqConsumeContext context) {
-    handled.add(message);
-    log.info("consumed order created, orderId={}, messageId={}", message.orderId(), context.messageId());
+    fulfillmentService.createIfMissing(message.orderId());
 }
 ```
 
-handled 是 quickstart 的 CopyOnWriteArrayList<OrderCreatedEvent>，只用于观察，log 来自 @Slf4j。生产消费应替换成构造器注入的真实业务动作，不能用内存列表或一条成功日志代表持久化完成。仅在业务已完成或已确认重复完成时正常返回；可重试失败须传播，不能吞异常后确认成功。consumerGroup 使用业务自己的稳定标识，不复制 quickstart 的组名；幂等键按事件标识与副作用范围设计。
+`createIfMissing` 是本场景的业务方法。假定每个订单只需一条履约记录，由数据库唯一约束和原子写入保证。已成功提交或确认目标记录已存在时允许返回，业务失败或提交失败须传播给消费框架。唯一冲突需确认确实命中同一业务键，不能把任意冲突都视为重复完成。consumerGroup 和业务键上线后保持稳定，同一订单允许产生多次同类副作用时，改用能唯一标识该次副作用的业务键。
 
 ## 延迟发送的具体构造
 

@@ -3,9 +3,11 @@ name: using-peach-storage
 description: 为业务接入上传、下载、对象键、签名地址、浏览器直传或分片时使用，也用于修改存储路由与 Provider。
 ---
 
-# Peach Storage
+# Peach 存储
 
-常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
+## 接入起点
+
+上传时保存后续定位所需的字段，下载先按业务归属授权。[档案下载](references/patterns.md#下载与资源关闭)演示如何复用对象定位并关闭输入流。
 
 在业务模块核对 `peach-store-starter`，注入 `StorageTemplate`。从对象所属业务确定 provider 与 objectKey，按目标操作核对 capability 和流关闭责任。
 
@@ -32,13 +34,11 @@ description: 为业务接入上传、下载、对象键、签名地址、浏览�
 
 新增 Provider 同时检查 `StorageType`、Provider、Factory、SPI/自动配置、配置校验及受影响的现有测试契约。涉及当前模块的具体配置或 capability 时按需读取现有 `references/usage.md`。
 
-## 完整示例入口
+## 按需资料
 
-[家族 README](../../../peach-component/peach-storage/README.md) 写依赖、调用和失败语义。可运行示例在 `peach-store-quickstart`，该目录不放 Markdown。profile 与 Nacos `peach-quickstart.yml` 见仓库根 README。业务接入仍使用原有能力属性前缀，不把示例开关复制到生产业务。Mock 只隔离测试，不能据此推断真实依赖已装配或已完成投递。
+[家族 README](../../../peach-component/peach-storage/README.md) 写依赖、调用和失败语义，可运行示例在 `peach-store-quickstart`。
 
 ## 使用后增量自查
-
-修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
 - [ ] 逐个入口检查 provider、bucket、objectKey 与用户/业务归属；没有将 URL、本机路径或越界输入当对象 key。
 - [ ] 可选操作先核对 capability；上传/下载流、SDK 和共享 Client 的生命周期由明确拥有者管理。

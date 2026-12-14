@@ -18,7 +18,7 @@
 
 ## 自动检查的实际覆盖
 
-只有用户要求自动扫描时，才使用 `node scripts/check-code-quality.mjs --audit` 扫描全仓，完整结果在 gitignored `runtime/code-quality/report.json`。按需执行入口与范围遵循根 AGENTS.md 第 7 节。结果按文件和规则归并，人审下列缺口；数量不是严重程度或已确认问题数。
+只有用户要求自动扫描时才执行检查器：指定文件使用 `node scripts/check-code-quality.mjs --files <仓库相对文件路径...>`；明确要求全仓审计时才使用 `--audit`。目录范围先解析为范围内的相关文件，不能因扫描请求自动扩大为全仓。完整结果在 gitignored `runtime/code-quality/report.json`，执行授权遵循根 AGENTS.md 第 7 节。结果按文件和规则归并，人审下列缺口；数量不是严重程度或已确认问题数。
 
 | 规则文件 | 自动覆盖 | 必须补证的内容 |
 | --- | --- | --- |

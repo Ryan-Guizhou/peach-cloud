@@ -45,4 +45,6 @@ public String execute(Callable<String> task, long timeoutSeconds)
 
 ## 超时与生命周期
 
+以导出预览为例，HTTP 请求只需要本次预览结果，等待超时后可以按上面的方式请求取消，并限制存储客户端调用时长。真正的导出任务如果在响应返回后仍要继续，应使用有持久状态的任务入口，把任务标识及状态交给调用方查询。结果由对应任务处理链收口，页面断开连接时按任务契约决定是否取消。
+
 VirtualGroupSubmitExample 的等待超时会请求取消本次 Future，中断恢复线程标志并请求取消；两者都不证明下游已退出。配合 VirtualRejectExample 区分 REJECT 与 BLOCK 的准入预算，继续按真实任务退出释放许可。共享执行器由 Spring 关闭，业务调用方不能在单次请求后 shutdown。环境和业务组配置见 [家族 README](../../../../peach-component/peach-virtual-thread/README.md) 与 [Guide](../../../../docs/virtual-thread-guide.md)。

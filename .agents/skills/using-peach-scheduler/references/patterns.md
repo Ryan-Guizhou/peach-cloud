@@ -36,10 +36,10 @@ public JobResult execute(JobContext context) {
 
 ## 把业务完成状态转换为结果
 
-上方 DemoCleanupJob 只证明 Handler 被调用，不能作为生产清理实现。以下是依据 JobResult 真实工厂方法编写的 execute 方法尾部片段；completed 必须由本次真实业务动作得出，不能预设为 true。
+以下为过期文件清理的业务样例，置于 `JobHandler.execute(JobContext)`。构造器注入业务自己的 `cleanupService`。`cleanupExpiredBatch` 是占位业务方法，从参数中取得经过校验的稳定批次标识，按批次记录清理进度并支持重入。其返回值表示这一批是否已经完成。
 
 ```java
-if (!completed) {
+if (!cleanupService.cleanupExpiredBatch(context.parameters())) {
     return JobResult.failure("CLEANUP_INCOMPLETE", "Cleanup did not finish");
 }
 return JobResult.success();

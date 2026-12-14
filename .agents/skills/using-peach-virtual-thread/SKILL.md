@@ -3,9 +3,11 @@ name: using-peach-virtual-thread
 description: 提交阻塞 I/O、选择业务执行组、接入异步调用或调整拒绝、超时、取消和关闭时使用。
 ---
 
-# Peach Virtual Thread
+# Peach 虚拟线程
 
-常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
+## 接入起点
+
+先确定任务归属、执行组和等待预算。[请求内等待](references/patterns.md#分组注入与结果等待)展示超时、中断与失败如何交给调用方。
 
 在调用方核对 `peach-virtual-thread-starter` 和现有业务组。通过受管 `VirtualExecutorService` 提交任务，调用方处理拒绝、超时和异常，并按契约决定是否取消。
 
@@ -41,13 +43,11 @@ description: 提交阻塞 I/O、选择业务执行组、接入异步调用或调
 
 接入样例与排障入口仅按需读取 [usage.md](references/usage.md)。
 
-## 完整示例入口
+## 按需资料
 
-[家族 README](../../../peach-component/peach-virtual-thread/README.md) 写入口选择和生产边界，容量与配置见 [Guide](../../../docs/virtual-thread-guide.md)。可运行示例在 `peach-virtual-thread-quickstart`，该目录不放 Markdown。profile 与 Nacos `peach-quickstart.yml` 见仓库根 README。业务接入仍使用原有能力属性前缀，不把示例开关复制到生产业务。Mock 只隔离测试，不能据此推断真实依赖已装配或已完成投递。
+[家族 README](../../../peach-component/peach-virtual-thread/README.md) 写入口选择和生产边界，容量与配置见 [Guide](../../../docs/virtual-thread-guide.md)，可运行示例在 `peach-virtual-thread-quickstart`。
 
 ## 使用后增量自查
-
-修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
 - [ ] 检查本次阻塞任务使用已有受管业务组，*Async 显式绑定 Executor，没有重新池化虚拟线程或落入公共池。
 - [ ] 分别核对准入/执行上限、Pending、REJECT / BLOCK 与等待预算；拒绝、下游超时和执行异常分别处理。

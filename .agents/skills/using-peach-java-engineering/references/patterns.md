@@ -1,8 +1,8 @@
 # Java 工程使用样例
 
-## CRUD 请求体与 Service 调用
+## 角色新增与更新
 
-以下方法依据 RoleController.add 改写，补齐接口说明与操作审计，并把历史完整 DTO 审计表达式改为固定安全文案。所在 Controller 类沿用目标模块装配规范，roleService 由构造器注入，RoleDTO 为现有模块模型。
+以下示例放在角色 Controller 中，沿用现有 `/add`、`/update` 和 `Response` 契约。构造器注入 `IRoleService`，请求类型为 `com.peach.auth.dto.RoleDTO`。审计采用固定操作文案。
 
 ```java
 /**
@@ -20,9 +20,45 @@ public Response add(@Validated(PeachGroup.InsertGroup.class) @RequestBody RoleDT
     roleService.add(input);
     return Response.success();
 }
+
+/**
+ * 更新角色。
+ *
+ * @param input 角色更新命令
+ * @return 操作结果
+ */
+@PostMapping("/update")
+@Operation(summary = "更新角色")
+@UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE,
+        optType = UserLogEnum.OptType.UPDATE, optLevel = UserLogEnum.LogLevel.INFO,
+        optContent = "'Update role'")
+public Response update(@Validated(PeachGroup.UpdateGroup.class) @RequestBody RoleDTO input) {
+    roleService.update(input);
+    return Response.success();
+}
 ```
 
-Response 来自 com.peach.common.response，PeachGroup 来自 com.peach.common，Validated 为 Spring Validation 注解，PostMapping/RequestBody 为 Spring Web 注解。Operation 来自 io.swagger.v3.oas.annotations，UserOperLog 来自 com.peach.log.annoation，UserLogEnum 来自 com.peach.log.enums。USERSERVICE 沿用当前角色模块已有枚举，不据此推导其他模块编码。审计文案不包含完整 DTO、密码或凭证。DTO 字段分组与入口同时核对，具体写法见 [Validation 样例](../../using-peach-validation/references/patterns.md)。
+Response 来自 com.peach.common.response，PeachGroup 来自 com.peach.common，Validated 为 Spring Validation 注解，PostMapping/RequestBody 为 Spring Web 注解。Operation 来自 io.swagger.v3.oas.annotations，UserOperLog 来自 com.peach.log.annoation，UserLogEnum 来自 com.peach.log.enums。USERSERVICE 是角色模块已有枚举。DTO 的角色名称在 InsertGroup 必填，在 InsertGroup 与 UpdateGroup 都限制长度。角色 ID 在 UpdateGroup 必填。
+
+Service 新增时由 `AdminScope.actor()` 提供机构和操作者，由服务端生成角色 ID 与编码。以下为更新方法体的关键片段，位于通过 Spring 代理调用的公开事务方法。当前角色更新还包含角色编码及角色属性的业务校验，这些判断随业务保留。
+
+```java
+var actor = AdminScope.actor();
+var current = workspaceDao.lockRole(input.getRoleId(), actor);
+ThrowUtil.throwIf(current == null,
+        () -> new BusinessException("Role does not exist or is not accessible"));
+
+RoleDO change = new RoleDO();
+BeanUtils.copyProperties(input, change);
+change.setOrgId(current.getOrgId());
+change.setRoleCode(current.getRoleCode());
+change.setIsDelete(PubCommonConst.LOGIC_FLASE);
+change.setSkipUrl(current.getSkipUrl());
+change.fillModifyTime(actor.getUserId());
+roleDao.updateById(change);
+```
+
+`workspaceDao` 和 `roleDao` 是角色服务已有 DAO 字段。`AdminScope` 提供可信范围，`lockRole` 在事务内查询当前操作者能维护的未删除角色。复制 DTO 后显式恢复服务端控制的字段。对新命令优先让 DTO 仅暴露可写字段。不可访问时让业务异常交给项目统一处理，Controller 的成功响应只在 Service 正常返回后生成。
 
 ## 增加查询条件
 

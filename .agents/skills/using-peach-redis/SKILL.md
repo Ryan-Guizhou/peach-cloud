@@ -3,13 +3,15 @@ name: using-peach-redis
 description: 为业务增加缓存、失效、计数、分布式锁、防重复、Stream、延迟队列或 Bloom 时使用，也用于调整 Redis 客户端、键与序列化。
 ---
 
-# Peach Redis And Redisson
+# Peach Redis 与 Redisson
 
-常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
+## 接入起点
+
+查询缓存先定回源与失效，防重复先定业务结果与重试语义。[短窗口提交标记](references/patterns.md#带过期的重复提交标记)展示原子标记与持久业务幂等的边界。
 
 在调用方 POM 里按 [依赖选择](references/usage.md#业务接入) 核对目标 starter。先查同模块的 key、TTL 和 cacheResolver 约定，原子操作按现有接口的实际语义选用。
 
-## 按场景选择能力
+## 按场景选择入口
 
 | 当前目标 | 入口与容易忽略的边界 |
 | --- | --- |
@@ -33,13 +35,11 @@ description: 为业务增加缓存、失效、计数、分布式锁、防重复�
 
 历史 `redission`、`DistrbutedLock` 等拼写只做兼容，不作为新命名模板。具体配置和已知限制按需读取现有 `references/usage.md`。
 
-## 完整示例入口
+## 按需资料
 
-[家族 README](../../../peach-middleware/peach-redis/README.md) 写依赖、调用和失败语义。可运行示例在 `peach-redis-quickstart`，该目录不放 Markdown。profile 与 Nacos `peach-quickstart.yml` 见仓库根 README。业务接入仍使用原有能力属性前缀，不把示例开关复制到生产业务。Mock 只隔离测试，不能据此推断真实依赖已装配或已完成投递。
+[Redis README](../../../peach-middleware/peach-redis/README.md) 与 [Redisson README](../../../peach-middleware/peach-redission/README.md) 写对应底座的依赖、调用和失败语义，可运行示例分别在 `peach-redis-quickstart` 与 `peach-redission-quickstart`。
 
 ## 使用后增量自查
-
-修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
 - [ ] 对本次每类 key 检查应用/业务隔离、TTL、Codec 和读写一致性；原子条件写入与计数没有被拆成多次命令。
 - [ ] 缓存修改沿代理入口检查 cacheResolver、缓存名/key、回源、空值和提交后的失效；不能用自调用或一次删除宣称强一致。

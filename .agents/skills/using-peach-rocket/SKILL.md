@@ -3,9 +3,11 @@ name: using-peach-rocket
 description: 发布或消费业务事件、接入顺序或延迟消息、事务消息和 Outbox 时使用，也用于修改 RocketMQ 适配及 Store。
 ---
 
-# 使用 Peach Rocket
+# Peach 消息
 
-常用接入与细化场景见 [使用样例](references/patterns.md)，按当前目标读取。
+## 接入起点
+
+发布与消费都有各自的完成条件。[订单履约消费](references/patterns.md#消费方法与失败传播)演示何时正常返回，以及如何处理重复事件和业务失败。
 
 在发布方或消费方模块核对 `peach-rocket-starter`。业务接入按下表选 `MqPublisher` 或 `@MqConsumer`，从对应事件与调用方确认 topic、tag 和业务键。
 
@@ -43,13 +45,11 @@ description: 发布或消费业务事件、接入顺序或延迟消息、事务�
 
 业务接入和实现定位按需读 [usage.md](references/usage.md) 的对应章节。
 
-## 完整示例入口
+## 按需资料
 
-[家族 README](../../../peach-middleware/peach-rocket/README.md) 写依赖、调用和失败语义，控制流见 [Guide](../../../docs/rocket-guide.md)。可运行示例在 `peach-rocket-quickstart`，该目录不放 Markdown。profile 与 Nacos `peach-quickstart.yml` 见仓库根 README。业务接入仍使用原有能力属性前缀，不把示例开关复制到生产业务。Mock 只隔离测试，不能据此推断真实依赖已装配或已完成投递。
+[家族 README](../../../peach-middleware/peach-rocket/README.md) 写依赖、调用和失败语义，控制流见 [Guide](../../../docs/rocket-guide.md)，可运行示例在 `peach-rocket-quickstart`。
 
 ## 使用后增量自查
-
-修改文件后、交付前，只对本次差异及直接关联契约逐项自查，跳过不涉及的条目。范围内问题直接修正；新增边界再确认。不生成例行证据清单，也不因此运行构建、测试、服务或全仓扫描。
 
 - [ ] 核对本次事件 Topic/Tag/业务键、消费组、分片键和命名策略，事件身份在重试与重放时保持稳定。
 - [ ] 发送路径检查回执/Future 异常、超时和无回执语义；延迟/顺序/异步组合符合实际支持范围，不吞失败。
