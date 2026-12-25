@@ -39,3 +39,5 @@ The reactive gateway does not use this servlet auto-configuration.
 - Tokens, Same-Token values, passwords and sensitive authentication payloads must not enter logs or examples.
 - Gateway and business-service responsibilities remain separate: ingress authentication/coarse filtering and final business authorization cannot replace one another.
 - Sa-Token must run inside a Web request context. QuickStart tests use MockMvc + `RANDOM_PORT`; do not call `StpUtil` without a Web context.
+
+Servlet auto-configuration localizes normal and exception outputs using published resources while preserving Response business codes. See the [Guide](../../docs/platform-settings-guide.md).

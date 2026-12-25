@@ -78,6 +78,8 @@
 | --- | --- | --- |
 | `Ordered.HIGHEST_PRECEDENCE` | `GatewayExceptionGlobalFilter` | 捕获后续过滤器和路由链异常 |
 | `-300` | `GatewayRequestGlobalFilter` | 生成并传递请求 ID |
+| `-295` | `GatewayWebSocketHandshakeGlobalFilter` | 将消息握手凭证交给现有认证链 |
+| `-290` | `GatewayIpWhitelistGlobalFilter` | 根据当前已发布双栈 IP 策略拦截 |
 | `-250` | `GatewayRiskControlGlobalFilter` | 执行基础风控 |
 | `-200` | `GatewayAuthorizationGlobalFilter` | 执行 Sa-Token 登录校验 |
 | `-175` | `GatewayRateLimitGlobalFilter` | 使用可信客户端 IP 执行限流 |
@@ -85,6 +87,8 @@
 | `Ordered.LOWEST_PRECEDENCE` | `GatewayAccessLogGlobalFilter` | 请求结束后记录访问日志 |
 
 公开端点命中 `peach.gateway.satoken.public-endpoints` 后，会跳过风控、登录校验和 Same-Token 注入。
+
+`POST /api/auth/switchContext` 必须通过登录校验，但不要求业务 API 资源授权，供用户切换已绑定机构或刷新自身权限；认证服务校验目标机构绑定。启用 API 权限校验时，权限 Redis 客户端缺失会拒绝业务请求。
 
 ## 日志格式
 
@@ -223,3 +227,5 @@ git diff --check -- peach-gateway
 - 前端文档仅适用于 peach-cloud-front，该目录是独立的 Vue 3 + Vite + TypeScript 工程，不属于 Maven reactor。
 - 源码、脚本、SQL 和 Markdown 均保持 UTF-8 无 BOM；不要把 	arget/、.flattened-pom.xml、依赖缓存或 IDE 文件写入源码结构。
 - README 中的命令、类名、配置项和示例必须能从当前仓库验证；不得写入真实密钥、token、私钥、生产密码、签名 URL 或完整敏感报文。
+
+平台 IP 白名单覆盖登录与 WebSocket 握手，支持 IPv4/IPv6 与 CIDR，并以当前 Redis 发布快照判定；策略不可用时拒绝受保护访问。详见 [Guide](../docs/platform-settings-guide.md)。

@@ -35,7 +35,7 @@ import java.util.Locale;
 
 /**
  * 网关AuthorizationGlobal过滤器。
- * <p>请求进入下游服务前校验 Sa-Token 登录态，公开端点按配置跳过。</p>
+ * 请求进入下游服务前校验 Sa-Token 登录态，公开端点按配置跳过。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -45,6 +45,7 @@ import java.util.Locale;
 @Component
 public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
+    /** 网关路径的分段分隔符。 */
     private static final String PATH_SEPARATOR = "/";
 
     private final GatewaySaTokenProperties properties;
@@ -57,6 +58,12 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
     private final GatewaySecurityEndpointMatcher endpointMatcher = new GatewaySecurityEndpointMatcher();
 
+    /**
+     * 注入认证配置及可信上下文解析器，Redis缺失时由请求认证链拒绝判定。
+     * @param properties 网关认证配置
+     * @param redisTemplateProvider 网关Redis模板提供器
+     * @param tokenContextResolver 可信凭证上下文解析器
+     */
     public GatewayAuthorizationGlobalFilter(GatewaySaTokenProperties properties,
                                             @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
                                             ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider,
@@ -108,8 +115,19 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      */
     private Mono<Boolean> checkApiPermission(String loginId, String method, String path,
                                              ServerWebExchange exchange) {
-        if (!properties.isApiPermissionEnabled() || redisTemplate == null) {
+        // 机构切换同时用于刷新自身权限；登录和目标机构绑定仍分别由网关与认证服务校验。
+        if ("GET".equals(method) && "/webSocket/message".equals(path)
+                && "websocket".equalsIgnoreCase(exchange.getRequest().getHeaders().getUpgrade())) {
+            return tokenContextResolver.resolve(exchange).map(context -> true).defaultIfEmpty(false);
+        }
+        if ("POST".equals(method) && "/api/auth/switchContext".equals(path)) {
             return Mono.just(true);
+        }
+        if (!properties.isApiPermissionEnabled()) {
+            return Mono.just(true);
+        }
+        if (redisTemplate == null) {
+            return Mono.just(false);
         }
         String resourceCode = buildApiResourceCode(method, path);
         if (isBlank(loginId) || isBlank(resourceCode)) {
@@ -232,6 +250,12 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
         return GatewayFilterSupport.writeError(exchange, status, resolveMessage(e));
     }
 
+    /**
+     * 按当前请求和异常类型生成安全的认证拒绝说明，不输出凭证。
+     * @param exchange 当前网关请求
+     * @param e 待分类的异常
+     * @return 可以返回客户端的安全拒绝说明
+     */
     private String resolveAuthenticationRejectDetail(ServerWebExchange exchange, Throwable e) {
         if (e instanceof NotLoginException notLoginException) {
             String tokenName = StpUtil.getTokenName();

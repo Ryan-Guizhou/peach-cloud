@@ -20,9 +20,35 @@ import static org.mockito.Mockito.mock;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/20
+ * @CreateTime 2026/11/20 00:00
  */
 class GatewayAuthorizationGlobalFilterTest {
+
+    /** 验证登录后的机构切换可以刷新自身权限，不依赖旧业务资源缓存。 */
+    @Test
+    void shouldAllowAuthenticatedContextRefreshWithoutBusinessResources() {
+        GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
+                new GatewaySaTokenProperties(), mock(ObjectProvider.class), null);
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.post("/api/auth/switchContext").build());
+        Mono<Boolean> result = ReflectionTestUtils.invokeMethod(filter, "checkApiPermission",
+                "user-id", "POST", "/api/auth/switchContext", exchange);
+        assertThat(result).isNotNull();
+        assertThat(result.block(Duration.ofSeconds(3))).isTrue();
+    }
+
+    /** 验证权限缓存不可用时受保护业务接口保持拒绝访问。 */
+    @Test
+    void shouldRejectBusinessRequestsWhenPermissionCacheIsUnavailable() {
+        GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
+                new GatewaySaTokenProperties(), mock(ObjectProvider.class), null);
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.post("/api/auth/user/pageList").build());
+        Mono<Boolean> result = ReflectionTestUtils.invokeMethod(filter, "checkApiPermission",
+                "user-id", "POST", "/api/auth/user/pageList", exchange);
+        assertThat(result).isNotNull();
+        assertThat(result.block(Duration.ofSeconds(3))).isFalse();
+    }
 
     @Test
     void shouldReturn503WithoutInvalidatingLoginWhenRedisIsUnavailable() {
@@ -36,6 +62,12 @@ class GatewayAuthorizationGlobalFilterTest {
                 HttpStatus.INTERNAL_SERVER_ERROR, "Authentication service error");
     }
 
+    /**
+     * 断言认证失败映射为预期HTTP状态和安全错误摘要。
+     * @param failure 模拟基础设施异常
+     * @param status 预期HTTP状态
+     * @param message 预期安全摘要
+     */
     private void assertFailure(Throwable failure, HttpStatus status, String message) {
         GatewayAuthorizationGlobalFilter filter = new GatewayAuthorizationGlobalFilter(
                 new GatewaySaTokenProperties(), mock(ObjectProvider.class), null);

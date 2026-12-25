@@ -11,6 +11,10 @@ peach:
       token-strategy-enabled: true
       log-path: true
       public-endpoints:
+        - method: GET
+          path: /api/setting/runtime/frontend
+        - method: GET
+          path: /api/setting/runtime/version
         - method: OPTIONS
           path: /**
         - method: ANY

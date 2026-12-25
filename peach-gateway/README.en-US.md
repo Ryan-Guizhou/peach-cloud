@@ -78,6 +78,8 @@ The class names intentionally avoid the `AutoConfiguration` suffix to prevent co
 | --- | --- | --- |
 | `Ordered.HIGHEST_PRECEDENCE` | `GatewayExceptionGlobalFilter` | Handles exceptions from later filters and route forwarding |
 | `-300` | `GatewayRequestGlobalFilter` | Creates and propagates request ID |
+| `-295` | `GatewayWebSocketHandshakeGlobalFilter` | Relays message-handshake credentials into the existing authentication chain |
+| `-290` | `GatewayIpWhitelistGlobalFilter` | Enforces the current published dual-stack IP policy |
 | `-250` | `GatewayRiskControlGlobalFilter` | Applies basic gateway risk-control checks |
 | `-200` | `GatewayAuthorizationGlobalFilter` | Checks Sa-Token login state |
 | `-175` | `GatewayRateLimitGlobalFilter` | Applies limits using the trusted client IP |
@@ -85,6 +87,8 @@ The class names intentionally avoid the `AutoConfiguration` suffix to prevent co
 | `Ordered.LOWEST_PRECEDENCE` | `GatewayAccessLogGlobalFilter` | Writes final access logs |
 
 Requests matching `peach.gateway.satoken.public-endpoints` skip risk control, authentication, and Same-Token injection.
+
+`POST /api/auth/switchContext` requires login but no business API grant, allowing users to switch bound organizations or refresh their own permissions. The auth service validates target-organization membership. With API authorization enabled, a missing permission Redis client rejects business requests.
 
 ## Logging Format
 
@@ -223,3 +227,5 @@ git diff --check -- peach-gateway
 - Frontend documentation applies only to peach-cloud-front, which is a separate Vue 3 + Vite + TypeScript project and is not part of the Maven reactor.
 - Source, scripts, SQL, and Markdown files must stay UTF-8 without BOM. Do not document generated output such as 	arget/, .flattened-pom.xml, dependency caches, or IDE files as source layout.
 - Commands and examples must be verifiable against the current repository. Do not include real secrets, tokens, private keys, production passwords, signed URLs, or complete sensitive payloads.
+
+The platform IP allowlist covers login and WebSocket handshakes, supports IPv4/IPv6 and CIDR, and checks the current Redis publication. Protected access is denied when policy is unavailable. See the [Guide](../docs/platform-settings-guide.md).

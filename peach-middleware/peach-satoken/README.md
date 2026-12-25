@@ -39,3 +39,5 @@ flowchart LR
 - Token、Same-Token、密码和认证响应中的敏感字段不得写入日志或示例。
 - 网关和业务服务的职责必须区分：入口认证/粗粒度拦截与业务侧最终授权不能相互替代。
 - Sa-Token 必须在 Web 请求上下文中调用；QuickStart 测试使用 MockMvc + `RANDOM_PORT`，禁止在无 Web 上下文中直接调用 `StpUtil`。
+
+Servlet 自动配置增加已发布公共语言资源的响应适配，覆盖统一 Response 的正常与异常输出，保留业务状态码。详见 [Guide](../../docs/platform-settings-guide.md)。

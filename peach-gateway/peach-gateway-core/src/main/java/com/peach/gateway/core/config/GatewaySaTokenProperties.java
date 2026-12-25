@@ -47,6 +47,8 @@ public class GatewaySaTokenProperties {
      * 网关认证和风控需要跳过的公开端点列表。
      */
     private List<GatewaySecurityEndpointRule> publicEndpoints = Arrays.asList(
+            GatewaySecurityEndpointRule.of("GET", "/api/setting/runtime/frontend"),
+            GatewaySecurityEndpointRule.of("GET", "/api/setting/runtime/version"),
             GatewaySecurityEndpointRule.of("OPTIONS", "/**"),
             GatewaySecurityEndpointRule.any("/login"),
             GatewaySecurityEndpointRule.any("/logout"),

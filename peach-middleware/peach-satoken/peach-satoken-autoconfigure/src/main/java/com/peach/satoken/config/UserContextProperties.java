@@ -9,8 +9,8 @@ import java.util.List;
 
 /**
  * 用户上下文配置属性。
- * <p>该配置只作用于引入 `peach-satoken-starter` 的 Servlet 业务服务。
- * 公开端点会跳过未登录用户上下文恢复，同时也会被 Same-Token 拦截器放行。</p>
+ * 该配置只作用于引入 peach-satoken-starter 的 Servlet 业务服务。
+ * 公开端点跳过用户上下文过滤器和通用 Same-Token 拦截器；专用内部接口仍可显式校验服务凭证。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -32,6 +32,8 @@ public class UserContextProperties {
      * StripPrefix 后进入业务服务，因此这里应配置业务服务真实 Servlet 路径。</p>
      */
     private List<SatokenEndpointRule> publicEndpoints = Arrays.asList(
+            SatokenEndpointRule.of("GET", "/setting/runtime/frontend"),
+            SatokenEndpointRule.of("GET", "/setting/runtime/version"),
             SatokenEndpointRule.of("OPTIONS", "/**"),
             SatokenEndpointRule.any("/login"),
             SatokenEndpointRule.any("/logout"),
