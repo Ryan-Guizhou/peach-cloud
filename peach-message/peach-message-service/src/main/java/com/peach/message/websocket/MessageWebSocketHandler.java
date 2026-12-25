@@ -33,22 +33,29 @@ import java.util.Set;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description 响应式 WebSocket 处理器
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class MessageWebSocketHandler implements WebSocketHandler {
 
+    /** 服务端心跳间隔，单位秒。 */
     private static final int PING_INTERVAL_SECONDS = 30;
 
-    private static final int TOKEN_CHECK_INTERVAL_SECONDS = 30;
+    /** 已建立连接的凭证和IP策略复核间隔，单位秒。 */
+    private static final int TOKEN_CHECK_INTERVAL_SECONDS = 1;
 
+    /** 关闭前预留控制事件写入出站流的时间。 */
     private static final Duration FORCE_LOGOUT_FLUSH_DELAY = Duration.ofMillis(200);
 
+    /** 凭证或连接范围失效时使用的关闭状态。 */
     private static final CloseStatus CLOSE_TOKEN_INVALID = new CloseStatus(4001, "token invalid or expired");
 
     private final WebSocketSessionManager sessionManager;
+
+    private final com.peach.message.config.MessageUserContextWebFilter contextLoader;
+
+    private final MessageIpPolicy ipPolicy;
 
     @Override
     public Mono<Void> handle(WebSocketSession session) {
@@ -57,14 +64,15 @@ public class MessageWebSocketHandler implements WebSocketHandler {
             log.warn("WebSocket missing token, sessionId={}", session.getId());
             return session.close(CLOSE_TOKEN_INVALID);
         }
-        return Mono.fromCallable(() -> StpUtil.getLoginIdByToken(token))
+        return Mono.fromCallable(() -> contextLoader.loadContext(token))
                 .subscribeOn(Schedulers.boundedElastic())
-                .flatMap(loginId -> {
-                    if (loginId == null) {
+                .switchIfEmpty(Mono.defer(() -> session.close(CLOSE_TOKEN_INVALID).then(Mono.empty())))
+                .flatMap(actor -> {
+                    if (actor == null) {
                         log.warn("WebSocket token not found, sessionId={}", session.getId());
                         return session.close(CLOSE_TOKEN_INVALID);
                     }
-                    return doHandle(session, String.valueOf(loginId), token);
+                    return doHandle(session, actor.getUserId(), actor.getOrgId(), token);
                 })
                 .onErrorResume(SaTokenException.class, e -> {
                     log.warn("WebSocket token validation failed, sessionId={}, msg={}", session.getId(), e.getMessage());
@@ -72,8 +80,16 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                 });
     }
 
-    private Mono<Void> doHandle(WebSocketSession session, String userId, String token) {
-        sessionManager.register(userId, session);
+    /**
+     * 注册机构内连接并合并收发与凭证复核流，连接结束后统一释放会话。
+     * @param session 当前WebSocket连接
+     * @param userId 已认证用户ID
+     * @param orgId 凭证确认的机构ID
+     * @param token 当前连接凭证
+     * @return 连接生命周期完成信号
+     */
+    private Mono<Void> doHandle(WebSocketSession session, String userId, String orgId, String token) {
+        sessionManager.register(userId, orgId, session);
         Flux<WebSocketMessage> pingFlux = Flux.interval(Duration.ofSeconds(PING_INTERVAL_SECONDS))
                 .map(tick -> session.pingMessage(bufferFactory -> bufferFactory.wrap(new byte[0])));
         Flux<WebSocketMessage> textFlux = sessionManager.outbound(session.getId())
@@ -87,7 +103,16 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                 })
                 .then();
         Mono<Void> tokenGuard = Flux.interval(Duration.ofSeconds(TOKEN_CHECK_INTERVAL_SECONDS))
-                .concatMap(tick -> Mono.fromCallable(() -> StpUtil.getLoginIdByToken(token))
+                .concatMap(tick -> Mono.fromCallable(() -> {
+                            var current = contextLoader.loadContext(token);
+                            if (current == null) {
+                                throw new TokenExpiredException("Token is no longer valid");
+                            }
+                            if (!orgId.equals(current.getOrgId()) || !ipPolicy.allowed(session)) {
+                                throw new ConnectionRecheckException();
+                            }
+                            return current;
+                        })
                         .subscribeOn(Schedulers.boundedElastic())
                         .flatMap(loginId -> {
                             if (loginId == null) {
@@ -95,18 +120,26 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                             }
                             return Mono.<Void>empty();
                         })
-                        .onErrorResume(SaTokenException.class, e -> forceLogout(session, e)))
+                        .onErrorResume(e -> forceLogout(session, e)))
                 .then();
         return Mono.firstWithSignal(send, receive, tokenGuard)
                 .doFinally(signal -> sessionManager.remove(userId, session.getId()))
-                .onErrorResume(e -> e instanceof TokenExpiredException || e instanceof SaTokenException,
+                .onErrorResume(e -> e instanceof TokenExpiredException || e instanceof SaTokenException
+                                || e instanceof ConnectionRecheckException,
                         e -> Mono.empty());
     }
 
+    /**
+     * 先发送失效或策略复核事件，再关闭连接并传播原始失败原因。
+     * @param session 当前WebSocket连接
+     * @param cause 触发关闭的失败原因
+     * @return 关闭连接后携带原始异常的完成信号
+     */
     private Mono<Void> forceLogout(WebSocketSession session, Throwable cause) {
         WebSocketMessageDTO message = new WebSocketMessageDTO();
         message.setMode(MessageEnum.WsPushMode.SINGLE);
-        message.setType(MessageEnum.WebSocketEventType.KICK_OUT.getCode());
+        message.setType(cause instanceof TokenExpiredException || cause instanceof SaTokenException
+                ? MessageEnum.WebSocketEventType.KICK_OUT.getCode() : "CONNECTION_RECHECK");
         message.setTimestamp(System.currentTimeMillis());
         sessionManager.pushToSession(session.getId(), JSON.toJSONString(message));
         return Mono.delay(FORCE_LOGOUT_FLUSH_DELAY)
@@ -114,6 +147,12 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                 .then(Mono.error(cause));
     }
 
+    /**
+     * 解析订阅请求并过滤允许的频道，无效文本仅忽略且不输出原始报文。
+     * @param sessionId 已登记连接ID
+     * @param userId 已认证用户ID
+     * @param payload 客户端文本消息
+     */
     private void handleInboundText(String sessionId, String userId, String payload) {
         if (StringUtils.isBlank(payload)) {
             return;
@@ -142,6 +181,12 @@ public class MessageWebSocketHandler implements WebSocketHandler {
         }
     }
 
+    /**
+     * 仅接受当前用户私有频道和已约定的公共消息频道。
+     * @param userId 已认证用户ID
+     * @param channels 待处理的频道集合
+     * @return 当前连接可以订阅的频道集合
+     */
     private Set<String> filterAllowedChannels(String userId, JSONArray channels) {
         Set<String> allowed = new HashSet<String>();
         for (int i = 0; i < channels.size(); i++) {
@@ -162,6 +207,11 @@ public class MessageWebSocketHandler implements WebSocketHandler {
         return allowed;
     }
 
+    /**
+     * 按兼容顺序读取握手凭证，缺失时返回空，不记录凭证值。
+     * @param session 当前WebSocket连接
+     * @return 当前握手携带的凭证；缺失时为空
+     */
     private String extractToken(WebSocketSession session) {
         MultiValueMap<String, String> params = UriComponentsBuilder
                 .fromUri(session.getHandshakeInfo().getUri())
@@ -200,5 +250,16 @@ public class MessageWebSocketHandler implements WebSocketHandler {
         TokenExpiredException(String message) {
             super(message);
         }
+    }
+
+    /**
+     * 机构或入口策略变化时只重建连接，不清除仍然有效的登录凭证。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/13 01:25
+     */
+    private static class ConnectionRecheckException extends RuntimeException {
+        @java.io.Serial
+        private static final long serialVersionUID = 793183671649802751L;
     }
 }

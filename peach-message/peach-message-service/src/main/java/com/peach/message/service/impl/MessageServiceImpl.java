@@ -39,7 +39,6 @@ import java.util.Map;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description 消息服务实现
  */
 @Slf4j
 @Service
@@ -71,6 +70,11 @@ public class MessageServiceImpl implements IMessageService {
         return Response.success(messages);
     }
 
+    /**
+     * 校验当前支持的接收人类型和接收人集合，失败返回业务响应。
+     * @param data 当前业务发布命令
+     * @return 校验失败响应；命令合法时为空
+     */
     private Response validatePublishRequest(MessagePublishDTO data) {
         MessageEnum.ReceiverType receiverType = data.getReceiverType() == null
                 ? MessageEnum.ReceiverType.USER : data.getReceiverType();
@@ -83,6 +87,12 @@ public class MessageServiceImpl implements IMessageService {
         return null;
     }
 
+    /**
+     * 仅在要求持久化时为有效接收人构造站内信，跳过空接收人。
+     * @param data 当前业务发布命令
+     * @param persistent 是否要求持久化
+     * @return 待持久化的消息集合，非持久化请求返回空集合
+     */
     private List<SiteMessageDO> buildPersistentMessages(MessagePublishDTO data, boolean persistent) {
         List<SiteMessageDO> messages = new ArrayList<>();
         if (!persistent) {
@@ -96,6 +106,11 @@ public class MessageServiceImpl implements IMessageService {
         return messages;
     }
 
+    /**
+     * 按已持久化消息通知接收人并刷新未读数，临时消息仅发送在线提醒。
+     * @param data 当前业务发布命令
+     * @param messages 已构造的接收人消息
+     */
     private void dispatchRealtimeNotifications(MessagePublishDTO data, List<SiteMessageDO> messages) {
         if (!messages.isEmpty()) {
             for (SiteMessageDO message : messages) {
@@ -135,6 +150,7 @@ public class MessageServiceImpl implements IMessageService {
     @Override
     public Response pageList(SiteMessageQO qo) {
         fillCurrentOrg(qo);
+        qo.setSendStatus("SENT");
         PageInfo<SiteMessageVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> siteMessageDao.selectByQO(qo));
         return Response.success(new PageResult<SiteMessageVO>(pageInfo.getList(), pageInfo.getTotal()));
@@ -150,7 +166,7 @@ public class MessageServiceImpl implements IMessageService {
         if (StringUtils.isBlank(receiverId)) {
             return Response.paramError("接收人ID不能为空");
         }
-        return Response.success(siteMessageDao.countUnread(receiverId, resolveMessageTypes(messageCategory), messageType));
+        return Response.success(siteMessageDao.countUnreadInOrg(receiverId, resolveMessageTypes(messageCategory), messageType, AuditContext.requireOrgId()));
     }
 
     @Override
@@ -159,6 +175,9 @@ public class MessageServiceImpl implements IMessageService {
         SiteMessageVO db = siteMessageDao.selectById(data.getMessageId());
         if (db == null) {
             return Response.businessResponse("站内信不存在");
+        }
+        if (!AuditContext.requireOrgId().equals(db.getOrgId()) || !"SENT".equals(db.getSendStatus())) {
+            return Response.businessResponse("Message is unavailable");
         }
         if (StringUtils.isNotBlank(data.getReceiverId()) && !data.getReceiverId().equals(db.getReceiverId())) {
             return Response.businessResponse("无权操作该站内信");
@@ -186,7 +205,7 @@ public class MessageServiceImpl implements IMessageService {
         if (StringUtils.isBlank(receiverId)) {
             return Response.paramError("接收人ID不能为空");
         }
-        siteMessageDao.readAllByReceiver(receiverId, resolveMessageTypes(messageCategory), messageType, DateUtil.nowTime());
+        siteMessageDao.readAllInOrg(receiverId, resolveMessageTypes(messageCategory), messageType, DateUtil.nowTime(), AuditContext.requireOrgId());
         pushUnreadCountChanged(receiverId, messageCategory, messageType);
         return Response.success();
     }
@@ -219,6 +238,12 @@ public class MessageServiceImpl implements IMessageService {
         return self.getObject().revoke(data);
     }
 
+    /**
+     * 仅为未指定的来源与消息类型填充当前业务分类的默认值。
+     * @param data 当前业务发布命令
+     * @param messageCategory 业务消息分类
+     * @param sourceType 业务来源类型
+     */
     private void fillMessageCategory(MessagePublishDTO data,
                                      MessageEnum.MessageCategory messageCategory,
                                      MessageEnum.MessageSourceType sourceType) {
@@ -233,6 +258,12 @@ public class MessageServiceImpl implements IMessageService {
         }
     }
 
+    /**
+     * 从发布命令创建未读且已发送的站内信，审计归属取当前上下文。
+     * @param data 当前业务发布命令
+     * @param receiverId 目标接收人用户ID
+     * @return 待持久化的接收人消息
+     */
     private SiteMessageDO buildSiteMessage(MessagePublishDTO data, String receiverId) {
         SiteMessageDO message = new SiteMessageDO();
         message.setId(UniqueIdFacade.nextId());
@@ -249,6 +280,12 @@ public class MessageServiceImpl implements IMessageService {
         return message;
     }
 
+    /**
+     * 构造新消息的在线提醒，持久化消息附带可回查的消息标识。
+     * @param receiverId 目标接收人用户ID
+     * @param data 当前业务发布命令
+     * @param message 可选的持久化消息
+     */
     private void pushMessageCreated(String receiverId, MessagePublishDTO data, SiteMessageDO message) {
         Map<String, Object> payload = new HashMap<String, Object>();
         if (message != null) {
@@ -265,11 +302,17 @@ public class MessageServiceImpl implements IMessageService {
         webSocketPushService.pushToUser(receiverId, MessageEnum.WebSocketEventType.MESSAGE_CREATED.getCode(), payload);
     }
 
+    /**
+     * 按当前机构统计指定接收人的未读消息并发送计数变更提醒。
+     * @param receiverId 目标接收人用户ID
+     * @param messageCategory 业务消息分类
+     * @param messageType 消息类型过滤
+     */
     private void pushUnreadCountChanged(String receiverId, String messageCategory, String messageType) {
         if (StringUtils.isBlank(receiverId)) {
             return;
         }
-        long count = siteMessageDao.countUnread(receiverId, resolveMessageTypes(messageCategory), messageType);
+        long count = siteMessageDao.countUnreadInOrg(receiverId, resolveMessageTypes(messageCategory), messageType, AuditContext.requireOrgId());
         Map<String, Object> payload = new HashMap<>();
         payload.put("count", count);
         payload.put("messageCategory", messageCategory);
@@ -282,6 +325,11 @@ public class MessageServiceImpl implements IMessageService {
     }
 
 
+    /**
+     * 将已知消息分类转换为类型集合，空值或未知分类返回空集合。
+     * @param messageCategory 业务消息分类
+     * @return 当前分类对应的消息类型集合
+     */
     private List<String> resolveMessageTypes(String messageCategory) {
         if (StringUtils.isBlank(messageCategory)) {
             return List.of();

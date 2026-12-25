@@ -63,6 +63,7 @@ artifactId：`peach-message`
 
 - 启动配置位于 `peach-message-launch/src/main/resources/application-*.yml`。
 - 数据库、Redis、Nacos、WebSocket 相关参数需要按环境确认。
+- Nacos 的 `peach-message.yml` 保持 `spring.reactor.context-propagation=auto`；REST 请求从当前凭证 Session 恢复机构，通过响应式上下文桥接到业务审计上下文，缺少有效身份或机构时拒绝请求。
 - 若消息创建依赖 MQ 事件，生产环境需要结合 `peach-rocket` 或其他中间件模块设计幂等和重试。
 
 ## 边界与限制
@@ -97,3 +98,5 @@ mvn -pl peach-message/peach-message-launch -am -Dspring-boot.run.profiles=dev sp
 - 前端文档仅适用于 peach-cloud-front，该目录是独立的 Vue 3 + Vite + TypeScript 工程，不属于 Maven reactor。
 - 源码、脚本、SQL 和 Markdown 均保持 UTF-8 无 BOM；不要把 	arget/、.flattened-pom.xml、依赖缓存或 IDE 文件写入源码结构。
 - README 中的命令、类名、配置项和示例必须能从当前仓库验证；不得写入真实密钥、token、私钥、生产密码、签名 URL 或完整敏感报文。
+
+公告发布和阅读由配置服务管理版本与接收人，消息服务按凭证机构提供在线提醒；WebSocket 重连后回查持久状态。详见 [Guide](../docs/platform-settings-guide.md)。

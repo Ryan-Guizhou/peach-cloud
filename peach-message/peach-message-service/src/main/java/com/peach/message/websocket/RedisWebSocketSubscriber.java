@@ -10,7 +10,6 @@ import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -19,7 +18,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description WebSocket Redis订阅处理器
  */
 @Slf4j
 @Component
@@ -34,8 +32,7 @@ public class RedisWebSocketSubscriber implements MessageListener {
         try {
             pushMessage = JSON.parseObject(message.getBody(), WebSocketMessageDTO.class);
         } catch (Exception e) {
-            log.error("Deserialize WebSocket push message failed, body={}",
-                    new String(message.getBody(), StandardCharsets.UTF_8), e);
+            log.error("Deserialize WebSocket push message failed, reason={}", e.getClass().getSimpleName());
             return;
         }
         if (pushMessage == null) {
@@ -51,7 +48,11 @@ public class RedisWebSocketSubscriber implements MessageListener {
         List<String> userIds = pushMessage.getUserIds();
         if (userIds != null && !userIds.isEmpty()) {
             for (String userId : userIds) {
-                sessionManager.pushToUser(userId, jsonMsg);
+                if (pushMessage.getPayload() instanceof java.util.Map<?, ?> payload && payload.get("orgId") instanceof String orgId) {
+                    sessionManager.pushToUserInOrg(userId, orgId, jsonMsg);
+                } else {
+                    sessionManager.pushToUser(userId, jsonMsg);
+                }
             }
         }
         List<String> channels = pushMessage.getChannels();

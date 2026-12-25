@@ -41,6 +41,7 @@ English | [中文](README.md)
 
 ## Boundaries
 
+- Keep `spring.reactor.context-propagation=auto` in the Nacos `peach-message.yml`. REST requests restore the organization from the current token session and propagate it to the business audit context; requests without a valid identity or organization are rejected.
 - The current realtime push path is Redis Pub/Sub + WebSocket.
 - Final consistency, duplicate consumption, and compensation must be designed with the upstream event flow.
 - WebSocket authentication, online state, and multi-device policies should be extended per product requirements.
@@ -58,3 +59,5 @@ mvn -f "peach-message/pom.xml" -DskipTests package
 - Frontend documentation applies only to peach-cloud-front, which is a separate Vue 3 + Vite + TypeScript project and is not part of the Maven reactor.
 - Source, scripts, SQL, and Markdown files must stay UTF-8 without BOM. Do not document generated output such as 	arget/, .flattened-pom.xml, dependency caches, or IDE files as source layout.
 - Commands and examples must be verifiable against the current repository. Do not include real secrets, tokens, private keys, production passwords, signed URLs, or complete sensitive payloads.
+
+The setting service owns announcement versions, recipients and read state. The message service delivers notifications within the token organization; reconnecting clients reload durable state. See the [Guide](../docs/platform-settings-guide.md).

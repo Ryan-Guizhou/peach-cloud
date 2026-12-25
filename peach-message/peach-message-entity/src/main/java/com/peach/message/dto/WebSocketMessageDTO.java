@@ -15,9 +15,9 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description WebSocket 推送消息DTO
  */
 @Data
+@Schema(description = "WebSocket 推送消息")
 public class WebSocketMessageDTO implements Serializable {
 
     @Serial
@@ -42,5 +42,5 @@ public class WebSocketMessageDTO implements Serializable {
     private Long timestamp;
 
     @Schema(description = "消息体")
-    private transient Object payload;
+    private Object payload;
 }

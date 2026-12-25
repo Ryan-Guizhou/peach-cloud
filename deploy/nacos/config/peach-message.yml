@@ -4,6 +4,8 @@ server:
 spring:
   main:
     web-application-type: reactive
+  reactor:
+    context-propagation: auto
 
 springdoc:
   servers:

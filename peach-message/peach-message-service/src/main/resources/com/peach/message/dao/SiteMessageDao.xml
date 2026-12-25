@@ -2,75 +2,75 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.message.dao.SiteMessageDao">
     <sql id="allColumn">
-        ID,                                               MESSAGE_CODE,                                     ORG_ID,                                           REC
-        EIVER_ID,                                         TITLE_MESSAGE_KEY,                                CONTENT_MESSAGE_KEY,                              MESSAGE_TYPE,
-        SOURCE_TYPE,                                      SOURCE_CODE,                                      READ_FLAG,                                        SEND_STATUS,
-        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
+        ID,                                               MESSAGE_CODE,                                     ORG_ID,                                           RECEIVER_ID,
+        TITLE_MESSAGE_KEY,                                CONTENT_MESSAGE_KEY,                              MESSAGE_TYPE,                                     SOURCE_TYPE,
+        SOURCE_CODE,                                      READ_FLAG,                                        SEND_STATUS,                                      CREATED_TIME,
+        CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
-        ID as id,                                         MESSAGE_CODE as messageCode,                      ORG_ID as orgId,                                  RECEIV
-        ER_ID as receiverId,                              TITLE_MESSAGE_KEY as titleMessageKey,             CONTENT_MESSAGE_KEY as contentMessageKey,         MESSAGE_TYPE as messageType,
-        SOURCE_TYPE as sourceType,                        SOURCE_CODE as sourceCode,                        READ_FLAG as readFlag,                            SEND_STATUS as sendStatus,
-        CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        ID as id,                                         MESSAGE_CODE as messageCode,                      ORG_ID as orgId,                                  RECEIVER_ID as receiverId,
+        TITLE_MESSAGE_KEY as titleMessageKey,             CONTENT_MESSAGE_KEY as contentMessageKey,         MESSAGE_TYPE as messageType,                      SOURCE_TYPE as sourceType,
+        SOURCE_CODE as sourceCode,                        READ_FLAG as readFlag,                            SEND_STATUS as sendStatus,                        CREATED_TIME as createdTime,
+        CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
-        #{id,jdbcType=VARCHAR},                           #{messageCode,jdbcType=VARCHAR},                  #{orgId,jdbcType=VARCHAR},                        #{r
-        eceiverId,jdbcType=VARCHAR},                      #{titleMessageKey,jdbcType=VARCHAR},              #{contentMessageKey,jdbcType=VARCHAR},            #{messageType,jdbcType=VARCHAR},
-        #{sourceType,jdbcType=VARCHAR},                   #{sourceCode,jdbcType=VARCHAR},                   #{readFlag,jdbcType=INTEGER},                     #{sendStatus,jdbcType=VARCHAR},
-        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{id,jdbcType=VARCHAR},                           #{messageCode,jdbcType=VARCHAR},                  #{orgId,jdbcType=VARCHAR},                        #{receiverId,jdbcType=VARCHAR},
+        #{titleMessageKey,jdbcType=VARCHAR},              #{contentMessageKey,jdbcType=VARCHAR},            #{messageType,jdbcType=VARCHAR},                  #{sourceType,jdbcType=VARCHAR},
+        #{sourceCode,jdbcType=VARCHAR},                   #{readFlag,jdbcType=INTEGER},                     #{sendStatus,jdbcType=VARCHAR},                   #{createdTime,jdbcType=VARCHAR},
+        #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
-        #{item.id,jdbcType=VARCHAR},                      #{item.messageCode,jdbcType=VARCHAR},             #{item.orgId,jdbcType=VARCHAR},                   #{i
-        tem.receiverId,jdbcType=VARCHAR},                 #{item.titleMessageKey,jdbcType=VARCHAR},         #{item.contentMessageKey,jdbcType=VARCHAR},       #{item.messageType,jdbcType=VARCHAR},
-        #{item.sourceType,jdbcType=VARCHAR},              #{item.sourceCode,jdbcType=VARCHAR},              #{item.readFlag,jdbcType=INTEGER},                #{item.sendStatus,jdbcType=VARCHAR},
-        #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.id,jdbcType=VARCHAR},                      #{item.messageCode,jdbcType=VARCHAR},             #{item.orgId,jdbcType=VARCHAR},                   #{item.receiverId,jdbcType=VARCHAR},
+        #{item.titleMessageKey,jdbcType=VARCHAR},         #{item.contentMessageKey,jdbcType=VARCHAR},       #{item.messageType,jdbcType=VARCHAR},             #{item.sourceType,jdbcType=VARCHAR},
+        #{item.sourceCode,jdbcType=VARCHAR},              #{item.readFlag,jdbcType=INTEGER},                #{item.sendStatus,jdbcType=VARCHAR},              #{item.createdTime,jdbcType=VARCHAR},
+        #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="messageCode != null and messageCode != ''">
+            <if test="messageCode != null">
                 MESSAGE_CODE = #{messageCode,jdbcType=VARCHAR},
             </if>
-            <if test="receiverId != null and receiverId != ''">
+            <if test="receiverId != null">
                 RECEIVER_ID = #{receiverId,jdbcType=VARCHAR},
             </if>
-            <if test="titleMessageKey != null and titleMessageKey != ''">
+            <if test="titleMessageKey != null">
                 TITLE_MESSAGE_KEY = #{titleMessageKey,jdbcType=VARCHAR},
             </if>
-            <if test="contentMessageKey != null and contentMessageKey != ''">
+            <if test="contentMessageKey != null">
                 CONTENT_MESSAGE_KEY = #{contentMessageKey,jdbcType=VARCHAR},
             </if>
-            <if test="messageType != null and messageType != ''">
+            <if test="messageType != null">
                 MESSAGE_TYPE = #{messageType,jdbcType=VARCHAR},
             </if>
-            <if test="sourceType != null and sourceType != ''">
+            <if test="sourceType != null">
                 SOURCE_TYPE = #{sourceType,jdbcType=VARCHAR},
             </if>
-            <if test="sourceCode != null and sourceCode != ''">
+            <if test="sourceCode != null">
                 SOURCE_CODE = #{sourceCode,jdbcType=VARCHAR},
             </if>
             <if test="readFlag != null">
                 READ_FLAG = #{readFlag,jdbcType=INTEGER},
             </if>
-            <if test="sendStatus != null and sendStatus != ''">
+            <if test="sendStatus != null">
                 SEND_STATUS = #{sendStatus,jdbcType=VARCHAR},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -79,43 +79,43 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="messageCode != null and messageCode != ''">
+            <if test="messageCode != null">
                 MESSAGE_CODE,
             </if>
-            <if test="receiverId != null and receiverId != ''">
+            <if test="receiverId != null">
                 RECEIVER_ID,
             </if>
-            <if test="titleMessageKey != null and titleMessageKey != ''">
+            <if test="titleMessageKey != null">
                 TITLE_MESSAGE_KEY,
             </if>
-            <if test="contentMessageKey != null and contentMessageKey != ''">
+            <if test="contentMessageKey != null">
                 CONTENT_MESSAGE_KEY,
             </if>
-            <if test="messageType != null and messageType != ''">
+            <if test="messageType != null">
                 MESSAGE_TYPE,
             </if>
-            <if test="sourceType != null and sourceType != ''">
+            <if test="sourceType != null">
                 SOURCE_TYPE,
             </if>
-            <if test="sourceCode != null and sourceCode != ''">
+            <if test="sourceCode != null">
                 SOURCE_CODE,
             </if>
             <if test="readFlag != null">
                 READ_FLAG,
             </if>
-            <if test="sendStatus != null and sendStatus != ''">
+            <if test="sendStatus != null">
                 SEND_STATUS,
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME,
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID,
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME,
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID,
             </if>
         </trim>
@@ -123,43 +123,43 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="messageCode != null and messageCode != ''">
+            <if test="messageCode != null">
                 #{messageCode,jdbcType=VARCHAR},
             </if>
-            <if test="receiverId != null and receiverId != ''">
+            <if test="receiverId != null">
                 #{receiverId,jdbcType=VARCHAR},
             </if>
-            <if test="titleMessageKey != null and titleMessageKey != ''">
+            <if test="titleMessageKey != null">
                 #{titleMessageKey,jdbcType=VARCHAR},
             </if>
-            <if test="contentMessageKey != null and contentMessageKey != ''">
+            <if test="contentMessageKey != null">
                 #{contentMessageKey,jdbcType=VARCHAR},
             </if>
-            <if test="messageType != null and messageType != ''">
+            <if test="messageType != null">
                 #{messageType,jdbcType=VARCHAR},
             </if>
-            <if test="sourceType != null and sourceType != ''">
+            <if test="sourceType != null">
                 #{sourceType,jdbcType=VARCHAR},
             </if>
-            <if test="sourceCode != null and sourceCode != ''">
+            <if test="sourceCode != null">
                 #{sourceCode,jdbcType=VARCHAR},
             </if>
             <if test="readFlag != null">
                 #{readFlag,jdbcType=INTEGER},
             </if>
-            <if test="sendStatus != null and sendStatus != ''">
+            <if test="sendStatus != null">
                 #{sendStatus,jdbcType=VARCHAR},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -278,6 +278,16 @@
             <if test="orgId != null and orgId != ''">
                 AND ORG_ID = #{orgId,jdbcType=VARCHAR}
             </if>
+                    <if test="receiverId != null and receiverId != ''">AND RECEIVER_ID = #{receiverId,jdbcType=VARCHAR}</if>
+            <if test="messageType != null and messageType != ''">AND MESSAGE_TYPE = #{messageType,jdbcType=VARCHAR}</if>
+            <if test="sourceType != null and sourceType != ''">AND SOURCE_TYPE = #{sourceType,jdbcType=VARCHAR}</if>
+            <if test="sourceCode != null and sourceCode != ''">AND SOURCE_CODE = #{sourceCode,jdbcType=VARCHAR}</if>
+            <if test="sendStatus != null and sendStatus != ''">AND SEND_STATUS = #{sendStatus,jdbcType=VARCHAR}</if>
+            <if test="readFlag != null">AND READ_FLAG = #{readFlag,jdbcType=INTEGER}</if>
+            <if test="messageTypeList != null and messageTypeList.size() > 0">
+                AND MESSAGE_TYPE IN
+                <foreach collection="messageTypeList" item="type" open="(" close=")" separator=",">#{type,jdbcType=VARCHAR}</foreach>
+            </if>
         </where>
         ORDER BY READ_FLAG ASC, CREATED_TIME DESC
     </select>
@@ -298,5 +308,38 @@
           </foreach>
         </if>
     </select>
-</mapper>
+    <select id="countUnreadInOrg" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM PEACH_SITE_MESSAGE
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND RECEIVER_ID = #{receiverId,jdbcType=VARCHAR}
+          AND READ_FLAG = 0
+          AND SEND_STATUS = 'SENT'
+        <if test="messageType != null and messageType != ''">
+          AND MESSAGE_TYPE = #{messageType,jdbcType=VARCHAR}
+        </if>
+        <if test="messageTypeList != null and messageTypeList.size() > 0">
+          AND MESSAGE_TYPE IN
+          <foreach collection="messageTypeList" index="index" item="messageTypeItem" open="(" separator="," close=")">
+            #{messageTypeItem,jdbcType=VARCHAR}
+          </foreach>
+        </if>
+    </select>
 
+    <update id="readAllInOrg">
+        UPDATE PEACH_SITE_MESSAGE
+        SET READ_FLAG = 1,
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND RECEIVER_ID = #{receiverId,jdbcType=VARCHAR}
+          AND READ_FLAG = 0
+          AND SEND_STATUS = 'SENT'
+        <if test="messageType != null and messageType != ''">
+          AND MESSAGE_TYPE = #{messageType,jdbcType=VARCHAR}
+        </if>
+        <if test="messageTypeList != null and messageTypeList.size() > 0">
+          AND MESSAGE_TYPE IN
+          <foreach collection="messageTypeList" index="index" item="messageTypeItem" open="(" separator="," close=")">
+            #{messageTypeItem,jdbcType=VARCHAR}
+          </foreach>
+        </if>
+    </update>
+</mapper>
