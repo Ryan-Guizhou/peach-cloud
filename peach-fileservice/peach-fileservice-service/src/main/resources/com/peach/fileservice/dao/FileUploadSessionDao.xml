@@ -430,4 +430,21 @@
             <include refid="allColumnCond" />
         </where>
     </select>
+    <select id="selectExpiredSessions" resultType="com.peach.fileservice.vo.FileUploadSessionVO">
+        SELECT <include refid="allColumnAlias"/>
+        FROM PEACH_FILE_UPLOAD_SESSION
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND SESSION_STATUS IN ('INITIATED', 'UPLOADING')
+          AND EXPIRE_TIME &lt;= #{nowTime,jdbcType=VARCHAR}
+        ORDER BY EXPIRE_TIME ASC, SESSION_ID ASC
+    </select>
+
+    <update id="updateSessionStatus">
+        UPDATE PEACH_FILE_UPLOAD_SESSION
+        SET SESSION_STATUS = #{sessionStatus,jdbcType=VARCHAR},
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
+            MODIFIER_ID = #{modifier,jdbcType=VARCHAR}
+        WHERE SESSION_ID = #{sessionId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0
+    </update>
 </mapper>

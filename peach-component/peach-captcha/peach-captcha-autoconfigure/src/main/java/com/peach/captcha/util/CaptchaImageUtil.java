@@ -98,7 +98,7 @@ public final class CaptchaImageUtil {
             ROTATE_BLOCK_CACHE_MAP.putAll(getCustomImagesFile(captchaOriginalPathRotate + "/slidingBlock"));
         }else {
             ROTATE_ORIGINAL_CACHE_MAP.putAll(getResourcesImagesFile("defaultImages/rotate/original"));
-            ROTATE_BLOCK_CACHE_MAP.putAll(getResourcesImagesFile("defaultImages/rotate/slidingBlock"));
+            // 默认旋转校验直接旋转完整底图，不依赖独立旋转块；自定义目录仍兼容旋转块。
         }
 
         if (StringUtil.isNotBlank(captchaOriginalPathClick)){
@@ -136,7 +136,7 @@ public final class CaptchaImageUtil {
                 : getResourcesImagesFile("defaultImages/rotate/original");
         Map<String, String> rotateBlock = StringUtil.isNotBlank(rotate)
                 ? getCustomImagesFile(rotate + "/slidingBlock")
-                : getResourcesImagesFile("defaultImages/rotate/slidingBlock");
+                : Map.of();
         Map<String, String> picClick = StringUtil.isNotBlank(click)
                 ? getCustomImagesFile(click)
                 : getResourcesImagesFile("defaultImages/pic-click");
