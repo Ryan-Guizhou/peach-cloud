@@ -20,4 +20,11 @@ import java.util.List;
 public interface UserOrgDao extends PeachDao<UserOrgDO, UserOrgVO> {
 
     List<UserOrgVO> selectByUserId(@Param("userId") String userId);
+
+    /**
+     * 机构停用或删除前取得需撤销权限缓存的账号。
+     * @param orgId 目标机构
+     * @return 机构内有效绑定的账号
+     */
+    List<String> selectUserCodesByOrg(@Param("orgId") String orgId);
 }

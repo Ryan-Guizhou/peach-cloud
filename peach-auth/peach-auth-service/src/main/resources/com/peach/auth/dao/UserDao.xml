@@ -470,6 +470,9 @@
         FROM PEACH_USER
         <where>
             AND COALESCE(IS_DELETE, 0) = 0
+            AND EXISTS (SELECT 1 FROM PEACH_USER_ORG uo
+                        WHERE uo.USER_ID = PEACH_USER.USER_ID AND uo.ORG_ID = #{orgId}
+                          AND COALESCE(uo.IS_DELETE, 0) = 0)
             <if test="userId != null and userId != ''">
                 AND USER_ID = #{userId,jdbcType=VARCHAR}
             </if>

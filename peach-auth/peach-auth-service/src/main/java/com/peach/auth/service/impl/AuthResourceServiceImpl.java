@@ -1,34 +1,22 @@
 package com.peach.auth.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
-import com.github.pagehelper.page.PageMethod;
-
-import lombok.RequiredArgsConstructor;
-
-import cn.dev33.satoken.stp.StpUtil;
 import com.github.pagehelper.PageInfo;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.AuthResourceDao;
 import com.peach.auth.dto.RoleResourceAuthDTO;
 import com.peach.auth.entity.AuthResourceDO;
 import com.peach.auth.qo.AuthResourceQO;
-import com.peach.auth.service.IAuthResourceService;
-import com.peach.auth.service.support.AuthLogSupport;
-import com.peach.auth.service.support.LoginPermissionCacheRefresher;
 import com.peach.auth.vo.AuthResourceVO;
-import com.peach.common.unique.UniqueIdFacade;
+import com.peach.auth.service.IAuthResourceService;
+import com.peach.auth.service.support.AdminScope;
 import com.peach.common.constant.PubCommonConst;
-import com.peach.common.util.StringUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
- * 认证资源服务实现类。
- *
+ * 兼容旧授权入口，写入统一复用角色工作区。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/17 18:27
@@ -39,10 +27,7 @@ import java.util.List;
 public class AuthResourceServiceImpl implements IAuthResourceService {
 
     private final AuthResourceDao authResourceDao;
-
-    private final AuthLogSupport authLogSupport;
-
-    private final LoginPermissionCacheRefresher loginPermissionCacheRefresher;
+    private final RoleWorkspaceService workspace;
 
     @Override
     public PageInfo<AuthResourceVO> pageList(AuthResourceQO authResourceQO) {
@@ -51,68 +36,27 @@ public class AuthResourceServiceImpl implements IAuthResourceService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void saveRoleResources(RoleResourceAuthDTO roleResourceAuthDTO) {
-        AuthResourceDO deleteQuery = new AuthResourceDO();
-        deleteQuery.setOrgId(roleResourceAuthDTO.getOrgId());
-        deleteQuery.setPartyCode(roleResourceAuthDTO.getPartyCode());
-        authResourceDao.del(deleteQuery);
-
-        List<AuthResourceDO> resourceList = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(roleResourceAuthDTO.getResourceList())) {
-            for (RoleResourceAuthDTO.RoleResourceItemDTO itemDTO : roleResourceAuthDTO.getResourceList()) {
-                if (itemDTO == null || StringUtil.isBlank(itemDTO.getFuncCode())
-                        || StringUtil.isBlank(itemDTO.getResourceCode())) {
-                    continue;
-                }
-                AuthResourceDO authResourceDO = new AuthResourceDO();
-                authResourceDO.setResourceId(UniqueIdFacade.nextId());
-                authResourceDO.setOrgId(roleResourceAuthDTO.getOrgId());
-                authResourceDO.setPartyCode(roleResourceAuthDTO.getPartyCode());
-                authResourceDO.setFuncCode(itemDTO.getFuncCode());
-                authResourceDO.setOpType(itemDTO.getOpType());
-                authResourceDO.setResourceCode(itemDTO.getResourceCode());
-                authResourceDO.setResourceName(itemDTO.getResourceName());
-                authResourceDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
-                authResourceDO.fillCreateTime(currentOperator());
-                resourceList.add(authResourceDO);
-            }
-        }
-        if (!resourceList.isEmpty()) {
-            authResourceDao.batchInsert(resourceList);
-        }
-
-        authLogSupport.recordRoleGrant(
-                roleResourceAuthDTO.getOrgId(),
-                roleResourceAuthDTO.getPartyCode(),
-                "角色资源授权，角色编码：" + roleResourceAuthDTO.getPartyCode()
-                        + "，资源数量：" + resourceList.size());
-
-        loginPermissionCacheRefresher.refreshUsersByRole(
-                roleResourceAuthDTO.getOrgId(),
-                roleResourceAuthDTO.getPartyCode());
+    public void saveRoleResources(RoleResourceAuthDTO input) {
+        workspace.saveLegacyResources(input);
     }
 
+    /**
+     * 构造当前机构内未删除的授权查询，忽略请求机构覆盖。
+     * @param authResourceQO 可选筛选条件
+     * @return 限定机构的查询条件
+     */
     private AuthResourceDO buildQuery(AuthResourceQO authResourceQO) {
         AuthResourceDO authResourceDO = new AuthResourceDO();
+        authResourceDO.setOrgId(AdminScope.actor().getOrgId());
+        authResourceDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         if (ObjectUtil.isNull(authResourceQO)) {
             return authResourceDO;
         }
-        authResourceDO.setOrgId(authResourceQO.getOrgId());
         authResourceDO.setPartyCode(authResourceQO.getPartyCode());
         authResourceDO.setFuncCode(authResourceQO.getFuncCode());
         authResourceDO.setOpType(authResourceQO.getOpType());
         authResourceDO.setResourceCode(authResourceQO.getResourceCode());
-        authResourceDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         return authResourceDO;
     }
 
-    private String currentOperator() {
-        try {
-            String userId = StpUtil.getLoginIdAsString();
-            return StringUtil.isBlank(userId) ? null : userId;
-        } catch (RuntimeException exception) {
-            return null;
-        }
-    }
 }

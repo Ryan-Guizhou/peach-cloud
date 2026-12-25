@@ -202,10 +202,18 @@
             uo.MODIFY_TIME as modifyTime,
             uo.MODIFIER_ID as modifierId
         FROM PEACH_USER_ORG uo
-        LEFT JOIN PEACH_ORGANIZATION o ON uo.ORG_ID = o.ORG_ID
+        INNER JOIN PEACH_ORGANIZATION o ON uo.ORG_ID = o.ORG_ID
         WHERE uo.USER_ID = #{userId,jdbcType=VARCHAR}
           AND (uo.IS_DELETE IS NULL OR uo.IS_DELETE != 1)
           AND (o.IS_DELETE IS NULL OR o.IS_DELETE != 1)
+          AND (uo.STATUS IS NULL OR uo.STATUS IN ('ENABLE', '1'))
+          AND (o.STATUS IS NULL OR o.STATUS IN ('ENABLE', '1'))
         ORDER BY uo.IS_DEFAULT DESC, o.SORT_NUM ASC
+    </select>
+    <select id="selectUserCodesByOrg" resultType="string">
+        SELECT DISTINCT u.USER_CODE
+        FROM PEACH_USER_ORG o JOIN PEACH_USER u ON u.USER_ID = o.USER_ID
+        WHERE o.ORG_ID = #{orgId} AND COALESCE(o.IS_DELETE, 0) = 0
+          AND COALESCE(u.IS_DELETE, 0) = 0
     </select>
 </mapper>

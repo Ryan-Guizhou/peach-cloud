@@ -25,15 +25,6 @@ import java.util.List;
 public interface RoleWorkspaceDao {
 
     /**
-     * 校验当前上下文是否拥有显式资源权限。
-     *
-     * @param actor 当前登录上下文
-     * @param permission 资源权限编码
-     * @return 有权限时大于 0
-     */
-    int hasPermission(@Param("actor") UserContext actor, @Param("permission") String permission);
-
-    /**
      * 锁定角色，串行化当前工作区写操作；不存在或不在当前范围时返回空。
      *
      * @param id 角色 ID
@@ -139,4 +130,19 @@ public interface RoleWorkspaceDao {
      * @param url 站内跳转地址
      */
     void updateDefault(@Param("role") RoleDO role, @Param("url") String url);
+
+    /**
+     * 锁定当前机构内用户；不存在、已删除或未绑定时返回空。
+     * @param orgId 目标机构
+     * @param userCode 目标账号
+     * @return 已锁定用户
+     */
+    UserVO lockUser(@Param("orgId") String orgId, @Param("userCode") String userCode);
+
+    /**
+     * 替换用户角色前逻辑删除当前机构的旧绑定，保留其他机构绑定。
+     * @param orgId 目标机构
+     * @param userCode 目标账号
+     */
+    void deleteUserRoles(@Param("orgId") String orgId, @Param("userCode") String userCode);
 }

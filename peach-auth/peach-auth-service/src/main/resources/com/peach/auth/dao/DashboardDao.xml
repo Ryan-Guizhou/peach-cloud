@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.auth.dao.DashboardDao">
+    <select id="authorized" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM PEACH_USER u
+            JOIN PEACH_USER_ORG m ON m.USER_ID = u.USER_ID AND m.ORG_ID = #{actor.orgId}
+            JOIN PEACH_ORGANIZATION o ON o.ORG_ID = m.ORG_ID
+            JOIN PEACH_AUTH_PARTY p ON p.ORG_ID = m.ORG_ID AND p.PARTY_CODE = u.USER_CODE AND p.PARTY_TYPE = 'USER'
+            JOIN PEACH_ROLE r ON r.ORG_ID = p.ORG_ID AND r.ROLE_CODE = p.ROLE_CODE
+            JOIN PEACH_AUTH_FUNCTION a ON a.ORG_ID = r.ORG_ID AND a.PARTY_CODE = r.ROLE_CODE AND a.PARTY_TYPE = 'ROLE'
+            JOIN PEACH_FUNCTION f ON f.FUNC_CODE = a.FUNC_CODE
+            JOIN PEACH_AUTH_RESOURCE g ON g.ORG_ID = a.ORG_ID AND g.PARTY_CODE = a.PARTY_CODE AND g.FUNC_CODE = a.FUNC_CODE
+            JOIN PEACH_RESOURCE d ON d.FUNC_CODE = g.FUNC_CODE AND d.RESOURCE_CODE = g.RESOURCE_CODE AND d.RESOURCE_TYPE = g.OP_TYPE
+            WHERE u.USER_ID = #{actor.userId} AND g.RESOURCE_CODE = #{resource} AND g.OP_TYPE = 'API'
+              AND a.STATE IN ('ENABLE', 'ENABLED') AND m.STATUS IN ('ENABLE', '1')
+              AND (u.STATUS IS NULL OR u.STATUS IN ('1', 'ENABLE'))
+              AND COALESCE(u.IS_DELETE, 0) = 0 AND COALESCE(m.IS_DELETE, 0) = 0 AND COALESCE(o.IS_DELETE, 0) = 0
+              AND COALESCE(p.IS_DELETE, 0) = 0 AND COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(a.IS_DELETE, 0) = 0
+              AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+              AND COALESCE(g.IS_DELETE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+        )
+    </select>
+
+    <insert id="recordVisit">
+        INSERT INTO PEACH_PAGE_VIEW_DAY
+            (ORG_ID, VIEW_DAY, USER_ID, VIEW_COUNT, CREATED_TIME, CREATOR_ID, MODIFY_TIME, MODIFIER_ID, IS_DELETE)
+        VALUES (#{actor.orgId}, LEFT(#{time}, 10), #{actor.userId}, 1, #{time}, #{actor.userId}, #{time}, #{actor.userId}, 0)
+        ON DUPLICATE KEY UPDATE VIEW_COUNT = VIEW_COUNT + 1, MODIFY_TIME = #{time}, MODIFIER_ID = #{actor.userId}
+    </insert>
+
+    <sql id="members">
+        SELECT u.USER_ID,
+        <choose>
+            <when test="orgId != null">m.CREATED_TIME</when>
+            <otherwise>u.CREATED_TIME</otherwise>
+        </choose> AS joinedAt
+        FROM PEACH_USER u
+        <if test="orgId != null">
+            JOIN PEACH_USER_ORG m ON m.USER_ID = u.USER_ID AND m.ORG_ID = #{orgId} AND COALESCE(m.IS_DELETE, 0) = 0
+        </if>
+        WHERE COALESCE(u.IS_DELETE, 0) = 0
+    </sql>
+
+    <sql id="visitScope">
+        FROM PEACH_PAGE_VIEW_DAY WHERE IS_DELETE = 0
+        <if test="orgId != null">AND ORG_ID = #{orgId}</if>
+    </sql>
+
+    <select id="totals" resultType="com.peach.auth.vo.DashboardVO">
+        SELECT members.users, members.newUsers, members.previousNewUsers,
+               visits.views, visits.previousViews, visits.visitors,
+               (SELECT DATE_FORMAT(MIN(VIEW_DAY), '%Y-%m-%d') <include refid="visitScope"/>) AS firstDay
+        FROM (
+            SELECT COUNT(*) AS users,
+                   COUNT(CASE WHEN joinedAt &gt;= #{start} AND joinedAt &lt; #{end} THEN 1 END) AS newUsers,
+                   COUNT(CASE WHEN joinedAt &gt;= #{previous} AND joinedAt &lt; #{start} THEN 1 END) AS previousNewUsers
+            FROM (<include refid="members"/>) population
+        ) members
+        CROSS JOIN (
+            SELECT COALESCE(SUM(IF(VIEW_DAY &gt;= #{start}, VIEW_COUNT, 0)), 0) AS views,
+                   COALESCE(SUM(IF(VIEW_DAY &lt; #{start}, VIEW_COUNT, 0)), 0) AS previousViews,
+                   COUNT(DISTINCT CASE WHEN VIEW_DAY &gt;= #{start} THEN USER_ID END) AS visitors
+            <include refid="visitScope"/>
+            AND VIEW_DAY &gt;= #{previous} AND VIEW_DAY &lt; #{end}
+        ) visits
+    </select>
+
+    <select id="trend" resultType="com.peach.auth.vo.DashboardDayVO">
+        SELECT metricDay AS day, SUM(newUsers) AS newUsers, SUM(views) AS views, SUM(visitors) AS visitors
+        FROM (
+            SELECT LEFT(joinedAt, 10) AS metricDay, COUNT(*) AS newUsers, 0 AS views, 0 AS visitors
+            FROM (<include refid="members"/>) population
+            WHERE joinedAt &gt;= #{start} AND joinedAt &lt; #{end}
+            GROUP BY LEFT(joinedAt, 10)
+            UNION ALL
+            SELECT DATE_FORMAT(VIEW_DAY, '%Y-%m-%d'), 0, SUM(VIEW_COUNT), COUNT(DISTINCT USER_ID)
+            <include refid="visitScope"/>
+            AND VIEW_DAY &gt;= #{start} AND VIEW_DAY &lt; #{end}
+            GROUP BY VIEW_DAY
+        ) daily GROUP BY metricDay ORDER BY metricDay
+    </select>
+</mapper>

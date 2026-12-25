@@ -109,6 +109,8 @@ public class RoleServiceImpl implements IRoleService {
         RoleDO change = new RoleDO();
         BeanUtils.copyProperties(input,change);
         change.setRoleCode(current.getRoleCode());
+        change.setRoleType(current.getRoleType());
+        change.setRoleScope(current.getRoleScope());
         change.setOrgId(current.getOrgId());
         change.setIsDelete(PubCommonConst.LOGIC_FLASE);
         change.setSkipUrl(current.getSkipUrl());

@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.*;
  */
 class BusinessCodeTest {
 
+    @Mock private com.peach.auth.service.support.AdministratorProvisioner provisioner;
     @Mock MenuDao menus;
     @Mock FunctionDao functions;
     @Mock RoleDao roles;

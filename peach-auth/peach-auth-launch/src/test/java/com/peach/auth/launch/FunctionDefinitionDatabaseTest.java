@@ -66,8 +66,9 @@ class FunctionDefinitionDatabaseTest {
                 SecurityContextHolder.set(user);
                 try {
                     var sequence = new java.util.concurrent.atomic.AtomicInteger();
-                    var functions = new FunctionServiceImpl(session.getMapper(FunctionDao.class), (type) -> "F" + String.format("%04d", sequence.incrementAndGet()));
-                    var resources = new ResouceServceImpl(session.getMapper(ResourceDao.class), session.getMapper(FunctionDao.class));
+                    var provisioner = org.mockito.Mockito.mock(com.peach.auth.service.support.AdministratorProvisioner.class);
+                    var functions = new FunctionServiceImpl(provisioner, session.getMapper(FunctionDao.class), (type) -> "F" + String.format("%04d", sequence.incrementAndGet()));
+                    var resources = new ResouceServceImpl(provisioner, session.getMapper(ResourceDao.class), session.getMapper(FunctionDao.class));
                     FunctionDTO parent = new FunctionDTO();
                     parent.setFuncCode("F0001"); parent.setFuncName("Root");
                     functions.add(parent);

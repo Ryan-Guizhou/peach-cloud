@@ -53,10 +53,11 @@ public class AuthLogServiceImpl implements IAuthLogService {
 
     private AuthLogDO buildQuery(AuthLogQO authLogQO) {
         AuthLogDO authLogDO = new AuthLogDO();
+        authLogDO.setOrgId(com.peach.auth.service.support.AdminScope.actor().getOrgId());
         if (ObjectUtil.isNull(authLogQO)) {
             return authLogDO;
         }
-        authLogDO.setOrgId(authLogQO.getOrgId());
+        authLogDO.setOrgId(com.peach.auth.service.support.AdminScope.actor().getOrgId());
         authLogDO.setOperatorUserId(authLogQO.getOperatorUserId());
         authLogDO.setUserId(authLogQO.getUserId());
         return authLogDO;

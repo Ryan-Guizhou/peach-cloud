@@ -15,6 +15,11 @@ import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.SwitchContextDTO;
 import com.peach.auth.dto.UserDTO;
 import com.peach.auth.entity.UserDO;
+import com.peach.auth.entity.UserOrgDO;
+import com.peach.auth.service.support.AdminScope;
+import com.peach.common.unique.UniqueIdFacade;
+import com.peach.common.exception.BusinessException;
+import com.peach.common.util.ThrowUtil;
 import com.peach.auth.qo.RoleQO;
 import com.peach.auth.qo.UserQO;
 import com.peach.auth.service.IRoleService;
@@ -41,6 +46,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -78,6 +86,7 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public PageInfo<UserVO> pageList(UserQO userQO) {
+        userQO.setOrgId(AdminScope.actor().getOrgId());
         PageInfo<UserVO> pageInfo = PageMethod.startPage(userQO.getPageNum(), userQO.getPageSize())
                 .doSelectPageInfo(() -> userDao.selectByQO(userQO));
         Optional.ofNullable(pageInfo).ifPresent(
@@ -397,39 +406,87 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public UserVO selectUserById(String id) {
-        UserVO userVO = userDao.selectById(id);
+        UserVO userVO = scopedUser(id);
         UserSensitiveFieldSupport.decryptUserFields(userVO);
         return userVO;
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void add(UserDTO userDTO) {
         UserDO userDO = new UserDO();
         BeanUtils.copyProperties(userDTO, userDO);
+        userDO.setUserId(UniqueIdFacade.generateUuid());
+        userDO.setUserCode(userDTO.getUserCode().trim());
+        userDO.setDefaultOrgId(AdminScope.actor().getOrgId());
+        userDO.setPassword(Base64Util.encodeToString(userDTO.getPassword().getBytes(StandardCharsets.UTF_8)));
+        userDO.setStatus(StringUtil.nvl(userDO.getStatus(), "ENABLE"));
         UserSensitiveFieldSupport.encryptUserFields(userDO);
-        userDO.fillCreateTime(null);
-        if (userDO.getIsDelete() == null) {
-            userDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
+        userDO.fillCreateTime(AdminScope.actor().getUserId());
+        userDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
+        try {
+            userDao.insert(userDO);
+        } catch (DuplicateKeyException ex) {
+            throw new BusinessException("User account already exists");
         }
-        userDao.insert(userDO);
+        UserOrgDO membership = new UserOrgDO();
+        membership.setId(UniqueIdFacade.generateUuid());
+        membership.setUserId(userDO.getUserId());
+        membership.setOrgId(userDO.getDefaultOrgId());
+        membership.setIsDefault(1);
+        membership.setStatus("ENABLE");
+        membership.setIsDelete(0);
+        membership.fillCreateTime(AdminScope.actor().getUserId());
+        userOrgDao.insert(membership);
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delById(String id) {
-        if (StringUtil.isBlank(id)) {
-            log.info("id is blank");
-            return;
-        }
+        scopedUser(id);
+        ThrowUtil.throwIf(id.equals(AdminScope.actor().getUserId()),
+                () -> new BusinessException("Cannot delete the current account"));
         userDao.delById(id);
+        com.peach.auth.service.support.PermissionRefreshSupport.afterCommit(() -> StpUtil.logout(id));
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(UserDTO userDTO) {
+        UserVO existing = scopedUser(userDTO.getUserId());
+        ThrowUtil.throwIf(userDTO.getUserId().equals(AdminScope.actor().getUserId())
+                        && userDTO.getStatus() != null
+                        && !"ENABLE".equals(userDTO.getStatus()) && !"1".equals(userDTO.getStatus()),
+                () -> new BusinessException("Cannot disable the current account"));
+        ThrowUtil.throwIf(userDTO.getUserCode() != null && !userDTO.getUserCode().equals(existing.getUserCode()),
+                () -> new BusinessException("User account cannot be changed after creation"));
         UserDO userDO = new UserDO();
         BeanUtils.copyProperties(userDTO, userDO);
+        userDO.setUserCode(existing.getUserCode());
+        userDO.setDefaultOrgId(existing.getDefaultOrgId());
+        userDO.setIsDelete(existing.getIsDelete());
+        if (userDTO.getPassword() != null) {
+            userDO.setPassword(Base64Util.encodeToString(userDTO.getPassword().getBytes(StandardCharsets.UTF_8)));
+        }
         UserSensitiveFieldSupport.encryptUserFields(userDO);
-        userDO.fillModifyTime(null);
+        userDO.fillModifyTime(AdminScope.actor().getUserId());
         userDao.updateById(userDO);
+        if (userDTO.getPassword() != null || (userDTO.getStatus() != null
+                && !"ENABLE".equals(userDTO.getStatus()) && !"1".equals(userDTO.getStatus()))) {
+            com.peach.auth.service.support.PermissionRefreshSupport.afterCommit(() -> StpUtil.logout(existing.getUserId()));
+        }
     }
 
+    /**
+     * 验证目标用户属于当前机构，不以创建人或请求中的默认机构判断范围。
+     * @param id 目标用户 ID
+     * @return 当前机构内的用户
+     */
+    private UserVO scopedUser(String id) {
+        UserVO row = userDao.selectById(id);
+        ThrowUtil.throwIf(row == null || userOrgDao.selectByUserId(id).stream()
+                        .noneMatch(item -> AdminScope.actor().getOrgId().equals(item.getOrgId())),
+                () -> new BusinessException("User does not exist or is not accessible"));
+        return row;
+    }
 }

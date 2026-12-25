@@ -40,8 +40,15 @@ import org.springframework.dao.DuplicateKeyException;
 @RequiredArgsConstructor
 public class FunctionServiceImpl implements IFunctionService {
 
+    private final com.peach.auth.service.support.AdministratorProvisioner administratorProvisioner;
+
     private final FunctionDao functionDao;
     private final CodeGenerator codeGenerator;
+
+    @Override
+    public java.util.List<FunctionVO> definitionTree() {
+        return functionDao.selectByQO(new FunctionQO());
+    }
 
     @Override
     public PageInfo<FunctionVO> pageList(FunctionQO functionQO) {
@@ -66,7 +73,7 @@ public class FunctionServiceImpl implements IFunctionService {
         functionDO.setFuncCode(null);
         validateParent(functionDO);
         functionDO.setFuncCode(codeGenerator.next("FUNCTION"));
-        functionDO.fillCreateTime(null);
+        functionDO.fillCreateTime(com.peach.auth.service.support.AdminScope.actor().getUserId());
         functionDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
 
         if (functionDO.getIsMenu() == null) {
@@ -81,6 +88,7 @@ public class FunctionServiceImpl implements IFunctionService {
 
         try {
             functionDao.insert(functionDO);
+            administratorProvisioner.synchronizeDefinitions();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Function code or id already exists");
         }
@@ -115,8 +123,9 @@ public class FunctionServiceImpl implements IFunctionService {
             change.setParentFuncCode(existing.getParentFuncCode());
         }
         validateParent(change);
-        change.fillModifyTime(null);
+        change.fillModifyTime(com.peach.auth.service.support.AdminScope.actor().getUserId());
         functionDao.updateById(change);
+        administratorProvisioner.synchronizeDefinitions();
     }
 
     private void validateParent(FunctionDO row) {

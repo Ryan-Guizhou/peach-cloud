@@ -1,6 +1,6 @@
 package com.peach.auth.service.impl;
 
-import com.peach.satoken.context.SecurityContextHolder;
+import com.peach.auth.service.support.AdminScope;
 import jakarta.annotation.Nullable;
 
 import lombok.RequiredArgsConstructor;
@@ -87,9 +87,11 @@ public class UserProfileServiceImpl implements IUserProfileService {
 
     @Override
     public UserProfileVO getCurrentProfile() {
-        String userId = SecurityContextHolder.currentUserId();
+        var actor = AdminScope.actor();
+        String userId = actor.getUserId();
         UserQO query = new UserQO();
         query.setUserId(userId);
+        query.setOrgId(actor.getOrgId());
         List<UserVO> users = userDao.selectByQO(query);
         if (CollectionUtils.isEmpty(users)) {
             throw new IllegalStateException("This user is not exist");
@@ -115,7 +117,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UserProfileVO updateCurrentProfile(UserProfileUpdateDTO updateDTO) {
-        String userId = SecurityContextHolder.currentUserId();
+        String userId = AdminScope.actor().getUserId();
         return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
             String userName = normalizeRequired(updateDTO.getUserName(), "User name must not be blank");
             String mobilePhone = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getMobilePhone()));
@@ -133,7 +135,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
     @Transactional(rollbackFor = Exception.class)
     public AvatarHistoryVO uploadAvatar(MultipartFile file) {
         validateAvatar(file);
-        String userId = SecurityContextHolder.currentUserId();
+        String userId = AdminScope.actor().getUserId();
         FileUploadVO uploaded = requireData(fileFeignClient.upload(file, AVATAR_BIZ_TYPE, userId,
                 AVATAR_BIZ_TAG, file.getOriginalFilename(), file.getContentType(), "用户头像", null),
                 FileUploadVO.class, "Avatar upload failed");
@@ -178,7 +180,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
         if (StringUtil.isBlank(avatarHistoryId)) {
             throw new IllegalArgumentException("Avatar history id must not be blank");
         }
-        String userId = SecurityContextHolder.currentUserId();
+        String userId = AdminScope.actor().getUserId();
         return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
             List<AvatarHistoryVO> history = userAvatarHistoryDao.selectActiveByUserId(userId);
             AvatarHistoryVO selected = null;

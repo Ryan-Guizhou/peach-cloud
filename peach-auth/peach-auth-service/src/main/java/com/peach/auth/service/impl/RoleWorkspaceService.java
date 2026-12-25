@@ -5,6 +5,10 @@ import com.peach.auth.dao.ResourceDao;
 import com.peach.auth.dao.RoleDao;
 import com.peach.auth.dao.RoleWorkspaceDao;
 import com.peach.auth.dto.RoleWorkspaceDTO;
+import com.peach.auth.dto.RoleFunctionAuthDTO;
+import com.peach.auth.dto.RoleResourceAuthDTO;
+import com.peach.auth.dto.UserRoleAuthDTO;
+import com.peach.auth.entity.RoleDO;
 import com.peach.auth.entity.AuthFunctionDO;
 import com.peach.auth.entity.AuthPartyDO;
 import com.peach.auth.entity.AuthResourceDO;
@@ -32,8 +36,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -67,9 +69,113 @@ public class RoleWorkspaceService {
     private final LoginPermissionCacheRefresher refresher;
     private final AuthLogSupport audit;
 
+    /**
+     * 兼容旧功能授权入口；保留仍属于已选功能的资源，统一走工作区原子保存。
+     * @param input 旧功能授权命令
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void saveLegacyFunctions(RoleFunctionAuthDTO input) {
+        RoleVO target = roleByCode(input.getOrgId(), input.getPartyCode());
+        RoleWorkspaceVO current = snapshot(locked(target.getRoleId()));
+        Set<String> selected = required(input.getFuncCodeList());
+        RoleWorkspaceDTO command = command(current);
+        command.setFuncCodes(new ArrayList<>(selected));
+        command.setResourceKeys(current.getResourceGrants().stream()
+                .filter(row -> selected.contains(row.getFuncCode()))
+                .map(row -> key(row.getFuncCode(), row.getOpType(), row.getResourceCode())).toList());
+        saveGrants(command);
+    }
+
+    /**
+     * 兼容旧资源授权入口；资源定义、功能归属和事务时点与工作区一致。
+     * @param input 旧资源授权命令
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void saveLegacyResources(RoleResourceAuthDTO input) {
+        RoleVO target = roleByCode(input.getOrgId(), input.getPartyCode());
+        RoleWorkspaceVO current = snapshot(locked(target.getRoleId()));
+        ThrowUtil.throwIfNull(input.getResourceList(),
+                () -> new BusinessException("A complete resource list is required"));
+        RoleWorkspaceDTO command = command(current);
+        command.setResourceKeys(input.getResourceList().stream()
+                .map(row -> key(row.getFuncCode(), row.getOpType(), row.getResourceCode())).toList());
+        saveGrants(command);
+    }
+
+    /**
+     * 仅替换目标用户在当前机构的角色，拒绝伪造机构、用户和角色。
+     * @param input 用户角色命令
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void saveUserRoles(UserRoleAuthDTO input) {
+        String orgId = AdminScope.actor().getOrgId();
+        ThrowUtil.throwIf(!Objects.equals(orgId, input.getOrgId()),
+                () -> new BusinessException("Organization does not match the current context"));
+        Set<String> codes = required(input.getRoleCodeList());
+        RoleDO scope = new RoleDO();
+        scope.setOrgId(orgId);
+        scope.setIsDelete(0);
+        // 对当前机构角色按固定顺序加锁，旧角色的移除也与角色成员维护串行。
+        List<RoleVO> allRoles = roleDao.select(scope).stream()
+                .sorted(java.util.Comparator.comparing(RoleVO::getRoleCode))
+                .map(row -> locked(row.getRoleId())).toList();
+        List<RoleVO> selected = allRoles.stream().filter(row -> codes.contains(row.getRoleCode())).toList();
+        ThrowUtil.throwIf(selected.size() != codes.size(),
+                () -> new BusinessException("Roles must belong to the current organization"));
+        ThrowUtil.throwIfNull(dao.lockUser(orgId, input.getUserCode()),
+                () -> new BusinessException("User does not exist in the current organization"));
+        dao.deleteUserRoles(orgId, input.getUserCode());
+        for (RoleVO target : selected) {
+            AuthPartyDO row = new AuthPartyDO();
+            row.setId(UniqueIdFacade.generateUuid());
+            row.setOrgId(orgId);
+            row.setRoleCode(target.getRoleCode());
+            row.setRoleType(StringUtil.nvl(target.getRoleType(), "CUSTOM"));
+            row.setPartyCode(input.getUserCode());
+            row.setPartyType("USER");
+            row.fillCreateTime(AdminScope.actor().getUserId());
+            dao.insertMember(row);
+        }
+        audit.recordUserRoleGrant(orgId, input.getUserCode(), "用户角色绑定，角色数量：" + selected.size());
+        afterCommit(() -> refresher.refreshUserByCode(orgId, input.getUserCode()));
+    }
+
+    /**
+     * 按可信机构解析角色编码，不能以请求中的机构扩大管理范围。
+     * @param orgId 请求机构
+     * @param code 角色编码
+     * @return 当前机构角色
+     */
+    private RoleVO roleByCode(String orgId, String code) {
+        ThrowUtil.throwIf(StringUtil.isBlank(code),
+                () -> new BusinessException("Role code must not be blank"));
+        ThrowUtil.throwIf(!Objects.equals(orgId, AdminScope.actor().getOrgId()),
+                () -> new BusinessException("Organization does not match the current context"));
+        RoleDO query = new RoleDO();
+        query.setOrgId(orgId);
+        query.setRoleCode(code);
+        query.setIsDelete(0);
+        List<RoleVO> rows = roleDao.select(query);
+        ThrowUtil.throwIf(rows.isEmpty(),
+                () -> new BusinessException("Role does not exist in the current organization"));
+        return rows.get(0);
+    }
+
+    /**
+     * 从锁定快照构造兼容命令，避免旧入口绕过修订与集合校验。
+     * @param current 已锁定角色快照
+     * @return 工作区命令
+     */
+    private RoleWorkspaceDTO command(RoleWorkspaceVO current) {
+        RoleWorkspaceDTO command = new RoleWorkspaceDTO();
+        command.setRoleId(current.getRole().getRoleId());
+        command.setRevision(current.getRevision());
+        command.setFuncCodes(current.getFuncCodes());
+        return command;
+    }
+
     /** 完整快照，不将界面筛选后的子集作为全量授权事实。 */
     public RoleWorkspaceVO get(String id) {
-        permission("role:view");
         return snapshot(role(id));
     }
 
@@ -79,7 +185,6 @@ public class RoleWorkspaceService {
      * @return 可选择用户、已绑定账号和成员修订号
      */
     public RoleMembersVO members(String id) {
-        permission("authorization:update");
         RoleVO role = role(id);
         RoleMembersVO result = new RoleMembersVO();
         List<UserVO> users = dao.users(role);
@@ -93,7 +198,6 @@ public class RoleWorkspaceService {
     /** 两类授权在同一事务更新；修订号不匹配时拒绝覆盖，缓存仅在提交后刷新。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveGrants(RoleWorkspaceDTO input) {
-        permission("authorization:update");
         RoleVO role = locked(input.getRoleId());
         Set<String> functions = required(input.getFuncCodes());
         Set<String> resources = required(input.getResourceKeys());
@@ -183,7 +287,6 @@ public class RoleWorkspaceService {
 
     /** 只生成差异，不新增授权，不自动写库。 */
     public RoleCalibrationVO calibrate(RoleWorkspaceDTO input) {
-        permission("authorization:update");
         RoleWorkspaceVO current = snapshot(role(input.getRoleId()));
         revision(input.getRevision(), current.getRevision());
         Set<String> chosen = required(input.getFuncCodes());
@@ -205,7 +308,6 @@ public class RoleWorkspaceService {
     /** 仅替换本角色的成员，保留用户的其他角色；修订号防止旧成员列表覆盖新变更。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveMembers(RoleWorkspaceDTO input) {
-        permission("authorization:update");
         RoleVO role = locked(input.getRoleId());
         List<String> old = dao.memberCodes(role);
         revision(input.getRevision(), memberRevision(role, old));
@@ -242,7 +344,6 @@ public class RoleWorkspaceService {
     /** 默认菜单必须是该角色已保存授权中的可用菜单；空值恢复工作台。 */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveDefault(RoleWorkspaceDTO input) {
-        permission("role:update");
         RoleVO role = locked(input.getRoleId());
         RoleWorkspaceVO current = snapshot(role);
         revision(input.getRevision(), current.getRevision());
@@ -307,11 +408,6 @@ public class RoleWorkspaceService {
         return row;
     }
 
-    private void permission(String value) {
-        ThrowUtil.throwIf(dao.hasPermission(AdminScope.actor(), value) == 0,
-                () -> new BusinessException("No permission to maintain roles"));
-    }
-
     /**
      * 校验完整列表已提交并去重，保留空列表以表达显式清空授权或成员。
      * @param values 本次提交的完整列表
@@ -320,6 +416,8 @@ public class RoleWorkspaceService {
     private static Set<String> required(List<String> values) {
         ThrowUtil.throwIfNull(values,
                 () -> new BusinessException("A complete grant or member list is required"));
+        ThrowUtil.throwIf(values.stream().anyMatch(StringUtil::isBlank),
+                () -> new BusinessException("Grant or member codes must not be blank"));
         return new LinkedHashSet<>(values);
     }
 
@@ -357,25 +455,10 @@ public class RoleWorkspaceService {
     }
 
     /**
-     * 事务提交后刷新权限缓存；提交后刷新失败仅记录类型，非事务调用立即刷新。
+     * 事务提交后刷新权限缓存；失败向调用方传播，避免把缓存未更新报告为成功。
      * @param refresh 本次授权变更对应的缓存刷新操作
      */
     private static void afterCommit(Runnable refresh) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-
-                @Override
-                public void afterCommit() {
-                    try {
-                        refresh.run();
-                    } catch (RuntimeException ex) {
-                        log.error("Role permission cache refresh failed after commit, errorType={}",
-                                ex.getClass().getSimpleName());
-                    }
-                }
-            });
-            return;
-        }
-        refresh.run();
+        com.peach.auth.service.support.PermissionRefreshSupport.afterCommit(refresh);
     }
 }

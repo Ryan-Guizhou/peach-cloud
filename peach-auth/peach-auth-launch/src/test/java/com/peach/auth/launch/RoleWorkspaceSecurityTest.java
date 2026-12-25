@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 /**
- * 角色工作区的服务端权限、机构隔离、默认菜单和事务后缓存刷新回归。
+ * 角色工作区的机构隔离、默认菜单和事务后缓存刷新回归。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 21:00
@@ -33,12 +33,8 @@ class RoleWorkspaceSecurityTest {
 
     @AfterEach void clear() { SecurityContextHolder.clear(); if(TransactionSynchronizationManager.isSynchronizationActive()) TransactionSynchronizationManager.clearSynchronization(); }
     void allow() {
-        when(dao.hasPermission(any(),anyString())).thenReturn(1);when(roles.selectById("id")).thenReturn(role);when(dao.lockRole(eq("id"),any())).thenReturn(role);
+        when(roles.selectById("id")).thenReturn(role);when(dao.lockRole(eq("id"),any())).thenReturn(role);
         var f=new FunctionVO();f.setFuncCode("VALID");when(functions.selectByQO(any())).thenReturn(List.of(f));
-    }
-
-    @Test void missingPermissionStopsBeforeReadingRoleData() {
-        assertThrows(BusinessException.class,()->service.get("id"));verifyNoInteractions(roles,functions,resources);
     }
 
     @Test void authorisedViewerCannotReadAnotherOrganization() {

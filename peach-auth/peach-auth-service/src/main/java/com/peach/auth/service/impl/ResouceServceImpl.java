@@ -39,6 +39,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ResouceServceImpl implements IResouceService {
 
+    private final com.peach.auth.service.support.AdministratorProvisioner administratorProvisioner;
+
     private final ResourceDao resourceDao;
     private final FunctionDao functionDao;
 
@@ -64,12 +66,13 @@ public class ResouceServceImpl implements IResouceService {
         if (StringUtil.isBlank(resourceDO.getResourceId())) {
             resourceDO.setResourceId(UniqueIdFacade.generateUuid());
         }
-        resourceDO.fillCreateTime(null);
+        resourceDO.fillCreateTime(com.peach.auth.service.support.AdminScope.actor().getUserId());
         resourceDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         lockFunction(resourceDO);
 
         try {
             resourceDao.insert(resourceDO);
+            administratorProvisioner.synchronizeDefinitions();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Resource code or id already exists under the current function");
         }
@@ -101,10 +104,11 @@ public class ResouceServceImpl implements IResouceService {
                 () -> new BusinessException("Code and type of a granted resource cannot be changed until grants are removed"));
 
         change.setIsDelete(existing.getIsDelete());
-        change.fillModifyTime(null);
+        change.fillModifyTime(com.peach.auth.service.support.AdminScope.actor().getUserId());
 
         try {
             resourceDao.updateById(change);
+            administratorProvisioner.synchronizeDefinitions();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Resource code already exists under the current function");
         }

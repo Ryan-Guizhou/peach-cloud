@@ -43,6 +43,12 @@ public class FunctionController {
 
     private final IFunctionService functionService;
 
+    @PostMapping("/list")
+    @Operation(summary = "查询完整功能树定义节点")
+    public Response definitionTree() {
+        return Response.success(functionService.definitionTree());
+    }
+
     @PostMapping("/pageList")
     @Operation(summary = "分页查询功能")
     public Response pageList(@RequestBody FunctionQO functionQO) {

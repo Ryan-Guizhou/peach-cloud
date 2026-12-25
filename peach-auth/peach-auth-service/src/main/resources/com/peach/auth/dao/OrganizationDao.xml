@@ -275,4 +275,35 @@
         </where>
         ORDER BY SORT_NUM ASC, MODIFY_TIME DESC
     </select>
+    <select id="lockById" resultType="com.peach.auth.vo.OrganizationVO">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_ORGANIZATION
+        WHERE ORG_ID = #{value} AND COALESCE(IS_DELETE, 0) = 0
+        FOR UPDATE
+    </select>
+
+    <update id="retireUserOrganizations">
+        UPDATE PEACH_USER_ORG SET IS_DELETE = 1
+        WHERE ORG_ID = #{value} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
+    <update id="retireRoleMembers">
+        UPDATE PEACH_AUTH_PARTY SET IS_DELETE = 1
+        WHERE ORG_ID = #{value} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
+    <update id="retireFunctionGrants">
+        UPDATE PEACH_AUTH_FUNCTION SET IS_DELETE = 1
+        WHERE ORG_ID = #{value} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
+    <update id="retireResourceGrants">
+        UPDATE PEACH_AUTH_RESOURCE SET IS_DELETE = 1
+        WHERE ORG_ID = #{value} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
+    <update id="retireRoles">
+        UPDATE PEACH_ROLE SET IS_DELETE = 1
+        WHERE ORG_ID = #{value} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+
 </mapper>

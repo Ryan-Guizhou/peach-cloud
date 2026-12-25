@@ -48,7 +48,6 @@ class LoginAuditTest {
         UserContext actor = new UserContext();
         actor.setUserId("user"); actor.setOrgId("org");
         SecurityContextHolder.set(actor);
-        when(dao.hasPermission(eq(actor), eq("loginLog:view"))).thenReturn(1);
         LoginLogQO query = new LoginLogQO(); query.setScope("UNASSIGNED");
         assertThrows(BusinessException.class, () -> service.pageList(query));
         verify(dao, never()).selectByQO(any());
@@ -59,7 +58,6 @@ class LoginAuditTest {
         var service = new LoginLogService(dao);
         UserContext actor = new UserContext(); actor.setUserId("user"); actor.setOrgId("org");
         SecurityContextHolder.set(actor);
-        when(dao.hasPermission(eq(actor), eq("loginLog:view"))).thenReturn(1);
         LoginLogDO row = new LoginLogDO(); row.setOrgId("other"); row.setOccurredAt(com.peach.common.util.DateUtil.nowTime());
         when(dao.selectById("id")).thenReturn(row);
         assertThrows(BusinessException.class, () -> service.selectById("id"));

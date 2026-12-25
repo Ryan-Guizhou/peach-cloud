@@ -22,6 +22,9 @@ import java.util.List;
 @Schema(description = "用户查询参数")
 public class UserQO extends PeachEntity implements Serializable {
 
+    @Schema(description = "查询机构，由服务端当前上下文覆盖")
+    private String orgId;
+
     @Serial
     private static final long serialVersionUID = -3295610003734086092L;
 

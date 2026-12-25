@@ -1,25 +1,18 @@
 package com.peach.auth.service.impl;
 
-import cn.dev33.satoken.stp.StpUtil;
+import com.peach.auth.service.support.AdminScope;
 import cn.hutool.core.util.ObjectUtil;
 import com.peach.auth.dao.AuthPartyDao;
 import com.peach.auth.dto.UserRoleAuthDTO;
 import com.peach.auth.entity.AuthPartyDO;
 import com.peach.auth.qo.AuthPartyQO;
 import com.peach.auth.service.IAuthPartyService;
-import com.peach.auth.service.support.AuthLogSupport;
-import com.peach.auth.service.support.LoginPermissionCacheRefresher;
 import com.peach.auth.vo.AuthPartyVO;
-import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.constant.PubCommonConst;
-import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -36,9 +29,7 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
 
     private final AuthPartyDao authPartyDao;
 
-    private final AuthLogSupport authLogSupport;
-
-    private final LoginPermissionCacheRefresher loginPermissionCacheRefresher;
+    private final RoleWorkspaceService workspace;
 
     @Override
     public List<AuthPartyVO> listUserRoles(AuthPartyQO authPartyQO) {
@@ -49,66 +40,26 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void saveUserRoles(UserRoleAuthDTO userRoleAuthDTO) {
-        AuthPartyDO deleteQuery = new AuthPartyDO();
-        deleteQuery.setOrgId(userRoleAuthDTO.getOrgId());
-        deleteQuery.setPartyCode(userRoleAuthDTO.getUserCode());
-        deleteQuery.setPartyType("USER");
-        authPartyDao.del(deleteQuery);
-
-        List<AuthPartyDO> bindings = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(userRoleAuthDTO.getRoleCodeList())) {
-            for (String roleCode : userRoleAuthDTO.getRoleCodeList()) {
-                if (StringUtil.isBlank(roleCode)) {
-                    continue;
-                }
-                AuthPartyDO authPartyDO = new AuthPartyDO();
-                authPartyDO.setId(UniqueIdFacade.nextId());
-                authPartyDO.setOrgId(userRoleAuthDTO.getOrgId());
-                authPartyDO.setRoleCode(StringUtil.trim(roleCode));
-                authPartyDO.setRoleType("CUSTOM");
-                authPartyDO.setPartyCode(userRoleAuthDTO.getUserCode().trim());
-                authPartyDO.setPartyType("USER");
-                authPartyDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
-                authPartyDO.fillCreateTime(currentOperator());
-                bindings.add(authPartyDO);
-            }
-        }
-        if (!bindings.isEmpty()) {
-            authPartyDao.batchInsert(bindings);
-        }
-
-        authLogSupport.recordUserRoleGrant(
-                userRoleAuthDTO.getOrgId(),
-                userRoleAuthDTO.getUserCode(),
-                "用户角色绑定，用户账号：" + userRoleAuthDTO.getUserCode()
-                        + "，角色数量：" + bindings.size());
-
-        loginPermissionCacheRefresher.refreshUserByCode(
-                userRoleAuthDTO.getOrgId(),
-                userRoleAuthDTO.getUserCode());
+    public void saveUserRoles(UserRoleAuthDTO input) {
+        workspace.saveUserRoles(input);
     }
 
+    /**
+     * 构造当前机构内未删除的授权查询，忽略请求机构覆盖。
+     * @param authPartyQO 可选筛选条件
+     * @return 限定机构的查询条件
+     */
     private AuthPartyDO buildQuery(AuthPartyQO authPartyQO) {
         AuthPartyDO authPartyDO = new AuthPartyDO();
+        authPartyDO.setOrgId(AdminScope.actor().getOrgId());
+        authPartyDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         if (ObjectUtil.isNull(authPartyQO)) {
             return authPartyDO;
         }
-        authPartyDO.setOrgId(authPartyQO.getOrgId());
         authPartyDO.setPartyCode(authPartyQO.getPartyCode());
         authPartyDO.setPartyType(authPartyQO.getPartyType());
         authPartyDO.setRoleCode(authPartyQO.getRoleCode());
-        authPartyDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         return authPartyDO;
     }
 
-    private String currentOperator() {
-        try {
-            String userId = StpUtil.getLoginIdAsString();
-            return StringUtil.nvl(userId);
-        } catch (RuntimeException exception) {
-            return null;
-        }
-    }
 }

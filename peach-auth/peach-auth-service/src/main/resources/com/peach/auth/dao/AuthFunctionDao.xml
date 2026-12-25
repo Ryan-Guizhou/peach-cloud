@@ -275,6 +275,10 @@
         FROM PEACH_AUTH_FUNCTION
         WHERE ORG_ID = #{orgId,jdbcType=VARCHAR}
           AND IS_DELETE = 0
+          AND PARTY_TYPE = 'ROLE' AND STATE IN ('ENABLE', 'ENABLED')
+          AND EXISTS (SELECT 1 FROM PEACH_FUNCTION f
+                      WHERE f.FUNC_CODE = PEACH_AUTH_FUNCTION.FUNC_CODE
+                        AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0)
           AND PARTY_CODE IN
         <foreach collection="partyCodes" item="item" open="(" separator="," close=")">
             #{item,jdbcType=VARCHAR}

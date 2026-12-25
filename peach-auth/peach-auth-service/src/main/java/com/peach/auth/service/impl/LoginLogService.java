@@ -12,7 +12,7 @@ import com.peach.auth.service.support.LogRetentionPolicy;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.util.DateUtil;
 import com.peach.common.util.ThrowUtil;
-import com.peach.satoken.context.SecurityContextHolder;
+import com.peach.auth.service.support.AdminScope;
 import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +35,7 @@ public class LoginLogService {
 
     /** 当前机构查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。 */
     public PageInfo<LoginLogDO> pageList(LoginLogQO query) {
-        UserContext actor = authorized();
+        UserContext actor = AdminScope.actor();
         ThrowUtil.throwIf("UNASSIGNED".equals(query.getScope()) && dao.hasPermission(actor, "loginLog:platform") == 0,
                 () -> new BusinessException("No platform audit permission for unassigned login events"));
         ThrowUtil.throwIf(!"ORG".equals(query.getScope()) && !"UNASSIGNED".equals(query.getScope()),
@@ -69,7 +69,7 @@ public class LoginLogService {
 
     /** 按主键查询后再次检查机构归属；平台未归属权限不能读取其他机构日志。 */
     public LoginLogDO selectById(String id) {
-        UserContext actor = authorized();
+        UserContext actor = AdminScope.actor();
         LoginLogDO row = dao.selectById(id);
         ThrowUtil.throwIf(row == null
                         || row.getOccurredAt() == null
@@ -95,13 +95,4 @@ public class LoginLogService {
         throw new BusinessException("Time must use yyyy-MM-dd HH:mm:ss and be a valid date");
     }
 
-    private UserContext authorized() {
-        UserContext actor = SecurityContextHolder.get();
-        ThrowUtil.throwIf(actor == null
-                        || actor.getUserId() == null
-                        || actor.getOrgId() == null
-                        || dao.hasPermission(actor, "loginLog:view") == 0,
-                () -> new BusinessException("No permission to view login logs"));
-        return actor;
-    }
 }

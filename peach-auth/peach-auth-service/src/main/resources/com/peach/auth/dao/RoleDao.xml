@@ -303,11 +303,12 @@
             r.org_id as orgId,
             r.SKIP_URL as skipUrl
         FROM PEACH_ROLE r INNER JOIN PEACH_AUTH_PARTY p
-           AND r.org_id = p.org_id
+           ON r.org_id = p.org_id
            AND r.role_code = p.role_code
         <where>
             (r.is_delete is null OR r.is_delete != 1)
             AND (p.is_delete is null OR p.is_delete != 1)
+            AND p.PARTY_TYPE = 'USER'
             <if test="orgId != null and orgId != ''">
                 AND r.org_id = #{orgId,jdbcType=VARCHAR}
             </if>
@@ -326,5 +327,100 @@
         <if test="roleName != null and roleName != ''">AND LOCATE(#{roleName}, ROLE_NAME) &gt; 0</if>
         <if test="keyword != null and keyword != ''">AND (LOCATE(#{keyword}, ROLE_CODE) &gt; 0 OR LOCATE(#{keyword}, ROLE_NAME) &gt; 0)</if>
         ORDER BY ROLE_CODE, ROLE_ID
+    </select>
+    <insert id="provisionAdministratorRole">
+        INSERT INTO PEACH_ROLE (
+        ROLE_ID,                                          ORG_ID,                                           ROLE_CODE,                                        ROLE_NAME,
+        ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID,                                       SKIP_URL
+        ) VALUES (
+        REPLACE(UUID(), '-', ''),                         #{orgId},                                         'RL0001',                                         '系统管理员',
+        '预制完整权限角色',                                       'ORG',                                            'SYSTEM',                                         0,
+        DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),          #{operator},                                      '/workspace'
+        )
+        ON DUPLICATE KEY UPDATE IS_DELETE = 0
+    </insert>
+
+    <insert id="provisionAdministratorOrganization">
+        INSERT INTO PEACH_USER_ORG (
+        ID,                                               USER_ID,                                          ORG_ID,                                           IS_DEFAULT,
+        STATUS,                                           IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID
+        )
+        SELECT MD5(CONCAT('admin-user-org:', u.USER_ID, ':', #{orgId})), u.USER_ID, #{orgId}, 0,
+               'ENABLE', 0, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'), #{operator}
+        FROM PEACH_USER u
+        WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
+        ON DUPLICATE KEY UPDATE IS_DELETE = 0, STATUS = 'ENABLE'
+    </insert>
+
+    <insert id="provisionAdministratorMember">
+        INSERT INTO PEACH_AUTH_PARTY (
+        ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
+        PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID
+        )
+        SELECT MD5(CONCAT('admin-membership:', #{orgId}, ':RL0001:', u.USER_CODE)), #{orgId}, 'RL0001', 'SYSTEM',
+               u.USER_CODE, 'USER', 0, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+               #{operator}
+        FROM PEACH_USER u
+        WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
+        ON DUPLICATE KEY UPDATE IS_DELETE = 0
+    </insert>
+
+    <sql id="provisionedRoleScope">
+        r.ROLE_CODE = 'RL0001' AND r.ROLE_TYPE = 'SYSTEM'
+        AND COALESCE(r.IS_DELETE, 0) = 0
+        AND EXISTS (SELECT 1 FROM PEACH_ORGANIZATION o
+                    WHERE o.ORG_ID = r.ORG_ID AND COALESCE(o.IS_DELETE, 0) = 0)
+    </sql>
+
+    <insert id="provisionAdministratorFunctions">
+        <!-- 批量授权按业务键生成稳定主键，避免重复 ID 误触发其他授权行的主键更新。 -->
+        INSERT INTO PEACH_AUTH_FUNCTION (
+        ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+        FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID
+        )
+        SELECT MD5(CONCAT('admin-function:', r.ORG_ID, ':', r.ROLE_CODE, ':', f.FUNC_CODE)), r.ORG_ID, r.ROLE_CODE, 'ROLE',
+               f.FUNC_CODE, 'ENABLE', 0, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+               #{operator}
+        FROM PEACH_ROLE r CROSS JOIN PEACH_FUNCTION f
+        WHERE <include refid="provisionedRoleScope"/>
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+        ON DUPLICATE KEY UPDATE IS_DELETE = 0, STATE = 'ENABLE'
+    </insert>
+
+    <insert id="provisionAdministratorResources">
+        <!-- 类型参与生成主键，实际冲突恢复仍由机构、角色、功能与资源编码唯一键约束。 -->
+        INSERT INTO PEACH_AUTH_RESOURCE (
+        RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+        OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID
+        )
+        SELECT MD5(CONCAT('admin-resource:', r.ORG_ID, ':', r.ROLE_CODE, ':', d.FUNC_CODE, ':', d.RESOURCE_TYPE, ':', d.RESOURCE_CODE)),
+               r.ORG_ID, r.ROLE_CODE, d.FUNC_CODE,
+               d.RESOURCE_TYPE, d.RESOURCE_CODE, d.RESOURCE_NAME, 0,
+               DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'), #{operator}
+        FROM PEACH_ROLE r CROSS JOIN PEACH_RESOURCE d
+        JOIN PEACH_FUNCTION f ON f.FUNC_CODE = d.FUNC_CODE
+        WHERE <include refid="provisionedRoleScope"/>
+          AND COALESCE(d.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+        ON DUPLICATE KEY UPDATE IS_DELETE = 0, RESOURCE_NAME = VALUES(RESOURCE_NAME), OP_TYPE = VALUES(OP_TYPE)
+    </insert>
+
+    <select id="selectPermissionRoles" resultType="com.peach.auth.vo.RoleVO">
+        SELECT r.ORG_ID AS orgId, r.ROLE_CODE AS roleCode
+        FROM PEACH_ROLE r
+        WHERE COALESCE(r.IS_DELETE, 0) = 0
+    </select>
+
+    <select id="lockProvisionedAdministrators" resultType="com.peach.auth.vo.RoleVO">
+        SELECT r.ORG_ID AS orgId, r.ROLE_CODE AS roleCode
+        FROM PEACH_ROLE r
+        WHERE r.ROLE_CODE = 'RL0001' AND r.ROLE_TYPE = 'SYSTEM'
+          AND COALESCE(r.IS_DELETE, 0) = 0
+        ORDER BY r.ORG_ID, r.ROLE_CODE
+        FOR UPDATE
     </select>
 </mapper>

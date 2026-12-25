@@ -51,6 +51,19 @@ public class LoginPermissionCacheRefresher {
 
     private final AuthPartyDao authPartyDao;
 
+    /**
+     * 在机构生命周期写入前捕获成员，提交后清除停用机构的 API 缓存或恢复启用机构权限。
+     * @param orgId 目标机构
+     */
+    public void refreshOrganizationAfterCommit(String orgId) {
+        List<String> users = userOrgDao.selectUserCodesByOrg(orgId);
+        PermissionRefreshSupport.afterCommit(() -> {
+            for (String code : users) {
+                refreshUserByCode(orgId, code);
+            }
+        });
+    }
+
     public void refreshUsersByRole(String orgId, String roleCode) {
         if (StringUtil.isBlank(orgId) || StringUtil.isBlank(roleCode)) {
             return;
@@ -81,6 +94,7 @@ public class LoginPermissionCacheRefresher {
         UserSensitiveFieldSupport.decryptUserFields(userVO);
         UserOrgVO currentUserOrg = resolveUserOrg(userVO.getUserId(), orgId);
         if (currentUserOrg == null) {
+            stringRedisTemplate.delete(SaTokenConstant.userApiResourceCacheKey(userVO.getUserId(), orgId));
             return;
         }
         RoleQO roleQO = new RoleQO();
@@ -144,6 +158,6 @@ public class LoginPermissionCacheRefresher {
                 return userOrgVO;
             }
         }
-        return userOrgList.get(0);
+        return null;
     }
 }

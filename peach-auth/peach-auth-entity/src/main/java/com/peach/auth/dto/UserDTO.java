@@ -27,17 +27,18 @@ public class UserDTO implements Serializable {
     private static final long serialVersionUID = 6145123868518262742L;
 
     @Schema(description = "用户ID")
-    @NotBlank(message = "User id must not be blank", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = "User id must not be blank", groups = {PeachGroup.UpdateGroup.class})
     private String userId;
 
     @Schema(description = "用户账号")
     @NotBlank(message = "User account must not be blank", groups = {PeachGroup.InsertGroup.class})
-    @Size(min = 4, max = 50, message = "User account length must be 4-50 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(min = 4, max = 32, message = "User account length must be 4-32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String userCode;
 
     @Schema(description = "用户密码")
     @NotBlank(message = "User password must not be blank", groups = {PeachGroup.InsertGroup.class})
     @Size(min = 6, max = 64, message = "User password length must be 6-64 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @lombok.ToString.Exclude
     private String password;
 
     @Schema(description = "用户名称")

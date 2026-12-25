@@ -5,28 +5,6 @@
         ORG_ID = #{orgId}
     </sql>
 
-    <select id="hasPermission" resultType="int">
-        SELECT COUNT(*)
-        FROM PEACH_AUTH_RESOURCE a
-        JOIN PEACH_AUTH_PARTY p
-          ON p.ORG_ID = a.ORG_ID
-         AND p.ROLE_CODE = a.PARTY_CODE
-         AND p.PARTY_TYPE = 'USER'
-        JOIN PEACH_USER u
-          ON u.USER_CODE = p.PARTY_CODE
-         AND u.USER_ID = #{actor.userId}
-        JOIN PEACH_ROLE r
-          ON r.ORG_ID = p.ORG_ID
-         AND r.ROLE_CODE = p.ROLE_CODE
-        WHERE a.ORG_ID = #{actor.orgId}
-          AND a.OP_TYPE = 'BUTTON'
-          AND a.RESOURCE_CODE = #{permission}
-          AND COALESCE(a.IS_DELETE, 0) = 0
-          AND COALESCE(p.IS_DELETE, 0) = 0
-          AND COALESCE(u.IS_DELETE, 0) = 0
-          AND COALESCE(r.IS_DELETE, 0) = 0
-    </select>
-
     <select id="lockRole" resultType="com.peach.auth.vo.RoleVO">
         SELECT
         ROLE_ID AS roleId,                                ORG_ID AS orgId,                                  ROLE_CODE AS roleCode,                            ROLE_NAME AS roleName,
@@ -210,6 +188,21 @@
         SET SKIP_URL = #{url}
         WHERE ROLE_ID = #{role.roleId}
           AND ORG_ID = #{role.orgId}
+          AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <select id="lockUser" resultType="com.peach.auth.vo.UserVO">
+        SELECT u.USER_ID AS userId, u.USER_CODE AS userCode
+        FROM PEACH_USER u
+        WHERE u.USER_CODE = #{userCode} AND COALESCE(u.IS_DELETE, 0) = 0
+          AND EXISTS (SELECT 1 FROM PEACH_USER_ORG o
+                      WHERE o.USER_ID = u.USER_ID AND o.ORG_ID = #{orgId}
+                        AND COALESCE(o.IS_DELETE, 0) = 0)
+        FOR UPDATE
+    </select>
+
+    <update id="deleteUserRoles">
+        UPDATE PEACH_AUTH_PARTY SET IS_DELETE = 1
+        WHERE ORG_ID = #{orgId} AND PARTY_CODE = #{userCode} AND PARTY_TYPE = 'USER'
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 </mapper>

@@ -1,35 +1,22 @@
 package com.peach.auth.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
-import com.github.pagehelper.page.PageMethod;
-
-import lombok.RequiredArgsConstructor;
-
 import com.github.pagehelper.PageInfo;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.AuthFunctionDao;
 import com.peach.auth.dto.RoleFunctionAuthDTO;
 import com.peach.auth.entity.AuthFunctionDO;
 import com.peach.auth.qo.AuthFunctionQO;
-import com.peach.auth.service.IAuthFunctionService;
-import com.peach.auth.service.support.AuthLogSupport;
-import com.peach.auth.service.support.LoginPermissionCacheRefresher;
 import com.peach.auth.vo.AuthFunctionVO;
-import com.peach.common.unique.UniqueIdFacade;
+import com.peach.auth.service.IAuthFunctionService;
+import com.peach.auth.service.support.AdminScope;
 import com.peach.common.constant.PubCommonConst;
-import com.peach.common.util.StringUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
-
-import cn.dev33.satoken.stp.StpUtil;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
- * 认证功能服务实现类。
- *
+ * 兼容旧授权入口，写入统一复用角色工作区。
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/17 18:27
@@ -40,10 +27,7 @@ import java.util.List;
 public class AuthFunctionServiceImpl implements IAuthFunctionService {
 
     private final AuthFunctionDao authFunctionDao;
-
-    private final AuthLogSupport authLogSupport;
-
-    private final LoginPermissionCacheRefresher loginPermissionCacheRefresher;
+    private final RoleWorkspaceService workspace;
 
     @Override
     public PageInfo<AuthFunctionVO> pageList(AuthFunctionQO authFunctionQO) {
@@ -52,66 +36,27 @@ public class AuthFunctionServiceImpl implements IAuthFunctionService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void saveRoleFunctions(RoleFunctionAuthDTO roleFunctionAuthDTO) {
-        AuthFunctionDO deleteQuery = new AuthFunctionDO();
-        deleteQuery.setOrgId(roleFunctionAuthDTO.getOrgId());
-        deleteQuery.setPartyCode(roleFunctionAuthDTO.getPartyCode());
-        authFunctionDao.del(deleteQuery);
-
-        List<AuthFunctionDO> functionList = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(roleFunctionAuthDTO.getFuncCodeList())) {
-            for (String funcCode : roleFunctionAuthDTO.getFuncCodeList()) {
-                if (StringUtil.isBlank(funcCode)) {
-                    continue;
-                }
-                AuthFunctionDO authFunctionDO = new AuthFunctionDO();
-                authFunctionDO.setId(UniqueIdFacade.nextId());
-                authFunctionDO.setOrgId(roleFunctionAuthDTO.getOrgId());
-                authFunctionDO.setPartyCode(roleFunctionAuthDTO.getPartyCode());
-                authFunctionDO.setPartyType("ROLE");
-                authFunctionDO.setFuncCode(funcCode);
-                authFunctionDO.setState("ENABLE");
-                authFunctionDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
-                authFunctionDO.fillCreateTime(currentOperator());
-                functionList.add(authFunctionDO);
-            }
-        }
-        if (!functionList.isEmpty()) {
-            authFunctionDao.batchInsert(functionList);
-        }
-
-        authLogSupport.recordRoleGrant(
-                roleFunctionAuthDTO.getOrgId(),
-                roleFunctionAuthDTO.getPartyCode(),
-                "角色功能授权，角色编码：" + roleFunctionAuthDTO.getPartyCode()
-                        + "，功能数量：" + functionList.size());
-
-        loginPermissionCacheRefresher.refreshUsersByRole(
-                roleFunctionAuthDTO.getOrgId(),
-                roleFunctionAuthDTO.getPartyCode());
+    public void saveRoleFunctions(RoleFunctionAuthDTO input) {
+        workspace.saveLegacyFunctions(input);
     }
 
+    /**
+     * 构造当前机构内未删除的授权查询，忽略请求机构覆盖。
+     * @param authFunctionQO 可选筛选条件
+     * @return 限定机构的查询条件
+     */
     private AuthFunctionDO buildQuery(AuthFunctionQO authFunctionQO) {
         AuthFunctionDO authFunctionDO = new AuthFunctionDO();
+        authFunctionDO.setOrgId(AdminScope.actor().getOrgId());
+        authFunctionDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         if (ObjectUtil.isNull(authFunctionQO)) {
             return authFunctionDO;
         }
-        authFunctionDO.setOrgId(authFunctionQO.getOrgId());
         authFunctionDO.setPartyCode(authFunctionQO.getPartyCode());
         authFunctionDO.setPartyType(authFunctionQO.getPartyType());
         authFunctionDO.setFuncCode(authFunctionQO.getFuncCode());
         authFunctionDO.setState(authFunctionQO.getState());
-        authFunctionDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         return authFunctionDO;
     }
 
-    private String currentOperator() {
-        try {
-            String userId = StpUtil.getLoginIdAsString();
-            return StringUtil.isBlank(userId) ? null : userId;
-        } catch (RuntimeException exception) {
-            return null;
-        }
-    }
 }

@@ -29,6 +29,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class FunctionDefinitionTest {
 
+    @Mock private com.peach.auth.service.support.AdministratorProvisioner provisioner;
     @Mock private FunctionDao dao;
     @Mock private com.peach.code.CodeGenerator codeGenerator;
     @InjectMocks private FunctionServiceImpl service;

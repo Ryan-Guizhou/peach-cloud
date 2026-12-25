@@ -1,5 +1,6 @@
 package com.peach.auth;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.peach.auth.vo.AuthResourceVO;
 import com.peach.auth.vo.LoginPermissionSnapshotVO;
 import com.peach.auth.vo.MenuVO;
@@ -48,22 +49,28 @@ public class LoginInfo {
     private Integer isDefaultPwd;
 
     @Schema(description = "用户机构关系列表")
-    private List<UserOrgVO> userOrgList;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private List<UserOrgVO> userOrgList = List.of();
 
     @Schema(description = "已授权角色列表")
-    private List<RoleVO> roleList;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private List<RoleVO> roleList = List.of();
 
     @Schema(description = "已授权菜单列表")
-    private List<MenuVO> menuList;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private List<MenuVO> menuList = List.of();
 
     @Schema(description = "已授权路由列表")
-    private List<RouterVO> routerList;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private List<RouterVO> routerList = List.of();
 
     @Schema(description = "已授权资源列表")
-    private List<AuthResourceVO> resourceList;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private List<AuthResourceVO> resourceList = List.of();
 
     @Schema(description = "已授权权限编码列表")
-    private List<String> permissionList;
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    private List<String> permissionList = List.of();
 
     @Schema(description = "结构化权限快照")
     private LoginPermissionSnapshotVO permissionSnapshot;
