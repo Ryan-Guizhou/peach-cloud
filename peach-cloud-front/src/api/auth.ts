@@ -22,6 +22,18 @@ function withCaptchaClient(payload: Partial<CaptchaRequestPayload>): CaptchaRequ
   }
 }
 
+export function normalizeLoginInfo(info: LoginInfo): LoginInfo {
+  return {
+    ...info,
+    userOrgList: info.userOrgList ?? [],
+    roleList: info.roleList ?? [],
+    menuList: info.menuList ?? [],
+    routerList: info.routerList ?? [],
+    resourceList: info.resourceList ?? [],
+    permissionList: info.permissionList ?? [],
+  }
+}
+
 export async function initLogin(): Promise<LoginInitInfo> {
   const { data } = await http.post<ApiResponse<LoginInitInfo>>('/auth/init')
   return unwrapApiResponse(data, '初始化登录环境失败', { requireData: true })
@@ -47,7 +59,7 @@ export async function submitLogin(request: LoginRequest): Promise<LoginInfo> {
     ...request,
     clientUid: request.clientUid ?? client.clientUid,
   })
-  return unwrapApiResponse(data, '登录失败', { requireData: true })
+  return normalizeLoginInfo(unwrapApiResponse(data, '登录失败', { requireData: true }))
 }
 
 export async function submitLogout(): Promise<void> {

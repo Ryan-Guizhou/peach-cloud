@@ -14,8 +14,11 @@ export async function fetchMessagePage(category: 'message' | 'announcement' | 't
 }
 
 export async function fetchUnreadCount(): Promise<number> {
-  const { data } = await http.get<ApiResponse<number>>('/message/unread-count')
-  return unwrapApiResponse(data) ?? 0
+  const [messages, notices] = await Promise.all([
+    http.get<ApiResponse<number>>('/message/unread-count'),
+    http.get<ApiResponse<number>>('/setting/notice/publication/unreadCount'),
+  ])
+  return (unwrapApiResponse<number>(messages.data) ?? 0) + (unwrapApiResponse<number>(notices.data) ?? 0)
 }
 
 export async function readMessage(messageId: string): Promise<void> {

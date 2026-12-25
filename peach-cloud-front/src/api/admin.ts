@@ -1,6 +1,7 @@
 import http from './http'
 import { unwrapApiResponse } from './http'
 import type { ApiResponse, LoginInfo } from '../types/auth'
+import { normalizeLoginInfo } from './auth'
 
 export type PrimitiveValue = string | number | boolean | null | undefined
 export type DataRecord = Record<string, PrimitiveValue | PrimitiveValue[]>
@@ -17,6 +18,7 @@ export interface PageResult<T> {
 
 export interface CrudEndpoint {
   pageList: string
+  selectById?: string
   add?: string
   update?: string
   delById?: string
@@ -72,6 +74,11 @@ export async function postRecord(url: string, record: DataRecord): Promise<void>
   unwrapApiResponse(data)
 }
 
+export async function fetchRecord(url: string, idField: string, id: string): Promise<DataRecord> {
+  const { data } = await http.get<ApiResponse<DataRecord>>(url, { params: { [idField]: id } })
+  return unwrapApiResponse(data, '加载记录失败', { requireData: true })
+}
+
 export async function deleteById(
   url: string,
   idField: string,
@@ -87,7 +94,7 @@ export async function deleteById(
 
 export async function switchContext(request: { orgId: string }): Promise<LoginInfo> {
   const { data } = await http.post<ApiResponse<LoginInfo>>('/auth/switchContext', request)
-  return unwrapApiResponse(data, '切换机构失败', { requireData: true })
+  return normalizeLoginInfo(unwrapApiResponse(data, '切换机构失败', { requireData: true }))
 }
 
 export async function fetchAuthFunctions(query: DataRecord): Promise<DataRecord[]> {

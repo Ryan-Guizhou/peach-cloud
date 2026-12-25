@@ -6,6 +6,11 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     proxy: {
+      '/webSocket': {
+        target: 'http://127.0.0.1:18080',
+        changeOrigin: true,
+        ws: true,
+      },
       '/api': {
         target: 'http://127.0.0.1:18080',
         changeOrigin: true,

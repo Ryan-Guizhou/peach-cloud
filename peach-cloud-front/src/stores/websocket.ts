@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { message, notification } from 'ant-design-vue'
 
 import { fetchUnreadCount } from '../api/message'
-import { clearAuthSession } from '../utils/auth-storage'
+import { clearAuthSession, readAuthSession } from '../utils/auth-storage'
 import type { AuthSession } from '../types/auth'
 
 interface WebSocketPayload {
@@ -10,6 +10,9 @@ interface WebSocketPayload {
   content?: string
   count?: number
   url?: string
+  orgId?: string
+  publicationId?: string
+  revision?: number
 }
 
 interface WebSocketEvent {
@@ -24,6 +27,10 @@ interface WebSocketState {
 }
 
 let activeSocket: WebSocket | null = null
+let desiredSession: AuthSession | null = null
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+let retryAttempt = 0
+let unreadRequest = 0
 
 function parseMessage(data: string): WebSocketEvent | null {
   try {
@@ -41,10 +48,10 @@ function buildWebSocketUrl(session: AuthSession): string {
   const baseUrl = import.meta.env.VITE_WS_BASE_URL
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   const host = window.location.host
-  const endpoint = '/api/webSocket/message'
+  const endpoint = '/webSocket/message'
   const url = baseUrl ? String(baseUrl) : `${protocol}//${host}${endpoint}`
   const separator = url.includes('?') ? '&' : '?'
-  return `${url}${separator}token=${encodeURIComponent(session.token)}`
+  return `${url}${separator}Authorization=${encodeURIComponent(session.token)}`
 }
 
 export const useWebSocketStore = defineStore('websocket', {
@@ -55,10 +62,28 @@ export const useWebSocketStore = defineStore('websocket', {
   }),
   actions: {
     async refreshUnreadCount() {
-      this.unreadCount = await fetchUnreadCount()
+      const current = ++unreadRequest
+      const orgId = readAuthSession()?.orgId
+      const count = await fetchUnreadCount()
+      if (current === unreadRequest && orgId === readAuthSession()?.orgId) this.unreadCount = count
     },
     handleEvent(event: WebSocketEvent) {
       this.lastEventType = event.type ?? ''
+      if (event.type === 'SETTINGS_CHANGED') {
+        window.dispatchEvent(new Event('peach:settings-changed'))
+        return
+      }
+      if (event.type?.startsWith('NOTICE_')) {
+        if (!event.payload?.orgId || event.payload.orgId === readAuthSession()?.orgId) {
+          window.dispatchEvent(new Event('peach:notice-changed'))
+          void this.refreshUnreadCount().catch(() => { this.unreadCount = 0 })
+        }
+        return
+      }
+      if (event.type === 'CONNECTION_RECHECK') {
+        activeSocket?.close()
+        return
+      }
       if (event.type === 'MESSAGE_CREATED') {
         notification.info({
           message: event.payload?.title ?? '收到新消息',
@@ -68,7 +93,7 @@ export const useWebSocketStore = defineStore('websocket', {
         return
       }
       if (event.type === 'UNREAD_COUNT_CHANGED') {
-        this.unreadCount = Number(event.payload?.count ?? 0)
+        void this.refreshUnreadCount().catch(() => { this.unreadCount = 0 })
         return
       }
       if (event.type === 'KICK_OUT') {
@@ -94,14 +119,18 @@ export const useWebSocketStore = defineStore('websocket', {
       }
     },
     connect(session: AuthSession | null) {
+      desiredSession = session
       if (!session?.token || this.connected || activeSocket) {
         return
       }
       const socket = new WebSocket(buildWebSocketUrl(session))
       activeSocket = socket
       socket.onopen = () => {
+        retryAttempt = 0
         this.connected = true
-        void this.refreshUnreadCount()
+        void this.refreshUnreadCount().catch(() => { this.unreadCount = 0 })
+        window.dispatchEvent(new Event('peach:notice-changed'))
+        window.dispatchEvent(new Event('peach:settings-changed'))
       }
       socket.onmessage = (event: MessageEvent<string>) => {
         const parsed = parseMessage(event.data)
@@ -110,18 +139,28 @@ export const useWebSocketStore = defineStore('websocket', {
         }
       }
       socket.onclose = () => {
+        if (activeSocket !== socket) return
         this.connected = false
         activeSocket = null
+        if (desiredSession) {
+          retryTimer = setTimeout(() => {
+            retryTimer = undefined
+            if (desiredSession) this.connect(readAuthSession())
+          }, Math.min(30000, 1000 * 2 ** retryAttempt++))
+        }
       }
       socket.onerror = () => {
         this.connected = false
       }
     },
     disconnect() {
-      if (activeSocket) {
-        activeSocket.close()
-      }
+      unreadRequest++
+      desiredSession = null
+      if (retryTimer) clearTimeout(retryTimer)
+      retryTimer = undefined
+      const previous = activeSocket
       activeSocket = null
+      previous?.close()
       this.connected = false
       this.unreadCount = 0
       this.lastEventType = ''

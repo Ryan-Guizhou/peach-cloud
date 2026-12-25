@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { readLocale } from '../utils/locale-preference'
 
 import { clearAuthSession, readAuthSession } from '../utils/auth-storage'
 import type { ApiResponse } from '../types/auth'
@@ -12,6 +13,7 @@ const http = axios.create({
 })
 
 http.interceptors.request.use((config) => {
+  config.headers.set('Accept-Language', readLocale().replace('_', '-'))
   const session = readAuthSession()
   if (session?.token) {
     config.headers.set('Authorization', session.token)
@@ -35,7 +37,12 @@ http.interceptors.response.use(
       const statusText = error.response?.statusText
       const url = error.config?.url
       let message = '网络请求失败'
-      if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
+      const payload: unknown = error.response?.data
+      const serverMessage = typeof payload === 'object' && payload !== null && 'msg' in payload
+        && typeof payload.msg === 'string' ? payload.msg : undefined
+      if (serverMessage) {
+        message = serverMessage
+      } else if (error.code === 'ECONNABORTED' || error.message.includes('timeout')) {
         message = `请求超时，请检查服务是否启动 (${url || ''})`
       } else if (error.code === 'ERR_NETWORK' || !error.response) {
         message = `无法连接到服务器，请检查网关/后端服务 (${url || ''})`
