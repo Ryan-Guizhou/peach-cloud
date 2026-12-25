@@ -27,6 +27,10 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class MultiMessageDO extends PeachDO implements Serializable {
 
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
+
     @Serial
     private static final long serialVersionUID = -2673161574061145964L;
 

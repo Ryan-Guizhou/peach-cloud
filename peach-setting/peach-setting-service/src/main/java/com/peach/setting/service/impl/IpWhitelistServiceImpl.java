@@ -9,23 +9,22 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.PageResult;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.util.DateUtil;
-import com.peach.common.audit.AuditContext;
-import com.peach.setting.common.enums.SettingConst;
 import com.peach.setting.dao.IpWhitelistDao;
 import com.peach.setting.dto.IpWhitelistDTO;
 import com.peach.setting.entity.IpWhitelistDO;
 import com.peach.setting.qo.IpWhitelistQO;
 import com.peach.setting.service.IIpWhitelistService;
-import com.peach.setting.service.support.TransactionUtils;
 import com.peach.setting.vo.IpWhitelistVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.UUID;
+import com.peach.common.util.IpNetwork;
+import com.peach.setting.service.support.PlatformSettings;
+import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.service.support.SettingRevisionPublisher;
 
 /**
  * IpWhitelist服务实现类。
@@ -41,7 +40,9 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
 
     private final IpWhitelistDao ipWhitelistDao;
 
-    private final StringRedisTemplate stringRedisTemplate;
+    private final SettingVersionCache cache;
+
+    private final SettingRevisionPublisher publisher;
 
     @Override
     public PageResult<IpWhitelistVO> pageList(IpWhitelistQO qo) {
@@ -53,79 +54,83 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
 
     @Override
     public IpWhitelistVO selectById(String id) {
-        return ipWhitelistDao.selectById(id);
+        IpWhitelistVO value = ipWhitelistDao.selectById(id);
+        if (value == null) {
+            throw new com.peach.common.exception.BusinessException("IP rule was not found");
+        }
+        PlatformSettings.requireScope(value.getOrgId());
+        return value;
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void save(IpWhitelistDTO data) {
         IpWhitelistDO ipWhitelistDO = new IpWhitelistDO();
         BeanUtils.copyProperties(data, ipWhitelistDO);
-        ipWhitelistDO.setId(UniqueIdFacade.nextId());
+        if (data.getIpAddress() != null) {
+            ipWhitelistDO.setIpAddress(normalizeNetwork(data.getIpAddress()));
+        }
+        if (data.getStatus() != null && data.getStatus() != 0 && data.getStatus() != 1) {
+            throw new com.peach.common.exception.BusinessException("Invalid IP rule status");
+        }
+        ipWhitelistDO.setId(UniqueIdFacade.generateUuid());
+        PlatformSettings.requireActor();
         ipWhitelistDO.fillCreateTime();
+        ipWhitelistDO.setOrgId(PlatformSettings.SCOPE);
         if (ipWhitelistDO.getStatus() == null) {
             ipWhitelistDO.setStatus(PubCommonConst.LOGIC_TRUE);
         }
-        ipWhitelistDao.insert(ipWhitelistDO);
-        refreshCacheAfterCommit();
+        PlatformSettings.persist(() -> ipWhitelistDao.insert(ipWhitelistDO));
+        cache.changed();
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(IpWhitelistDTO data) {
         IpWhitelistDO ipWhitelistDO = new IpWhitelistDO();
         BeanUtils.copyProperties(data, ipWhitelistDO);
+        if (data.getIpAddress() != null) {
+            ipWhitelistDO.setIpAddress(normalizeNetwork(data.getIpAddress()));
+        }
+        if (data.getStatus() != null && data.getStatus() != 0 && data.getStatus() != 1) {
+            throw new com.peach.common.exception.BusinessException("Invalid IP rule status");
+        }
+        selectById(data.getId());
+        ipWhitelistDO.setOrgId(PlatformSettings.SCOPE);
         ipWhitelistDO.setModifyTime(DateUtil.nowTime());
-        ipWhitelistDao.updateById(ipWhitelistDO);
-        refreshCacheAfterCommit();
+        PlatformSettings.persist(() -> ipWhitelistDao.updateById(ipWhitelistDO));
+        cache.changed();
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(List<String> ids) {
+        ids.forEach(this::selectById);
         ipWhitelistDao.delByIds(ids);
-        refreshCacheAfterCommit();
+        cache.changed();
     }
 
     @Override
     public void warmUpCache() {
-        refreshCache();
+        publisher.forcePublish();
     }
 
     /**
-     * 刷新网关 IP 白名单 Redis Set。
+     * 规范化双栈地址或网段，非法输入返回业务错误，不记录用户提交的地址。
+     * @param literal 地址或CIDR字面量
+     * @return 规范化网段
      */
-    private void refreshCache() {
-        List<IpWhitelistVO> enabledList = ipWhitelistDao.selectEnabledList();
-        if (enabledList == null || enabledList.isEmpty()) {
-            stringRedisTemplate.delete(SettingConst.GATEWAY_IP_WHITELIST_KEY);
-            return;
+    private String normalizeNetwork(String literal) {
+        try {
+            return IpNetwork.parse(literal).toCidr();
+        } catch (IllegalArgumentException exception) {
+            throw new com.peach.common.exception.BusinessException("Invalid IP address or CIDR");
         }
-        String tempKey = SettingConst.GATEWAY_IP_WHITELIST_KEY + ":tmp:" + UUID.randomUUID().toString().replace("-", "");
-        stringRedisTemplate.delete(tempKey);
-        boolean hasValue = false;
-        for (IpWhitelistVO item : enabledList) {
-            if (item.getIpAddress() != null && !item.getIpAddress().isBlank()) {
-                stringRedisTemplate.opsForSet().add(tempKey, item.getIpAddress().trim());
-                hasValue = true;
-            }
-        }
-        if (hasValue) {
-            stringRedisTemplate.rename(tempKey, SettingConst.GATEWAY_IP_WHITELIST_KEY);
-        } else {
-            stringRedisTemplate.delete(SettingConst.GATEWAY_IP_WHITELIST_KEY);
-        }
-    }
-
-    /**
-     * 在事务提交后刷新缓存；不存在事务时直接刷新。
-     */
-    private void refreshCacheAfterCommit() {
-        TransactionUtils.runAfterCommit(this::refreshCache);
     }
 
     private void fillCurrentOrg(IpWhitelistQO qo) {
-        qo.setOrgId(AuditContext.requireOrgId());
+        PlatformSettings.requireActor();
+        qo.setOrgId(PlatformSettings.SCOPE);
     }
 
 }

@@ -15,7 +15,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:00
- * @Description 公告阅读记录数据访问接口
  */
 @MybatisDao
 public interface NoticeReadRecordDao extends PeachDao<NoticeReadRecordDO, NoticeReadRecordVO> {
@@ -29,7 +28,7 @@ public interface NoticeReadRecordDao extends PeachDao<NoticeReadRecordDO, Notice
     List<NoticeReadRecordVO> selectByQO(NoticeReadRecordQO qo);
 
     /**
-     * 根据公告编码和用户ID查询公告已读记录
+     * 探测旧阅读队列的唯一记录，包括已删除行，防止重放消息重新创建已删除的历史。
      *
      * @param noticeCode  公告编码
      * @param readUserId  阅读用户ID

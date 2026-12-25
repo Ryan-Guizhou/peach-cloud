@@ -2,53 +2,53 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.setting.dao.NoticeReadRecordDao">
     <sql id="allColumn">
-        ID,                                               NOTICE_CODE,                                      ORG_ID,                                           REA
-        D_USER_ID,                                        READ_TIME,                                        CREATED_TIME,                                     CREATOR_ID,
-        MODIFY_TIME,                                      MODIFIER_ID
+        ID,                                               NOTICE_CODE,                                      ORG_ID,                                           READ_USER_ID,
+        READ_TIME,                                        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
+        MODIFIER_ID,                                      IS_DELETE
     </sql>
 
     <sql id="allColumnAlias">
-        ID as id,                                         NOTICE_CODE as noticeCode,                        ORG_ID as orgId,                                  READ_U
-        SER_ID as readUserId,                             READ_TIME as readTime,                            CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        ID as id,                                         NOTICE_CODE as noticeCode,                        ORG_ID as orgId,                                  READ_USER_ID as readUserId,
+        READ_TIME as readTime,                            CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
+        MODIFIER_ID as modifierId,                        IS_DELETE as isDelete
     </sql>
 
     <sql id="allColumnValue">
-        #{id,jdbcType=VARCHAR},                           #{noticeCode,jdbcType=VARCHAR},                   #{orgId,jdbcType=VARCHAR},                        #{r
-        eadUserId,jdbcType=VARCHAR},                      #{readTime,jdbcType=VARCHAR},                     #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},
-        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{id,jdbcType=VARCHAR},                           #{noticeCode,jdbcType=VARCHAR},                   #{orgId,jdbcType=VARCHAR},                        #{readUserId,jdbcType=VARCHAR},
+        #{readTime,jdbcType=VARCHAR},                     #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
+        #{modifierId,jdbcType=VARCHAR},                   #{isDelete,jdbcType=TINYINT}
     </sql>
 
     <sql id="itemAllColumnValue">
-        #{item.id,jdbcType=VARCHAR},                      #{item.noticeCode,jdbcType=VARCHAR},              #{item.orgId,jdbcType=VARCHAR},                   #{i
-        tem.readUserId,jdbcType=VARCHAR},                 #{item.readTime,jdbcType=VARCHAR},                #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},
-        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.id,jdbcType=VARCHAR},                      #{item.noticeCode,jdbcType=VARCHAR},              #{item.orgId,jdbcType=VARCHAR},                   #{item.readUserId,jdbcType=VARCHAR},
+        #{item.readTime,jdbcType=VARCHAR},                #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
+        #{item.modifierId,jdbcType=VARCHAR},              #{item.isDelete,jdbcType=TINYINT}
     </sql>
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="noticeCode != null and noticeCode != ''">
+            <if test="noticeCode != null">
                 NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR},
             </if>
-            <if test="readUserId != null and readUserId != ''">
+            <if test="readUserId != null">
                 READ_USER_ID = #{readUserId,jdbcType=VARCHAR},
             </if>
-            <if test="readTime != null and readTime != ''">
+            <if test="readTime != null">
                 READ_TIME = #{readTime,jdbcType=VARCHAR},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -56,25 +56,25 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="noticeCode != null and noticeCode != ''">
+            <if test="noticeCode != null">
                 NOTICE_CODE,
             </if>
-            <if test="readUserId != null and readUserId != ''">
+            <if test="readUserId != null">
                 READ_USER_ID,
             </if>
-            <if test="readTime != null and readTime != ''">
+            <if test="readTime != null">
                 READ_TIME,
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME,
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID,
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME,
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID,
             </if>
         </trim>
@@ -82,25 +82,25 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="noticeCode != null and noticeCode != ''">
+            <if test="noticeCode != null">
                 #{noticeCode,jdbcType=VARCHAR},
             </if>
-            <if test="readUserId != null and readUserId != ''">
+            <if test="readUserId != null">
                 #{readUserId,jdbcType=VARCHAR},
             </if>
-            <if test="readTime != null and readTime != ''">
+            <if test="readTime != null">
                 #{readTime,jdbcType=VARCHAR},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -157,58 +157,61 @@
         UPDATE PEACH_NOTICE_READ_RECORD SET
             <include refid="allColumnSet" />
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_NOTICE_READ_RECORD
-        WHERE ID = #{value,jdbcType=VARCHAR}
-    </delete>
+    <update id="delById" parameterType="string">
+        UPDATE PEACH_NOTICE_READ_RECORD SET IS_DELETE = 1, MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID = #{value,jdbcType=VARCHAR}
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_NOTICE_READ_RECORD
-        WHERE ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        UPDATE PEACH_NOTICE_READ_RECORD SET IS_DELETE = 1, MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.setting.entity.NoticeReadRecordDO">
-        DELETE FROM PEACH_NOTICE_READ_RECORD
+    <update id="del" parameterType="com.peach.setting.entity.NoticeReadRecordDO">
+        UPDATE PEACH_NOTICE_READ_RECORD SET IS_DELETE = 1, MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
     <update id="updateById" parameterType="com.peach.setting.entity.NoticeReadRecordDO">
         UPDATE PEACH_NOTICE_READ_RECORD SET
             <include refid="allColumnSet" />
-        WHERE ID =                                        #{id,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID = #{id,jdbcType=VARCHAR}
     </update>
 
-    <select id="selectById" parameterType="string" resultType="com.peach.setting.entity.NoticeReadRecordDO">
+    <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.NoticeReadRecordVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE_READ_RECORD
-        WHERE ID = #{value,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID = #{value,jdbcType=VARCHAR}
     </select>
 
-    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.entity.NoticeReadRecordDO">
+    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.vo.NoticeReadRecordVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE_READ_RECORD
-        WHERE ID IN
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
     </select>
 
-    <select id="select" parameterType="com.peach.setting.entity.NoticeReadRecordDO" resultType="com.peach.setting.entity.NoticeReadRecordDO">
+    <select id="select" parameterType="com.peach.setting.entity.NoticeReadRecordDO" resultType="com.peach.setting.vo.NoticeReadRecordVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE_READ_RECORD
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -217,6 +220,7 @@
         SELECT COUNT(1)
         FROM PEACH_NOTICE_READ_RECORD
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -226,6 +230,7 @@
         <include refid="allColumnAlias" />
         FROM PEACH_NOTICE_READ_RECORD
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <if test="orgId != null and orgId != ''">
                 AND ORG_ID = #{orgId,jdbcType=VARCHAR}
             </if>
@@ -233,6 +238,7 @@
         ORDER BY READ_TIME DESC
     </select>
 
+    <!-- 旧阅读队列的唯一键冲突探测有意包含已删除行，禁止重放消息恢复已删除历史。 -->
     <select id="selectByNoticeCodeAndUserId" resultType="com.peach.setting.vo.NoticeReadRecordVO">
         SELECT
         <include refid="allColumnAlias" />
@@ -242,5 +248,3 @@
         LIMIT 1
     </select>
 </mapper>
-
-

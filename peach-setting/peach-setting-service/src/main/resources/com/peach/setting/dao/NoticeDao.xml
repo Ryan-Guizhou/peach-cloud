@@ -2,64 +2,64 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.setting.dao.NoticeDao">
     <sql id="allColumn">
-        ID,                                               NOTICE_CODE,                                      ORG_ID,                                           TIT
-        LE_MESSAGE_KEY,                                   CONTENT_MESSAGE_KEY,                              NOTICE_TYPE,                                      PRIORITY,
-        PUBLISH_STATUS,                                   EFFECTIVE_FROM,                                   EFFECTIVE_TO,                                     READ_COUNT,
-        INBOX_ENABLED,                                    STATUS,                                           CREATED_TIME,                                     CREATOR_ID,
-        MODIFY_TIME,                                      MODIFIER_ID
+        ID,                                               NOTICE_CODE,                                      ORG_ID,                                           TITLE_MESSAGE_KEY,
+        CONTENT_MESSAGE_KEY,                              NOTICE_TYPE,                                      PRIORITY,                                         PUBLISH_STATUS,
+        EFFECTIVE_FROM,                                   EFFECTIVE_TO,                                     READ_COUNT,                                       INBOX_ENABLED,
+        STATUS,                                           CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
+        MODIFIER_ID,                                      IS_DELETE
     </sql>
 
     <sql id="allColumnAlias">
-        ID as id,                                         NOTICE_CODE as noticeCode,                        ORG_ID as orgId,                                  TITLE_
-        MESSAGE_KEY as titleMessageKey,                   CONTENT_MESSAGE_KEY as contentMessageKey,         NOTICE_TYPE as noticeType,                        PRIORITY as priority,
-        PUBLISH_STATUS as publishStatus,                  EFFECTIVE_FROM as effectiveFrom,                  EFFECTIVE_TO as effectiveTo,                      READ_COUNT as readCount,
-        INBOX_ENABLED as inboxEnabled,                    STATUS as status,                                 CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+        ID as id,                                         NOTICE_CODE as noticeCode,                        ORG_ID as orgId,                                  TITLE_MESSAGE_KEY as titleMessageKey,
+        CONTENT_MESSAGE_KEY as contentMessageKey,         NOTICE_TYPE as noticeType,                        PRIORITY as priority,                             PUBLISH_STATUS as publishStatus,
+        EFFECTIVE_FROM as effectiveFrom,                  EFFECTIVE_TO as effectiveTo,                      READ_COUNT as readCount,                          INBOX_ENABLED as inboxEnabled,
+        STATUS as status,                                 CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
+        MODIFIER_ID as modifierId,                        IS_DELETE as isDelete
     </sql>
 
     <sql id="allColumnValue">
-        #{id,jdbcType=VARCHAR},                           #{noticeCode,jdbcType=VARCHAR},                   #{orgId,jdbcType=VARCHAR},                        #{t
-        itleMessageKey,jdbcType=VARCHAR},                 #{contentMessageKey,jdbcType=VARCHAR},            #{noticeType,jdbcType=VARCHAR},                   #{priority,jdbcType=INTEGER},
-        #{publishStatus,jdbcType=VARCHAR},                #{effectiveFrom,jdbcType=VARCHAR},                #{effectiveTo,jdbcType=VARCHAR},                  #{readCount,jdbcType=INTEGER},
-        #{inboxEnabled,jdbcType=INTEGER},                 #{status,jdbcType=INTEGER},                       #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},
-        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+        #{id,jdbcType=VARCHAR},                           #{noticeCode,jdbcType=VARCHAR},                   #{orgId,jdbcType=VARCHAR},                        #{titleMessageKey,jdbcType=VARCHAR},
+        #{contentMessageKey,jdbcType=VARCHAR},            #{noticeType,jdbcType=VARCHAR},                   #{priority,jdbcType=INTEGER},                     #{publishStatus,jdbcType=VARCHAR},
+        #{effectiveFrom,jdbcType=VARCHAR},                #{effectiveTo,jdbcType=VARCHAR},                  #{readCount,jdbcType=INTEGER},                    #{inboxEnabled,jdbcType=INTEGER},
+        #{status,jdbcType=INTEGER},                       #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
+        #{modifierId,jdbcType=VARCHAR},                   #{isDelete,jdbcType=INTEGER}
     </sql>
 
     <sql id="itemAllColumnValue">
-        #{item.id,jdbcType=VARCHAR},                      #{item.noticeCode,jdbcType=VARCHAR},              #{item.orgId,jdbcType=VARCHAR},                   #{i
-        tem.titleMessageKey,jdbcType=VARCHAR},            #{item.contentMessageKey,jdbcType=VARCHAR},       #{item.noticeType,jdbcType=VARCHAR},              #{item.priority,jdbcType=INTEGER},
-        #{item.publishStatus,jdbcType=VARCHAR},           #{item.effectiveFrom,jdbcType=VARCHAR},           #{item.effectiveTo,jdbcType=VARCHAR},             #{item.readCount,jdbcType=INTEGER},
-        #{item.inboxEnabled,jdbcType=INTEGER},            #{item.status,jdbcType=INTEGER},                  #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},
-        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+        #{item.id,jdbcType=VARCHAR},                      #{item.noticeCode,jdbcType=VARCHAR},              #{item.orgId,jdbcType=VARCHAR},                   #{item.titleMessageKey,jdbcType=VARCHAR},
+        #{item.contentMessageKey,jdbcType=VARCHAR},       #{item.noticeType,jdbcType=VARCHAR},              #{item.priority,jdbcType=INTEGER},                #{item.publishStatus,jdbcType=VARCHAR},
+        #{item.effectiveFrom,jdbcType=VARCHAR},           #{item.effectiveTo,jdbcType=VARCHAR},             #{item.readCount,jdbcType=INTEGER},               #{item.inboxEnabled,jdbcType=INTEGER},
+        #{item.status,jdbcType=INTEGER},                  #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
+        #{item.modifierId,jdbcType=VARCHAR},              #{item.isDelete,jdbcType=INTEGER}
     </sql>
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="noticeCode != null and noticeCode != ''">
+            <if test="noticeCode != null">
                 NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR},
             </if>
-            <if test="titleMessageKey != null and titleMessageKey != ''">
+            <if test="titleMessageKey != null">
                 TITLE_MESSAGE_KEY = #{titleMessageKey,jdbcType=VARCHAR},
             </if>
-            <if test="contentMessageKey != null and contentMessageKey != ''">
+            <if test="contentMessageKey != null">
                 CONTENT_MESSAGE_KEY = #{contentMessageKey,jdbcType=VARCHAR},
             </if>
-            <if test="noticeType != null and noticeType != ''">
+            <if test="noticeType != null">
                 NOTICE_TYPE = #{noticeType,jdbcType=VARCHAR},
             </if>
             <if test="priority != null">
                 PRIORITY = #{priority,jdbcType=INTEGER},
             </if>
-            <if test="publishStatus != null and publishStatus != ''">
+            <if test="publishStatus != null">
                 PUBLISH_STATUS = #{publishStatus,jdbcType=VARCHAR},
             </if>
-            <if test="effectiveFrom != null and effectiveFrom != ''">
+            <if test="effectiveFrom != null">
                 EFFECTIVE_FROM = #{effectiveFrom,jdbcType=VARCHAR},
             </if>
-            <if test="effectiveTo != null and effectiveTo != ''">
+            <if test="effectiveTo != null">
                 EFFECTIVE_TO = #{effectiveTo,jdbcType=VARCHAR},
             </if>
             <if test="readCount != null">
@@ -71,16 +71,16 @@
             <if test="status != null">
                 STATUS = #{status,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -88,28 +88,28 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="noticeCode != null and noticeCode != ''">
+            <if test="noticeCode != null">
                 NOTICE_CODE,
             </if>
-            <if test="titleMessageKey != null and titleMessageKey != ''">
+            <if test="titleMessageKey != null">
                 TITLE_MESSAGE_KEY,
             </if>
-            <if test="contentMessageKey != null and contentMessageKey != ''">
+            <if test="contentMessageKey != null">
                 CONTENT_MESSAGE_KEY,
             </if>
-            <if test="noticeType != null and noticeType != ''">
+            <if test="noticeType != null">
                 NOTICE_TYPE,
             </if>
             <if test="priority != null">
                 PRIORITY,
             </if>
-            <if test="publishStatus != null and publishStatus != ''">
+            <if test="publishStatus != null">
                 PUBLISH_STATUS,
             </if>
-            <if test="effectiveFrom != null and effectiveFrom != ''">
+            <if test="effectiveFrom != null">
                 EFFECTIVE_FROM,
             </if>
-            <if test="effectiveTo != null and effectiveTo != ''">
+            <if test="effectiveTo != null">
                 EFFECTIVE_TO,
             </if>
             <if test="readCount != null">
@@ -121,16 +121,16 @@
             <if test="status != null">
                 STATUS,
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME,
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID,
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME,
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID,
             </if>
         </trim>
@@ -138,28 +138,28 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="noticeCode != null and noticeCode != ''">
+            <if test="noticeCode != null">
                 #{noticeCode,jdbcType=VARCHAR},
             </if>
-            <if test="titleMessageKey != null and titleMessageKey != ''">
+            <if test="titleMessageKey != null">
                 #{titleMessageKey,jdbcType=VARCHAR},
             </if>
-            <if test="contentMessageKey != null and contentMessageKey != ''">
+            <if test="contentMessageKey != null">
                 #{contentMessageKey,jdbcType=VARCHAR},
             </if>
-            <if test="noticeType != null and noticeType != ''">
+            <if test="noticeType != null">
                 #{noticeType,jdbcType=VARCHAR},
             </if>
             <if test="priority != null">
                 #{priority,jdbcType=INTEGER},
             </if>
-            <if test="publishStatus != null and publishStatus != ''">
+            <if test="publishStatus != null">
                 #{publishStatus,jdbcType=VARCHAR},
             </if>
-            <if test="effectiveFrom != null and effectiveFrom != ''">
+            <if test="effectiveFrom != null">
                 #{effectiveFrom,jdbcType=VARCHAR},
             </if>
-            <if test="effectiveTo != null and effectiveTo != ''">
+            <if test="effectiveTo != null">
                 #{effectiveTo,jdbcType=VARCHAR},
             </if>
             <if test="readCount != null">
@@ -171,16 +171,16 @@
             <if test="status != null">
                 #{status,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -261,64 +261,67 @@
         UPDATE PEACH_NOTICE SET
             <include refid="allColumnSet" />
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_NOTICE
-        WHERE ID = #{value,jdbcType=VARCHAR}
-    </delete>
+    <update id="delById" parameterType="string">
+        UPDATE PEACH_NOTICE SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID = #{value,jdbcType=VARCHAR}
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_NOTICE
-        WHERE ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        UPDATE PEACH_NOTICE SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.setting.entity.NoticeDO">
-        DELETE FROM PEACH_NOTICE
+    <update id="del" parameterType="com.peach.setting.entity.NoticeDO">
+        UPDATE PEACH_NOTICE SET IS_DELETE = 1
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
     <update id="updateById" parameterType="com.peach.setting.entity.NoticeDO">
         UPDATE PEACH_NOTICE SET
             <include refid="allColumnSet" />
-        WHERE ID =                                        #{id,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID =                                        #{id,jdbcType=VARCHAR}
     </update>
 
     <update id="increaseReadCount">
         UPDATE PEACH_NOTICE
         SET READ_COUNT = COALESCE(READ_COUNT, 0) + #{count,jdbcType=INTEGER}
-        WHERE NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.NoticeVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
-        WHERE ID = #{value,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID = #{value,jdbcType=VARCHAR}
     </select>
 
-    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.entity.NoticeDO">
+    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.vo.NoticeVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
-        WHERE ID IN
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
     </select>
 
-    <select id="select" parameterType="com.peach.setting.entity.NoticeDO" resultType="com.peach.setting.entity.NoticeDO">
+    <select id="select" parameterType="com.peach.setting.entity.NoticeDO" resultType="com.peach.setting.vo.NoticeVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -327,6 +330,7 @@
         SELECT COUNT(1)
         FROM PEACH_NOTICE
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -336,8 +340,27 @@
         <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <if test="orgId != null and orgId != ''">
                 AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+            </if>
+            <if test="id != null and id != ''">
+                AND ID = #{id,jdbcType=VARCHAR}
+            </if>
+            <if test="noticeCode != null and noticeCode != ''">
+                AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
+            </if>
+            <if test="noticeType != null and noticeType != ''">
+                AND NOTICE_TYPE = #{noticeType,jdbcType=VARCHAR}
+            </if>
+            <if test="publishStatus != null and publishStatus != ''">
+                AND PUBLISH_STATUS = #{publishStatus,jdbcType=VARCHAR}
+            </if>
+            <if test="inboxEnabled != null">
+                AND INBOX_ENABLED = #{inboxEnabled,jdbcType=INTEGER}
+            </if>
+            <if test="status != null">
+                AND STATUS = #{status,jdbcType=INTEGER}
             </if>
         </where>
         ORDER BY PRIORITY DESC, MODIFY_TIME DESC
@@ -347,7 +370,7 @@
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
-        WHERE NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
         LIMIT 1
     </select>
 </mapper>

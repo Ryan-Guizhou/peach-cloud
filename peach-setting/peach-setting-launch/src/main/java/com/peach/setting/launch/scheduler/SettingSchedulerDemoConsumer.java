@@ -9,17 +9,17 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * setting 服务测试执行命令入口，统一通过执行器完成 Claim 和结果上报。
+ * setting 服务执行命令入口，统一通过执行器完成 Claim 和结果上报，保留旧消费组名兼容消费位置。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/21 22:00
  */
 @Component
+@ConditionalOnProperty(prefix = "peach.scheduler", name = "enabled", havingValue = "true", matchIfMissing = true)
 @MqConsumer(topic = "scheduler-execute-peach-setting", tag = "execute",
         consumerGroup = "peach-setting-scheduler-demo-executor", idempotent = true)
 
-@ConditionalOnProperty(name = "peach.scheduler.demo.enabled", havingValue = "true")
 public class SettingSchedulerDemoConsumer implements MqMessageHandler<JobExecutionCommand> {
     private final PeachJobExecutor executor;
 
@@ -31,13 +31,9 @@ public class SettingSchedulerDemoConsumer implements MqMessageHandler<JobExecuti
         this.executor = executor;
     }
 
-    /**
-     * 委托执行器处理命令，禁止绕过租约直接调用 Handler。
-     * @param command 调度命令
-     * @param context 消费上下文
-     */
     @Override
     public void handle(JobExecutionCommand command, MqConsumeContext context) {
+        // 经执行器租约与幂等校验后再调用任务Handler。
         executor.execute(command);
     }
 }

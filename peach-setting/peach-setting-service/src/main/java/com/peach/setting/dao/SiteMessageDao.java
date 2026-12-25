@@ -15,7 +15,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:00
- * @Description 站内信数据访问接口
  */
 @MybatisDao
 public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
@@ -32,6 +31,27 @@ public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
      * 根据来源编码撤销站内信
      *
      * @param sourceCode 来源编码（如公告编码等）
+     * @param orgId 当前机构 ID
      */
-    void revokeBySourceCode(@Param("sourceCode") String sourceCode);
+    void revokeBySourceCode(@Param("sourceCode") String sourceCode, @Param("orgId") String orgId);
+
+    /**
+     * 查询当前用户在当前机构内可读的已发送消息，不接受请求声明的接收人。
+     * @param id 消息ID
+     * @param orgId 可信机构ID
+     * @param receiverId 可信用户ID
+     * @return 当前可读消息，不存在时为空
+     */
+    SiteMessageVO selectReadableById(@Param("id") String id, @Param("orgId") String orgId,
+            @Param("receiverId") String receiverId);
+
+    /**
+     * 条件更新本人已发送消息，已读状态保持幂等。
+     * @param id 消息ID
+     * @param orgId 可信机构ID
+     * @param receiverId 可信用户ID
+     * @return 首次阅读更新条数
+     */
+    int markReadInScope(@Param("id") String id, @Param("orgId") String orgId,
+            @Param("receiverId") String receiverId);
 }

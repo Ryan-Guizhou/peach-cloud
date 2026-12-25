@@ -15,9 +15,9 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 21:50
- * @Description 语言设置DTO
  */
 @Data
+@Schema(description = "公共语言维护命令")
 public class LanguageDTO implements Serializable {
 
     @Serial
@@ -42,9 +42,13 @@ public class LanguageDTO implements Serializable {
     private String icon;
 
     @Schema(description = "状态")
+    @jakarta.validation.constraints.Min(value = 0, groups = {LanguageGroup.InsertGroup.class, LanguageGroup.UpdatetGroup.class}, message = "Status must be zero or one")
+    @jakarta.validation.constraints.Max(value = 1, groups = {LanguageGroup.InsertGroup.class, LanguageGroup.UpdatetGroup.class}, message = "Status must be zero or one")
     private Integer status;
 
     @Schema(description = "默认标记")
+    @jakarta.validation.constraints.Min(value = 0, groups = {LanguageGroup.InsertGroup.class, LanguageGroup.UpdatetGroup.class}, message = "Default flag must be zero or one")
+    @jakarta.validation.constraints.Max(value = 1, groups = {LanguageGroup.InsertGroup.class, LanguageGroup.UpdatetGroup.class}, message = "Default flag must be zero or one")
     private Integer defaultFlag;
 
     @Schema(description = "排序")

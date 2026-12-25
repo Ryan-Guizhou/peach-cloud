@@ -39,6 +39,20 @@ import java.util.List;
 public class IpWhitelistController {
 
     private final IIpWhitelistService ipWhitelistService;
+    private final com.peach.setting.service.impl.IpWhitelistPolicyService policyService;
+
+    @GetMapping("/policy")
+    public Response policy() {
+        return Response.success(policyService.enabled());
+    }
+
+    @PostMapping("/policy")
+    @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
+            optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Change gateway IP policy'")
+    public Response configurePolicy(@Validated @RequestBody com.peach.setting.dto.IpWhitelistPolicyDTO command) {
+        policyService.configure(command.getEnabled());
+        return Response.success();
+    }
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询IP白名单")

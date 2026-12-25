@@ -6,6 +6,7 @@ Family READMEs cover dependencies, configuration, calls, and boundaries. `*-quic
 
 | Document | Contents |
 | --- | --- |
+| [Platform settings and announcements](platform-settings-guide.md) | Catalog responsibilities, version publication, localization, announcement lifecycle and dual-stack IP policy (Chinese) |
 | [Jakarta Validation handbook](jsr-validation-guide.md) | Groups, cascading, method validation, and project entry points (Chinese) |
 | [Virtual threads](virtual-thread-guide.md) | Dual capacity, permits, cancellation, shutdown, and configuration (Chinese) |
 | [RocketMQ](rocket-guide.md) | Publish, consume, idempotency, Outbox, and transaction messages (Chinese) |

@@ -14,7 +14,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:00
- * @Description 语言配置数据访问接口
  */
 @MybatisDao
 public interface LanguageDao extends PeachDao<LanguageDO, LanguageVO> {
@@ -31,4 +30,10 @@ public interface LanguageDao extends PeachDao<LanguageDO, LanguageVO> {
      * 清空所有语言的默认标记
      */
     void clearDefaultFlag();
+
+    /**
+     * 锁定不能删除的基线语言，串行处理默认语言切换与停用，缺失时返回空。
+     * @return 基线语言ID
+     */
+    String lockBaseline();
 }

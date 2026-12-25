@@ -4,7 +4,7 @@ English | [中文](README.md)
 
 ## Purpose
 
-`peach-setting` is the system-setting domain. It manages dictionaries, value sets, notices, localized messages, and exposes OpenFeign APIs for other services.
+`peach-setting` is the system-setting domain. It manages platform-wide dictionaries, value sets, typed business parameters, localized resources and IP policies, plus announcements distributed within authorized organizations. It exposes OpenFeign APIs for other services.
 
 ## Submodules
 
@@ -26,14 +26,14 @@ English | [中文](README.md)
 
 ## Boundaries
 
-- This module manages configuration data; it does not define all real-time push protocols for business configuration.
-- Cache refresh strategies for dictionaries and value sets must be designed by each consumer scenario.
+- Successful configuration writes publish the current version. A publication failure can follow a committed database change and remains pending for retry.
+- Consumers must preserve the version boundary instead of retaining independent stale caches. The Vue frontend switches languages at runtime; announcement content is excluded from public language bundles.
 
 ## Troubleshooting
 
 | Symptom | Checks | Resolution |
 | --- | --- | --- |
-| Dictionary query returns no data | Verify initialization scripts, organization scope, and query conditions | Check database data and request parameters |
+| Dictionary query returns no data | Verify the platform-data migration, codes, enabled status, and query conditions | Check database data and request parameters |
 
 ## Verification
 
@@ -52,7 +52,7 @@ mvn -f "peach-setting/pom.xml" -DskipTests package
 
 ## Scheduler integration demo
 
-Launch the existing application entry point in IDEA with the normal `dev` (or `docker`) profile. Local application YAML retains startup and Nacos imports; Nacos manages scheduler settings, the managed `scheduler` virtual-thread group, RocketMQ, Outbox and task defaults. The service registers `settingSchedulerDemo`, sends heartbeats and consumes execution commands through the managed executor and Claim gate. The demo returns success without changing business data. Set `PEACH_SCHEDULER_DEMO_ENABLED=false` to disable the demo Handler and consumer.
+Launch the existing application entry point in IDEA with the normal `dev` (or `docker`) profile. Local application YAML retains startup and Nacos imports; Nacos manages scheduler settings, the managed `scheduler` virtual-thread group, RocketMQ, Outbox and task defaults. The service registers `settingSchedulerDemo`, sends heartbeats and consumes execution commands through the managed executor and Claim gate. The demo returns success without changing business data. Set `PEACH_SCHEDULER_DEMO_ENABLED=false` to disable the demo Handler; the execution-command consumer remains available for configuration compensation.
 
 Task registration follows service startup automatically; inspect its definition and initial state in task management. Services and the control plane require the same reachable Nacos, Redis, MySQL Outbox and RocketMQ environment. Verify execution against live services.
 
@@ -60,3 +60,13 @@ Task registration follows service startup automatically; inspect its definition 
 ## Automatic task registration
 
 Services declare stable `jobCode` and `jobName` in `@PeachJob` and supply complete defaults through Nacos `peach.scheduler.executor.jobs[handlerName]`: schedule, time zone, misfire and concurrency policies, timeout, retries, parameters and initial state. The control plane validates the definition on first registration and creates the task. Missing metadata permits Handler registration and heartbeats only, without creating a placeholder draft. Later heartbeats preserve schedules, parameters and lifecycle or deleted states maintained by administrators. Additional tasks may use the same Handler. Initial state is managed centrally.
+
+## Public settings and announcements
+
+The value-set page includes typed business parameters; dictionary items and translation resources have dedicated tabs. Announcements provide cards, authorized audience selection, publication history, withdrawal and read statistics. IP policy supports IPv4/IPv6 literals and CIDR ranges.
+
+Existing databases that must retain data require an offline transfer into a new current-V1 schema and a permission refresh. After automatic task registration, enable setting_publication_retry in task management to activate compensation. Development data may instead be reset in place after a verified backup and explicit authorization.
+
+The settings connection pool retains default auto-commit semantics, while Spring transactions govern multi-step business writes. Do not disable auto-commit globally in the launch class: standalone JDBC consumption acknowledgements and result Outbox writes may otherwise roll back.
+
+See the [Guide](../docs/platform-settings-guide.md).

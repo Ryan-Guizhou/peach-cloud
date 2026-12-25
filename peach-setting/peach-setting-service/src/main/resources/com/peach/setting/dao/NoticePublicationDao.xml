@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.setting.dao.NoticePublicationDao">
+    <sql id="allColumn">
+        ID,                                               NOTICE_ID,                                        ORG_ID,                                           VERSION,
+        PUBLISH_STATUS,                                   TITLE_JSON,                                       CONTENT_JSON,                                     TARGET_TYPE,
+        TARGET_JSON,                                      EFFECTIVE_FROM,                                   EFFECTIVE_TO,                                     IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
+    </sql>
+    <sql id="allColumnAlias">
+        p.ID as id,                                       p.NOTICE_ID as noticeId,                          p.ORG_ID as orgId,                                p.VERSION as version,
+        p.PUBLISH_STATUS as publishStatus,                p.TITLE_JSON as titleJson,                        p.CONTENT_JSON as contentJson,                    p.TARGET_TYPE as targetType,
+        p.TARGET_JSON as targetJson,                      p.EFFECTIVE_FROM as effectiveFrom,                p.EFFECTIVE_TO as effectiveTo,                    p.IS_DELETE as isDelete,
+        p.CREATED_TIME as createdTime,                    p.CREATOR_ID as creatorId,                        p.MODIFY_TIME as modifyTime,                      p.MODIFIER_ID as modifierId
+    </sql>
+    <sql id="allColumnValue">
+        #{id,jdbcType=VARCHAR},                           #{noticeId,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                        #{version,jdbcType=INTEGER},
+        #{publishStatus,jdbcType=VARCHAR},                #{titleJson,jdbcType=VARCHAR},                    #{contentJson,jdbcType=VARCHAR},                  #{targetType,jdbcType=VARCHAR},
+        #{targetJson,jdbcType=VARCHAR},                   #{effectiveFrom,jdbcType=VARCHAR},                #{effectiveTo,jdbcType=VARCHAR},                  #{isDelete,jdbcType=INTEGER},
+        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+    </sql>
+    <sql id="counts">
+        (SELECT COUNT(*) FROM PEACH_NOTICE_RECIPIENT r WHERE r.PUBLICATION_ID = p.ID AND COALESCE(r.IS_DELETE, 0) = 0) as recipientCount,
+        (SELECT COUNT(*) FROM PEACH_NOTICE_RECIPIENT r WHERE r.PUBLICATION_ID = p.ID AND r.READ_TIME IS NOT NULL AND COALESCE(r.IS_DELETE, 0) = 0) as readCount,
+        (SELECT COUNT(DISTINCT r.USER_ID) FROM PEACH_NOTICE_RECIPIENT r WHERE r.PUBLICATION_ID = p.ID AND COALESCE(r.IS_DELETE, 0) = 0) as uniqueRecipientCount,
+        (SELECT COUNT(DISTINCT r.USER_ID) FROM PEACH_NOTICE_RECIPIENT r WHERE r.PUBLICATION_ID = p.ID AND r.READ_TIME IS NOT NULL AND COALESCE(r.IS_DELETE, 0) = 0) as uniqueReadCount
+    </sql>
+    <sql id="activeBinding">
+        EXISTS (SELECT 1 FROM PEACH_USER_ORG binding
+                JOIN PEACH_USER activeUser ON activeUser.USER_ID = binding.USER_ID
+                JOIN PEACH_ORGANIZATION activeOrg ON activeOrg.ORG_ID = binding.ORG_ID
+                WHERE binding.USER_ID = #{userId,jdbcType=VARCHAR} AND binding.ORG_ID = #{orgId,jdbcType=VARCHAR}
+                  AND (binding.STATUS IS NULL OR binding.STATUS IN ('ENABLE', '1')) AND (activeUser.STATUS IS NULL OR activeUser.STATUS IN ('ENABLE', '1')) AND (activeOrg.STATUS IS NULL OR activeOrg.STATUS IN ('ENABLE', '1'))
+                  AND COALESCE(binding.IS_DELETE, 0) = 0 AND COALESCE(activeUser.IS_DELETE, 0) = 0
+                  AND COALESCE(activeOrg.IS_DELETE, 0) = 0)
+    </sql>
+    <sql id="effective">
+        p.PUBLISH_STATUS = 'PUBLISHED' AND COALESCE(p.IS_DELETE, 0) = 0
+        AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+        AND (p.EFFECTIVE_TO IS NULL OR p.EFFECTIVE_TO = '' OR p.EFFECTIVE_TO &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+    </sql>
+    <select id="lockNotice" resultType="com.peach.setting.vo.NoticeVO">
+        SELECT ID as id, NOTICE_CODE as noticeCode, ORG_ID as orgId, TITLE_MESSAGE_KEY as titleMessageKey,
+               CONTENT_MESSAGE_KEY as contentMessageKey, PUBLISH_STATUS as publishStatus,
+               EFFECTIVE_FROM as effectiveFrom, EFFECTIVE_TO as effectiveTo, PRIORITY as priority
+        FROM PEACH_NOTICE WHERE ID = #{id,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND COALESCE(IS_DELETE, 0) = 0 FOR UPDATE
+    </select>
+    <select id="selectAuthorizedOrganizations" resultType="com.peach.setting.vo.SettingOptionVO">
+        SELECT DISTINCT o.ORG_ID as value, o.ORG_NAME as label, o.ORG_ID as orgId
+        FROM PEACH_USER_ORG binding
+        JOIN PEACH_USER actor ON actor.USER_ID = binding.USER_ID
+        JOIN PEACH_ORGANIZATION o ON o.ORG_ID = binding.ORG_ID
+        JOIN PEACH_AUTH_PARTY ap ON ap.ORG_ID = binding.ORG_ID AND ap.PARTY_CODE = actor.USER_CODE AND ap.PARTY_TYPE = 'USER'
+        JOIN PEACH_ROLE roleInfo ON roleInfo.ORG_ID = ap.ORG_ID AND roleInfo.ROLE_CODE = ap.ROLE_CODE
+        JOIN PEACH_AUTH_FUNCTION af ON af.ORG_ID = ap.ORG_ID AND af.PARTY_CODE = ap.ROLE_CODE AND af.PARTY_TYPE = 'ROLE'
+        JOIN PEACH_FUNCTION functionInfo ON functionInfo.FUNC_CODE = af.FUNC_CODE AND COALESCE(functionInfo.IS_DELETE, 0) = 0
+        JOIN PEACH_AUTH_RESOURCE ar ON ar.ORG_ID = ap.ORG_ID AND ar.PARTY_CODE = ap.ROLE_CODE AND ar.FUNC_CODE = af.FUNC_CODE
+        WHERE binding.USER_ID = #{value,jdbcType=VARCHAR} AND (binding.STATUS IS NULL OR binding.STATUS IN ('ENABLE', '1'))
+          AND (actor.STATUS IS NULL OR actor.STATUS IN ('ENABLE', '1')) AND (o.STATUS IS NULL OR o.STATUS IN ('ENABLE', '1'))
+          AND af.STATE IN ('ENABLE', 'ENABLED')
+          AND ar.OP_TYPE = 'API' AND ar.RESOURCE_CODE = 'POST:/api/setting/notice/publish'
+          AND COALESCE(binding.IS_DELETE, 0) = 0 AND COALESCE(actor.IS_DELETE, 0) = 0
+          AND COALESCE(o.IS_DELETE, 0) = 0 AND COALESCE(ap.IS_DELETE, 0) = 0
+          AND COALESCE(roleInfo.IS_DELETE, 0) = 0 AND COALESCE(af.IS_DELETE, 0) = 0 AND COALESCE(ar.IS_DELETE, 0) = 0
+        ORDER BY o.ORG_NAME
+    </select>
+    <select id="selectRoleOptions" resultType="com.peach.setting.vo.SettingOptionVO">
+        SELECT ROLE_CODE as value, ROLE_NAME as label, ORG_ID as orgId FROM PEACH_ROLE
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+        <if test="keyword != null and keyword != ''">
+            AND (ROLE_NAME LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%')
+                OR ROLE_CODE LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%'))
+        </if>
+        ORDER BY ROLE_CODE
+    </select>
+    <select id="selectUserOptions" resultType="com.peach.setting.vo.SettingOptionVO">
+        SELECT u.USER_ID as value, u.USER_NAME as label, b.ORG_ID as orgId
+        FROM PEACH_USER_ORG b JOIN PEACH_USER u ON u.USER_ID = b.USER_ID
+        WHERE b.ORG_ID = #{orgId,jdbcType=VARCHAR} AND (b.STATUS IS NULL OR b.STATUS IN ('ENABLE', '1')) AND (u.STATUS IS NULL OR u.STATUS IN ('ENABLE', '1'))
+          AND COALESCE(b.IS_DELETE, 0) = 0 AND COALESCE(u.IS_DELETE, 0) = 0
+        <if test="keyword != null and keyword != ''">AND u.USER_NAME LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%')</if>
+        ORDER BY u.USER_ID
+    </select>
+    <insert id="insert">
+        INSERT INTO PEACH_NOTICE_PUBLICATION (<include refid="allColumn"/>) VALUES (<include refid="allColumnValue"/>)
+    </insert>
+    <insert id="insertRecipients">
+        INSERT INTO PEACH_NOTICE_RECIPIENT
+            (PUBLICATION_ID, ORG_ID, USER_ID, DELIVERY_STATUS, DELIVERY_ATTEMPTS, IS_DELETE, CREATED_TIME, CREATOR_ID)
+        SELECT DISTINCT
+        #{publicationId,jdbcType=VARCHAR},                b.ORG_ID,                                        u.USER_ID,                                       'PENDING',
+        0,                                               0,                                               DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),          #{creatorId,jdbcType=VARCHAR}
+        FROM PEACH_USER_ORG b JOIN PEACH_USER u ON u.USER_ID = b.USER_ID
+        WHERE COALESCE(b.IS_DELETE, 0) = 0 AND COALESCE(u.IS_DELETE, 0) = 0 AND (b.STATUS IS NULL OR b.STATUS IN ('ENABLE', '1')) AND (u.STATUS IS NULL OR u.STATUS IN ('ENABLE', '1'))
+          AND b.ORG_ID IN <foreach collection="orgIds" item="org" open="(" close=")" separator=",">#{org,jdbcType=VARCHAR}</foreach>
+        <if test="roleCodes != null and roleCodes.size() > 0">
+          AND EXISTS (SELECT 1 FROM PEACH_AUTH_PARTY ap JOIN PEACH_ROLE roleInfo ON roleInfo.ORG_ID = ap.ORG_ID AND roleInfo.ROLE_CODE = ap.ROLE_CODE
+              WHERE ap.ORG_ID = b.ORG_ID AND ap.PARTY_CODE = u.USER_CODE AND ap.PARTY_TYPE = 'USER'
+                AND COALESCE(ap.IS_DELETE, 0) = 0 AND COALESCE(roleInfo.IS_DELETE, 0) = 0
+                AND ap.ROLE_CODE IN <foreach collection="roleCodes" item="role" open="(" close=")" separator=",">#{role,jdbcType=VARCHAR}</foreach>)
+        </if>
+    </insert>
+    <select id="selectById" resultType="com.peach.setting.vo.NoticePublicationVO">
+        SELECT <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
+        WHERE p.ID = #{value,jdbcType=VARCHAR} AND COALESCE(p.IS_DELETE, 0) = 0
+    </select>
+    <select id="lockPublication" resultType="com.peach.setting.vo.NoticePublicationVO">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_NOTICE_PUBLICATION p
+        WHERE p.ID = #{value,jdbcType=VARCHAR} AND COALESCE(p.IS_DELETE, 0) = 0 FOR UPDATE
+    </select>
+    <select id="selectHistory" resultType="com.peach.setting.vo.NoticePublicationVO">
+        SELECT <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
+        WHERE p.NOTICE_ID = #{noticeId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND COALESCE(p.IS_DELETE, 0) = 0 ORDER BY p.VERSION DESC
+    </select>
+    <select id="selectLatest" resultType="com.peach.setting.vo.NoticePublicationVO">
+        SELECT <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
+        WHERE p.NOTICE_ID = #{noticeId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND COALESCE(p.IS_DELETE, 0) = 0 ORDER BY p.VERSION DESC LIMIT 1
+    </select>
+    <select id="selectInbox" resultType="com.peach.setting.vo.NoticePublicationVO">
+        SELECT <include refid="allColumnAlias"/>, r.READ_TIME as readTime
+        FROM PEACH_NOTICE_PUBLICATION p JOIN PEACH_NOTICE_RECIPIENT r ON r.PUBLICATION_ID = p.ID
+        WHERE r.USER_ID = #{userId,jdbcType=VARCHAR} AND r.ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND COALESCE(r.IS_DELETE, 0) = 0 AND <include refid="effective"/> AND <include refid="activeBinding"/>
+        <if test="readFlag != null and readFlag == 0">AND r.READ_TIME IS NULL</if>
+        <if test="readFlag != null and readFlag == 1">AND r.READ_TIME IS NOT NULL</if>
+        ORDER BY p.CREATED_TIME DESC, p.ID
+    </select>
+    <select id="recipientExists" resultType="int">
+        SELECT COUNT(*) FROM PEACH_NOTICE_RECIPIENT r JOIN PEACH_NOTICE_PUBLICATION p ON p.ID = r.PUBLICATION_ID
+        WHERE r.PUBLICATION_ID = #{publicationId,jdbcType=VARCHAR} AND r.USER_ID = #{userId,jdbcType=VARCHAR}
+          AND r.ORG_ID = #{orgId,jdbcType=VARCHAR} AND COALESCE(r.IS_DELETE, 0) = 0
+          AND <include refid="effective"/> AND <include refid="activeBinding"/>
+    </select>
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(*) FROM PEACH_NOTICE_RECIPIENT r JOIN PEACH_NOTICE_PUBLICATION p ON p.ID = r.PUBLICATION_ID
+        WHERE r.USER_ID = #{userId,jdbcType=VARCHAR} AND r.ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND r.READ_TIME IS NULL AND COALESCE(r.IS_DELETE, 0) = 0
+          AND <include refid="effective"/> AND <include refid="activeBinding"/>
+    </select>
+    <update id="markRead">
+        UPDATE PEACH_NOTICE_RECIPIENT SET READ_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+            MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'), MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        WHERE PUBLICATION_ID = #{publicationId,jdbcType=VARCHAR} AND USER_ID = #{userId,jdbcType=VARCHAR}
+          AND ORG_ID = #{orgId,jdbcType=VARCHAR} AND READ_TIME IS NULL AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <update id="revoke">
+        UPDATE PEACH_NOTICE_PUBLICATION SET PUBLISH_STATUS = 'REVOKED', MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+        WHERE ID = #{value,jdbcType=VARCHAR} AND PUBLISH_STATUS = 'PUBLISHED' AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <select id="selectRecipients" resultType="com.peach.setting.vo.NoticeRecipientVO">
+        SELECT r.PUBLICATION_ID as publicationId, r.ORG_ID as orgId, r.USER_ID as userId,
+               u.USER_NAME as userName, r.READ_TIME as readTime
+        FROM PEACH_NOTICE_RECIPIENT r LEFT JOIN PEACH_USER u ON u.USER_ID = r.USER_ID AND COALESCE(u.IS_DELETE, 0) = 0
+        WHERE r.PUBLICATION_ID = #{publicationId,jdbcType=VARCHAR} AND COALESCE(r.IS_DELETE, 0) = 0
+        <if test="orgId != null and orgId != ''">AND r.ORG_ID = #{orgId,jdbcType=VARCHAR}</if>
+        ORDER BY r.ORG_ID, r.USER_ID
+    </select>
+    <select id="selectPendingDelivery" resultType="com.peach.setting.vo.NoticeRecipientVO">
+        SELECT r.PUBLICATION_ID as publicationId, r.ORG_ID as orgId, r.USER_ID as userId, p.CREATOR_ID as creatorId,
+               CASE WHEN p.PUBLISH_STATUS = 'REVOKED' THEN 'NOTICE_REVOKED' ELSE 'NOTICE_PUBLISHED' END as eventType
+        FROM PEACH_NOTICE_RECIPIENT r JOIN PEACH_NOTICE_PUBLICATION p ON p.ID = r.PUBLICATION_ID
+        WHERE COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(p.IS_DELETE, 0) = 0
+          AND ((p.PUBLISH_STATUS = 'REVOKED' AND r.DELIVERY_STATUS != 'REVOKED')
+            OR (p.PUBLISH_STATUS = 'PUBLISHED' AND r.DELIVERY_STATUS = 'PENDING'
+                AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))))
+          AND (r.NEXT_DELIVERY_TIME IS NULL OR r.NEXT_DELIVERY_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+        ORDER BY COALESCE(r.NEXT_DELIVERY_TIME, r.CREATED_TIME), r.PUBLICATION_ID, r.ORG_ID, r.USER_ID LIMIT 100
+    </select>
+    <update id="markDelivered">
+        UPDATE PEACH_NOTICE_RECIPIENT SET DELIVERY_STATUS = CASE WHEN #{eventType,jdbcType=VARCHAR} = 'NOTICE_REVOKED' THEN 'REVOKED' ELSE 'SENT' END,
+            MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+        WHERE PUBLICATION_ID = #{publicationId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND USER_ID = #{userId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+          AND (DELIVERY_STATUS = 'PENDING' OR #{eventType,jdbcType=VARCHAR} = 'NOTICE_REVOKED')
+    </update>
+    <update id="markDeliveryFailure">
+        UPDATE PEACH_NOTICE_RECIPIENT SET DELIVERY_ATTEMPTS = DELIVERY_ATTEMPTS + 1,
+            NEXT_DELIVERY_TIME = DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 10 SECOND), '%Y-%m-%d %H:%i:%s')
+        WHERE PUBLICATION_ID = #{publicationId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND USER_ID = #{userId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+    </update>
+    <select id="selectBoundOrganizations" resultType="com.peach.setting.vo.SettingOptionVO">
+        SELECT o.ORG_ID as value, o.ORG_NAME as label, o.ORG_ID as orgId
+        FROM PEACH_USER_ORG b JOIN PEACH_ORGANIZATION o ON o.ORG_ID = b.ORG_ID
+        WHERE b.USER_ID = #{value,jdbcType=VARCHAR} AND (b.STATUS IS NULL OR b.STATUS IN ('ENABLE', '1')) AND (o.STATUS IS NULL OR o.STATUS IN ('ENABLE', '1'))
+          AND COALESCE(b.IS_DELETE, 0) = 0 AND COALESCE(o.IS_DELETE, 0) = 0 ORDER BY o.ORG_ID
+    </select>
+</mapper>

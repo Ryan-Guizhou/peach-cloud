@@ -31,7 +31,6 @@ import javax.sql.DataSource;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/24 15:17
- * @Description setting 服务启动类
  */
 @Slf4j
 @EnableCaching
@@ -48,14 +47,23 @@ public class PeachSettingApplication {
     }
 
 
+    /**
+     * 按数据源配置创建连接池，业务事务由 Spring 管理，独立 JDBC 写入保留默认提交语义。
+     * @param properties 数据源配置
+     * @return 配置服务共用连接池
+     */
     @Primary
     @Bean("dataSource")
     public DataSource dataSource(DataSourceProperties properties) {
-        // 禁止自动提交
-        properties.setAutoCommit(false);
         return new HikariDataSource(properties);
     }
 
+    /**
+     * 将配置服务和直接依赖的 Mapper XML 装配到同一数据源及事务上下文。
+     * @param dataSource 配置服务连接池
+     * @return 使用项目 MyBatis 配置的会话工厂
+     * @throws IOException Mapper 或 MyBatis 配置资源读取失败
+     */
     @Primary
     @Bean("mybatisSession")
     public SqlSessionFactoryBean sqlSessionFactoryBean(@Qualifier("dataSource") DataSource dataSource) throws IOException {

@@ -5,6 +5,16 @@ peach:
   scheduler:
     executor:
       jobs:
+        settingPublication:
+          schedule-type: FIXED_INTERVAL
+          interval-seconds: 5
+          time-zone: Asia/Shanghai
+          misfire-policy: SKIP
+          concurrency-policy: DISALLOW
+          timeout-ms: 30000
+          max-attempts: 3
+          retry-interval-seconds: 5
+          parameters-json: '{}'
         settingSchedulerDemo:
           schedule-type: FIXED_INTERVAL
           interval-seconds: 60

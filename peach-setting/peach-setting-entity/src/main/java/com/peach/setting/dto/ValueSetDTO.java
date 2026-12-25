@@ -15,9 +15,9 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 21:50
- * @Description 值集DTO
  */
 @Data
+@Schema(description = "公共值集来源维护命令")
 public class ValueSetDTO implements Serializable {
 
     @Serial
@@ -40,6 +40,10 @@ public class ValueSetDTO implements Serializable {
 
     @Schema(description = "来源类型")
     private String sourceType;
+
+    @jakarta.validation.constraints.Size(max = 64, groups = {com.peach.setting.common.enums.ValueSetGroup.InsertGroup.class, com.peach.setting.common.enums.ValueSetGroup.UpdatetGroup.class}, message = "Source code is too long")
+    @Schema(description = "引用字典编码或受控动态来源")
+    private String sourceCode;
 
     @Schema(description = "描述")
     private String description;

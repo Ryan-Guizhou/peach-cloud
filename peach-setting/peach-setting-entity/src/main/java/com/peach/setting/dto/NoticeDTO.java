@@ -15,9 +15,9 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 21:50
- * @Description 通知DTO
  */
 @Data
+@Schema(description = "公告草稿维护命令")
 public class NoticeDTO implements Serializable {
 
     @Serial
@@ -32,12 +32,30 @@ public class NoticeDTO implements Serializable {
     private String noticeCode;
 
     @Schema(description = "标题消息Key")
-    @NotBlank(groups = {NoticeGroup.InsertGroup.class}, message = "标题消息Key不能为空")
     private String titleMessageKey;
 
     @Schema(description = "内容消息Key")
-    @NotBlank(groups = {NoticeGroup.InsertGroup.class}, message = "内容消息Key不能为空")
     private String contentMessageKey;
+
+    @Schema(description = "简体中文标题；不传时沿用消息Key")
+    @jakarta.validation.constraints.Size(max = 200, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
+            message = "Notice title is too long")
+    private String titleZh;
+
+    @Schema(description = "简体中文正文")
+    @jakarta.validation.constraints.Size(max = 20000, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
+            message = "Notice content is too long")
+    private String contentZh;
+
+    @Schema(description = "英文标题")
+    @jakarta.validation.constraints.Size(max = 200, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
+            message = "Notice title is too long")
+    private String titleEn;
+
+    @Schema(description = "英文正文")
+    @jakarta.validation.constraints.Size(max = 20000, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
+            message = "Notice content is too long")
+    private String contentEn;
 
     @Schema(description = "通知类型")
     @NotBlank(groups = {NoticeGroup.InsertGroup.class}, message = "通知类型不能为空")

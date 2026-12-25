@@ -6,7 +6,6 @@ package com.peach.setting.common.enums;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:35
- * @Description setting 模块通用枚举接口
  */
 public interface SettingEnum {
 
@@ -66,7 +65,8 @@ public interface SettingEnum {
      */
     enum ValueSetSourceType implements SettingEnum {
         DICT("DICT", "字典"),
-        CUSTOM("CUSTOM", "自定义");
+        CUSTOM("CUSTOM", "自定义"),
+        DYNAMIC("DYNAMIC", "受控动态查询");
 
         private final String code;
         private final String value;
@@ -162,6 +162,8 @@ public interface SettingEnum {
         VALUE_SET("VALUE_SET", "值集文案"),
         ERROR("ERROR", "错误提示"),
         VALIDATION("VALIDATION", "校验提示"),
+        RESPONSE("RESPONSE", "响应提示"),
+        NOTICE_CONTENT("NOTICE_CONTENT", "公告内容"),
         BUTTON("BUTTON", "按钮文案"),
         TITLE("TITLE", "标题文案"),
         FIELD("FIELD", "字段文案"),
@@ -215,7 +217,7 @@ public interface SettingEnum {
     }
 
     /**
-     * SendStatus枚举。
+     * 站内消息从草稿、已发送到撤回的生命周期状态。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -244,7 +246,7 @@ public interface SettingEnum {
     }
 
     /**
-     * UsageScope枚举。
+     * 翻译资源的前端、后端与共用分发范围。
      *
      * @Author Mr Shu
      * @Version 1.0.0

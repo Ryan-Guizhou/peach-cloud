@@ -3,13 +3,13 @@ package com.peach.setting.service.impl;
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
+import com.peach.setting.service.support.PlatformSettings;
+import com.peach.setting.service.support.SettingVersionCache;
 
 import com.github.pagehelper.PageInfo;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.PageResult;
-import com.peach.common.audit.AuditContext;
 import com.peach.common.util.DateUtil;
-import com.peach.setting.common.enums.SettingConst;
 import com.peach.setting.dao.DictItemDao;
 import com.peach.setting.dao.DictTypeDao;
 import com.peach.setting.dto.DictItemDTO;
@@ -23,9 +23,6 @@ import com.peach.setting.vo.DictItemVO;
 import com.peach.setting.vo.DictTypeVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +34,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:50
- * @Description 字典服务实现
  */
 @Slf4j
 @Service
@@ -45,6 +41,8 @@ import java.util.List;
 public class DictServiceImpl implements IDictService {
 
     private final DictTypeDao dictTypeDao;
+
+    private final SettingVersionCache settingVersionCache;
 
     private final DictItemDao dictItemDao;
 
@@ -57,55 +55,64 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
     public DictTypeVO typeSelectById(String id) {
-        return dictTypeDao.selectById(id);
+        return settingVersionCache.read("dictTypeDao", id, DictTypeVO.class, () -> dictTypeDao.selectById(id));
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveType(DictTypeDTO data) {
         DictTypeDO dictTypeDO = new DictTypeDO();
         BeanUtils.copyProperties(data, dictTypeDO);
-        dictTypeDO.setId(UniqueIdFacade.nextId());
+        dictTypeDO.setId(UniqueIdFacade.generateUuid());
         dictTypeDO.fillCreateTime();
-        dictTypeDao.insert(dictTypeDO);
+        PlatformSettings.requireActor();
+        dictTypeDO.setOrgId(PlatformSettings.SCOPE);
+        if (dictTypeDO.getStatus() == null) {
+            dictTypeDO.setStatus(1);
+        }
+        PlatformSettings.persist(() -> dictTypeDao.insert(dictTypeDO));
+        settingVersionCache.changed();
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateType(DictTypeDTO data) {
         DictTypeDO dictTypeDO = new DictTypeDO();
         BeanUtils.copyProperties(data, dictTypeDO);
         dictTypeDO.setModifyTime(DateUtil.nowTime());
-        dictTypeDao.updateById(dictTypeDO);
+        var existing = dictTypeDao.selectById(dictTypeDO.getId());
+        if (existing == null) {
+            throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+        }
+        PlatformSettings.requireScope(existing.getOrgId());
+        dictTypeDO.setOrgId(PlatformSettings.SCOPE);
+        if (data.getDictCode() != null && !data.getDictCode().equals(existing.getDictCode())) {
+            throw new com.peach.common.exception.BusinessException("Dictionary code cannot be changed");
+        }
+        PlatformSettings.persist(() -> dictTypeDao.updateById(dictTypeDO));
+        settingVersionCache.changed();
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_TYPE, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteType(List<String> ids) {
         for (String id : ids) {
             DictTypeVO type = dictTypeDao.selectById(id);
             if (type != null && type.getDictCode() != null) {
+                protectBuiltIn(type.getDictCode());
                 dictItemDao.delByDictCode(type.getDictCode());
             }
         }
+        for (String id : ids) {
+            var existing = dictTypeDao.selectById(id);
+            if (existing == null) {
+                throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+            }
+            PlatformSettings.requireScope(existing.getOrgId());
+        }
         dictTypeDao.delByIds(ids);
+        settingVersionCache.changed();
     }
 
     @Override
@@ -117,43 +124,72 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", key = "'code:' + #dictCode", unless = "#result == null")
     public List<DictItemVO> itemListByDictCode(String dictCode) {
-        return dictItemDao.selectByDictCode(dictCode);
+        return settingVersionCache.readList("dictItemDao", dictCode, DictItemVO.class,
+                () -> dictItemDao.selectByDictCode(dictCode));
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
     public DictItemVO itemSelectById(String id) {
-        return dictItemDao.selectById(id);
+        return settingVersionCache.read("dictItemDao", id, DictItemVO.class, () -> dictItemDao.selectById(id));
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveItem(DictItemDTO data) {
+        DictTypeDO condition = new DictTypeDO();
+        condition.setDictCode(data.getDictCode());
+        if (dictTypeDao.select(condition).isEmpty()) {
+            throw new com.peach.common.exception.BusinessException("Dictionary was not found");
+        }
         DictItemDO dictItemDO = new DictItemDO();
         BeanUtils.copyProperties(data, dictItemDO);
-        dictItemDO.setId(UniqueIdFacade.nextId());
+        dictItemDO.setId(UniqueIdFacade.generateUuid());
         dictItemDO.fillCreateTime();
-        dictItemDao.insert(dictItemDO);
+        PlatformSettings.requireActor();
+        dictItemDO.setOrgId(PlatformSettings.SCOPE);
+        if (dictItemDO.getStatus() == null) {
+            dictItemDO.setStatus(1);
+        }
+        PlatformSettings.persist(() -> dictItemDao.insert(dictItemDO));
+        settingVersionCache.changed();
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateItem(DictItemDTO data) {
         DictItemDO dictItemDO = new DictItemDO();
         BeanUtils.copyProperties(data, dictItemDO);
         dictItemDO.setModifyTime(DateUtil.nowTime());
-        dictItemDao.update(dictItemDO);
+        var existing = dictItemDao.selectById(dictItemDO.getId());
+        if (existing == null) {
+            throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+        }
+        PlatformSettings.requireScope(existing.getOrgId());
+        dictItemDO.setOrgId(PlatformSettings.SCOPE);
+        if ((data.getItemCode() != null && !data.getItemCode().equals(existing.getItemCode()))
+                || (data.getDictCode() != null && !data.getDictCode().equals(existing.getDictCode()))) {
+            throw new com.peach.common.exception.BusinessException("Dictionary item identity cannot be changed");
+        }
+        PlatformSettings.persist(() -> dictItemDao.updateById(dictItemDO));
+        settingVersionCache.changed();
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_DICT_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteItem(List<String> ids) {
+        for (String id : ids) {
+            var existing = dictItemDao.selectById(id);
+            if (existing == null) {
+                throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+            }
+            PlatformSettings.requireScope(existing.getOrgId());
+        }
+        for (String id : ids) {
+            protectBuiltIn(dictItemDao.selectById(id).getDictCode());
+        }
         dictItemDao.delByIds(ids);
+        settingVersionCache.changed();
     }
 
     private void fillCurrentOrg(DictTypeQO qo) {
@@ -163,7 +199,18 @@ public class DictServiceImpl implements IDictService {
     private void fillCurrentOrg(DictItemQO qo) {
         qo.setOrgId(requireOrgId());
     }
+    /**
+     * 拒绝删除程序依赖的内置字典编码，其他字典仍由调用方验证范围。
+     * @param code 待验证的稳定业务编码
+     */
+    private void protectBuiltIn(String code) {
+        if (java.util.Set.of("BOOLEAN_FLAG", "NOTICE_TYPE", "PUBLISH_STATUS", "MESSAGE_TYPE", "FILE_STATUS",
+                "AUTH_STATUS", "SETTING_STATUS", "PARAM_TYPE", "SET_SOURCE", "TEXT_SCOPE", "TEXT_TYPE").contains(code)) {
+            throw new com.peach.common.exception.BusinessException("Built-in dictionary codes cannot be removed");
+        }
+    }
+
     private String requireOrgId() {
-        return AuditContext.requireOrgId();
+        return PlatformSettings.SCOPE;
     }
 }

@@ -1,0 +1,30 @@
+package com.peach.setting.dao;
+
+import com.peach.common.annoation.MybatisDao;
+
+/**
+ * 平台配置版本的事务读写入口。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/12/12 20:29
+ */
+@MybatisDao
+public interface SettingRevisionDao {
+    /**
+     * 读取当前已提交版本，初始化记录必须由迁移创建。
+     * @return 当前配置版本
+     */
+    long selectVersion();
+    /**
+     * 查询当前版本的持久发布状态。
+     * @return PENDING或PUBLISHED
+     */
+    String selectPublishStatus();
+    /** 在业务事务内推进版本并保留待发布标记。 */
+    void increaseVersion();
+    /**
+     * 标记已成功发布的版本，不覆盖更新版本的状态。
+     * @param version 本次完成发布的版本
+     */
+    void markPublished(long version);
+}

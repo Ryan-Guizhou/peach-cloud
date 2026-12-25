@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.setting.dao.SiteMessageDao">
+    <sql id="allColumn">
+        ID,                                               MESSAGE_CODE,                                     ORG_ID,                                           RECEIVER_ID,
+        TITLE_MESSAGE_KEY,                                CONTENT_MESSAGE_KEY,                              MESSAGE_TYPE,                                     SOURCE_TYPE,
+        SOURCE_CODE,                                      READ_FLAG,                                        SEND_STATUS,                                      CREATED_TIME,
+        CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
+    </sql>
+
+    <sql id="allColumnAlias">
+        ID as id,                                         MESSAGE_CODE as messageCode,                      ORG_ID as orgId,                                  RECEIVER_ID as receiverId,
+        TITLE_MESSAGE_KEY as titleMessageKey,             CONTENT_MESSAGE_KEY as contentMessageKey,         MESSAGE_TYPE as messageType,                      SOURCE_TYPE as sourceType,
+        SOURCE_CODE as sourceCode,                        READ_FLAG as readFlag,                            SEND_STATUS as sendStatus,                        CREATED_TIME as createdTime,
+        CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
+    </sql>
+
+    <sql id="allColumnValue">
+        #{id,jdbcType=VARCHAR},                           #{messageCode,jdbcType=VARCHAR},                  #{orgId,jdbcType=VARCHAR},                        #{receiverId,jdbcType=VARCHAR},
+        #{titleMessageKey,jdbcType=VARCHAR},              #{contentMessageKey,jdbcType=VARCHAR},            #{messageType,jdbcType=VARCHAR},                  #{sourceType,jdbcType=VARCHAR},
+        #{sourceCode,jdbcType=VARCHAR},                   #{readFlag,jdbcType=INTEGER},                     #{sendStatus,jdbcType=VARCHAR},                   #{createdTime,jdbcType=VARCHAR},
+        #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
+    </sql>
+
+    <sql id="itemAllColumnValue">
+        #{item.id,jdbcType=VARCHAR},                      #{item.messageCode,jdbcType=VARCHAR},             #{item.orgId,jdbcType=VARCHAR},                   #{item.receiverId,jdbcType=VARCHAR},
+        #{item.titleMessageKey,jdbcType=VARCHAR},         #{item.contentMessageKey,jdbcType=VARCHAR},       #{item.messageType,jdbcType=VARCHAR},             #{item.sourceType,jdbcType=VARCHAR},
+        #{item.sourceCode,jdbcType=VARCHAR},              #{item.readFlag,jdbcType=INTEGER},                #{item.sendStatus,jdbcType=VARCHAR},              #{item.createdTime,jdbcType=VARCHAR},
+        #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
+    </sql>
+
+    <sql id="allColumnSet">
+        <trim suffixOverrides=",">
+            <if test="messageCode != null">
+                MESSAGE_CODE = #{messageCode,jdbcType=VARCHAR},
+            </if>
+            <if test="receiverId != null">
+                RECEIVER_ID = #{receiverId,jdbcType=VARCHAR},
+            </if>
+            <if test="titleMessageKey != null">
+                TITLE_MESSAGE_KEY = #{titleMessageKey,jdbcType=VARCHAR},
+            </if>
+            <if test="contentMessageKey != null">
+                CONTENT_MESSAGE_KEY = #{contentMessageKey,jdbcType=VARCHAR},
+            </if>
+            <if test="messageType != null">
+                MESSAGE_TYPE = #{messageType,jdbcType=VARCHAR},
+            </if>
+            <if test="sourceType != null">
+                SOURCE_TYPE = #{sourceType,jdbcType=VARCHAR},
+            </if>
+            <if test="sourceCode != null">
+                SOURCE_CODE = #{sourceCode,jdbcType=VARCHAR},
+            </if>
+            <if test="readFlag != null">
+                READ_FLAG = #{readFlag,jdbcType=INTEGER},
+            </if>
+            <if test="sendStatus != null">
+                SEND_STATUS = #{sendStatus,jdbcType=VARCHAR},
+            </if>
+            <if test="createdTime != null">
+                CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
+            </if>
+            <if test="creatorId != null">
+                CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="modifyTime != null">
+                MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="modifierId != null">
+                MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="queryConditions">
+        <if test="id != null">
+            AND ID = #{id,jdbcType=VARCHAR}
+        </if>
+        <if test="messageCode != null">
+            AND MESSAGE_CODE = #{messageCode,jdbcType=VARCHAR}
+        </if>
+        <if test="receiverId != null">
+            AND RECEIVER_ID = #{receiverId,jdbcType=VARCHAR}
+        </if>
+        <if test="messageType != null">
+            AND MESSAGE_TYPE = #{messageType,jdbcType=VARCHAR}
+        </if>
+        <if test="sourceType != null">
+            AND SOURCE_TYPE = #{sourceType,jdbcType=VARCHAR}
+        </if>
+        <if test="sourceCode != null">
+            AND SOURCE_CODE = #{sourceCode,jdbcType=VARCHAR}
+        </if>
+        <if test="readFlag != null">
+            AND READ_FLAG = #{readFlag,jdbcType=INTEGER}
+        </if>
+        <if test="sendStatus != null">
+            AND SEND_STATUS = #{sendStatus,jdbcType=VARCHAR}
+        </if>
+    </sql>
+
+    <insert id="batchInsert" parameterType="com.peach.setting.entity.SiteMessageDO">
+        INSERT INTO PEACH_SITE_MESSAGE (
+            <include refid="allColumn"/>
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (<include refid="itemAllColumnValue"/>)
+        </foreach>
+    </insert>
+
+    <update id="updateById" parameterType="com.peach.setting.entity.SiteMessageDO">
+        UPDATE PEACH_SITE_MESSAGE
+        SET <include refid="allColumnSet"/>
+        WHERE ID = #{id,jdbcType=VARCHAR}
+          AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+    </update>
+
+    <update id="revokeBySourceCode">
+        UPDATE PEACH_SITE_MESSAGE
+        SET SEND_STATUS = 'REVOKED'
+        WHERE SOURCE_CODE = #{sourceCode,jdbcType=VARCHAR}
+          AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND SOURCE_TYPE = 'ANNOUNCEMENT'
+    </update>
+
+    <select id="selectReadableById" resultType="com.peach.setting.vo.SiteMessageVO">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_SITE_MESSAGE
+        WHERE ID = #{id,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND RECEIVER_ID = #{receiverId,jdbcType=VARCHAR} AND SEND_STATUS = 'SENT'
+        FOR UPDATE
+    </select>
+
+    <update id="markReadInScope">
+        UPDATE PEACH_SITE_MESSAGE
+        SET READ_FLAG = 1, MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+            MODIFIER_ID = #{receiverId,jdbcType=VARCHAR}
+        WHERE ID = #{id,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND RECEIVER_ID = #{receiverId,jdbcType=VARCHAR} AND SEND_STATUS = 'SENT'
+          AND COALESCE(READ_FLAG, 0) = 0
+    </update>
+
+    <select id="selectByQO" parameterType="com.peach.setting.qo.SiteMessageQO" resultType="com.peach.setting.vo.SiteMessageVO">
+        SELECT <include refid="allColumnAlias"/>
+        FROM PEACH_SITE_MESSAGE
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR}
+        <include refid="queryConditions"/>
+        ORDER BY READ_FLAG ASC, CREATED_TIME DESC
+    </select>
+</mapper>

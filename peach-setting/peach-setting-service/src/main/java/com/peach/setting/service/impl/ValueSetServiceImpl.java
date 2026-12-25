@@ -3,13 +3,13 @@ package com.peach.setting.service.impl;
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
+import com.peach.setting.service.support.PlatformSettings;
+import com.peach.setting.service.support.SettingVersionCache;
 
 import com.github.pagehelper.PageInfo;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.PageResult;
 import com.peach.common.util.DateUtil;
-import com.peach.common.audit.AuditContext;
-import com.peach.setting.common.enums.SettingConst;
 import com.peach.setting.dao.ValueSetDao;
 import com.peach.setting.dao.ValueSetItemDao;
 import com.peach.setting.dto.ValueSetDTO;
@@ -23,9 +23,6 @@ import com.peach.setting.vo.ValueSetItemVO;
 import com.peach.setting.vo.ValueSetVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +34,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:50
- * @Description 值集服务实现
  */
 @Slf4j
 @Service
@@ -46,7 +42,10 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     private final ValueSetDao valueSetDao;
 
+    private final SettingVersionCache settingVersionCache;
+
     private final ValueSetItemDao valueSetItemDao;
+    private final com.peach.setting.service.IQuickCodeService quickCodes;
 
     @Override
     public PageResult<ValueSetVO> pageList(ValueSetQO qo) {
@@ -57,47 +56,56 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_VALUE_SET, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
     public ValueSetVO selectById(String id) {
-        return valueSetDao.selectById(id);
+        return settingVersionCache.read("valueSetDao", id, ValueSetVO.class, () -> valueSetDao.selectById(id));
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void save(ValueSetDTO data) {
         ValueSetDO valueSetDO = new ValueSetDO();
         BeanUtils.copyProperties(data, valueSetDO);
-        valueSetDO.setId(UniqueIdFacade.nextId());
+        valueSetDO.setId(UniqueIdFacade.generateUuid());
         valueSetDO.fillCreateTime();
-        valueSetDao.insert(valueSetDO);
+        PlatformSettings.requireActor();
+        valueSetDO.setOrgId(PlatformSettings.SCOPE);
+        if (valueSetDO.getSourceType() == null) {
+            valueSetDO.setSourceType("CUSTOM");
+        }
+        if (valueSetDO.getStatus() == null) {
+            valueSetDO.setStatus(1);
+        }
+        validateDefinition(valueSetDO);
+        PlatformSettings.persist(() -> valueSetDao.insert(valueSetDO));
+        settingVersionCache.changed();
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(ValueSetDTO data) {
         ValueSetDO valueSetDO = new ValueSetDO();
         BeanUtils.copyProperties(data, valueSetDO);
         valueSetDO.setModifyTime(DateUtil.nowTime());
-        valueSetDao.updateById(valueSetDO);
+        var existing = valueSetDao.selectById(valueSetDO.getId());
+        if (existing == null) {
+            throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+        }
+        PlatformSettings.requireScope(existing.getOrgId());
+        valueSetDO.setOrgId(PlatformSettings.SCOPE);
+        valueSetDO.setValueSetCode(existing.getValueSetCode());
+        if (valueSetDO.getSourceType() == null) {
+            valueSetDO.setSourceType(existing.getSourceType());
+        }
+        if (valueSetDO.getSourceCode() == null) {
+            valueSetDO.setSourceCode(existing.getSourceCode());
+        }
+        validateDefinition(valueSetDO);
+        PlatformSettings.persist(() -> valueSetDao.updateById(valueSetDO));
+        settingVersionCache.changed();
     }
 
     @Override
-    @Caching(evict = {
-            @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET, cacheResolver = "settingCacheResolver", allEntries = true),
-            @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    })
-
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(List<String> ids) {
         for (String id : ids) {
             ValueSetVO valueSet = valueSetDao.selectById(id);
@@ -105,7 +113,15 @@ public class ValueSetServiceImpl implements IValueSetService {
                 valueSetItemDao.delByValueSetCode(valueSet.getValueSetCode());
             }
         }
+        for (String id : ids) {
+            var existing = valueSetDao.selectById(id);
+            if (existing == null) {
+                throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+            }
+            PlatformSettings.requireScope(existing.getOrgId());
+        }
         valueSetDao.delByIds(ids);
+        settingVersionCache.changed();
     }
 
     @Override
@@ -117,43 +133,78 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", key = "'code:' + #valueSetCode", unless = "#result == null")
     public List<ValueSetItemVO> itemListByValueSetCode(String valueSetCode) {
-        return valueSetItemDao.selectByValueSetCode(valueSetCode);
+        if ("AUTH_LOGIN_CONFIG".equals(valueSetCode)) {
+            return java.util.List.of("SYSTEM_NAME", "SYSTEM_DESCRIPTION", "ENCRYPTION_ALGORITHM", "CAPTCHA_ENABLED", "CAPTCHA_TYPE")
+                    .stream().map(code -> {
+                        ValueSetItemVO item = new ValueSetItemVO();
+                        item.setValueSetCode(valueSetCode);
+                        item.setItemCode(code);
+                        item.setItemValue(quickCodes.resolve("AUTH_LOGIN." + code, true));
+                        item.setStatus(1);
+                        return item;
+                    }).toList();
+        }
+        return settingVersionCache.readList("valueSetItemDao", valueSetCode, ValueSetItemVO.class,
+                () -> valueSetItemDao.selectByValueSetCode(valueSetCode));
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
     public ValueSetItemVO itemSelectById(String id) {
-        return valueSetItemDao.selectById(id);
+        return settingVersionCache.read("valueSetItemDao", id, ValueSetItemVO.class, () -> valueSetItemDao.selectById(id));
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveItem(ValueSetItemDTO data) {
+        requireCustomSource(data.getValueSetCode());
         ValueSetItemDO valueSetItemDO = new ValueSetItemDO();
         BeanUtils.copyProperties(data, valueSetItemDO);
-        valueSetItemDO.setId(UniqueIdFacade.nextId());
+        valueSetItemDO.setId(UniqueIdFacade.generateUuid());
         valueSetItemDO.fillCreateTime();
-        valueSetItemDao.insert(valueSetItemDO);
+        PlatformSettings.requireActor();
+        valueSetItemDO.setOrgId(PlatformSettings.SCOPE);
+        if (valueSetItemDO.getStatus() == null) {
+            valueSetItemDO.setStatus(1);
+        }
+        if (valueSetItemDO.getVisibleFlag() == null) {
+            valueSetItemDO.setVisibleFlag(1);
+        }
+        PlatformSettings.persist(() -> valueSetItemDao.insert(valueSetItemDO));
+        settingVersionCache.changed();
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateItem(ValueSetItemDTO data) {
         ValueSetItemDO valueSetItemDO = new ValueSetItemDO();
         BeanUtils.copyProperties(data, valueSetItemDO);
         valueSetItemDO.setModifyTime(DateUtil.nowTime());
-        valueSetItemDao.updateById(valueSetItemDO);
+        var existing = valueSetItemDao.selectById(valueSetItemDO.getId());
+        if (existing == null) {
+            throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+        }
+        PlatformSettings.requireScope(existing.getOrgId());
+        valueSetItemDO.setOrgId(PlatformSettings.SCOPE);
+        requireCustomSource(existing.getValueSetCode());
+        valueSetItemDO.setValueSetCode(existing.getValueSetCode());
+        valueSetItemDO.setItemCode(existing.getItemCode());
+        PlatformSettings.persist(() -> valueSetItemDao.updateById(valueSetItemDO));
+        settingVersionCache.changed();
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_VALUE_SET_ITEM, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteItem(List<String> ids) {
+        for (String id : ids) {
+            var existing = valueSetItemDao.selectById(id);
+            if (existing == null) {
+                throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+            }
+            PlatformSettings.requireScope(existing.getOrgId());
+        }
         valueSetItemDao.delByIds(ids);
+        settingVersionCache.changed();
     }
 
     private void fillCurrentOrg(ValueSetQO qo) {
@@ -163,8 +214,39 @@ public class ValueSetServiceImpl implements IValueSetService {
     private void fillCurrentOrg(ValueSetItemQO qo) {
         qo.setOrgId(requireOrgId());
     }
+    /**
+     * 确认值集为自定义静态来源，登录兼容值集不能继续维护静态参数。
+     * @param code 待验证的稳定业务编码
+     */
+    private void requireCustomSource(String code) {
+        ValueSetDO condition = new ValueSetDO();
+        condition.setValueSetCode(code);
+        var definitions = valueSetDao.select(condition);
+        if (definitions.size() != 1 || !"CUSTOM".equals(definitions.getFirst().getSourceType())
+                || "AUTH_LOGIN_CONFIG".equals(code)) {
+            throw new com.peach.common.exception.BusinessException("Only custom value sets accept static items");
+        }
+    }
+
+    /**
+     * 校验值集来源类型及其必要引用，只允许注册的动态来源。
+     * @param value 待验证的完整配置定义
+     */
+    private void validateDefinition(ValueSetDO value) {
+        if (value.getSourceType() == null || !java.util.Set.of("CUSTOM", "DICT", "DYNAMIC").contains(value.getSourceType())) {
+            throw new com.peach.common.exception.BusinessException("Invalid value set source type");
+        }
+        if ("DICT".equals(value.getSourceType()) && (value.getSourceCode() == null || value.getSourceCode().isBlank())) {
+            throw new com.peach.common.exception.BusinessException("Dictionary source is required");
+        }
+        if ("DYNAMIC".equals(value.getSourceType()) && (value.getSourceCode() == null
+                || !java.util.Set.of("ORGANIZATION", "ROLE", "USER").contains(value.getSourceCode()))) {
+            throw new com.peach.common.exception.BusinessException("Unsupported dynamic value source");
+        }
+    }
+
     private String requireOrgId() {
-        return AuditContext.requireOrgId();
+        return PlatformSettings.SCOPE;
     }
 }
 

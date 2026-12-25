@@ -9,16 +9,12 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.PageResult;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.util.DateUtil;
-import com.peach.redis.tool.RedisDao;
 import com.peach.common.audit.AuditContext;
-import com.peach.setting.common.enums.SettingConst;
-import com.peach.setting.common.enums.SettingEnum;
 import com.peach.setting.dao.NoticeDao;
 import com.peach.setting.dao.SiteMessageDao;
 import com.peach.setting.dto.NoticeDTO;
 import com.peach.setting.dto.NoticePublishDTO;
 import com.peach.setting.entity.NoticeDO;
-import com.peach.setting.entity.SiteMessageDO;
 import com.peach.setting.qo.NoticeQO;
 import com.peach.setting.qo.SiteMessageQO;
 import com.peach.setting.service.INoticeService;
@@ -26,13 +22,9 @@ import com.peach.setting.vo.NoticeVO;
 import com.peach.setting.vo.SiteMessageVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.text.MessageFormat;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,7 +34,6 @@ import java.util.Optional;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:50
- * @Description 公告服务实现
  */
 @Slf4j
 @Service
@@ -51,138 +42,126 @@ public class NoticeServiceImpl implements INoticeService {
 
     private final NoticeDao noticeDao;
 
+    private final NoticePublicationService publications;
+
+    private final NoticeContentService contentService;
+
     private final SiteMessageDao siteMessageDao;
 
-    private final RedisDao redisDao;
 
     @Override
     public PageResult<NoticeVO> noticePageList(NoticeQO qo) {
         fillCurrentOrg(qo);
         PageInfo<NoticeVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> noticeDao.selectByQO(qo));
+        pageInfo.getList().forEach(contentService::populate);
+        pageInfo.getList().forEach(publications::fillStatistics);
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
     }
 
     @Override
-    @Cacheable(cacheNames = SettingConst.CACHE_NOTICE, cacheResolver = "settingCacheResolver", key = "'id:' + #id", unless = "#result == null")
     public NoticeVO noticeSelectById(String id) {
-        return noticeDao.selectById(id);
+        NoticeVO value = noticeDao.selectById(id);
+        if (value == null || !AuditContext.requireOrgId().equals(value.getOrgId())) {
+            throw new com.peach.common.exception.BusinessException("Notice was not found");
+        }
+        contentService.populate(value);
+        return value;
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_NOTICE, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveNotice(NoticeDTO data) {
         NoticeDO noticeDO = new NoticeDO();
         BeanUtils.copyProperties(data, noticeDO);
-        noticeDO.setId(UniqueIdFacade.nextId());
+        noticeDO.setId(UniqueIdFacade.generateUuid());
         noticeDO.setReadCount(Optional.ofNullable(noticeDO.getReadCount()).orElse(PubCommonConst.LOGIC_FLASE));
-        noticeDO.setPublishStatus(Optional.ofNullable(noticeDO.getPublishStatus()).orElse(SettingEnum.PublishStatus.DRAFT.getCode()));
         noticeDO.setInboxEnabled(Optional.ofNullable(noticeDO.getInboxEnabled()).orElse(PubCommonConst.LOGIC_FLASE));
         noticeDO.fillCreateTime();
-        noticeDao.insert(noticeDO);
+        noticeDO.setOrgId(AuditContext.requireOrgId());
+        noticeDO.setPublishStatus("DRAFT");
+        contentService.apply(data, noticeDO);
+        com.peach.setting.service.support.PlatformSettings.persist(() -> noticeDao.insert(noticeDO));
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_NOTICE, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateNotice(NoticeDTO data) {
         NoticeDO noticeDO = new NoticeDO();
         BeanUtils.copyProperties(data, noticeDO);
+        var existing = publications.lockDraft(data.getId());
+        noticeDO.setOrgId(existing.getOrgId());
+        noticeDO.setPublishStatus("DRAFT");
+        noticeDO.setNoticeCode(existing.getNoticeCode());
+        noticeDO.setReadCount(existing.getReadCount());
+        contentService.apply(data, noticeDO);
         noticeDO.setModifyTime(DateUtil.nowTime());
-        noticeDao.updateById(noticeDO);
+        com.peach.setting.service.support.PlatformSettings.persist(() -> noticeDao.updateById(noticeDO));
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_NOTICE, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteNotice(List<String> ids) {
+        for (String id : ids) {
+            publications.lockDraft(id);
+            if (!publications.historyEmpty(id)) {
+                throw new com.peach.common.exception.BusinessException("Published notice history must be retained");
+            }
+        }
         noticeDao.delByIds(ids);
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_NOTICE, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void publishNotice(NoticePublishDTO data) {
-        NoticeVO db = noticeDao.selectById(data.getId());
-        if (db == null) {
-            log.info("Notice not found, noticeId={}", data.getId());
-            return;
-        }
-        NoticeDO update = new NoticeDO();
-        update.setId(db.getId());
-        update.setPublishStatus(SettingEnum.PublishStatus.PUBLISHED.getCode());
-        update.fillModifyTime("");
-        noticeDao.updateById(update);
-        if (!PubCommonConst.LOGIC_TRUE.equals(db.getInboxEnabled()) || org.springframework.util.CollectionUtils.isEmpty(db.getReceiverIdList())) {
-            log.info("Site message sync skipped because notice is unchanged");
-            return;
-        }
-        List<SiteMessageDO> list = new ArrayList<>();
-        for (String receiverId : data.getReceiverIdList()) {
-            SiteMessageDO message = new SiteMessageDO();
-            message.setId(UniqueIdFacade.nextId());
-            message.setMessageCode(UniqueIdFacade.nextId());
-            message.setReceiverId(receiverId);
-            message.setTitleMessageKey(db.getTitleMessageKey());
-            message.setContentMessageKey(db.getContentMessageKey());
-            message.setMessageType(SettingEnum.MessageType.ANNOUNCEMENT.getCode());
-            message.setSourceType(SettingEnum.MessageSourceType.ANNOUNCEMENT.getCode());
-            message.setSourceCode(db.getNoticeCode());
-            message.setReadFlag(PubCommonConst.LOGIC_FLASE);
-            message.setSendStatus(SettingEnum.SendStatus.SENT.getCode());
-            message.fillCreateTime();
-            message.fillOrg(db.getOrgId());
-            list.add(message);
-        }
-        if (!list.isEmpty()) {
-            siteMessageDao.batchInsert(list);
-        }
+        publications.publish(data);
     }
 
     @Override
-    @CacheEvict(cacheNames = SettingConst.CACHE_NOTICE, cacheResolver = "settingCacheResolver", allEntries = true)
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void revokeNotice(String id) {
-        NoticeVO db = noticeDao.selectById(id);
-        if (db == null) {
-            log.info("Notice not found, revoke skipped, noticeId={}", id);
-            return;
-        }
-        NoticeDO update = new NoticeDO();
-        update.setId(id);
-        update.setPublishStatus(SettingEnum.PublishStatus.REVOKED.getCode());
-        update.setModifyTime(DateUtil.nowTime());
-        noticeDao.updateById(update);
-        siteMessageDao.revokeBySourceCode(db.getNoticeCode());
+        publications.revoke(id);
+        var notice = noticeSelectById(id);
+        siteMessageDao.revokeBySourceCode(notice.getNoticeCode(), AuditContext.requireOrgId());
     }
 
     @Override
     public void markNoticeRead(String noticeCode, String userId) {
-        String pendingKey = MessageFormat.format(SettingConst.NOTICE_READ_PENDING_KEY_PREFIX,noticeCode,userId);
-        boolean exists = redisDao.existsKey(pendingKey);
-        redisDao.vSet(pendingKey, DateUtil.nowTime(), SettingConst.NOTICE_READ_PENDING_EXPIRE_SECONDS);
-        if (!exists) {
-            redisDao.lRightPush(SettingConst.NOTICE_READ_PENDING_LIST, pendingKey);
+        String actor = AuditContext.currentUserId().orElseThrow(() -> new com.peach.common.exception.BusinessException("Login context is missing"));
+        if (!actor.equals(userId)) {
+            throw new com.peach.common.exception.BusinessException("Cannot mark another user's notice as read");
         }
+        NoticeQO query = new NoticeQO();
+        query.setOrgId(AuditContext.requireOrgId());
+        query.setNoticeCode(noticeCode);
+        var notices = noticeDao.selectByQO(query);
+        if (notices.size() != 1) {
+            throw new com.peach.common.exception.BusinessException("Notice was not found");
+        }
+        publications.read(publications.latestPublicationId(notices.getFirst().getId()));
     }
 
     @Override
     public PageResult<SiteMessageVO> siteMessagePageList(SiteMessageQO qo) {
         fillCurrentOrg(qo);
+        qo.setReceiverId(AuditContext.currentUserId().orElseThrow(() ->
+                new com.peach.common.exception.BusinessException("Login context is missing")));
+        qo.setSendStatus("SENT");
         PageInfo<SiteMessageVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> siteMessageDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void markSiteMessageRead(String id) {
-        SiteMessageDO update = new SiteMessageDO();
-        update.setId(id);
-        update.setReadFlag(PubCommonConst.LOGIC_TRUE);
-        update.setModifyTime(DateUtil.nowTime());
-        siteMessageDao.updateById(update);
+        String orgId = AuditContext.requireOrgId();
+        String userId = AuditContext.currentUserId().orElseThrow(() ->
+                new com.peach.common.exception.BusinessException("Login context is missing"));
+        if (siteMessageDao.selectReadableById(id, orgId, userId) == null) {
+            throw new com.peach.common.exception.BusinessException("Message is unavailable");
+        }
+        siteMessageDao.markReadInScope(id, orgId, userId);
     }
 
     private void fillCurrentOrg(NoticeQO qo) {

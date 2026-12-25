@@ -1,0 +1,63 @@
+package com.peach.setting.entity;
+
+import com.peach.common.PeachDO;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/**
+ * 保存全平台业务参数定义、类型约束与公开读取边界。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/12/12 20:32
+ */
+@Data
+@Entity
+@Schema(description = "平台业务参数")
+@Table(name = "PEACH_QUICK_CODE")
+@EqualsAndHashCode(callSuper = true)
+public class QuickCodeDO extends PeachDO implements java.io.Serializable {
+    @java.io.Serial
+    private static final long serialVersionUID = 633183471649802751L;
+    @Id
+    @Column(name = "ID")
+    @Schema(description = "主键")
+    private String id;
+    @Column(name = "CODE")
+    @Schema(description = "参数编码")
+    private String code;
+    @Column(name = "NAME")
+    @Schema(description = "参数名称")
+    private String name;
+    @Column(name = "MODULE_CODE")
+    @Schema(description = "模块分类")
+    private String moduleCode;
+    @Column(name = "VALUE_TYPE")
+    @Schema(description = "值类型")
+    private String valueType;
+    @Schema(description = "参数值")
+    @Column(name = "PARAM_VALUE")
+    private String value;
+    @Schema(description = "默认值")
+    @Column(name = "DEFAULT_VALUE")
+    private String defaultValue;
+    @Column(name = "MIN_VALUE")
+    @Schema(description = "最小值")
+    private java.math.BigDecimal minValue;
+    @Column(name = "MAX_VALUE")
+    @Schema(description = "最大值")
+    private java.math.BigDecimal maxValue;
+    @Column(name = "PUBLIC_FLAG")
+    @Schema(description = "公开读取")
+    private Integer publicFlag;
+    @Column(name = "STATUS")
+    @Schema(description = "启用状态")
+    private Integer status;
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete;
+}

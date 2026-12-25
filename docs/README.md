@@ -4,6 +4,7 @@
 
 | 文档 | 内容 |
 | --- | --- |
+| [平台公共配置与公告](platform-settings-guide.md) | 字典、值集、快码职责，版本发布、多语言、公告阅读撤回与双栈白名单 |
 | [JSR 校验手册](jsr-validation-guide.md) | Jakarta Validation 的分组、级联、方法校验和项目入口 |
 | [虚拟线程](virtual-thread-guide.md) | 双容量、Permit、取消、关闭和全量配置 |
 | [RocketMQ](rocket-guide.md) | 发送、消费、幂等、Outbox 和事务消息 |

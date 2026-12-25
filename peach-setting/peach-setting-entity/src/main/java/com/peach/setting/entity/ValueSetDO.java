@@ -19,7 +19,6 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:30
- * @Description 值集配置
  */
 @Data
 @Entity
@@ -27,6 +26,10 @@ import java.io.Serializable;
 @Schema(description = "值集配置")
 @EqualsAndHashCode(callSuper = true)
 public class ValueSetDO extends PeachDO implements Serializable {
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
 
     @Serial
     private static final long serialVersionUID = 4948885074393894847L;
@@ -55,6 +58,10 @@ public class ValueSetDO extends PeachDO implements Serializable {
     @Column(name = "SOURCE_TYPE")
     @Schema(description = "来源类型")
     private String sourceType;
+
+    @Column(name = "SOURCE_CODE")
+    @Schema(description = "引用字典编码或受控动态来源")
+    private String sourceCode;
 
     @Column(name = "DESCRIPTION")
     @Schema(description = "描述")

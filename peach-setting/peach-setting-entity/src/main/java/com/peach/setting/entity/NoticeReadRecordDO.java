@@ -19,7 +19,6 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:30
- * @Description 通知阅读记录
  */
 @Data
 @Entity
@@ -51,4 +50,8 @@ public class NoticeReadRecordDO extends PeachDO implements Serializable {
     @Column(name = "READ_TIME")
     @Schema(description = "阅读时间")
     private String readTime;
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
 }

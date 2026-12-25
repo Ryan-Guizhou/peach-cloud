@@ -4,51 +4,51 @@
     <sql id="allColumn">
         ID,                                               IP_ADDRESS,                                       IP_DESC,                                          STATUS,
         ORG_ID,                                           CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
-        MODIFIER_ID
+        MODIFIER_ID,                                      IS_DELETE
     </sql>
 
     <sql id="allColumnAlias">
         ID as id,                                         IP_ADDRESS as ipAddress,                          IP_DESC as ipDesc,                                STATUS as status,
         ORG_ID as orgId,                                  CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
-        MODIFIER_ID as modifierId
+        MODIFIER_ID as modifierId,                        IS_DELETE as isDelete
     </sql>
 
     <sql id="allColumnValue">
         #{id,jdbcType=VARCHAR},                           #{ipAddress,jdbcType=VARCHAR},                    #{ipDesc,jdbcType=VARCHAR},                       #{status,jdbcType=INTEGER},
         #{orgId,jdbcType=VARCHAR},                        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
-        #{modifierId,jdbcType=VARCHAR}
+        #{modifierId,jdbcType=VARCHAR},                   #{isDelete,jdbcType=INTEGER}
     </sql>
 
     <sql id="itemAllColumnValue">
         #{item.id,jdbcType=VARCHAR},                      #{item.ipAddress,jdbcType=VARCHAR},               #{item.ipDesc,jdbcType=VARCHAR},                  #{item.status,jdbcType=INTEGER},
         #{item.orgId,jdbcType=VARCHAR},                   #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
-        #{item.modifierId,jdbcType=VARCHAR}
+        #{item.modifierId,jdbcType=VARCHAR},              #{item.isDelete,jdbcType=INTEGER}
     </sql>
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="ipAddress != null and ipAddress != ''">
+            <if test="ipAddress != null">
                 IP_ADDRESS = #{ipAddress,jdbcType=VARCHAR},
             </if>
-            <if test="ipDesc != null and ipDesc != ''">
+            <if test="ipDesc != null">
                 IP_DESC = #{ipDesc,jdbcType=VARCHAR},
             </if>
             <if test="status != null">
                 STATUS = #{status,jdbcType=INTEGER},
             </if>
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -56,28 +56,28 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="ipAddress != null and ipAddress != ''">
+            <if test="ipAddress != null">
                 IP_ADDRESS,
             </if>
-            <if test="ipDesc != null and ipDesc != ''">
+            <if test="ipDesc != null">
                 IP_DESC,
             </if>
             <if test="status != null">
                 STATUS,
             </if>
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID,
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME,
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID,
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME,
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID,
             </if>
         </trim>
@@ -85,28 +85,28 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="ipAddress != null and ipAddress != ''">
+            <if test="ipAddress != null">
                 #{ipAddress,jdbcType=VARCHAR},
             </if>
-            <if test="ipDesc != null and ipDesc != ''">
+            <if test="ipDesc != null">
                 #{ipDesc,jdbcType=VARCHAR},
             </if>
             <if test="status != null">
                 #{status,jdbcType=INTEGER},
             </if>
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -163,48 +163,50 @@
         UPDATE PEACH_IP_WHITELIST SET
             <include refid="allColumnSet" />
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_IP_WHITELIST
-        WHERE ID = #{value,jdbcType=VARCHAR}
-    </delete>
+    <update id="delById" parameterType="string">
+        UPDATE PEACH_IP_WHITELIST SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID = #{value,jdbcType=VARCHAR}
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_IP_WHITELIST
-        WHERE ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        UPDATE PEACH_IP_WHITELIST SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.setting.entity.IpWhitelistDO">
-        DELETE FROM PEACH_IP_WHITELIST
+    <update id="del" parameterType="com.peach.setting.entity.IpWhitelistDO">
+        UPDATE PEACH_IP_WHITELIST SET IS_DELETE = 1
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
     <update id="updateById" parameterType="com.peach.setting.entity.IpWhitelistDO">
         UPDATE PEACH_IP_WHITELIST SET
             <include refid="allColumnSet" />
-        WHERE ID =                                        #{id,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID =                                        #{id,jdbcType=VARCHAR}
     </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.IpWhitelistVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_IP_WHITELIST
-        WHERE ID = #{value,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID = #{value,jdbcType=VARCHAR}
     </select>
 
     <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.vo.IpWhitelistVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_IP_WHITELIST
-        WHERE ID IN
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
@@ -215,6 +217,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_IP_WHITELIST
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -223,6 +226,7 @@
         SELECT COUNT(1)
         FROM PEACH_IP_WHITELIST
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -251,6 +255,7 @@
             <include refid="allColumnAlias" />
         FROM PEACH_IP_WHITELIST
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="queryColumnCond" />
         </where>
         ORDER BY MODIFY_TIME DESC, CREATED_TIME DESC
@@ -260,6 +265,6 @@
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_IP_WHITELIST
-        WHERE STATUS = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1
     </select>
 </mapper>

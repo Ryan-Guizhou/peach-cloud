@@ -34,7 +34,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/29 20:51
- * @Description 值集管理接口
  */
 @Slf4j
 @Validated
@@ -43,6 +42,13 @@ import java.util.List;
 @Tag(name = "值集管理接口", description = "值集管理接口")
 @RequiredArgsConstructor
 public class ValueSetController {
+    private final com.peach.setting.service.impl.ValueSetResolver resolver;
+
+    /** 按值集定义解析分页候选。 */
+    @PostMapping("/resolve")
+    public Response resolve(@Validated @RequestBody com.peach.setting.qo.ValueSetResolveQO query) {
+        return Response.success(resolver.resolve(query));
+    }
 
     private final IValueSetService valueSetService;
 

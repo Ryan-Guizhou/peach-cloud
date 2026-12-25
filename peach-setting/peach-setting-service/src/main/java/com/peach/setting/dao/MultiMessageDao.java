@@ -15,7 +15,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:00
- * @Description 多语言消息数据访问接口
  */
 @MybatisDao
 public interface MultiMessageDao extends PeachDao<MultiMessageDO, MulitMessageVO> {
@@ -35,4 +34,10 @@ public interface MultiMessageDao extends PeachDao<MultiMessageDO, MulitMessageVO
      * @return 多语言消息视图对象列表
      */
     List<MulitMessageVO> selectByMessageKey(@Param("messageKey") String messageKey);
+
+    /**
+     * 查询公共语言包资源，排除公告正文等独立内容。
+     * @return 当前可发布的启用资源，最多返回上限加一条以便检测超限
+     */
+    List<MulitMessageVO> selectPublishedResources();
 }

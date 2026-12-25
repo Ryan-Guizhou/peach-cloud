@@ -5,21 +5,21 @@
         ID,                                               DICT_CODE,                                        ORG_ID,                                           ITEM_CODE,
         ITEM_VALUE,                                       SORT_ORDER,                                       MESSAGE_KEY,                                      EXTRA_JSON,
         STATUS,                                           CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
-        MODIFIER_ID
+        MODIFIER_ID,                                      IS_DELETE
     </sql>
 
     <sql id="allColumnAlias">
         ID as id,                                         DICT_CODE as dictCode,                            ORG_ID as orgId,                                  ITEM_CODE as itemCode,
         ITEM_VALUE as itemValue,                          SORT_ORDER as sortOrder,                          MESSAGE_KEY as messageKey,                        EXTRA_JSON as extraJson,
         STATUS as status,                                 CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
-        MODIFIER_ID as modifierId
+        MODIFIER_ID as modifierId,                        IS_DELETE as isDelete
     </sql>
 
     <sql id="allColumnValue">
         #{id,jdbcType=VARCHAR},                           #{dictCode,jdbcType=VARCHAR},                     #{orgId,jdbcType=VARCHAR},                        #{itemCode,jdbcType=VARCHAR},
         #{itemValue,jdbcType=VARCHAR},                    #{sortOrder,jdbcType=INTEGER},                    #{messageKey,jdbcType=VARCHAR},                   #{extraJson,jdbcType=VARCHAR},
         #{status,jdbcType=INTEGER},                       #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
-        #{modifierId,jdbcType=VARCHAR}
+        #{modifierId,jdbcType=VARCHAR},                   #{isDelete,jdbcType=INTEGER}
     </sql>
 
 
@@ -27,45 +27,45 @@
         #{item.id,jdbcType=VARCHAR},                      #{item.dictCode,jdbcType=VARCHAR},                #{item.orgId,jdbcType=VARCHAR},                   #{item.itemCode,jdbcType=VARCHAR},
         #{item.itemValue,jdbcType=VARCHAR},               #{item.sortOrder,jdbcType=INTEGER},               #{item.messageKey,jdbcType=VARCHAR},              #{item.extraJson,jdbcType=VARCHAR},
         #{item.status,jdbcType=INTEGER},                  #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
-        #{item.modifierId,jdbcType=VARCHAR}
+        #{item.modifierId,jdbcType=VARCHAR},              #{item.isDelete,jdbcType=INTEGER}
     </sql>
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="dictCode != null and dictCode != ''">
+            <if test="dictCode != null">
                 DICT_CODE = #{dictCode,jdbcType=VARCHAR},
             </if>
-            <if test="itemCode != null and itemCode != ''">
+            <if test="itemCode != null">
                 ITEM_CODE = #{itemCode,jdbcType=VARCHAR},
             </if>
-            <if test="itemValue != null and itemValue != ''">
+            <if test="itemValue != null">
                 ITEM_VALUE = #{itemValue,jdbcType=VARCHAR},
             </if>
             <if test="sortOrder != null">
                 SORT_ORDER = #{sortOrder,jdbcType=INTEGER},
             </if>
-            <if test="messageKey != null and messageKey != ''">
+            <if test="messageKey != null">
                 MESSAGE_KEY = #{messageKey,jdbcType=VARCHAR},
             </if>
-            <if test="extraJson != null and extraJson != ''">
+            <if test="extraJson != null">
                 EXTRA_JSON = #{extraJson,jdbcType=VARCHAR},
             </if>
             <if test="status != null">
                 STATUS = #{status,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -73,37 +73,37 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="dictCode != null and dictCode != ''">
+            <if test="dictCode != null">
                 DICT_CODE,
             </if>
-            <if test="itemCode != null and itemCode != ''">
+            <if test="itemCode != null">
                 ITEM_CODE,
             </if>
-            <if test="itemValue != null and itemValue != ''">
+            <if test="itemValue != null">
                 ITEM_VALUE,
             </if>
             <if test="sortOrder != null">
                 SORT_ORDER,
             </if>
-            <if test="messageKey != null and messageKey != ''">
+            <if test="messageKey != null">
                 MESSAGE_KEY,
             </if>
-            <if test="extraJson != null and extraJson != ''">
+            <if test="extraJson != null">
                 EXTRA_JSON,
             </if>
             <if test="status != null">
                 STATUS,
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME,
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID,
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME,
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID,
             </if>
         </trim>
@@ -111,37 +111,37 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="dictCode != null and dictCode != ''">
+            <if test="dictCode != null">
                 #{dictCode,jdbcType=VARCHAR},
             </if>
-            <if test="itemCode != null and itemCode != ''">
+            <if test="itemCode != null">
                 #{itemCode,jdbcType=VARCHAR},
             </if>
-            <if test="itemValue != null and itemValue != ''">
+            <if test="itemValue != null">
                 #{itemValue,jdbcType=VARCHAR},
             </if>
             <if test="sortOrder != null">
                 #{sortOrder,jdbcType=INTEGER},
             </if>
-            <if test="messageKey != null and messageKey != ''">
+            <if test="messageKey != null">
                 #{messageKey,jdbcType=VARCHAR},
             </if>
-            <if test="extraJson != null and extraJson != ''">
+            <if test="extraJson != null">
                 #{extraJson,jdbcType=VARCHAR},
             </if>
             <if test="status != null">
                 #{status,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -210,63 +210,69 @@
         UPDATE PEACH_DICT_ITEM SET
             <include refid="allColumnSet" />
         <where>
+            COALESCE(IS_DELETE, 0) = 0
+            AND ORG_ID = 'PLATFORM'
             <include refid="allColumnCond" />
         </where>
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_DICT_ITEM
-        WHERE ID = #{value,jdbcType=VARCHAR}
-    </delete>
+    <update id="delById" parameterType="string">
+        UPDATE PEACH_DICT_ITEM SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID = #{value,jdbcType=VARCHAR}
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_DICT_ITEM
-        WHERE ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        UPDATE PEACH_DICT_ITEM SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.setting.entity.DictItemDO">
-        DELETE FROM PEACH_DICT_ITEM
+    <update id="del" parameterType="com.peach.setting.entity.DictItemDO">
+        UPDATE PEACH_DICT_ITEM SET IS_DELETE = 1
         <where>
+            COALESCE(IS_DELETE, 0) = 0
+            AND ORG_ID = 'PLATFORM'
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
-    <delete id="delByDictCode" parameterType="java.lang.String">
-        DELETE FROM PEACH_DICT_ITEM
-        WHERE DICT_CODE = #{dictCode,jdbcType=VARCHAR}
-    </delete>
+    <update id="delByDictCode" parameterType="java.lang.String">
+        UPDATE PEACH_DICT_ITEM SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND DICT_CODE = #{dictCode,jdbcType=VARCHAR}
+    </update>
 
     <update id="updateById" parameterType="com.peach.setting.entity.DictItemDO">
         UPDATE PEACH_DICT_ITEM SET
             <include refid="allColumnSet" />
-        WHERE ID =                                        #{id,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID =                                        #{id,jdbcType=VARCHAR}
     </update>
 
-    <select id="selectById" parameterType="string" resultType="com.peach.setting.entity.DictItemDO">
+    <select id="selectById" parameterType="string" resultType="com.peach.setting.vo.DictItemVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_DICT_ITEM
-        WHERE ID = #{value,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID = #{value,jdbcType=VARCHAR}
     </select>
 
-    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.entity.DictItemDO">
+    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.setting.vo.DictItemVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_DICT_ITEM
-        WHERE ID IN
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
     </select>
 
-    <select id="select" parameterType="com.peach.setting.entity.DictItemDO" resultType="com.peach.setting.entity.DictItemDO">
+    <select id="select" parameterType="com.peach.setting.entity.DictItemDO" resultType="com.peach.setting.vo.DictItemVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_DICT_ITEM
         <where>
+            COALESCE(IS_DELETE, 0) = 0
+            AND ORG_ID = 'PLATFORM'
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -275,6 +281,8 @@
         SELECT COUNT(1)
         FROM PEACH_DICT_ITEM
         <where>
+            COALESCE(IS_DELETE, 0) = 0
+            AND ORG_ID = 'PLATFORM'
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -284,6 +292,8 @@
         <include refid="allColumnAlias" />
         FROM PEACH_DICT_ITEM
         <where>
+            COALESCE(IS_DELETE, 0) = 0
+            AND ORG_ID = 'PLATFORM'
             <if test="orgId != null and orgId != ''">
                 AND ORG_ID = #{orgId,jdbcType=VARCHAR}
             </if>
@@ -298,7 +308,9 @@
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_DICT_ITEM
-        WHERE DICT_CODE = #{dictCode,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1 AND DICT_CODE = #{dictCode,jdbcType=VARCHAR}
+          AND EXISTS (SELECT 1 FROM PEACH_DICT_TYPE t WHERE t.DICT_CODE = #{dictCode,jdbcType=VARCHAR}
+                      AND t.ORG_ID = 'PLATFORM' AND t.STATUS = 1 AND COALESCE(t.IS_DELETE, 0) = 0)
         ORDER BY SORT_ORDER ASC, MODIFY_TIME DESC
     </select>
 </mapper>

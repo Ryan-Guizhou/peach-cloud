@@ -1,0 +1,49 @@
+package com.peach.setting.service;
+
+import com.peach.common.PageResult;
+import com.peach.setting.dto.QuickCodeDTO;
+import com.peach.setting.qo.QuickCodeQO;
+import com.peach.setting.vo.QuickCodeVO;
+
+/**
+ * 提供业务参数维护与受控读取，保持稳定编码和发布版本。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/12/12 20:33
+ */
+public interface IQuickCodeService {
+    /**
+     * 分页查询管理员可维护的参数，非法分页拒绝执行。
+     * @param query 模块和关键词条件
+     * @return 参数分页视图
+     */
+    PageResult<QuickCodeVO> pageList(QuickCodeQO query);
+    /**
+     * 查询未删除参数，不存在时抛出业务异常。
+     * @param id 参数ID
+     * @return 参数视图
+     */
+    QuickCodeVO selectById(String id);
+    /**
+     * 新增有类型约束的参数，唯一冲突或发布失败传播给调用方。
+     * @param command 新增命令
+     */
+    void add(QuickCodeDTO command);
+    /**
+     * 修改参数并发布新版本，稳定编码保持不变。
+     * @param command 更新命令
+     */
+    void update(QuickCodeDTO command);
+    /**
+     * 逻辑删除参数，内置安全与登录参数禁止删除。
+     * @param id 参数ID
+     */
+    void delById(String id);
+    /**
+     * 按当前版本读取启用参数，不可用时抛出业务异常。
+     * @param code 参数编码
+     * @param publicOnly 是否只允许公开读取项
+     * @return 参数值，未配置当前值时使用默认值
+     */
+    String resolve(String code, boolean publicOnly);
+}

@@ -1,0 +1,37 @@
+package com.peach.setting.qo;
+
+import com.peach.common.PeachEntity;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+/**
+ * 公告分发候选的受控分页查询，机构仍由服务端验证授权范围。
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/12/13 02:11
+ */
+@Data
+@EqualsAndHashCode(callSuper = true)
+@Schema(description = "公告分发候选分页条件")
+public class SettingOptionQO extends PeachEntity implements java.io.Serializable {
+    @java.io.Serial
+    private static final long serialVersionUID = 4867262132419701051L;
+
+    @Schema(description = "候选类型")
+    @NotBlank(message = "Option kind is required")
+    @Pattern(regexp = "ROLE|USER", message = "Unsupported option kind")
+    private String kind;
+
+    @Schema(description = "待验证的目标机构ID")
+    @NotBlank(message = "Organization is required")
+    @Size(max = 32, message = "Organization id is too long")
+    private String orgId;
+
+    @Schema(description = "角色或用户检索词")
+    @Size(max = 100, message = "Option keyword is too long")
+    private String keyword;
+}

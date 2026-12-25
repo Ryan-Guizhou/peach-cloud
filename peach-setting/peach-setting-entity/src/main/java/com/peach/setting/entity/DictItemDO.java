@@ -19,7 +19,6 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:30
- * @Description 字典项
  */
 @Data
 @Entity
@@ -27,6 +26,10 @@ import java.io.Serializable;
 @Schema(description = "字典项")
 @EqualsAndHashCode(callSuper = true)
 public class DictItemDO extends PeachDO implements Serializable {
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
 
     @Serial
     private static final long serialVersionUID = -2618271816071584335L;
