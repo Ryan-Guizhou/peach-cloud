@@ -2,7 +2,7 @@ package com.peach.monitor.service.impl;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.lang.Nullable;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
 import com.peach.monitor.entity.monitor.MonitorSnapshotDTO;
 import com.peach.monitor.service.IMonitorRuntimeService;
 import org.springframework.beans.factory.ObjectProvider;
@@ -21,15 +21,16 @@ import java.lang.management.ThreadMXBean;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URI;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
-import java.sql.Statement;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
-@Service
-@RequiredArgsConstructor
 /**
  * 监控Runtime服务实现类。
  *
@@ -37,37 +38,55 @@ import java.util.Map;
  * @Version 1.0.0
  * @CreateTime 2026/3/20 16:58
  */
-
+@Service
+@RequiredArgsConstructor
 public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
 
-    private static final String JSON_KEY_ADDRESS = "address";
-
-    private static final String JSON_KEY_MESSAGE = "message";
-
-    private static final String STATUS_NOT_CONFIGURED = "not_configured";
-
-    private static final String JSON_KEY_STATUS = "status";
-
-    private static final String JSON_KEY_ERROR = "error";
-
-
     private final Environment environment;
-
     private final ObjectProvider<DataSource> dataSourceProvider;
-
     private final ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider;
+    private final ObjectProvider<DiscoveryClient> discovery;
+    private final BrokerMetrics brokerMetrics;
 
     @Override
     public MonitorSnapshotDTO snapshot() {
-        MonitorSnapshotDTO monitorSnapshot = new MonitorSnapshotDTO();
-        monitorSnapshot.setServiceName(environment.getProperty("spring.application.name", "peach-monitor"));
-        monitorSnapshot.setTimestamp(System.currentTimeMillis());
+        return snapshot("");
+    }
 
-        monitorSnapshot.setHostInfo(buildHostInfo());
-        monitorSnapshot.setJvmInfo(buildJvmInfo());
-        monitorSnapshot.setDatabaseInfo(buildDatabaseInfo());
-        monitorSnapshot.setMiddlewareInfo(buildMiddlewareInfo());
-        return monitorSnapshot;
+    @Override
+    public MonitorSnapshotDTO snapshot(String section) {
+        MonitorSnapshotDTO result = new MonitorSnapshotDTO();
+        result.setServiceName(environment.getProperty("spring.application.name", "peach-monitor"));
+        Map<String, Object> middleware = new LinkedHashMap<>();
+        result.setMiddlewareInfo(middleware);
+        switch (section) {
+            case "server" -> result.setHostInfo(hostDetails());
+            case "jvm" -> result.setJvmInfo(buildJvmInfo());
+            case "database" -> result.setDatabaseInfo(database(true));
+            case "redis" -> middleware.put("redis", redis(true));
+            case "rocketmq" -> middleware.put("rocketmq", brokerMetrics.read());
+            case "nacos" -> middleware.put("nacos", nacos(true));
+            default -> {
+                result.setHostInfo(buildHostInfo());
+                result.setJvmInfo(buildJvmInfo());
+                result.setDatabaseInfo(database(false));
+                middleware.put("redis", redis(false));
+                middleware.put("nacos", nacos(false));
+            }
+        }
+        result.setTimestamp(System.currentTimeMillis());
+        return result;
+    }
+
+    private Map<String, Object> hostDetails() {
+        Map<String, Object> info = buildHostInfo();
+        try {
+            HostMetrics.collect(info);
+            info.putIfAbsent("status", "up");
+        } catch (RuntimeException | LinkageError unavailable) {
+            info.put("status", "partial");
+        }
+        return info;
     }
 
     private Map<String, Object> buildHostInfo() {
@@ -80,7 +99,7 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         } catch (Exception e) {
             hostInfo.put("hostName", "unknown");
             hostInfo.put("hostAddress", "unknown");
-            hostInfo.put(JSON_KEY_ERROR, e.getMessage());
+            hostInfo.put("status", "partial");
         }
 
         hostInfo.put("osName", System.getProperty("os.name"));
@@ -110,162 +129,127 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         jvmInfo.put("jvmFreeMemoryBytes", runtime.freeMemory());
         jvmInfo.put("jvmTotalMemoryBytes", runtime.totalMemory());
         jvmInfo.put("jvmMaxMemoryBytes", runtime.maxMemory());
+        jvmInfo.put("status", "up");
+        jvmInfo.put("vm", runtimeMXBean.getVmName());
+        jvmInfo.put("peak", threadMXBean.getPeakThreadCount());
+        jvmInfo.put("daemon", threadMXBean.getDaemonThreadCount());
+        jvmInfo.put("loaded", ManagementFactory.getClassLoadingMXBean().getLoadedClassCount());
+        jvmInfo.put("collectors", ManagementFactory.getGarbageCollectorMXBeans().stream()
+                .map(gc -> Map.of("name", gc.getName(), "count", gc.getCollectionCount(), "ms", gc.getCollectionTime())).toList());
         return jvmInfo;
     }
 
-    private Map<String, Object> buildDatabaseInfo() {
-        Map<String, Object> databaseInfo = new LinkedHashMap<String, Object>();
-        DataSource dataSource = dataSourceProvider.getIfAvailable();
-        if (dataSource == null) {
-            databaseInfo.put(JSON_KEY_STATUS, STATUS_NOT_CONFIGURED);
-            databaseInfo.put(JSON_KEY_MESSAGE, "当前服务未注入 DataSource");
-            return databaseInfo;
+    private Map<String, Object> database(boolean details) {
+        DataSource source = dataSourceProvider.getIfAvailable();
+        if (source == null) {
+            return Map.of("status", "not_configured");
         }
-
-        Connection connection = null;
-        try {
-            connection = dataSource.getConnection();
-            DatabaseMetaData metaData = connection.getMetaData();
-
-            databaseInfo.put(JSON_KEY_STATUS, "up");
-            databaseInfo.put("productName", metaData.getDatabaseProductName());
-            databaseInfo.put("productVersion", metaData.getDatabaseProductVersion());
-            databaseInfo.put("driverName", metaData.getDriverName());
-            databaseInfo.put("url", metaData.getURL());
-            databaseInfo.put("username", metaData.getUserName());
-            databaseInfo.put("active", validateConnection(connection));
-        } catch (Exception e) {
-            databaseInfo.put(JSON_KEY_STATUS, "down");
-            databaseInfo.put(JSON_KEY_ERROR, e.getMessage());
-        } finally {
-            if (connection != null) {
-                try {
-                    connection.close();
-                } catch (Exception ignore) {
-                    // ignore
+        Map<String, Object> info = new LinkedHashMap<>();
+        try (Connection connection = source.getConnection()) {
+            boolean active = connection.isValid(2);
+            info.put("active", active);
+            info.put("status", active ? "up" : "down");
+            DatabaseMetaData meta = connection.getMetaData();
+            info.put("productName", meta.getDatabaseProductName());
+            info.put("productVersion", meta.getDatabaseProductVersion());
+            info.put("driverName", meta.getDriverName());
+            if (details && active) {
+                info.put("catalog", connection.getCatalog());
+                if ("MySQL".equalsIgnoreCase(meta.getDatabaseProductName())) {
+                    MysqlMetrics.collect(connection, info);
+                } else {
+                    info.put("status", "partial");
                 }
             }
+        } catch (java.sql.SQLException | RuntimeException unavailable) {
+            info.put("status", "down");
         }
-        return databaseInfo;
+        return info;
     }
 
-    private Boolean validateConnection(Connection connection) {
-        Statement statement = null;
-        ResultSet resultSet = null;
-        try {
-            statement = connection.createStatement();
-            resultSet = statement.executeQuery("SELECT 1");
-            return resultSet.next();
-        } catch (Exception e) {
-            return Boolean.FALSE;
-        } finally {
-            if (resultSet != null) {
-                try {
-                    resultSet.close();
-                } catch (Exception ignore) {
-                    // ignore
+    private Map<String, Object> redis(boolean details) {
+        StringRedisTemplate template = stringRedisTemplateProvider.getIfAvailable();
+        if (template == null || template.getConnectionFactory() == null) {
+            return Map.of("status", "not_configured");
+        }
+        Map<String, Object> info = new LinkedHashMap<>();
+        try (RedisConnection connection = template.getConnectionFactory().getConnection()) {
+            info.put("ping", connection.ping());
+            if (!"PONG".equals(info.get("ping"))) {
+                return Map.of("status", "down");
+            }
+            info.put("status", "up");
+            if (details) {
+                Properties stats = connection.serverCommands().info();
+                if (stats == null || stats.isEmpty()) {
+                    return Map.of("status", "partial");
                 }
-            }
-            if (statement != null) {
-                try {
-                    statement.close();
-                } catch (Exception ignore) {
-                    // ignore
+                for (String key : REDIS_FIELDS) {
+                    if (stats.containsKey(key)) {
+                        info.put(key, stats.getProperty(key));
+                    }
                 }
+                info.put("spaces", stats.stringPropertyNames().stream().filter(key -> key.matches("db[0-9]+"))
+                        .sorted().map(key -> keyspace(key, stats.getProperty(key))).toList());
             }
+        } catch (RuntimeException unavailable) {
+            info.put("status", info.containsKey("ping") ? "partial" : "down");
         }
+        return info;
     }
 
-    private Map<String, Object> buildMiddlewareInfo() {
-        Map<String, Object> middlewareInfo = new LinkedHashMap<String, Object>();
-        middlewareInfo.put("redis", buildRedisInfo());
-        middlewareInfo.put("nacos", buildNacosInfo());
-        return middlewareInfo;
-    }
+    private static final Set<String> REDIS_FIELDS = Set.of("redis_version", "redis_mode", "os", "arch_bits", "role",
+            "uptime_in_seconds", "connected_clients", "maxclients", "blocked_clients", "used_memory", "used_memory_rss",
+            "used_memory_peak", "maxmemory", "total_system_memory", "maxmemory_policy", "mem_fragmentation_ratio",
+            "total_connections_received", "rejected_connections", "instantaneous_ops_per_sec", "total_commands_processed",
+            "keyspace_hits", "keyspace_misses", "expired_keys", "evicted_keys", "instantaneous_input_kbps",
+            "instantaneous_output_kbps");
 
-    private Map<String, Object> buildRedisInfo() {
-        Map<String, Object> redisInfo = new LinkedHashMap<String, Object>();
-        StringRedisTemplate stringRedisTemplate = stringRedisTemplateProvider.getIfAvailable();
-        if (stringRedisTemplate == null) {
-            redisInfo.put(JSON_KEY_STATUS, STATUS_NOT_CONFIGURED);
-            redisInfo.put(JSON_KEY_MESSAGE, "当前服务未注入 StringRedisTemplate");
-            return redisInfo;
-        }
-
-        RedisConnection redisConnection = null;
-        try {
-            var connectionFactory = stringRedisTemplate.getConnectionFactory();
-            if (connectionFactory == null) {
-                redisInfo.put(JSON_KEY_STATUS, STATUS_NOT_CONFIGURED);
-                redisInfo.put(JSON_KEY_MESSAGE, "StringRedisTemplate has no connection factory");
-                return redisInfo;
-            }
-            redisConnection = connectionFactory.getConnection();
-            String pingResult = redisConnection.ping();
-            redisInfo.put(JSON_KEY_STATUS, "up");
-            redisInfo.put("ping", pingResult);
-        } catch (Exception e) {
-            redisInfo.put(JSON_KEY_STATUS, "down");
-            redisInfo.put(JSON_KEY_ERROR, e.getMessage());
-        } finally {
-            if (redisConnection != null) {
-                try {
-                    redisConnection.close();
-                } catch (Exception ignore) {
-                    // ignore
-                }
+    private Map<String, Object> keyspace(String name, String value) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("name", name);
+        for (String pair : value.split(",")) {
+            String[] parts = pair.split("=", 2);
+            if (parts.length == 2 && Set.of("keys", "expires", "avg_ttl").contains(parts[0])) {
+                result.put(parts[0], Long.parseLong(parts[1]));
             }
         }
-        return redisInfo;
+        return result;
     }
 
-    private Map<String, Object> buildNacosInfo() {
-        Map<String, Object> nacosInfo = new LinkedHashMap<String, Object>();
-        String serverAddr = firstProperty(
-                "spring.cloud.nacos.discovery.server-addr",
-                "spring.cloud.nacos.config.server-addr");
-        if (!org.springframework.util.StringUtils.hasText(serverAddr)) {
-            nacosInfo.put(JSON_KEY_STATUS, STATUS_NOT_CONFIGURED);
-            nacosInfo.put(JSON_KEY_MESSAGE, "未配置 nacos server-addr");
-            return nacosInfo;
+    private Map<String, Object> nacos(boolean details) {
+        String addresses = environment.getProperty("spring.cloud.nacos.discovery.server-addr",
+                environment.getProperty("spring.cloud.nacos.config.server-addr", ""));
+        if (addresses.isBlank()) {
+            return Map.of("status", "not_configured");
         }
-
-        String[] hostAndPort = serverAddr.split(",")[0].split(":");
-        String host = hostAndPort[0].trim();
-        int port = 8848;
-        if (hostAndPort.length > 1) {
+        Map<String, Object> info = new LinkedHashMap<>();
+        String[] nodes = addresses.split(",");
+        info.put("nodes", nodes.length);
+        for (String node : nodes) {
+            try (Socket socket = new Socket()) {
+                String value = node.trim();
+                URI uri = URI.create(value.contains("://") ? value : "tcp://" + value);
+                int port = uri.getPort() < 0 ? 8848 : uri.getPort();
+                long start = System.nanoTime();
+                socket.connect(new InetSocketAddress(uri.getHost(), port), 1500);
+                info.put("latency", TimeUnit.NANOSECONDS.toMicros(System.nanoTime() - start) / 1000.0);
+                info.put("address", uri.getHost() + ":" + port);
+                info.put("status", "up");
+                break;
+            } catch (java.io.IOException | IllegalArgumentException unavailable) {
+                info.put("status", "down");
+            }
+        }
+        if (details && "up".equals(info.get("status"))) {
             try {
-                port = Integer.parseInt(hostAndPort[1].trim());
-            } catch (Exception e) {
-                nacosInfo.put(JSON_KEY_STATUS, "down");
-                nacosInfo.put(JSON_KEY_ADDRESS, serverAddr);
-                nacosInfo.put(JSON_KEY_ERROR, "nacos端口配置非法: " + e.getMessage());
-                return nacosInfo;
+                List<String> services = discovery.getObject().getServices();
+                info.put("count", services.size());
+                info.put("services", services.stream().sorted().limit(100).map(name -> Map.of("name", name)).toList());
+            } catch (RuntimeException unavailable) {
+                info.put("status", "partial");
             }
         }
-
-        Socket socket = new Socket();
-        try {
-            socket.connect(new InetSocketAddress(host, port), 1500);
-            nacosInfo.put(JSON_KEY_STATUS, "up");
-            nacosInfo.put(JSON_KEY_ADDRESS, host + ":" + port);
-        } catch (Exception e) {
-            nacosInfo.put(JSON_KEY_STATUS, "down");
-            nacosInfo.put(JSON_KEY_ADDRESS, host + ":" + port);
-            nacosInfo.put(JSON_KEY_ERROR, e.getMessage());
-        } finally {
-            try {
-                socket.close();
-            } catch (Exception ignore) {
-                // ignore
-            }
-        }
-        return nacosInfo;
-    }
-
-    @Nullable
-    private String firstProperty(String primaryKey, String fallbackKey) {
-        String value = environment.getProperty(primaryKey);
-        return value != null ? value : environment.getProperty(fallbackKey);
+        return info;
     }
 }

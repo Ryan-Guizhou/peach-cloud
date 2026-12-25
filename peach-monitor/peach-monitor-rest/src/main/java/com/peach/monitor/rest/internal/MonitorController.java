@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -45,8 +46,8 @@ public class MonitorController {
 
     @Operation(summary = "获取宿主机/JVM/数据库/中间件监控快照")
     @GetMapping("/snapshot")
-    public Response snapshot() {
-        return Response.success(monitorRuntimeService.snapshot());
+    public Response snapshot(@RequestParam(value = "section", defaultValue = "") String section) {
+        return Response.success(monitorRuntimeService.snapshot(section));
     }
 
     @Operation(summary = "获取宿主机监控信息")
