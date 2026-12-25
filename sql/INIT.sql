@@ -1053,3 +1053,583 @@ INSERT INTO `QRTZ_LOCKS` (`SCHED_NAME`,`LOCK_NAME`) VALUES
 ('peachScheduler','STATE_ACCESS'),
 ('peachScheduler','TRIGGER_ACCESS');
 
+
+-- Complete the default administrator authorization graph.
+-- v1 administrator and resource authorization seed repair.
+-- Requires the existing admin account; never changes credentials or other users' grants.
+START TRANSACTION;
+
+INSERT INTO PEACH_ORGANIZATION (ORG_ID, ORG_CODE, ORG_NAME, STATUS, IS_DELETE)
+SELECT '1b9f4e6a8d3c4f2b9a7e5d1c0b8f6a4e', 'DEFAULT', '默认机构', 'ENABLE', 0
+WHERE NOT EXISTS (SELECT 1 FROM PEACH_ORGANIZATION WHERE ORG_CODE = 'DEFAULT')
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+SET @DEFAULT_ORG_ID = (SELECT ORG_ID FROM PEACH_ORGANIZATION WHERE ORG_CODE = 'DEFAULT' LIMIT 1);
+SET @ADMIN_USER_ID = (SELECT USER_ID FROM PEACH_USER WHERE USER_CODE = 'admin' AND COALESCE(IS_DELETE, 0) = 0 LIMIT 1);
+UPDATE PEACH_ORGANIZATION SET IS_DELETE = 0, STATUS = 'ENABLE' WHERE ORG_ID = @DEFAULT_ORG_ID;
+UPDATE PEACH_USER SET DEFAULT_ORG_ID = @DEFAULT_ORG_ID WHERE USER_ID = @ADMIN_USER_ID;
+
+-- Resource definitions follow the existing functional URLs; no fixed function code assumption.
+INSERT INTO PEACH_RESOURCE (
+    RESOURCE_ID, FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE,
+    RESOURCE_NAME, IS_DELETE
+)
+SELECT MD5(CONCAT(f.FUNC_CODE, ':', d.RESOURCE_TYPE, ':', d.RESOURCE_CODE)),
+       f.FUNC_CODE, d.RESOURCE_TYPE, d.RESOURCE_CODE,
+       d.RESOURCE_NAME, 0
+FROM PEACH_FUNCTION f
+JOIN (
+    SELECT '/user' AS FUNC_URL, 'BUTTON' AS RESOURCE_TYPE, 'user:view' AS RESOURCE_CODE, 'user:view' AS RESOURCE_NAME
+    UNION ALL SELECT '/user', 'BUTTON', 'user:add', 'user:add'
+    UNION ALL SELECT '/user', 'BUTTON', 'user:update', 'user:update'
+    UNION ALL SELECT '/user', 'BUTTON', 'user:delete', 'user:delete'
+    UNION ALL SELECT '/role', 'BUTTON', 'role:view', 'role:view'
+    UNION ALL SELECT '/role', 'BUTTON', 'role:add', 'role:add'
+    UNION ALL SELECT '/role', 'BUTTON', 'role:update', 'role:update'
+    UNION ALL SELECT '/role', 'BUTTON', 'role:delete', 'role:delete'
+    UNION ALL SELECT '/menu', 'BUTTON', 'menu:view', 'menu:view'
+    UNION ALL SELECT '/menu', 'BUTTON', 'menu:add', 'menu:add'
+    UNION ALL SELECT '/menu', 'BUTTON', 'menu:update', 'menu:update'
+    UNION ALL SELECT '/menu', 'BUTTON', 'menu:delete', 'menu:delete'
+    UNION ALL SELECT '/function', 'BUTTON', 'function:view', 'function:view'
+    UNION ALL SELECT '/function', 'BUTTON', 'function:add', 'function:add'
+    UNION ALL SELECT '/function', 'BUTTON', 'function:update', 'function:update'
+    UNION ALL SELECT '/function', 'BUTTON', 'function:delete', 'function:delete'
+    UNION ALL SELECT '/router', 'BUTTON', 'router:view', 'router:view'
+    UNION ALL SELECT '/router', 'BUTTON', 'router:add', 'router:add'
+    UNION ALL SELECT '/router', 'BUTTON', 'router:update', 'router:update'
+    UNION ALL SELECT '/router', 'BUTTON', 'router:delete', 'router:delete'
+    UNION ALL SELECT '/organization', 'BUTTON', 'organization:view', 'organization:view'
+    UNION ALL SELECT '/organization', 'BUTTON', 'organization:add', 'organization:add'
+    UNION ALL SELECT '/organization', 'BUTTON', 'organization:update', 'organization:update'
+    UNION ALL SELECT '/organization', 'BUTTON', 'organization:delete', 'organization:delete'
+    UNION ALL SELECT '/resource', 'BUTTON', 'resource:view', 'resource:view'
+    UNION ALL SELECT '/resource', 'BUTTON', 'resource:add', 'resource:add'
+    UNION ALL SELECT '/resource', 'BUTTON', 'resource:update', 'resource:update'
+    UNION ALL SELECT '/resource', 'BUTTON', 'resource:delete', 'resource:delete'
+    UNION ALL SELECT '/authorization', 'BUTTON', 'authorization:view', 'authorization:view'
+    UNION ALL SELECT '/authorization', 'BUTTON', 'authorization:update', 'authorization:update'
+    UNION ALL SELECT '/user', 'API', 'POST:/api/auth/user/pageList', 'POST pageList'
+    UNION ALL SELECT '/user', 'API', 'GET:/api/auth/user/selectById', 'GET selectById'
+    UNION ALL SELECT '/user', 'API', 'POST:/api/auth/user/add', 'POST add'
+    UNION ALL SELECT '/user', 'API', 'POST:/api/auth/user/update', 'POST update'
+    UNION ALL SELECT '/user', 'API', 'DELETE:/api/auth/user/delById', 'DELETE delById'
+    UNION ALL SELECT '/role', 'API', 'POST:/api/auth/role/pageList', 'POST pageList'
+    UNION ALL SELECT '/role', 'API', 'GET:/api/auth/role/selectById', 'GET selectById'
+    UNION ALL SELECT '/role', 'API', 'POST:/api/auth/role/add', 'POST add'
+    UNION ALL SELECT '/role', 'API', 'POST:/api/auth/role/update', 'POST update'
+    UNION ALL SELECT '/role', 'API', 'DELETE:/api/auth/role/delById', 'DELETE delById'
+    UNION ALL SELECT '/role', 'API', 'GET:/api/auth/role/workspace', 'GET workspace'
+    UNION ALL SELECT '/role', 'API', 'GET:/api/auth/role/members', 'GET members'
+    UNION ALL SELECT '/role', 'API', 'POST:/api/auth/role/saveGrants', 'POST saveGrants'
+    UNION ALL SELECT '/role', 'API', 'POST:/api/auth/role/saveMembers', 'POST saveMembers'
+    UNION ALL SELECT '/role', 'API', 'POST:/api/auth/role/saveDefault', 'POST saveDefault'
+    UNION ALL SELECT '/role', 'API', 'POST:/api/auth/role/calibrate', 'POST calibrate'
+    UNION ALL SELECT '/menu', 'API', 'POST:/api/auth/menu/pageList', 'POST pageList'
+    UNION ALL SELECT '/menu', 'API', 'GET:/api/auth/menu/selectById', 'GET selectById'
+    UNION ALL SELECT '/menu', 'API', 'POST:/api/auth/menu/add', 'POST add'
+    UNION ALL SELECT '/menu', 'API', 'POST:/api/auth/menu/update', 'POST update'
+    UNION ALL SELECT '/menu', 'API', 'DELETE:/api/auth/menu/delById', 'DELETE delById'
+    UNION ALL SELECT '/function', 'API', 'POST:/api/auth/function/pageList', 'POST pageList'
+    UNION ALL SELECT '/function', 'API', 'GET:/api/auth/function/selectById', 'GET selectById'
+    UNION ALL SELECT '/function', 'API', 'POST:/api/auth/function/add', 'POST add'
+    UNION ALL SELECT '/function', 'API', 'POST:/api/auth/function/update', 'POST update'
+    UNION ALL SELECT '/function', 'API', 'DELETE:/api/auth/function/delById', 'DELETE delById'
+    UNION ALL SELECT '/function', 'API', 'POST:/api/auth/function/list', 'POST list'
+    UNION ALL SELECT '/router', 'API', 'POST:/api/auth/router/pageList', 'POST pageList'
+    UNION ALL SELECT '/router', 'API', 'GET:/api/auth/router/selectById', 'GET selectById'
+    UNION ALL SELECT '/router', 'API', 'POST:/api/auth/router/add', 'POST add'
+    UNION ALL SELECT '/router', 'API', 'POST:/api/auth/router/update', 'POST update'
+    UNION ALL SELECT '/router', 'API', 'DELETE:/api/auth/router/delById', 'DELETE delById'
+    UNION ALL SELECT '/organization', 'API', 'POST:/api/auth/organization/pageList', 'POST pageList'
+    UNION ALL SELECT '/organization', 'API', 'GET:/api/auth/organization/selectById', 'GET selectById'
+    UNION ALL SELECT '/organization', 'API', 'POST:/api/auth/organization/add', 'POST add'
+    UNION ALL SELECT '/organization', 'API', 'POST:/api/auth/organization/update', 'POST update'
+    UNION ALL SELECT '/organization', 'API', 'DELETE:/api/auth/organization/delById', 'DELETE delById'
+    UNION ALL SELECT '/resource', 'API', 'POST:/api/auth/resource/pageList', 'POST pageList'
+    UNION ALL SELECT '/resource', 'API', 'GET:/api/auth/resource/selectById', 'GET selectById'
+    UNION ALL SELECT '/resource', 'API', 'POST:/api/auth/resource/add', 'POST add'
+    UNION ALL SELECT '/resource', 'API', 'POST:/api/auth/resource/update', 'POST update'
+    UNION ALL SELECT '/resource', 'API', 'DELETE:/api/auth/resource/delById', 'DELETE delById'
+    UNION ALL SELECT '/authorization', 'API', 'POST:/api/auth/authFunction/pageList', 'pageList'
+    UNION ALL SELECT '/authorization', 'API', 'POST:/api/auth/authResource/pageList', 'pageList'
+    UNION ALL SELECT '/authorization', 'API', 'POST:/api/auth/authParty/listUserRoles', 'listUserRoles'
+    UNION ALL SELECT '/authorization', 'API', 'POST:/api/auth/authFunction/saveRoleFunctions', 'saveRoleFunctions'
+    UNION ALL SELECT '/authorization', 'API', 'POST:/api/auth/authResource/saveRoleResources', 'saveRoleResources'
+    UNION ALL SELECT '/authorization', 'API', 'POST:/api/auth/authParty/saveUserRoles', 'saveUserRoles'
+ ) d ON d.FUNC_URL = f.FUNC_URL
+WHERE COALESCE(f.IS_DELETE, 0) = 0
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+INSERT INTO PEACH_ROLE (
+    ROLE_ID, ORG_ID, ROLE_CODE, ROLE_NAME,
+    ROLE_DESC, ROLE_SCOPE, ROLE_TYPE, IS_DELETE,
+    SKIP_URL
+)
+SELECT MD5(CONCAT('admin-role:', o.ORG_ID)), o.ORG_ID, 'RL0001', '系统管理员',
+       '预制完整权限角色', 'ORG', 'SYSTEM', 0,
+       '/workspace'
+FROM PEACH_ORGANIZATION o WHERE COALESCE(o.IS_DELETE, 0) = 0 AND @ADMIN_USER_ID IS NOT NULL
+ON DUPLICATE KEY UPDATE IS_DELETE = 0, ROLE_TYPE = 'SYSTEM';
+
+INSERT INTO PEACH_USER_ORG (
+    ID, USER_ID, ORG_ID, IS_DEFAULT,
+    STATUS, IS_DELETE
+)
+SELECT MD5(CONCAT('admin-user-org:', @ADMIN_USER_ID, ':', o.ORG_ID)), @ADMIN_USER_ID, o.ORG_ID, IF(o.ORG_ID = @DEFAULT_ORG_ID, 1, 0),
+       'ENABLE', 0
+FROM PEACH_ORGANIZATION o WHERE COALESCE(o.IS_DELETE, 0) = 0 AND @ADMIN_USER_ID IS NOT NULL
+ON DUPLICATE KEY UPDATE IS_DELETE = 0, STATUS = 'ENABLE', IS_DEFAULT = VALUES(IS_DEFAULT);
+
+INSERT INTO PEACH_AUTH_PARTY (
+    ID, ORG_ID, ROLE_CODE, ROLE_TYPE,
+    PARTY_CODE, PARTY_TYPE, IS_DELETE
+)
+SELECT MD5(CONCAT('admin-membership:', o.ORG_ID, ':RL0001:admin')), o.ORG_ID, 'RL0001', 'SYSTEM',
+       'admin', 'USER', 0
+FROM PEACH_ORGANIZATION o WHERE COALESCE(o.IS_DELETE, 0) = 0 AND @ADMIN_USER_ID IS NOT NULL
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+INSERT INTO PEACH_AUTH_FUNCTION (
+ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+CREATOR_ID
+)
+SELECT MD5(CONCAT('admin-function:', r.ORG_ID, ':', r.ROLE_CODE, ':', f.FUNC_CODE)), r.ORG_ID, r.ROLE_CODE, 'ROLE',
+       f.FUNC_CODE, 'ENABLE', 0, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+       @ADMIN_USER_ID
+FROM PEACH_ROLE r CROSS JOIN PEACH_FUNCTION f
+WHERE r.ROLE_CODE = 'RL0001' AND r.ROLE_TYPE = 'SYSTEM'
+AND COALESCE(r.IS_DELETE, 0) = 0
+AND EXISTS (SELECT 1 FROM PEACH_ORGANIZATION o
+            WHERE o.ORG_ID = r.ORG_ID AND COALESCE(o.IS_DELETE, 0) = 0)
+  AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+ON DUPLICATE KEY UPDATE IS_DELETE = 0, STATE = 'ENABLE';
+
+INSERT INTO PEACH_AUTH_RESOURCE (
+RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+CREATED_TIME,                                     CREATOR_ID
+)
+SELECT MD5(CONCAT('admin-resource:', r.ORG_ID, ':', r.ROLE_CODE, ':', d.FUNC_CODE, ':', d.RESOURCE_TYPE, ':', d.RESOURCE_CODE)),
+       r.ORG_ID, r.ROLE_CODE, d.FUNC_CODE,
+       d.RESOURCE_TYPE, d.RESOURCE_CODE, d.RESOURCE_NAME, 0,
+       DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'), @ADMIN_USER_ID
+FROM PEACH_ROLE r CROSS JOIN PEACH_RESOURCE d
+JOIN PEACH_FUNCTION f ON f.FUNC_CODE = d.FUNC_CODE
+WHERE r.ROLE_CODE = 'RL0001' AND r.ROLE_TYPE = 'SYSTEM'
+AND COALESCE(r.IS_DELETE, 0) = 0
+AND EXISTS (SELECT 1 FROM PEACH_ORGANIZATION o
+            WHERE o.ORG_ID = r.ORG_ID AND COALESCE(o.IS_DELETE, 0) = 0)
+  AND COALESCE(d.IS_DELETE, 0) = 0
+  AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+ON DUPLICATE KEY UPDATE IS_DELETE = 0, RESOURCE_NAME = VALUES(RESOURCE_NAME), OP_TYPE = VALUES(OP_TYPE);
+
+COMMIT;
+
+
+-- Platform public catalog and settings runtime.
+UPDATE PEACH_DICT_TYPE SET ORG_ID = 'PLATFORM' WHERE ORG_ID != 'PLATFORM';
+UPDATE PEACH_DICT_ITEM SET ORG_ID = 'PLATFORM' WHERE ORG_ID != 'PLATFORM';
+UPDATE PEACH_VALUE_SET SET ORG_ID = 'PLATFORM' WHERE ORG_ID != 'PLATFORM';
+UPDATE PEACH_VALUE_SET_ITEM SET ORG_ID = 'PLATFORM' WHERE ORG_ID != 'PLATFORM';
+UPDATE PEACH_LANGUAGE SET ORG_ID = 'PLATFORM' WHERE ORG_ID != 'PLATFORM';
+UPDATE PEACH_MULTI_MESSAGE SET ORG_ID = 'PLATFORM' WHERE ORG_ID != 'PLATFORM';
+UPDATE PEACH_IP_WHITELIST SET ORG_ID = 'PLATFORM' WHERE ORG_ID != 'PLATFORM';
+
+INSERT INTO PEACH_SETTING_REVISION (ID, REVISION, PUBLISH_STATUS, IS_DELETE)
+VALUES ('PLATFORM', 1, 'PENDING', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+INSERT INTO PEACH_QUICK_CODE (ID, CODE, NAME, MODULE_CODE, VALUE_TYPE, PARAM_VALUE, DEFAULT_VALUE, PUBLIC_FLAG, STATUS, IS_DELETE)
+VALUES
+('setting-ip-policy-enabled', 'GATEWAY_IP_WHITELIST_ENABLED', '启用网关IP白名单', 'GATEWAY', 'BOOLEAN', 'false', 'false', 0, 1, 0),
+('setting-login-name', 'AUTH_LOGIN.SYSTEM_NAME', '系统名称', 'AUTH_LOGIN_CONFIG', 'STRING', 'Peach Cloud', 'Peach Cloud', 1, 1, 0),
+('setting-login-description', 'AUTH_LOGIN.SYSTEM_DESCRIPTION', '系统描述', 'AUTH_LOGIN_CONFIG', 'STRING', '统一管理平台', '统一管理平台', 1, 1, 0),
+('setting-login-captcha', 'AUTH_LOGIN.CAPTCHA_ENABLED', '启用验证码', 'AUTH_LOGIN_CONFIG', 'BOOLEAN', 'true', 'true', 1, 1, 0),
+('setting-login-captcha-type', 'AUTH_LOGIN.CAPTCHA_TYPE', '验证码类型', 'AUTH_LOGIN_CONFIG', 'STRING', 'BLOCKPUZZLE', 'BLOCKPUZZLE', 1, 1, 0),
+('setting-login-encryption', 'AUTH_LOGIN.ENCRYPTION_ALGORITHM', '登录加密算法', 'AUTH_LOGIN_CONFIG', 'STRING', 'RSA-OAEP', 'RSA-OAEP', 1, 1, 0)
+ON DUPLICATE KEY UPDATE CODE = CODE;
+
+INSERT INTO PEACH_RESOURCE (RESOURCE_ID, FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE)
+SELECT MD5(CONCAT('setting-runtime:', d.RESOURCE_CODE)), f.FUNC_CODE, 'API', d.RESOURCE_CODE, '平台配置接口', 0
+FROM PEACH_FUNCTION f JOIN (
+    SELECT '/value-set' AS FUNC_URL, 'POST:/api/setting/valueSet/resolve' AS RESOURCE_CODE
+    UNION ALL SELECT '/notice' AS FUNC_URL, 'POST:/api/setting/notice/publication/history' AS RESOURCE_CODE
+    UNION ALL SELECT '/notice' AS FUNC_URL, 'POST:/api/setting/notice/publication/recipients' AS RESOURCE_CODE
+    UNION ALL SELECT '/notice' AS FUNC_URL, 'GET:/api/setting/notice/publication/audience' AS RESOURCE_CODE
+    UNION ALL SELECT '/notice' AS FUNC_URL, 'GET:/api/setting/notice/publication/options' AS RESOURCE_CODE
+    UNION ALL SELECT '/notice' AS FUNC_URL, 'POST:/api/setting/notice/publication/optionPage' AS RESOURCE_CODE
+    UNION ALL SELECT '/message-center' AS FUNC_URL, 'POST:/api/setting/notice/publication/inbox' AS RESOURCE_CODE
+    UNION ALL SELECT '/message-center' AS FUNC_URL, 'GET:/api/setting/notice/publication/detail' AS RESOURCE_CODE
+    UNION ALL SELECT '/message-center' AS FUNC_URL, 'POST:/api/setting/notice/publication/read' AS RESOURCE_CODE
+) d ON d.FUNC_URL = f.FUNC_URL
+WHERE COALESCE(f.IS_DELETE, 0) = 0
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+
+
+INSERT INTO PEACH_RESOURCE (RESOURCE_ID, FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE)
+SELECT MD5(CONCAT('setting-runtime-extra:', f.FUNC_CODE, ':', d.RESOURCE_CODE)), f.FUNC_CODE, 'API', d.RESOURCE_CODE, '平台配置接口', 0
+FROM PEACH_FUNCTION f JOIN (
+    SELECT '/notice' AS FUNC_URL, 'POST:/api/setting/valueSet/resolve' AS RESOURCE_CODE
+    UNION ALL SELECT '/message-center', 'GET:/api/setting/notice/publication/unreadCount'
+) d ON d.FUNC_URL = f.FUNC_URL
+WHERE COALESCE(f.IS_DELETE, 0) = 0
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+
+
+INSERT INTO PEACH_VALUE_SET (ID, VALUE_SET_CODE, VALUE_SET_NAME, MODULE_CODE, SOURCE_TYPE, SOURCE_CODE, DESCRIPTION, STATUS, ORG_ID, IS_DELETE)
+VALUES
+('setting-notice-type-options', 'NOTICE_TYPE_OPTIONS', '公告类型候选', 'SETTING', 'DICT', 'NOTICE_TYPE', '公告表单引用字典', 1, 'PLATFORM', 0),
+('setting-organization-options', 'ORGANIZATION_OPTIONS', '当前用户机构候选', 'AUTH', 'DYNAMIC', 'ORGANIZATION', '按当前身份查询机构', 1, 'PLATFORM', 0),
+('setting-role-options', 'ROLE_OPTIONS', '当前机构角色候选', 'AUTH', 'DYNAMIC', 'ROLE', '按当前机构查询角色', 1, 'PLATFORM', 0),
+('setting-user-options', 'USER_OPTIONS', '当前机构用户候选', 'AUTH', 'DYNAMIC', 'USER', '按当前机构查询用户', 1, 'PLATFORM', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+INSERT INTO PEACH_DICT_ITEM (ID, DICT_CODE, ITEM_CODE, ITEM_VALUE, MESSAGE_KEY, SORT_ORDER, STATUS, ORG_ID, IS_DELETE)
+VALUES
+('setting-notice-maintenance', 'NOTICE_TYPE', 'MAINTENANCE', '维护公告', 'notice.type.maintenance', 3, 1, 'PLATFORM', 0),
+('setting-notice-promotion', 'NOTICE_TYPE', 'PROMOTION', '活动公告', 'notice.type.promotion', 4, 1, 'PLATFORM', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+INSERT INTO PEACH_MULTI_MESSAGE (ID, MESSAGE_KEY, LOCALE, MODULE_CODE, MESSAGE_TYPE, USAGE_SCOPE, MESSAGE_CONTENT, STATUS, ORG_ID, IS_DELETE)
+VALUES
+(MD5('setting-option:zh_CN:dict.boolean.no'), 'dict.boolean.no', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '否', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:dict.boolean.no'), 'dict.boolean.no', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'No', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:dict.boolean.yes'), 'dict.boolean.yes', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '是', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:dict.boolean.yes'), 'dict.boolean.yes', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Yes', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.type.info'), 'notice.type.info', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '普通公告', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.type.info'), 'notice.type.info', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Information', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.type.warning'), 'notice.type.warning', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '警告公告', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.type.warning'), 'notice.type.warning', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Warning', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.type.maintenance'), 'notice.type.maintenance', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '维护公告', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.type.maintenance'), 'notice.type.maintenance', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Maintenance', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.type.promotion'), 'notice.type.promotion', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '活动公告', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.type.promotion'), 'notice.type.promotion', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Promotion', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.publish.draft'), 'notice.publish.draft', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '草稿', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.publish.draft'), 'notice.publish.draft', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Draft', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.publish.published'), 'notice.publish.published', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '已发布', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.publish.published'), 'notice.publish.published', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Published', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:file.status.active'), 'file.status.active', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '已生效', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:file.status.active'), 'file.status.active', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Active', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:message.type.notice'), 'message.type.notice', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '通知', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:message.type.notice'), 'message.type.notice', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Notification', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.notice.priority.low'), 'value.set.notice.priority.low', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '低', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.notice.priority.low'), 'value.set.notice.priority.low', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Low', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.notice.priority.medium'), 'value.set.notice.priority.medium', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '中', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.notice.priority.medium'), 'value.set.notice.priority.medium', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Medium', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.notice.priority.high'), 'value.set.notice.priority.high', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '高', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.notice.priority.high'), 'value.set.notice.priority.high', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'High', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.file.storage.local'), 'value.set.file.storage.local', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '本地存储', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.file.storage.local'), 'value.set.file.storage.local', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Local storage', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.file.storage.minio'), 'value.set.file.storage.minio', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', 'MinIO', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.file.storage.minio'), 'value.set.file.storage.minio', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'MinIO', 1, 'PLATFORM', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+INSERT INTO PEACH_MULTI_MESSAGE (ID, MESSAGE_KEY, LOCALE, MODULE_CODE, MESSAGE_TYPE, USAGE_SCOPE, MESSAGE_CONTENT, STATUS, ORG_ID, IS_DELETE)
+VALUES
+(MD5('platform-setting:zh_CN:response.200'), 'response.200', 'zh_CN', 'SETTING', 'RESPONSE', 'BACKEND', '成功', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:response.200'), 'response.200', 'en_US', 'SETTING', 'RESPONSE', 'BACKEND', 'Success', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:response.500'), 'response.500', 'zh_CN', 'SETTING', 'RESPONSE', 'BACKEND', '服务器内部错误', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:response.500'), 'response.500', 'en_US', 'SETTING', 'RESPONSE', 'BACKEND', 'Internal server error', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Parameter was not found'), 'Parameter was not found', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '参数不存在', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Parameter was not found'), 'Parameter was not found', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Parameter was not found', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Parameter code already exists'), 'Parameter code already exists', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '参数编码已存在', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Parameter code already exists'), 'Parameter code already exists', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Parameter code already exists', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Parameter is unavailable'), 'Parameter is unavailable', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '参数不可用', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Parameter is unavailable'), 'Parameter is unavailable', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Parameter is unavailable', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Platform setting was not found'), 'Platform setting was not found', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '公共配置不存在', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Platform setting was not found'), 'Platform setting was not found', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Platform setting was not found', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Notice was not found'), 'Notice was not found', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '公告不存在', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Notice was not found'), 'Notice was not found', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Notice was not found', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Notice is unavailable'), 'Notice is unavailable', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '公告不可用或已撤回', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Notice is unavailable'), 'Notice is unavailable', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Notice is unavailable or has been revoked', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Notice audience is empty or outside the authorized scope'), 'Notice audience is empty or outside the authorized scope', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '受众为空或超出授权范围', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Notice audience is empty or outside the authorized scope'), 'Notice audience is empty or outside the authorized scope', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Notice audience is empty or outside the authorized scope', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Revoke the published notice before publishing a new version'), 'Revoke the published notice before publishing a new version', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '请先撤回已发布公告', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Revoke the published notice before publishing a new version'), 'Revoke the published notice before publishing a new version', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Revoke the published notice before publishing a new version', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Notice statistics are unavailable'), 'Notice statistics are unavailable', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '无权查看公告统计', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Notice statistics are unavailable'), 'Notice statistics are unavailable', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Notice statistics are unavailable', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Invalid notice effective period'), 'Invalid notice effective period', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '公告生效时间不合法', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Invalid notice effective period'), 'Invalid notice effective period', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Invalid notice effective period', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Value set is unavailable'), 'Value set is unavailable', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '值集不可用', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Value set is unavailable'), 'Value set is unavailable', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Value set is unavailable', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Invalid option page'), 'Invalid option page', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '候选查询分页不合法', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Invalid option page'), 'Invalid option page', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Invalid option page', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Built-in dictionary codes cannot be removed'), 'Built-in dictionary codes cannot be removed', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '内置字典编码不能删除', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Built-in dictionary codes cannot be removed'), 'Built-in dictionary codes cannot be removed', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Built-in dictionary codes cannot be removed', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:Built-in parameter cannot be deleted'), 'Built-in parameter cannot be deleted', 'zh_CN', 'SETTING', 'ERROR', 'BACKEND', '内置业务参数不能删除', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:Built-in parameter cannot be deleted'), 'Built-in parameter cannot be deleted', 'en_US', 'SETTING', 'ERROR', 'BACKEND', 'Built-in parameter cannot be deleted', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:notice.manage'), 'notice.manage', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', '公告管理', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:notice.manage'), 'notice.manage', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'Announcements', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:notice.required'), 'notice.required', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', '请填写公告编码、中文标题和正文', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:notice.required'), 'notice.required', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'Enter an announcement code, Chinese title and content', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:notice.code'), 'notice.code', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', '公告编码', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:notice.code'), 'notice.code', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'Announcement code', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:notice.unique'), 'notice.unique', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', '去重用户', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:notice.unique'), 'notice.unique', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'Unique users', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:notice.roleHint'), 'notice.roleHint', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', '所选角色编码在每个目标机构内匹配，接收人按机构去重。', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:notice.roleHint'), 'notice.roleHint', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'Selected role codes apply within each target organization. Recipients are deduplicated per organization.', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:ip.enabled'), 'ip.enabled', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', 'IP白名单已启用，空规则会拒绝访问', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:ip.enabled'), 'ip.enabled', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'IP allowlist is enabled. Empty rules deny access.', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:ip.disabled'), 'ip.disabled', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', 'IP白名单未启用', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:ip.disabled'), 'ip.disabled', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'IP allowlist is disabled', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:ip.enable'), 'ip.enable', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', '启用', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:ip.enable'), 'ip.enable', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'Enable', 1, 'PLATFORM', 0),
+(MD5('platform-setting:zh_CN:ip.disable'), 'ip.disable', 'zh_CN', 'SETTING', 'TEXT', 'FRONTEND', '停用', 1, 'PLATFORM', 0),
+(MD5('platform-setting:en_US:ip.disable'), 'ip.disable', 'en_US', 'SETTING', 'TEXT', 'FRONTEND', 'Disable', 1, 'PLATFORM', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+INSERT INTO PEACH_RESOURCE (RESOURCE_ID, FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE)
+SELECT MD5(CONCAT('setting-runtime:', d.RESOURCE_CODE)), f.FUNC_CODE, 'API', d.RESOURCE_CODE, '平台配置接口', 0
+FROM PEACH_FUNCTION f JOIN (
+    SELECT 'GET:/api/setting/ipWhitelist/policy' AS RESOURCE_CODE
+    UNION ALL SELECT 'POST:/api/setting/ipWhitelist/policy'
+) d
+WHERE f.FUNC_URL = '/ip-whitelist' AND COALESCE(f.IS_DELETE, 0) = 0
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+INSERT INTO PEACH_AUTH_RESOURCE (RESOURCE_ID, ORG_ID, PARTY_CODE, FUNC_CODE, OP_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE)
+SELECT MD5(CONCAT('setting-runtime:', af.ORG_ID, ':', af.PARTY_CODE, ':', r.RESOURCE_ID)),
+       af.ORG_ID, af.PARTY_CODE, r.FUNC_CODE, 'API', r.RESOURCE_CODE, '平台配置接口', 0
+FROM PEACH_AUTH_FUNCTION af
+JOIN PEACH_RESOURCE r ON r.FUNC_CODE = af.FUNC_CODE
+JOIN PEACH_ROLE roleInfo ON roleInfo.ORG_ID = af.ORG_ID AND roleInfo.ROLE_CODE = af.PARTY_CODE
+  AND roleInfo.ROLE_CODE = 'RL0001' AND roleInfo.ROLE_TYPE = 'SYSTEM'
+WHERE r.RESOURCE_NAME = '平台配置接口' AND af.STATE IN ('ENABLE', 'ENABLED') AND af.PARTY_TYPE = 'ROLE'
+  AND COALESCE(af.IS_DELETE, 0) = 0 AND COALESCE(r.IS_DELETE, 0) = 0
+  AND COALESCE(roleInfo.IS_DELETE, 0) = 0
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+INSERT INTO PEACH_MULTI_MESSAGE (ID, MESSAGE_KEY, LOCALE, MODULE_CODE, MESSAGE_TYPE, USAGE_SCOPE, MESSAGE_CONTENT, STATUS, ORG_ID, IS_DELETE)
+VALUES
+(MD5('gateway.ip.denied:zh_CN'), 'gateway.ip.denied', 'zh_CN', 'GATEWAY', 'ERROR', 'BACKEND', '当前IP不在允许范围内', 1, 'PLATFORM', 0),
+(MD5('gateway.ip.denied:en_US'), 'gateway.ip.denied', 'en_US', 'GATEWAY', 'ERROR', 'BACKEND', 'IP access is denied', 1, 'PLATFORM', 0),
+(MD5('gateway.ip.unavailable:zh_CN'), 'gateway.ip.unavailable', 'zh_CN', 'GATEWAY', 'ERROR', 'BACKEND', '入口策略暂不可用，请稍后重试', 1, 'PLATFORM', 0),
+(MD5('gateway.ip.unavailable:en_US'), 'gateway.ip.unavailable', 'en_US', 'GATEWAY', 'ERROR', 'BACKEND', 'IP policy is unavailable', 1, 'PLATFORM', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+-- Reserve F0033, M0032 and RT0028. Stop on a conflicting allocation.
+START TRANSACTION;
+
+INSERT INTO PEACH_FUNCTION (FUNC_ID, FUNC_CODE, PARENT_FUNC_CODE, FUNC_NAME, FUNC_DESC, FUNC_URL, FUNC_SEQ,
+                            FUNC_TYPE, IS_MENU, IS_AUTHORIZE, IS_DISABLE, IS_DELETE)
+SELECT MD5('setting:quick-code'), 'F0033', 'F0001', '业务参数', '快码及平台业务参数维护', '/quick-code', '001016',
+       'MENU', 1, 1, 0, 0
+WHERE NOT EXISTS (SELECT 1 FROM PEACH_FUNCTION WHERE FUNC_CODE = 'F0033' AND FUNC_URL = '/quick-code');
+
+INSERT INTO PEACH_MENU (MENU_ID, MENU_NAME, MENU_CODE, IS_LEAF, MENU_URL, PARENT_MENU_ID, MENU_LEVEL,
+                        SORT_NO, MENU_SEQ, OPEN_MODE, SUBCOUNT, FUNC_CODE, IS_DELETE, IS_DISABLE, IS_SHOW, SF_BLANK, MENU_ICON)
+SELECT MD5('menu:quick-code'), '业务参数', 'M0032', 1, '/quick-code', parent.MENU_ID, '2',
+       '16', '001016', 'SELF', '0', 'F0033', 0, 0, 1, 0, 'Database'
+FROM PEACH_MENU parent WHERE parent.FUNC_CODE = 'F0001' AND COALESCE(parent.IS_DELETE, 0) = 0
+AND NOT EXISTS (SELECT 1 FROM PEACH_MENU WHERE MENU_CODE = 'M0032' AND FUNC_CODE = 'F0033' AND MENU_URL = '/quick-code');
+
+INSERT INTO PEACH_ROUTER (ROUTER_ID, ROUTER_CODE, ROUTER_NAME, ROUTER_URL, FUNC_CODE, FILE_PATH,
+                          IS_AUTH, IS_CACHE, MODULE_CODE, ROUTER_LEVEL)
+SELECT MD5('router:quick-code'), 'RT0028', '业务参数', '/quick-code', 'F0033', 'setting/quick-code', 1, 0, 'setting', 2
+WHERE NOT EXISTS (SELECT 1 FROM PEACH_ROUTER WHERE ROUTER_CODE = 'RT0028' AND FUNC_CODE = 'F0033' AND ROUTER_URL = '/quick-code');
+
+INSERT INTO PEACH_CODE_ISSUED (CODE_TYPE, CODE_VALUE, SEQUENCE_VALUE, CREATED_TIME) VALUES
+('FUNCTION', 'F0033', 33, NOW()), ('MENU', 'M0032', 32, NOW()), ('ROUTER', 'RT0028', 28, NOW())
+ON DUPLICATE KEY UPDATE CODE_VALUE = CODE_VALUE;
+
+UPDATE PEACH_CODE_RULE SET CURRENT_VALUE = GREATEST(CURRENT_VALUE,
+    CASE CODE_TYPE WHEN 'FUNCTION' THEN 33 WHEN 'MENU' THEN 32 WHEN 'ROUTER' THEN 28 END)
+WHERE CODE_TYPE IN ('FUNCTION', 'MENU', 'ROUTER');
+
+INSERT INTO PEACH_DICT_TYPE (ID, DICT_CODE, DICT_NAME, MODULE_CODE, SORT_ORDER, STATUS, ORG_ID, IS_DELETE) VALUES
+(MD5('dict:AUTH_STATUS'), 'AUTH_STATUS', '账号与机构状态', 'AUTH', 6, 1, 'PLATFORM', 0),
+(MD5('dict:SETTING_STATUS'), 'SETTING_STATUS', '配置状态', 'SETTING', 7, 1, 'PLATFORM', 0),
+(MD5('dict:PARAM_TYPE'), 'PARAM_TYPE', '参数值类型', 'SETTING', 8, 1, 'PLATFORM', 0),
+(MD5('dict:SET_SOURCE'), 'SET_SOURCE', '值集来源', 'SETTING', 9, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_SCOPE'), 'TEXT_SCOPE', '文案使用范围', 'SETTING', 10, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE'), 'TEXT_TYPE', '文案类型', 'SETTING', 11, 1, 'PLATFORM', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+INSERT INTO PEACH_DICT_ITEM (ID, DICT_CODE, ITEM_CODE, ITEM_VALUE, SORT_ORDER, STATUS, ORG_ID, IS_DELETE) VALUES
+(MD5('dict:AUTH_STATUS:ENABLE'), 'AUTH_STATUS', 'ENABLE', '启用', 1, 1, 'PLATFORM', 0),
+(MD5('dict:AUTH_STATUS:DISABLE'), 'AUTH_STATUS', 'DISABLE', '停用', 2, 1, 'PLATFORM', 0),
+(MD5('dict:SETTING_STATUS:0'), 'SETTING_STATUS', '0', '停用', 1, 1, 'PLATFORM', 0),
+(MD5('dict:SETTING_STATUS:1'), 'SETTING_STATUS', '1', '启用', 2, 1, 'PLATFORM', 0),
+(MD5('dict:PARAM_TYPE:STRING'), 'PARAM_TYPE', 'STRING', '字符串', 1, 1, 'PLATFORM', 0),
+(MD5('dict:PARAM_TYPE:BOOLEAN'), 'PARAM_TYPE', 'BOOLEAN', '布尔值', 2, 1, 'PLATFORM', 0),
+(MD5('dict:PARAM_TYPE:NUMBER'), 'PARAM_TYPE', 'NUMBER', '数值', 3, 1, 'PLATFORM', 0),
+(MD5('dict:SET_SOURCE:CUSTOM'), 'SET_SOURCE', 'CUSTOM', '自定义', 1, 1, 'PLATFORM', 0),
+(MD5('dict:SET_SOURCE:DICT'), 'SET_SOURCE', 'DICT', '字典', 2, 1, 'PLATFORM', 0),
+(MD5('dict:SET_SOURCE:DYNAMIC'), 'SET_SOURCE', 'DYNAMIC', '动态查询', 3, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_SCOPE:FRONTEND'), 'TEXT_SCOPE', 'FRONTEND', '前端', 1, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_SCOPE:BACKEND'), 'TEXT_SCOPE', 'BACKEND', '后端', 2, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_SCOPE:BOTH'), 'TEXT_SCOPE', 'BOTH', '前后端', 3, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_SCOPE:COMMON'), 'TEXT_SCOPE', 'COMMON', '公共', 4, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:TEXT'), 'TEXT_TYPE', 'TEXT', '文本', 1, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:BUTTON'), 'TEXT_TYPE', 'BUTTON', '按钮', 2, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:TITLE'), 'TEXT_TYPE', 'TITLE', '标题', 3, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:FIELD'), 'TEXT_TYPE', 'FIELD', '字段', 4, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:PLACEHOLDER'), 'TEXT_TYPE', 'PLACEHOLDER', '占位提示', 5, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:RESPONSE'), 'TEXT_TYPE', 'RESPONSE', '响应', 6, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:ERROR'), 'TEXT_TYPE', 'ERROR', '错误', 7, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:VALIDATION'), 'TEXT_TYPE', 'VALIDATION', '校验', 8, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:DICT'), 'TEXT_TYPE', 'DICT', '字典', 9, 1, 'PLATFORM', 0),
+(MD5('dict:TEXT_TYPE:VALUE_SET'), 'TEXT_TYPE', 'VALUE_SET', '值集', 10, 1, 'PLATFORM', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+INSERT INTO PEACH_VALUE_SET (ID, VALUE_SET_CODE, VALUE_SET_NAME, MODULE_CODE, SOURCE_TYPE, SOURCE_CODE, STATUS, ORG_ID, IS_DELETE) VALUES
+(MD5('options:AUTH_STATUS'), 'AUTH_STATUS_OPTIONS', '账号与机构状态', 'AUTH', 'DICT', 'AUTH_STATUS', 1, 'PLATFORM', 0),
+(MD5('options:SETTING_STATUS'), 'SETTING_STATUS_OPTIONS', '配置状态', 'SETTING', 'DICT', 'SETTING_STATUS', 1, 'PLATFORM', 0),
+(MD5('options:PARAM_TYPE'), 'PARAM_TYPE_OPTIONS', '参数值类型', 'SETTING', 'DICT', 'PARAM_TYPE', 1, 'PLATFORM', 0),
+(MD5('options:SET_SOURCE'), 'SET_SOURCE_OPTIONS', '值集来源', 'SETTING', 'DICT', 'SET_SOURCE', 1, 'PLATFORM', 0),
+(MD5('options:TEXT_SCOPE'), 'TEXT_SCOPE_OPTIONS', '文案使用范围', 'SETTING', 'DICT', 'TEXT_SCOPE', 1, 'PLATFORM', 0),
+(MD5('options:TEXT_TYPE'), 'TEXT_TYPE_OPTIONS', '文案类型', 'SETTING', 'DICT', 'TEXT_TYPE', 1, 'PLATFORM', 0),
+(MD5('options:BOOLEAN_FLAG'), 'BOOLEAN_FLAG_OPTIONS', '布尔标志', 'SETTING', 'DICT', 'BOOLEAN_FLAG', 1, 'PLATFORM', 0)
+ON DUPLICATE KEY UPDATE ID = ID;
+
+INSERT INTO PEACH_RESOURCE (RESOURCE_ID, FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE) VALUES
+(MD5('parameter:quickCode:view'), 'F0033', 'BUTTON', 'quickCode:view', 'quickCode:view', 0),
+(MD5('parameter:quickCode:add'), 'F0033', 'BUTTON', 'quickCode:add', 'quickCode:add', 0),
+(MD5('parameter:quickCode:update'), 'F0033', 'BUTTON', 'quickCode:update', 'quickCode:update', 0),
+(MD5('parameter:quickCode:delete'), 'F0033', 'BUTTON', 'quickCode:delete', 'quickCode:delete', 0),
+(MD5('parameter:POST:/api/setting/quickCode/pageList'), 'F0033', 'API', 'POST:/api/setting/quickCode/pageList', '业务参数接口', 0),
+(MD5('parameter:GET:/api/setting/quickCode/selectById'), 'F0033', 'API', 'GET:/api/setting/quickCode/selectById', '业务参数接口', 0),
+(MD5('parameter:POST:/api/setting/quickCode/add'), 'F0033', 'API', 'POST:/api/setting/quickCode/add', '业务参数接口', 0),
+(MD5('parameter:POST:/api/setting/quickCode/update'), 'F0033', 'API', 'POST:/api/setting/quickCode/update', '业务参数接口', 0),
+(MD5('parameter:DELETE:/api/setting/quickCode/delById'), 'F0033', 'API', 'DELETE:/api/setting/quickCode/delById', '业务参数接口', 0)
+ON DUPLICATE KEY UPDATE RESOURCE_ID = RESOURCE_ID;
+
+INSERT INTO PEACH_RESOURCE (RESOURCE_ID, FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE)
+SELECT MD5(CONCAT('setting-options:', f.FUNC_CODE)), f.FUNC_CODE, 'API',
+       'POST:/api/setting/valueSet/resolve', '值集选项查询', 0
+FROM PEACH_FUNCTION f
+WHERE f.FUNC_URL IN ('/user', '/organization', '/dict', '/quick-code', '/multi-message', '/ip-whitelist')
+AND COALESCE(f.IS_DELETE, 0) = 0
+ON DUPLICATE KEY UPDATE RESOURCE_ID = RESOURCE_ID;
+
+INSERT INTO PEACH_AUTH_FUNCTION (ID, ORG_ID, PARTY_CODE, PARTY_TYPE, FUNC_CODE, STATE, IS_DELETE)
+SELECT MD5(CONCAT('admin-function:', r.ORG_ID, ':RL0001:F0033')), r.ORG_ID, r.ROLE_CODE, 'ROLE', 'F0033', 'ENABLE', 0
+FROM PEACH_ROLE r JOIN PEACH_ORGANIZATION o ON o.ORG_ID = r.ORG_ID
+WHERE r.ROLE_CODE = 'RL0001' AND r.ROLE_TYPE = 'SYSTEM'
+AND COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(o.IS_DELETE, 0) = 0
+ON DUPLICATE KEY UPDATE STATE = 'ENABLE', IS_DELETE = 0;
+
+INSERT INTO PEACH_AUTH_RESOURCE (RESOURCE_ID, ORG_ID, PARTY_CODE, FUNC_CODE, OP_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE)
+SELECT MD5(CONCAT('admin-resource:', af.ORG_ID, ':', af.PARTY_CODE, ':', d.FUNC_CODE, ':', d.RESOURCE_TYPE, ':', d.RESOURCE_CODE)),
+       af.ORG_ID, af.PARTY_CODE, d.FUNC_CODE, d.RESOURCE_TYPE, d.RESOURCE_CODE, d.RESOURCE_NAME, 0
+FROM PEACH_AUTH_FUNCTION af
+JOIN PEACH_ROLE r ON r.ORG_ID = af.ORG_ID AND r.ROLE_CODE = af.PARTY_CODE
+JOIN PEACH_RESOURCE d ON d.FUNC_CODE = af.FUNC_CODE
+WHERE r.ROLE_CODE = 'RL0001' AND r.ROLE_TYPE = 'SYSTEM' AND af.PARTY_TYPE = 'ROLE'
+AND af.STATE IN ('ENABLE', 'ENABLED') AND COALESCE(af.IS_DELETE, 0) = 0
+AND COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+AND (d.FUNC_CODE = 'F0033' OR d.RESOURCE_CODE = 'POST:/api/setting/valueSet/resolve')
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+COMMIT;
+
+-- Link the seeded scheduler pages to their directory without granting additional roles.
+UPDATE PEACH_MENU child
+JOIN PEACH_MENU parent ON parent.FUNC_CODE = 'F0031' AND parent.MENU_CODE = 'M0001' AND parent.IS_DELETE = 0
+SET child.PARENT_MENU_ID = parent.MENU_ID,
+    child.MENU_SEQ = CONCAT(parent.MENU_SEQ, CASE child.FUNC_CODE WHEN 'F0027' THEN '001' WHEN 'F0028' THEN '002' ELSE '003' END),
+    child.SORT_NO = CASE child.FUNC_CODE WHEN 'F0027' THEN '1' WHEN 'F0028' THEN '2' ELSE '3' END
+WHERE child.FUNC_CODE IN ('F0027', 'F0028', 'F0029')
+  AND child.PARENT_MENU_ID IS NULL AND child.MENU_LEVEL = '2' AND child.IS_DELETE = 0;
+
+UPDATE PEACH_FUNCTION f JOIN PEACH_MENU m ON m.FUNC_CODE = f.FUNC_CODE
+SET f.FUNC_TYPE = 'MENU', f.IS_MENU = 1, f.FUNC_URL = m.MENU_URL, f.FUNC_SEQ = m.MENU_SEQ
+WHERE f.PARENT_FUNC_CODE = 'F0031' AND f.FUNC_CODE IN ('F0027', 'F0028', 'F0029')
+  AND f.FUNC_URL IS NULL AND m.MENU_URL LIKE '/scheduler/%'
+  AND f.IS_DELETE = 0 AND m.IS_DELETE = 0;
+
+UPDATE PEACH_MENU SET IS_SHOW = 1
+WHERE MENU_CODE = 'M0024' AND FUNC_CODE = 'F0023' AND MENU_URL = '/profile' AND IS_DELETE = 0;
+
+-- 工作台的上报、本机构汇总、全局汇总分别授权。
+INSERT INTO PEACH_RESOURCE (RESOURCE_ID, FUNC_CODE, RESOURCE_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE) VALUES
+(MD5('dashboard:visit'), 'F0002', 'API', 'POST:/api/auth/dashboard/visit', '记录本人页面浏览', 0),
+(MD5('dashboard:org'), 'F0002', 'API', 'GET:/api/auth/dashboard/organization', '查看本机构看板', 0),
+(MD5('dashboard:global'), 'F0002', 'API', 'GET:/api/auth/dashboard/global', '查看全系统看板', 0)
+ON DUPLICATE KEY UPDATE RESOURCE_ID = RESOURCE_ID;
+
+INSERT INTO PEACH_AUTH_RESOURCE (RESOURCE_ID, ORG_ID, PARTY_CODE, FUNC_CODE, OP_TYPE, RESOURCE_CODE, RESOURCE_NAME, IS_DELETE)
+SELECT MD5(CONCAT('admin-resource:', r.ORG_ID, ':', r.ROLE_CODE, ':F0002:API:', d.RESOURCE_CODE)),
+       r.ORG_ID, r.ROLE_CODE, 'F0002', 'API', d.RESOURCE_CODE, d.RESOURCE_NAME, 0
+FROM PEACH_ROLE r JOIN PEACH_RESOURCE d ON d.FUNC_CODE = 'F0002'
+JOIN PEACH_AUTH_FUNCTION f ON f.FUNC_CODE = d.FUNC_CODE AND f.ORG_ID = r.ORG_ID
+  AND f.PARTY_CODE = r.ROLE_CODE AND f.PARTY_TYPE = 'ROLE' AND f.STATE IN ('ENABLE', 'ENABLED')
+WHERE r.ROLE_TYPE = 'SYSTEM' AND r.ROLE_CODE = 'RL0001'
+  AND COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(d.IS_DELETE, 0) = 0
+  AND d.RESOURCE_ID IN (MD5('dashboard:visit'), MD5('dashboard:org'), MD5('dashboard:global'))
+ON DUPLICATE KEY UPDATE IS_DELETE = 0;
+
+UPDATE PEACH_FUNCTION SET FUNC_NAME = '系统监控', PARENT_FUNC_CODE = 'F0030', FUNC_SEQ = '005'
+WHERE FUNC_CODE = 'F0020' AND FUNC_URL = '/runtime-monitor';
+
+UPDATE PEACH_MENU SET MENU_NAME = '系统监控', PARENT_MENU_ID = NULL, MENU_LEVEL = '1', SORT_NO = '5', MENU_SEQ = '005'
+WHERE MENU_CODE = 'M0021' AND FUNC_CODE = 'F0020' AND MENU_URL = '/runtime-monitor';
+
+UPDATE PEACH_MENU SET SUBCOUNT = (SELECT COUNT(*) FROM
+    (SELECT MENU_ID, PARENT_MENU_ID, IS_DELETE FROM PEACH_MENU GROUP BY MENU_ID, PARENT_MENU_ID, IS_DELETE) children
+    WHERE children.PARENT_MENU_ID = '20101010101040108080808080808080' AND children.IS_DELETE = 0)
+WHERE MENU_ID = '20101010101040108080808080808080';
+
+UPDATE PEACH_ROUTER SET ROUTER_NAME = '系统监控'
+WHERE ROUTER_CODE = 'RT0019' AND FUNC_CODE = 'F0020' AND ROUTER_URL = '/runtime-monitor';
+
+-- 复用 F0020 的授权，保留原入口作为 Server 监控。
+START TRANSACTION;
+
+UPDATE PEACH_MENU SET IS_LEAF = 0, MENU_URL = NULL, SUBCOUNT = '6'
+WHERE MENU_CODE = 'M0021' AND FUNC_CODE = 'F0020';
+
+UPDATE PEACH_ROUTER SET ROUTER_NAME = 'Server监控'
+WHERE ROUTER_CODE = 'RT0019' AND FUNC_CODE = 'F0020' AND ROUTER_URL = '/runtime-monitor';
+
+INSERT INTO PEACH_MENU (MENU_ID, MENU_NAME, MENU_CODE, IS_LEAF, MENU_URL, PARENT_MENU_ID, MENU_LEVEL,
+                        SORT_NO, MENU_SEQ, OPEN_MODE, SUBCOUNT, FUNC_CODE, IS_DELETE, IS_DISABLE, IS_SHOW, SF_BLANK, MENU_ICON)
+SELECT MD5(CONCAT('menu:monitor:', s.path)), s.title, s.code, 1, s.path, p.MENU_ID, '2',
+       s.pos, CONCAT('00500', s.pos), 'SELF', '0', p.FUNC_CODE, 0, 0, 1, 0, 'Monitor'
+FROM PEACH_MENU p CROSS JOIN (
+    SELECT 'Server监控' AS title, 'M0033' AS code, '/runtime-monitor' AS path, '1' AS pos
+    UNION ALL
+    SELECT 'Redis监控' AS title, 'M0034' AS code, '/runtime-monitor/redis' AS path, '2' AS pos
+    UNION ALL
+    SELECT '数据库监控' AS title, 'M0035' AS code, '/runtime-monitor/database' AS path, '3' AS pos
+    UNION ALL
+    SELECT 'RocketMQ监控' AS title, 'M0036' AS code, '/runtime-monitor/rocketmq' AS path, '4' AS pos
+    UNION ALL
+    SELECT 'JVM监控' AS title, 'M0037' AS code, '/runtime-monitor/jvm' AS path, '5' AS pos
+    UNION ALL
+    SELECT 'Nacos监控' AS title, 'M0038' AS code, '/runtime-monitor/nacos' AS path, '6' AS pos
+) s
+WHERE p.MENU_CODE = 'M0021' AND p.FUNC_CODE = 'F0020'
+  AND NOT EXISTS (SELECT 1 FROM PEACH_MENU m WHERE m.MENU_ID = MD5(CONCAT('menu:monitor:', s.path)));
+
+INSERT INTO PEACH_ROUTER (ROUTER_ID, ROUTER_CODE, ROUTER_NAME, ROUTER_URL, FUNC_CODE, FILE_PATH,
+                          IS_AUTH, IS_CACHE, MODULE_CODE, ROUTER_LEVEL)
+SELECT MD5(CONCAT('router:', m.MENU_URL)), CONCAT('RT', LPAD(27 + m.SORT_NO, 4, '0')), m.MENU_NAME,
+       m.MENU_URL, m.FUNC_CODE, 'monitor/runtime', 1, 0, 'monitor', 2
+FROM PEACH_MENU m
+WHERE m.FUNC_CODE = 'F0020' AND m.MENU_ID = MD5(CONCAT('menu:monitor:', m.MENU_URL))
+  AND m.MENU_URL <> '/runtime-monitor'
+  AND NOT EXISTS (SELECT 1 FROM PEACH_ROUTER r WHERE r.ROUTER_ID = MD5(CONCAT('router:', m.MENU_URL)));
+
+INSERT INTO PEACH_CODE_ISSUED (CODE_TYPE, CODE_VALUE, SEQUENCE_VALUE, CREATED_TIME) VALUES
+('MENU', 'M0033', 33, NOW()),
+('MENU', 'M0034', 34, NOW()),
+('MENU', 'M0035', 35, NOW()),
+('MENU', 'M0036', 36, NOW()),
+('MENU', 'M0037', 37, NOW()),
+('MENU', 'M0038', 38, NOW()),
+('ROUTER', 'RT0029', 29, NOW()),
+('ROUTER', 'RT0030', 30, NOW()),
+('ROUTER', 'RT0031', 31, NOW()),
+('ROUTER', 'RT0032', 32, NOW()),
+('ROUTER', 'RT0033', 33, NOW())
+ON DUPLICATE KEY UPDATE CODE_VALUE = CODE_VALUE;
+
+UPDATE PEACH_CODE_RULE SET CURRENT_VALUE = GREATEST(CURRENT_VALUE, CASE CODE_TYPE WHEN 'MENU' THEN 38 ELSE 33 END)
+WHERE CODE_TYPE IN ('MENU', 'ROUTER');
+
+COMMIT;

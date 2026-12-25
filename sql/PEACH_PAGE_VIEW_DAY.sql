@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS `PEACH_PAGE_VIEW_DAY` (
+  `ORG_ID` varchar(32) NOT NULL COMMENT '浏览时的机构',
+  `VIEW_DAY` date NOT NULL COMMENT '服务端统计日期',
+  `USER_ID` varchar(32) NOT NULL COMMENT '登录用户',
+  `VIEW_COUNT` bigint NOT NULL COMMENT '当日页面浏览次数',
+  `CREATED_TIME` varchar(20) DEFAULT NULL COMMENT '首次记录时间',
+  `CREATOR_ID` varchar(32) DEFAULT NULL COMMENT '创建人',
+  `MODIFY_TIME` varchar(20) DEFAULT NULL COMMENT '最近记录时间',
+  `MODIFIER_ID` varchar(32) DEFAULT NULL COMMENT '修改人',
+  `IS_DELETE` tinyint(1) DEFAULT '0' COMMENT '是否删除',
+  PRIMARY KEY (`ORG_ID`, `VIEW_DAY`, `USER_ID`),
+  KEY `IDX_VIEW_DAY_USER` (`VIEW_DAY`, `USER_ID`)
+) ENGINE=InnoDB COMMENT='按机构和用户汇总的每日页面浏览量';

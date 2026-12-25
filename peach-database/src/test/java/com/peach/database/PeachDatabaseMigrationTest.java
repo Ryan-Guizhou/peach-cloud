@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * MySQL 空库、接管、重复启动、并发迁移及失败保护集成验证。
@@ -33,6 +34,12 @@ class PeachDatabaseMigrationTest {
     static String url, username, password;
     static final List<String> schemas = new ArrayList<>();
     @BeforeAll static void database() throws Exception {
+        if (System.getenv("PEACH_FLYWAY_JDBC_URL") != null) {
+            url = System.getenv("PEACH_FLYWAY_JDBC_URL");
+            username = System.getenv("PEACH_FLYWAY_USERNAME");
+            password = System.getenv("PEACH_FLYWAY_PASSWORD");
+            return;
+        }
         if ("true".equals(System.getenv("PEACH_FLYWAY_DB_SMOKE"))) {
             String address=System.getenv().getOrDefault("NACOS_SERVER_ADDR","127.0.0.1:8848");
             String namespace=System.getenv().getOrDefault("NACOS_NAMESPACE","dba0fbb1-fe66-464e-afce-33ba45c43b2b");
@@ -70,16 +77,33 @@ class PeachDatabaseMigrationTest {
     }
     private Flyway flyway(DriverManagerDataSource source) { return PeachDatabaseAutoConfiguration.configure(Flyway.configure().dataSource(source)).load(); }
     private void migrate(DriverManagerDataSource source) { new PeachMigrationStrategy().migrate(flyway(source)); }
+
+    /**
+     * 各机构管理员必须拥有完整且类型匹配的资源；批量生成主键不得覆盖其他资源行。
+     */
+    @Test
+    void shouldKeepEveryAdministratorGrantAlignedWithItsResourceDefinition() {
+        var source = source();
+        migrate(source);
+        var jdbc = new JdbcTemplate(source);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE r CROSS JOIN PEACH_RESOURCE d "
+                + "JOIN PEACH_FUNCTION f ON f.FUNC_CODE=d.FUNC_CODE "
+                + "LEFT JOIN PEACH_AUTH_RESOURCE a ON a.ORG_ID=r.ORG_ID AND a.PARTY_CODE=r.ROLE_CODE "
+                + "AND a.FUNC_CODE=d.FUNC_CODE AND a.RESOURCE_CODE=d.RESOURCE_CODE AND a.OP_TYPE=d.RESOURCE_TYPE "
+                + "AND COALESCE(a.IS_DELETE,0)=0 WHERE r.ROLE_CODE='RL0001' AND r.ROLE_TYPE='SYSTEM' "
+                + "AND COALESCE(r.IS_DELETE,0)=0 AND COALESCE(d.IS_DELETE,0)=0 "
+                + "AND COALESCE(f.IS_DELETE,0)=0 AND COALESCE(f.IS_DISABLE,0)=0 AND a.RESOURCE_ID IS NULL", Integer.class)).isZero();
+    }
     /**
      * 验证机构维度首版种子完整，已移除的租户管理功能不再出现，并且重启不会覆盖开发数据。
      */
     @Test
     void initializesCompleteFirstVersionAndKeepsRestartChanges() {
         var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
-        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
-        assertEquals("1",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
-        assertEquals(26,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
-        assertEquals(246,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE",Integer.class));
+        assertEquals(6,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
+        assertEquals("6",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
+        assertEquals(32,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
+        assertEquals(277,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE COALESCE(IS_DELETE, 0) = 0",Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER WHERE ROUTER_CODE='RT0025'", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FUNCTION WHERE FUNC_CODE='F0025'", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE FUNC_CODE='F0025'", Integer.class));
@@ -110,7 +134,7 @@ class PeachDatabaseMigrationTest {
             var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
             jdbc.update("UPDATE PEACH_FLYWAY_HISTORY SET VERSION='14',TYPE=?",type);
             assertThrows(Exception.class,()->migrate(source));
-            assertEquals(26,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
+            assertEquals(32,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
             assertEquals("14",jdbc.queryForObject("SELECT DISTINCT VERSION FROM PEACH_FLYWAY_HISTORY",String.class));
         }
     }
@@ -122,9 +146,9 @@ class PeachDatabaseMigrationTest {
         assertThrows(Exception.class,()->new PeachMigrationStrategy().migrate(failure));assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE",Integer.class)>0);
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY WHERE SUCCESS=0",Integer.class));
     }
-    @Test void concurrentStartsShareSingleVersion() throws Exception {
+    @Test void concurrentStartsApplyEachVersionOnce() throws Exception {
         var source=source();try(var executor=Executors.newFixedThreadPool(2)) {var a=executor.submit(()->migrate(source));var b=executor.submit(()->migrate(source));a.get(90,TimeUnit.SECONDS);b.get(90,TimeUnit.SECONDS);}
-        assertEquals(1,new JdbcTemplate(source).queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));flyway(source).validate();
+        assertEquals(6,new JdbcTemplate(source).queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));flyway(source).validate();
     }
     @Test void bootRunsInitialVersionAndRejectsInsufficientPool() {
         var source=source();new org.springframework.boot.test.context.runner.ApplicationContextRunner().withConfiguration(org.springframework.boot.autoconfigure.AutoConfigurations.of(PeachDatabaseAutoConfiguration.class,org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration.class)).withBean(javax.sql.DataSource.class,()->source).run(context->assertNull(context.getStartupFailure()));
