@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { buildAdminRoutes } from './dynamic'
 import pinia from '../stores'
 import { useAuthStore } from '../stores/auth'
+import { recordPageView } from '../api/dashboard'
 
 function hasRoutePermission(authStore: ReturnType<typeof useAuthStore>, permissionCode?: string): boolean {
   if (!permissionCode) {
@@ -103,6 +104,15 @@ router.beforeEach((to) => {
     return workspaceLocation() ?? true
   }
   return true
+})
+
+router.afterEach((to, from, failure) => {
+  if (failure || !to.meta.requiresAuth || to.path === from.path) return
+  if (to.redirectedFrom?.meta.requiresAuth && to.redirectedFrom.path !== to.path) return
+  const auth = useAuthStore(pinia)
+  if (auth.isAuthenticated && auth.loginInfo?.permissionList?.includes('POST:/api/auth/dashboard/visit')) {
+    recordPageView()
+  }
 })
 
 export default router

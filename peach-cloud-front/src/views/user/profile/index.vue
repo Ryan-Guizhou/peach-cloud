@@ -6,12 +6,10 @@ import AdminLayout from '../../../layouts/admin/index.vue'
 import { useAuthStore } from '../../../stores/auth'
 import type { AvatarHistoryItem, UserProfile, UserProfileUpdateRequest } from '../../../types/profile'
 
-type ErrorWithExtras = Error & { cause?: unknown; response?: unknown }
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png'])
 const LOADING_TIP_MS = 3000
-const DEV_DEBUG = true
 
 const authStore = useAuthStore()
 const fileInput = ref<HTMLInputElement | null>(null)
@@ -22,10 +20,8 @@ const isUploading = ref(false)
 const isSaving = ref(false)
 const selectingId = ref('')
 const errorMessage = ref('')
-const errorDetail = ref('')
 const successMessage = ref('')
 let loadingTipTimer: ReturnType<typeof setTimeout> | null = null
-let loadCount = 0
 
 const safeGet = <T, K extends keyof T>(obj: T | null | undefined, key: K, fallback: T[K]): T[K] => {
   if (obj === null || obj === undefined) return fallback
@@ -91,9 +87,9 @@ const normalizeUserProfile = (raw: unknown, fallback: UserProfile | null): UserP
     userName: safeGetString(obj, 'userName') || fallback?.userName || session?.userName || '未知用户',
     mobilePhone: safeGetString(obj, 'mobilePhone') || fallback?.mobilePhone || undefined,
     email: safeGetString(obj, 'email') || fallback?.email || undefined,
-    status: safeGetString(obj, 'status') || fallback?.status || '正常',
+    status: safeGetString(obj, 'status') || undefined,
     lastestLogin: safeGetString(obj, 'lastestLogin') || fallback?.lastestLogin || undefined,
-    defaultOrgId: safeGetString(obj, 'defaultOrgId') || fallback?.defaultOrgId || session?.orgId || undefined,
+    defaultOrgId: safeGetString(obj, 'defaultOrgId') || undefined,
     currentAvatar,
     avatarHistory,
   }
@@ -132,8 +128,8 @@ const initials = computed(() => {
 })
 
 const clearLoadingTipTimer = () => {
-  if (loadingTipTimer) {
-    try { clearTimeout(loadingTipTimer) } catch { /* ignore */ }
+  if (loadingTipTimer !== null) {
+    clearTimeout(loadingTipTimer)
     loadingTipTimer = null
   }
 }
@@ -141,11 +137,9 @@ const clearLoadingTipTimer = () => {
 const startLoadingTipTimer = () => {
   clearLoadingTipTimer()
   isLoadingSlow.value = false
-  try {
-    loadingTipTimer = setTimeout(() => {
-      isLoadingSlow.value = true
-    }, LOADING_TIP_MS)
-  } catch { /* ignore */ }
+  loadingTipTimer = setTimeout(() => {
+    isLoadingSlow.value = true
+  }, LOADING_TIP_MS)
 }
 
 const stopLoading = () => {
@@ -160,74 +154,39 @@ const applyProfileToForm = (p: UserProfile) => {
   profileForm.email = safeGet(p, 'email', '')
 }
 
-const getErrorExtras = (error: unknown): string => {
-  if (error instanceof Error) {
-    const withExtra = error as ErrorWithExtras
-    const parts: string[] = []
-    if (withExtra.cause instanceof Error) {
-      parts.push(`[底层错误] ${withExtra.cause.message}`)
-    }
-    if (withExtra.response && typeof withExtra.response === 'object') {
-      try {
-        parts.push(`[响应体] ${JSON.stringify(withExtra.response, null, 2)}`)
-      } catch {
-        parts.push(`[响应体] ${String(withExtra.response)}`)
-      }
-    }
-    if (parts.length > 0) return parts.join('\n\n')
-    if (error.stack) return error.stack
-  }
-  return ''
-}
-
 const loadProfile = async (): Promise<void> => {
-  loadCount += 1
-  const runId = loadCount
+  if (loadingTipTimer !== null) return
   isLoading.value = true
   errorMessage.value = ''
-  errorDetail.value = ''
   successMessage.value = ''
   startLoadingTipTimer()
-  if (DEV_DEBUG) {
-    // eslint-disable-next-line no-console
-    console.debug(`[profile#${runId}] start load`)
-  }
 
   try {
     const raw = await fetchCurrentProfile()
-    if (DEV_DEBUG) {
-      // eslint-disable-next-line no-console
-      console.debug(`[profile#${runId}] raw result:`, raw)
-    }
     const normalized = normalizeUserProfile(raw, fallbackProfile.value)
     profile.value = normalized
     applyProfileToForm(normalized)
-    if (DEV_DEBUG) {
-      // eslint-disable-next-line no-console
-      console.debug(`[profile#${runId}] assigned profile=`, profile.value, 'avatarHistory=', normalized.avatarHistory)
-    }
   } catch (error: unknown) {
-    if (DEV_DEBUG) {
-      // eslint-disable-next-line no-console
-      console.error(`[profile#${runId}] load error`, error)
-    }
     const msg = error instanceof Error ? error.message : '个人资料加载失败'
     errorMessage.value = msg
-    errorDetail.value = getErrorExtras(error)
-    const fb = fallbackProfile.value
-    if (fb) {
-      try {
-        applyProfileToForm(fb)
-      } catch { /* ignore */ }
-    }
+    if (!profile.value && fallbackProfile.value) applyProfileToForm(fallbackProfile.value)
   } finally {
     stopLoading()
-    if (DEV_DEBUG) {
-      // eslint-disable-next-line no-console
-      console.debug(`[profile#${runId}] finally, isLoading=`, isLoading.value, 'profile=', profile.value, 'displayProfile=', displayProfile.value)
-    }
   }
 }
+
+const defaultOrgName = computed(() => {
+  const id = profile.value?.defaultOrgId
+  if (!id) return '未设置'
+  return authStore.loginInfo?.userOrgList?.find(org => org.orgId === id)?.orgName
+    || (id === authStore.session?.orgId && authStore.session?.orgName) || '不可见或已停用'
+})
+const roleNames = computed(() => authStore.loginInfo?.roleList?.map(role => role.roleName || role.roleCode).join('、'))
+const accountStatus = computed(() => {
+  const status = profile.value?.status
+  if (!status) return '未知'
+  return ({ ENABLE: '启用', DISABLE: '停用', '1': '启用', '0': '停用' } as Record<string, string>)[status] ?? status
+})
 
 const openFilePicker = () => fileInput.value?.click()
 
@@ -236,7 +195,6 @@ const handleSaveProfile = async () => {
   const mobilePhone = profileForm.mobilePhone?.trim() || undefined
   const email = profileForm.email?.trim() || undefined
   errorMessage.value = ''
-  errorDetail.value = ''
   successMessage.value = ''
   if (!userName) {
     errorMessage.value = '用户名称不能为空'
@@ -249,11 +207,10 @@ const handleSaveProfile = async () => {
     const normalized = normalizeUserProfile(raw, fallbackProfile.value)
     profile.value = normalized
     applyProfileToForm(normalized)
-    try { authStore.updateProfileName(normalized.userName) } catch { /* ignore */ }
+    authStore.updateProfileName(normalized.userName)
     successMessage.value = '个人信息已更新'
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : '个人信息保存失败'
-    errorDetail.value = getErrorExtras(error)
   } finally {
     isSaving.value = false
   }
@@ -267,7 +224,6 @@ const handleFileChange = async (event: Event) => {
   const file = target.files[0]
   target.value = ''
   errorMessage.value = ''
-  errorDetail.value = ''
   successMessage.value = ''
   if (!ALLOWED_TYPES.has(file.type)) {
     errorMessage.value = '仅支持 JPG 和 PNG 图片'
@@ -281,11 +237,10 @@ const handleFileChange = async (event: Event) => {
   isUploading.value = true
   try {
     await uploadProfileAvatar(file)
-    successMessage.value = '新头像已上传并设为当前头像'
     await loadProfile()
+    if (!errorMessage.value) successMessage.value = '新头像已上传并设为当前头像'
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : '头像上传失败'
-    errorDetail.value = getErrorExtras(error)
   } finally {
     isUploading.value = false
   }
@@ -296,33 +251,19 @@ const handleSelectAvatar = async (avatarHistoryId: string) => {
   if (!avatarHistoryId) return
   selectingId.value = avatarHistoryId
   errorMessage.value = ''
-  errorDetail.value = ''
   successMessage.value = ''
   try {
     await selectProfileAvatar(avatarHistoryId)
-    successMessage.value = '历史头像已切换并移动到首位'
     await loadProfile()
+    if (!errorMessage.value) successMessage.value = '历史头像已切换并移动到首位'
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : '头像切换失败'
-    errorDetail.value = getErrorExtras(error)
   } finally {
     selectingId.value = ''
   }
 }
 
-onMounted(() => {
-  Promise.resolve()
-    .then(() => loadProfile())
-    .catch((e) => {
-      if (DEV_DEBUG) {
-        // eslint-disable-next-line no-console
-        console.error('[profile] onMounted uncaught error:', e)
-      }
-      errorMessage.value = e instanceof Error ? e.message : '初始化失败'
-      errorDetail.value = getErrorExtras(e)
-      stopLoading()
-    })
-})
+onMounted(loadProfile)
 
 onBeforeUnmount(clearLoadingTipTimer)
 </script>
@@ -339,7 +280,7 @@ onBeforeUnmount(clearLoadingTipTimer)
           <h1>个人中心</h1>
           <p>管理个人资料、当前身份上下文与头像历史。</p>
         </div>
-        <span class="profile-status"><i /> 账户已验证</span>
+        <span class="profile-status"><i /> {{ profile ? '资料已同步' : '等待同步' }}</span>
       </section>
 
       <!-- 加载中 -->
@@ -349,21 +290,19 @@ onBeforeUnmount(clearLoadingTipTimer)
           <strong>正在同步个人资料…</strong>
           <small v-if="isLoadingSlow">请求耗时较长，请确认网关 (18080)、Nacos 和 peach-auth 服务是否已启动</small>
         </div>
-        <button type="button" class="profile-state__retry" @click="loadProfile">重新加载</button>
       </div>
 
       <!-- 加载完成 -->
       <template v-else>
-        <!-- 错误提示：接口异常（但有 fallback 兜底资料也可编辑） -->
+
         <div
-          v-if="errorMessage && displayProfile"
+          v-if="errorMessage"
           class="profile-feedback profile-feedback--block is-error"
           role="alert"
         >
           <div class="profile-feedback__main">
-            <strong>接口异常（已显示本地缓存身份）</strong>
+            <strong>{{ profile ? '操作未完成' : '个人资料加载失败' }}</strong>
             <p>{{ errorMessage }}</p>
-            <pre v-if="errorDetail" class="profile-feedback__detail">{{ errorDetail }}</pre>
           </div>
           <button type="button" class="profile-retry-btn" @click="loadProfile">重新加载</button>
         </div>
@@ -394,7 +333,9 @@ onBeforeUnmount(clearLoadingTipTimer)
             <h2>{{ displayProfile.userName }}</h2>
             <p>@{{ displayProfile.userCode }}</p>
             <div class="profile-context">
-              <div><span>机构</span><strong>{{ authStore.session?.orgName || authStore.session?.orgId }}</strong></div>
+              <div><span>机构</span><strong>{{ authStore.session?.orgName || '未获取机构名称' }}</strong></div>
+              <div><span>当前角色</span><strong>{{ roleNames || '暂无角色' }}</strong></div>
+              <div><span>最近登录</span><strong>{{ profile?.lastestLogin || '暂无记录' }}</strong></div>
             </div>
           </article>
 
@@ -406,10 +347,10 @@ onBeforeUnmount(clearLoadingTipTimer)
               </div>
               <small>可编辑</small>
             </header>
-            <form class="profile-form" novalidate @submit.prevent="handleSaveProfile">
+            <form class="profile-form" @submit.prevent="handleSaveProfile">
               <label class="profile-field">
                 <span>用户名称</span>
-                <input v-model="profileForm.userName" type="text" maxlength="50" autocomplete="name" />
+                <input v-model="profileForm.userName" type="text" maxlength="50" required autocomplete="name" />
               </label>
               <label class="profile-field">
                 <span>手机号码</span>
@@ -430,14 +371,14 @@ onBeforeUnmount(clearLoadingTipTimer)
                 </div>
                 <div>
                   <span>账户状态</span>
-                  <strong><em>{{ displayProfile.status || '正常' }}</em></strong>
+                  <strong><em>{{ accountStatus }}</em></strong>
                 </div>
                 <div>
                   <span>默认机构</span>
-                  <strong>{{ displayProfile.defaultOrgId || '未设置' }}</strong>
+                  <strong>{{ defaultOrgName }}</strong>
                 </div>
               </div>
-              <button class="profile-save" type="submit" :disabled="isSaving">
+              <button class="profile-save" type="submit" :disabled="!profile || isSaving || isUploading || Boolean(selectingId)">
                 {{ isSaving ? '正在保存…' : '保存个人信息' }}
               </button>
             </form>
@@ -454,7 +395,7 @@ onBeforeUnmount(clearLoadingTipTimer)
             </div>
             <div>
               <input ref="fileInput" class="visually-hidden" type="file" accept="image/jpeg,image/png" @change="handleFileChange" />
-              <button class="profile-upload" type="button" :disabled="isUploading" @click="openFilePicker">
+              <button class="profile-upload" type="button" :disabled="!profile || isUploading || isSaving || Boolean(selectingId)" @click="openFilePicker">
                 {{ isUploading ? '正在上传…' : '上传新头像' }}
               </button>
               <small>JPG / PNG，最大 5MB</small>
@@ -473,7 +414,7 @@ onBeforeUnmount(clearLoadingTipTimer)
               class="avatar-history__item"
               :class="{ 'is-current': avatar.isCurrent === 1 }"
               type="button"
-              :disabled="avatar.isCurrent === 1 || Boolean(selectingId)"
+              :disabled="isUploading || isSaving || avatar.isCurrent === 1 || Boolean(selectingId)"
               :aria-label="avatar.isCurrent === 1 ? '当前头像' : '选择此历史头像'"
               @click="handleSelectAvatar(avatar.avatarHistoryId)"
             >

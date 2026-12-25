@@ -28,7 +28,7 @@ const resourceKeys = ref<string[]>([])
 const functionSearch = ref('')
 const selectedFunction = ref('')
 const expanded = ref<string[]>([])
-const resourceType = ref<string | undefined>('BUTTON')
+const resourceType = ref<string>()
 const resourceSearch = ref('')
 const resourcePage = ref(1)
 const editingOpen = ref(false)
@@ -242,6 +242,9 @@ onBeforeUnmount(() => { disposed = true; listRequest?.abort(); workspaceRequest?
         <template #extra><a-button v-if="canAuthorize" size="small" :loading="calibrating" :disabled="!workspace || saving || workspaceLoading" @click="calibrate">自动校准</a-button></template>
         <div class="resource-toolbar"><a-select v-model:value="resourceType" aria-label="资源类型" :options="[{ value: 'BUTTON', label: '按钮' }, { value: 'API', label: 'API 接口' }]" placeholder="全部类型" allow-clear /><a-input v-model:value="resourceSearch" aria-label="资源关键词" placeholder="资源编码或名称" allow-clear /></div>
         <p class="grant-note">{{ selectedFunction || '请在功能树中选择节点' }}</p>
+        <p v-if="resourceRows.some(item => item.funcCode === selectedFunction && item.resourceCode === 'GET:/api/auth/dashboard/global')" class="grant-note">
+          浏览上报只记录本人访问。给机构管理员分配本机构看板即可，全系统看板会汇总所有机构的数据。
+        </p>
         <a-table :columns="resourceColumns" :data-source="filteredResources" row-key="key" :loading="workspaceLoading" size="small" bordered :pagination="{ current: resourcePage, pageSize: 10, size: 'small', showSizeChanger: false }" @change="(page: PageChange) => resourcePage = page.current ?? 1">
           <template #emptyText><a-empty description="此功能下没有匹配的资源" /></template>
           <template #bodyCell="{ column, record }"><a-switch v-if="column.dataIndex === 'grant'" :checked="resourceKeys.includes(record.key)" :disabled="!canAuthorize || saving || (record.invalid && !resourceKeys.includes(record.key))" :aria-label="`授权${record.resourceName}`" @change="(value: boolean | string | number) => toggleResource(record.key, record.funcCode, Boolean(value))" /></template>

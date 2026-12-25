@@ -20,6 +20,7 @@ export function groupMenuItems(items: AdminRouteConfig[], menus: MenuInfo[]): Ad
   const groups = new Map<string, AdminRouteConfig[]>()
   for (const item of items) {
     let title = shortcuts.has(item.meta.menuCode) || shortcutPaths.has(item.path) ? '快捷入口' : ''
+    if (item.path === '/runtime-monitor') title = '系统监控'
     const source = menus.find(menu => menu.menuCode === item.meta.menuCode || menu.menuUrl === item.path)
     let parent = source?.parentMenuId
     const seen = new Set<string>()
@@ -33,7 +34,7 @@ export function groupMenuItems(items: AdminRouteConfig[], menus: MenuInfo[]): Ad
     title ||= pathGroups[item.path] ?? fallbacks[item.meta.menuCode] ?? '系统设置'
     groups.set(title, [...(groups.get(title) ?? []), item])
   }
-  const order = ['快捷入口', '系统设置', '日志审计', '文件与存储', '任务调度']
+  const order = ['快捷入口', '系统设置', '系统监控', '日志审计', '文件与存储', '任务调度']
   return [...groups.entries()].sort(([a], [b]) => {
     const ai = order.indexOf(a), bi = order.indexOf(b)
     return (ai < 0 ? order.length : ai) - (bi < 0 ? order.length : bi)

@@ -3,21 +3,21 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 
 import {
-  fetchAuthFunctions,
-  fetchAuthResources,
   fetchPage,
   fetchUserRoles,
-  saveRoleFunctions,
-  saveRoleResources,
   saveUserRoles,
   type DataRecord,
-  type RoleResourceItem,
 } from '../../../api/admin'
+import { fetchWorkspace, postWorkspace } from '../../../api/role-workspace'
+import { resourceKey } from '../role/state'
+import { buildFunctionTree, type FunctionNode } from '../function/tree'
+import type { FunctionDefinition } from '../../../api/function'
 import AdminLayout from '../../../layouts/admin/index.vue'
 import { usePermission } from '../../../composables/usePermission'
 import { useAuthStore } from '../../../stores/auth'
 
 interface RoleOption extends DataRecord {
+  roleId: string
   roleCode: string
   roleName: string
 }
@@ -25,12 +25,6 @@ interface RoleOption extends DataRecord {
 interface UserOption extends DataRecord {
   userCode: string
   userName: string
-}
-
-interface FunctionOption extends DataRecord {
-  funcCode: string
-  funcName: string
-  parentFuncCode?: string
 }
 
 interface ResourceOption extends DataRecord {
@@ -46,9 +40,11 @@ const { hasPermission } = usePermission()
 const activeTab = ref<'role' | 'user'>('role')
 const loading = ref(false)
 const saving = ref(false)
+const grantRevision = ref('')
+const loadedRoleId = ref('')
 const roleOptions = ref<RoleOption[]>([])
 const userOptions = ref<UserOption[]>([])
-const functionOptions = ref<FunctionOption[]>([])
+const functionOptions = ref<FunctionDefinition[]>([])
 const resourceOptions = ref<ResourceOption[]>([])
 const selectedFuncCodes = ref<string[]>([])
 const selectedResourceKeys = ref<string[]>([])
@@ -64,36 +60,22 @@ const orgId = computed(() => authStore.session?.orgId ?? '')
 const canSaveRoleAuth = computed(() => hasPermission('authorization:update'))
 const canSaveUserRoles = computed(() => hasPermission('authorization:update'))
 
-const functionTreeData = computed(() => {
-  const nodes = new Map<string, { title: string; key: string; children: Array<{ title: string; key: string }> }>()
-  for (const item of functionOptions.value) {
-    if (!item.funcCode) {
-      continue
-    }
-    const parentCode = item.parentFuncCode?.trim()
-    if (!parentCode) {
-      if (!nodes.has(item.funcCode)) {
-        nodes.set(item.funcCode, {
-          title: item.funcName || item.funcCode,
-          key: item.funcCode,
-          children: [],
-        })
-      }
-      continue
-    }
-    if (!nodes.has(parentCode)) {
-      nodes.set(parentCode, { title: parentCode, key: parentCode, children: [] })
-    }
-    nodes.get(parentCode)?.children.push({
-      title: item.funcName ? `${item.funcName} (${item.funcCode})` : item.funcCode,
-      key: item.funcCode,
-    })
-  }
-  return Array.from(nodes.values())
-})
+function grantTree(nodes: FunctionNode[]): { key: string; title: string; children: ReturnType<typeof grantTree>; disabled: boolean }[] {
+  return nodes.map(node => ({
+    key: node.record.funcCode,
+    title: node.title,
+    children: grantTree(node.children),
+    disabled: Number(node.record.isDisable) === 1,
+  }))
+}
+const functionTreeData = computed(() => grantTree(buildFunctionTree(functionOptions.value)))
+
+function checkFunctions(value: { checked: (string | number)[] } | (string | number)[]) {
+  selectedFuncCodes.value = (Array.isArray(value) ? value : value.checked).map(String)
+}
 
 const resourceTableData = computed(() => resourceOptions.value.map(item => ({
-  key: `${item.funcCode}::${item.resourceType}::${item.resourceCode}`,
+  key: resourceKey(item.funcCode, item.resourceType, item.resourceCode),
   funcCode: item.funcCode,
   opType: item.resourceType,
   resourceCode: item.resourceCode,
@@ -117,16 +99,12 @@ function buildScopeQuery(extra: DataRecord = {}): DataRecord {
 }
 
 async function loadBaseOptions() {
-  const [roles, users, functions, resources] = await Promise.all([
+  const [roles, users] = await Promise.all([
     fetchPage<RoleOption>('/auth/role/pageList', buildScopeQuery()),
     fetchPage<UserOption>('/auth/user/pageList', buildScopeQuery()),
-    fetchPage<FunctionOption>('/auth/function/pageList', buildScopeQuery()),
-    fetchPage<ResourceOption>('/auth/resource/pageList', buildScopeQuery()),
   ])
   roleOptions.value = roles.list ?? []
   userOptions.value = users.list ?? []
-  functionOptions.value = functions.list ?? []
-  resourceOptions.value = resources.list ?? []
 }
 
 async function loadRoleAuth() {
@@ -136,20 +114,16 @@ async function loadRoleAuth() {
   }
   loading.value = true
   try {
-    const query: DataRecord = {
-      orgId: orgId.value,
-      partyCode: formState.partyCode,
-    }
-    const [functions, resourceList] = await Promise.all([
-      fetchAuthFunctions(query),
-      fetchAuthResources(query),
-    ])
-    selectedFuncCodes.value = functions
-      .map(item => String(item.funcCode ?? ''))
-      .filter(item => item.length > 0)
-    selectedResourceKeys.value = resourceList
-      .map(item => `${String(item.funcCode ?? '')}::${String(item.opType ?? 'BUTTON')}::${String(item.resourceCode ?? '')}`)
-      .filter(item => !item.startsWith('::'))
+    const target = roleOptions.value.find(role => role.roleCode === formState.partyCode)
+    if (!target) return
+    const snapshot = await fetchWorkspace(target.roleId)
+    if (formState.partyCode !== target.roleCode) return
+    loadedRoleId.value = target.roleId
+    grantRevision.value = snapshot.revision
+    functionOptions.value = snapshot.functions
+    resourceOptions.value = snapshot.resources
+    selectedFuncCodes.value = snapshot.funcCodes
+    selectedResourceKeys.value = snapshot.resourceGrants.map(item => resourceKey(item.funcCode, item.opType, item.resourceCode))
   } catch (error: unknown) {
     message.error(error instanceof Error ? error.message : '加载角色授权失败')
   } finally {
@@ -188,24 +162,16 @@ async function saveRoleAuth() {
     message.warning('请选择角色')
     return
   }
+  if (saving.value || loading.value || !loadedRoleId.value || !grantRevision.value) return
   saving.value = true
   try {
-    const selectedResources = resourceTableData.value.filter(item => selectedResourceKeys.value.includes(item.key))
-    await saveRoleFunctions({
-      orgId: orgId.value,
-      partyCode: formState.partyCode,
-      funcCodeList: selectedFuncCodes.value,
+    await postWorkspace('saveGrants', {
+      roleId: loadedRoleId.value,
+      revision: grantRevision.value,
+      funcCodes: selectedFuncCodes.value,
+      resourceKeys: selectedResourceKeys.value,
     })
-    await saveRoleResources({
-      orgId: orgId.value,
-      partyCode: formState.partyCode,
-      resourceList: selectedResources.map((item): RoleResourceItem => ({
-        funcCode: item.funcCode,
-        opType: item.opType,
-        resourceCode: item.resourceCode,
-        resourceName: item.resourceName || undefined,
-      })),
-    })
+    await loadRoleAuth()
     message.success('角色授权保存成功')
   } catch (error: unknown) {
     message.error(error instanceof Error ? error.message : '角色授权保存失败')
@@ -215,6 +181,7 @@ async function saveRoleAuth() {
 }
 
 async function saveUserRoleBinding() {
+  if (saving.value || loading.value) return
   if (!canSaveUserRoles.value) {
     message.warning('缺少 authorization:update 权限')
     return
@@ -239,12 +206,20 @@ async function saveUserRoleBinding() {
 }
 
 watch(() => formState.partyCode, () => {
+  loadedRoleId.value = ''
+  grantRevision.value = ''
   selectedFuncCodes.value = []
   selectedResourceKeys.value = []
 })
 
 watch(() => formState.userCode, () => {
   selectedUserRoleCodes.value = []
+})
+
+watch(selectedFuncCodes, (current, previous) => {
+  const removed = new Set(previous.filter(code => !current.includes(code)))
+  const removedKeys = new Set(resourceTableData.value.filter(item => removed.has(item.funcCode)).map(item => item.key))
+  selectedResourceKeys.value = selectedResourceKeys.value.filter(key => !removedKeys.has(key))
 })
 
 onMounted(async () => {
@@ -293,7 +268,7 @@ onMounted(async () => {
             </a-row>
             <a-space>
               <a-button :loading="loading" @click="loadRoleAuth">读取授权</a-button>
-              <a-button type="primary" :loading="saving" :disabled="!canSaveRoleAuth" @click="saveRoleAuth">
+              <a-button type="primary" :loading="saving" :disabled="!canSaveRoleAuth || !grantRevision || loading" @click="saveRoleAuth">
                 保存授权
               </a-button>
             </a-space>
@@ -304,7 +279,9 @@ onMounted(async () => {
               <a-card class="admin-section-card" title="功能授权">
                 <a-tree
                   v-if="functionTreeData.length > 0"
-                  v-model:checked-keys="selectedFuncCodes"
+                  :checked-keys="{ checked: selectedFuncCodes, halfChecked: [] }"
+                  check-strictly
+                  @check="checkFunctions"
                   checkable
                   default-expand-all
                   :tree-data="functionTreeData"
