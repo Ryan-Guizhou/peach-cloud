@@ -82,8 +82,14 @@
     </select>
     <select id="selectDeferredCreated" resultMap="ExecutionMap">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
-        WHERE STATE = 'CREATED'
-        ORDER BY CREATED_TIME ASC LIMIT #{limit}
+        AS pending
+        WHERE pending.STATE = 'CREATED'
+          AND NOT EXISTS (
+              SELECT 1 FROM PEACH_SCHEDULER_EXECUTION active_execution
+              WHERE active_execution.JOB_ID = pending.JOB_ID
+                AND active_execution.STATE IN ('QUEUED', 'RUNNING', 'RETRY_WAIT')
+          )
+        ORDER BY pending.CREATED_TIME ASC, pending.EXECUTION_ID ASC LIMIT #{limit}
     </select>
     <select id="selectExpiredRunning" resultMap="ExecutionMap">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION

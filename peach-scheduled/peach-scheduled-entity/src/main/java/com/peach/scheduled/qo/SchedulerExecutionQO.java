@@ -2,6 +2,11 @@ package com.peach.scheduled.qo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import jakarta.validation.constraints.AssertTrue;
+import java.time.format.DateTimeParseException;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 
@@ -41,12 +46,29 @@ public class SchedulerExecutionQO {
         return scheduledTo == null || scheduledTo.isBlank() ? null : java.time.LocalDateTime.parse(scheduledTo);
     }
 
+    /** 解析和查询使用相同的时间格式，允许只传一个边界。 */
+    @AssertTrue(message = "validation.time.range")
+    public boolean isTimeRangeValid() {
+        try {
+            LocalDateTime start = getScheduledFromValue();
+            LocalDateTime end = getScheduledToValue();
+            return start == null || end == null || !start.isAfter(end);
+        } catch (DateTimeParseException exception) {
+            return false;
+        }
+    }
+
     /** 页码，从 1 开始。 */
     @Schema(description = "页码，从 1 开始")
+    @NotNull(message = "validation.page.number")
+    @Min(value = 1, message = "validation.page.number")
     private Integer pageNum = 1;
 
     /** 每页数量。 */
     @Schema(description = "每页数量")
+    @NotNull(message = "validation.page.size")
+    @Min(value = 1, message = "validation.page.size")
+    @Max(value = 100, message = "validation.page.size")
     private Integer pageSize = 20;
 
     /** 任务编码。 */
@@ -62,20 +84,20 @@ public class SchedulerExecutionQO {
      *
      * @return 从 0 开始的分页偏移量
      */
-    public int getOffset() {
+    public long getOffset() {
         int safePageNum = pageNum == null || pageNum < 1 ? 1 : pageNum;
-        return (safePageNum - 1) * getSafePageSize();
+        return (safePageNum - 1L) * getSafePageSize();
     }
 
     /**
      * 获取经过边界修正后的每页数量。
      *
-     * @return 1 到 200 之间的每页数量
+     * @return 1 到 100 之间的每页数量
      */
     public int getSafePageSize() {
         if (pageSize == null || pageSize < 1) {
             return 20;
         }
-        return Math.min(pageSize, 200);
+        return Math.min(pageSize, 100);
     }
 }

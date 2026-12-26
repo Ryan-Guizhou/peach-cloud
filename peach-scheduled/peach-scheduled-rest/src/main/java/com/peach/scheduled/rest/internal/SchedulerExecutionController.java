@@ -1,6 +1,7 @@
 package com.peach.scheduled.rest.internal;
 
 
+import jakarta.validation.Valid;
 import com.peach.common.response.Response;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
@@ -42,7 +43,7 @@ public class SchedulerExecutionController {
      */
     @GetMapping
     @Operation(summary = "查询调度执行列表")
-    public Response list(SchedulerExecutionQO query) {
+    public Response list(@Valid SchedulerExecutionQO query) {
         return Response.success(schedulerExecutionService.list(query));
     }
 

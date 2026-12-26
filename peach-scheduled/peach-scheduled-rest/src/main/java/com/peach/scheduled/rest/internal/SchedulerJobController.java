@@ -57,7 +57,7 @@ public class SchedulerJobController {
      */
     @GetMapping
     @Operation(summary = "查询调度任务列表")
-    public Response list(SchedulerJobQO query) {
+    public Response list(@Valid SchedulerJobQO query) {
         return Response.success(schedulerJobService.list(query));
     }
 

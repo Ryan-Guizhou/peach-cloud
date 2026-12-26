@@ -1,5 +1,6 @@
 package com.peach.scheduled.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.scheduled.qo.SchedulerHandlerQO;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,7 +32,7 @@ public class SchedulerHandlerController {
 
     @GetMapping
     @Operation(summary = "查询调度 Handler 列表")
-    public Response list(SchedulerHandlerQO query) {
+    public Response list(@Valid SchedulerHandlerQO query) {
         return Response.success(schedulerHandlerService.list(query));
     }
 }
