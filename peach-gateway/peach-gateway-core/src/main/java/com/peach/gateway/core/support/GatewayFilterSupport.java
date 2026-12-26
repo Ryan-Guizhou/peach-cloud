@@ -61,18 +61,34 @@ public final class GatewayFilterSupport {
      * @return 响应写入完成信号
      */
     public static Mono<Void> writeError(ServerWebExchange exchange, HttpStatus status, String message) {
+        GatewayTranslations translations = exchange.getAttribute(GatewayTranslations.ATTRIBUTE);
+        String safeMessage = message == null ? "" : message;
+        Mono<String> text = translations == null ? Mono.just(safeMessage)
+                : translations.translate(exchange, String.valueOf(status.value()), safeMessage);
+        return writeLocalizedError(exchange, status, text);
+    }
+
+    /**
+     * 写出已选定语言的拒绝提示，避免对同一响应重复查找语言资源。
+     * @param exchange 网关上下文
+     * @param status 响应状态
+     * @param text 本地化安全提示
+     * @return 写入结果
+     */
+    public static Mono<Void> writeLocalizedError(ServerWebExchange exchange, HttpStatus status, Mono<String> text) {
         if (exchange.getResponse().isCommitted()) {
             return Mono.empty();
         }
         exchange.getResponse().setStatusCode(status);
         exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
         String requestId = exchange.getRequest().getHeaders().getFirst(GatewayConstant.REQUEST_ID_HEADER);
-        byte[] body = ("{\"code\":" + status.value()
-                + ",\"msg\":\"" + escapeJson(message)
-                + "\",\"requestId\":\"" + escapeJson(requestId) + "\"}")
-                .getBytes(StandardCharsets.UTF_8);
-        return exchange.getResponse().writeWith(Mono.just(
-                exchange.getResponse().bufferFactory().wrap(body)));
+        return exchange.getResponse().writeWith(text.map(value -> {
+            byte[] body = ("{\"code\":" + status.value()
+                    + ",\"msg\":\"" + escapeJson(value)
+                    + "\",\"requestId\":\"" + escapeJson(requestId) + "\"}")
+                    .getBytes(StandardCharsets.UTF_8);
+            return exchange.getResponse().bufferFactory().wrap(body);
+        }));
     }
 
     /**

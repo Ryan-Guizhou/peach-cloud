@@ -11,7 +11,8 @@ import com.peach.common.response.Response;
 import com.peach.common.response.StatusEnum;
 import com.peach.common.util.StringUtil;
 import io.netty.handler.timeout.ReadTimeoutException;
-import lombok.RequiredArgsConstructor;
+import com.peach.gateway.core.support.GatewayTranslations;
+import org.springframework.beans.factory.annotation.Autowired;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.web.reactive.error.ErrorWebExceptionHandler;
 import org.springframework.cloud.gateway.support.NotFoundException;
@@ -46,7 +47,6 @@ import java.util.concurrent.TimeoutException;
 @Slf4j
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RequiredArgsConstructor
 public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
 
     private static final byte[] FALLBACK_ERROR_BYTES =
@@ -66,6 +66,27 @@ public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
     );
 
     private final ObjectMapper objectMapper;
+    private final GatewayTranslations translations;
+
+    /**
+     * 无语言快照时仍可输出原始错误响应。
+     * @param objectMapper 响应序列化器
+     */
+    public GatewayGlobalExceptionHandler(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+        this.translations = null;
+    }
+
+    /**
+     * 使用网关已有的非阻塞连接读取平台语言包。
+     * @param objectMapper 响应序列化器
+     * @param translations 网关语言资源
+     */
+    @Autowired
+    public GatewayGlobalExceptionHandler(ObjectMapper objectMapper, GatewayTranslations translations) {
+        this.objectMapper = objectMapper;
+        this.translations = translations;
+    }
 
     /**
      * 异常处理入口方法
@@ -83,17 +104,16 @@ public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
 
         // 2. 解析异常，构建统一的返回体
         Response response = buildResponse(exception);
-        byte[] body = writeBody(response);
 
         // 3. 动态确定响应状态码（如果是具体的 HTTP 标准错误，传递对应的 Status，否则默认 200）
         HttpStatusCode httpStatus = resolveHttpStatus(exception);
         exchange.getResponse().setStatusCode(httpStatus);
         exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
 
-        // 4. 写回 DataBuffer
-        return exchange.getResponse().writeWith(Mono.just(
-                exchange.getResponse().bufferFactory().wrap(body)
-        ));
+        Mono<Response> localized = translations == null || response.getMsg() == null ? Mono.just(response)
+                : translations.translate(exchange, response.getCode(), response.getMsg()).map(response::setMsg);
+        return exchange.getResponse().writeWith(localized.map(value ->
+                exchange.getResponse().bufferFactory().wrap(writeBody(value))));
     }
 
     /**

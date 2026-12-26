@@ -2,7 +2,7 @@ package com.peach.message.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,7 +20,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "站内消息")
-public class SiteMessageQO extends PeachEntity implements Serializable {
+public class SiteMessageQO extends PageQuery implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 2980588757169921723L;

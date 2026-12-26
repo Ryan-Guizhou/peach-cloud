@@ -1,5 +1,6 @@
 package com.peach.message.rest.internal;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.common.response.Response;
@@ -93,7 +94,7 @@ public class MessageController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询站内信")
-    public Response queryPage(@RequestBody SiteMessageQO qo) {
+    public Response queryPage(@Valid @RequestBody SiteMessageQO qo) {
         return messageService.pageList(qo);
     }
 

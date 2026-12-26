@@ -7,6 +7,8 @@ import cn.dev33.satoken.exception.NotSafeException;
 import cn.dev33.satoken.exception.SameTokenInvalidException;
 import com.peach.gateway.core.constant.GatewayConstant;
 import com.peach.gateway.core.support.GatewayFilterSupport;
+import com.peach.gateway.core.support.GatewayTranslations;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
@@ -29,7 +31,10 @@ import java.util.UUID;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class GatewayExceptionGlobalFilter implements GlobalFilter, Ordered {
+
+    private final GatewayTranslations translations;
 
     /**
      * 包装下游过滤器链并捕获同步或异步异常。
@@ -41,6 +46,7 @@ public class GatewayExceptionGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         try {
+            exchange.getAttributes().put(GatewayTranslations.ATTRIBUTE, translations);
             return chain.filter(exchange)
                     .onErrorResume(e -> handle(exchange, e));
         } catch (Exception e) {

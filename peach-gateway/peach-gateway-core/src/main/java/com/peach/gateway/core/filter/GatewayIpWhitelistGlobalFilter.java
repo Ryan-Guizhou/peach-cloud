@@ -125,9 +125,9 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
                 : (denied ? "当前IP不在允许范围内" : "入口策略暂不可用，请稍后重试");
         Mono<String> message = redis == null ? Mono.just(fallback)
                 : redis.opsForValue().get(TranslationSnapshot.REDIS_KEY)
-                    .map(json -> translated(json, english ? "en_US" : "zh_CN", key, fallback))
+                    .map(json -> translated(json, requested, key, fallback))
                     .defaultIfEmpty(fallback).onErrorReturn(fallback);
-        return message.flatMap(text -> GatewayFilterSupport.writeError(exchange, status, text));
+        return GatewayFilterSupport.writeLocalizedError(exchange, status, message);
     }
 
     /**
@@ -142,7 +142,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
         try {
             TranslationSnapshot snapshot = mapper.readValue(json, TranslationSnapshot.class);
             var defaults = snapshot.getBackend().getOrDefault(snapshot.getDefaultLocale(), java.util.Map.of());
-            return snapshot.getBackend().getOrDefault(locale, defaults).getOrDefault(key, defaults.getOrDefault(key, fallback));
+            return snapshot.getBackend().getOrDefault(snapshot.resolveLocale(locale), defaults).getOrDefault(key, defaults.getOrDefault(key, fallback));
         } catch (java.io.IOException | RuntimeException exception) {
             return fallback;
         }
