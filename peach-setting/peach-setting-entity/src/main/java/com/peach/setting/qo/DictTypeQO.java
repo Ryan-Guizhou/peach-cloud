@@ -2,7 +2,7 @@ package com.peach.setting.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,7 +20,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "字典类型查询对象")
-public class DictTypeQO extends PeachEntity implements Serializable {
+public class DictTypeQO extends PageQuery implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -1018654771252890778L;

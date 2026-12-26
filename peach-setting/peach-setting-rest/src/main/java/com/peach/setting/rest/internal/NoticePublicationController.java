@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
@@ -33,12 +34,12 @@ public class NoticePublicationController {
         return Response.success(service.unreadCount());
     }
     @PostMapping("/history")
-    public Response history(@RequestBody NoticePublicationQO query,
+    public Response history(@Valid @RequestBody NoticePublicationQO query,
             @RequestHeader(value = "Accept-Language", defaultValue = "zh-CN") String locale) {
         return Response.success(service.history(query, locale));
     }
     @PostMapping("/inbox")
-    public Response inbox(@RequestBody NoticePublicationQO query,
+    public Response inbox(@Valid @RequestBody NoticePublicationQO query,
             @RequestHeader(value = "Accept-Language", defaultValue = "zh-CN") String locale) {
         return Response.success(service.inbox(query, locale));
     }
@@ -55,7 +56,7 @@ public class NoticePublicationController {
         return Response.success();
     }
     @PostMapping("/recipients")
-    public Response recipients(@RequestBody NoticePublicationQO query) {
+    public Response recipients(@Valid @RequestBody NoticePublicationQO query) {
         return Response.success(service.recipients(query));
     }
     @GetMapping("/audience")

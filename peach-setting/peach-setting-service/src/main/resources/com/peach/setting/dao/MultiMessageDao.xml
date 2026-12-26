@@ -302,6 +302,10 @@
             COALESCE(IS_DELETE, 0) = 0
             AND ORG_ID = 'PLATFORM'
             AND COALESCE(MESSAGE_TYPE, '') != 'NOTICE_CONTENT'
+            <if test="keyword != null and keyword != ''">
+                AND (LOCATE(#{keyword,jdbcType=VARCHAR}, MESSAGE_KEY) &gt; 0
+                    OR LOCATE(#{keyword,jdbcType=VARCHAR}, MESSAGE_CONTENT) &gt; 0)
+            </if>
             <if test="orgId != null and orgId != ''">
                 AND ORG_ID = #{orgId,jdbcType=VARCHAR}
             </if>
@@ -322,7 +326,7 @@
             </if>
 
         </where>
-        ORDER BY MODIFY_TIME DESC
+        ORDER BY MODIFY_TIME DESC, MESSAGE_KEY, LOCALE, ID
     </select>
 
     <select id="selectByMessageKey" parameterType="java.lang.String" resultType="com.peach.setting.vo.MulitMessageVO">

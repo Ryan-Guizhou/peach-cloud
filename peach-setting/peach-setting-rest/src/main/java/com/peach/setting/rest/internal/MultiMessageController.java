@@ -1,5 +1,7 @@
 package com.peach.setting.rest.internal;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.log.annoation.UserOperLog;
@@ -48,7 +50,7 @@ public class MultiMessageController {
 
     @PostMapping("/language/pageList")
     @Operation(summary = "分页查询语言配置")
-    public Response languagePageList(@RequestBody LanguageQO qo) {
+    public Response languagePageList(@Valid @RequestBody LanguageQO qo) {
         return Response.success(i18nService.languagePageList(qo));
     }
 
@@ -80,14 +82,17 @@ public class MultiMessageController {
     @Operation(summary = "删除语言配置")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除语言配置,语言ID集合:['+#p0+']'")
-    public Response deleteLanguage(@NotNull(message = "ID集合不能为空") @RequestBody List<String> ids) {
+    public Response deleteLanguage(@NotNull(message = "validation.field.required")
+            @Size(min = 1, max = 100, message = "validation.batch.count")
+            @RequestBody List<@NotBlank(message = "validation.field.required")
+                    @Size(max = 64, message = "validation.field.length") String> ids) {
         i18nService.deleteLanguage(ids);
         return Response.success();
     }
 
     @PostMapping("/message/pageList")
     @Operation(summary = "分页查询多语言消息")
-    public Response messagePageList(@RequestBody MulitMessageQO qo) {
+    public Response messagePageList(@Valid @RequestBody MulitMessageQO qo) {
         return Response.success(i18nService.messagePageList(qo));
     }
 
@@ -125,7 +130,10 @@ public class MultiMessageController {
     @Operation(summary = "删除多语言消息")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除多语言消息,消息ID集合:['+#p0+']'")
-    public Response deleteMessage(@NotNull(message = "ID集合不能为空") @RequestBody List<String> ids) {
+    public Response deleteMessage(@NotNull(message = "validation.field.required")
+            @Size(min = 1, max = 100, message = "validation.batch.count")
+            @RequestBody List<@NotBlank(message = "validation.field.required")
+                    @Size(max = 64, message = "validation.field.length") String> ids) {
         i18nService.deleteMessage(ids);
         return Response.success();
     }

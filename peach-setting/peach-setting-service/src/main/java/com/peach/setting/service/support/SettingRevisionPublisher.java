@@ -142,10 +142,12 @@ public class SettingRevisionPublisher {
             if (entry.getMessageContent() == null || entry.getUsageScope() == null) {
                 continue;
             }
-            if (List.of("FRONTEND", "BOTH", "COMMON").contains(entry.getUsageScope())) {
+            String type = entry.getMessageType();
+            boolean internal = "RESPONSE".equals(type) || "EXCEPTION".equals(type) || "VALIDATION".equals(type);
+            if (!internal && List.of("FRONTEND", "BOTH", "COMMON").contains(entry.getUsageScope())) {
                 front.computeIfAbsent(locale, ignored -> new LinkedHashMap<>()).put(entry.getMessageKey(), entry.getMessageContent());
             }
-            if (List.of("BACKEND", "BOTH", "COMMON").contains(entry.getUsageScope())) {
+            if (!"FRONTEND".equals(type) && (internal || List.of("BACKEND", "BOTH", "COMMON").contains(entry.getUsageScope()))) {
                 back.computeIfAbsent(locale, ignored -> new LinkedHashMap<>()).put(entry.getMessageKey(), entry.getMessageContent());
             }
         }

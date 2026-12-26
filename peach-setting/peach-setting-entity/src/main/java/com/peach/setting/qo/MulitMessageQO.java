@@ -2,7 +2,8 @@ package com.peach.setting.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
+import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,7 +21,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "多语言消息查询对象")
-public class MulitMessageQO extends PeachEntity implements Serializable {
+public class MulitMessageQO extends PageQuery implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -6189454104208896201L;
@@ -33,6 +34,10 @@ public class MulitMessageQO extends PeachEntity implements Serializable {
 
     @Schema(description = "消息Key")
     private String messageKey;
+
+    @Schema(description = "消息键或文案内容关键词")
+    @Size(max = 256, message = "validation.keyword.length")
+    private String keyword;
 
     @Schema(description = "语言区域")
     private String locale;

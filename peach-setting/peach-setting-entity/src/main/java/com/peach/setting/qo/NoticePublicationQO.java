@@ -1,6 +1,6 @@
 package com.peach.setting.qo;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -14,7 +14,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Data
 @Schema(description = "公告发布查询条件")
 @EqualsAndHashCode(callSuper = true)
-public class NoticePublicationQO extends PeachEntity implements java.io.Serializable {
+public class NoticePublicationQO extends PageQuery implements java.io.Serializable {
     @java.io.Serial
     private static final long serialVersionUID = 393183671649802751L;
     @Schema(description = "公告ID")

@@ -166,6 +166,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         if (data.getUsageScope() == null || !java.util.Set.of("FRONTEND", "BACKEND", "BOTH", "COMMON").contains(data.getUsageScope())) {
             throw new com.peach.common.exception.BusinessException("Invalid translation usage scope");
         }
+        validateTranslationScope(data.getMessageType(), data.getUsageScope());
         MultiMessageDO multiMessageDO = new MultiMessageDO();
         BeanUtils.copyProperties(data, multiMessageDO);
         multiMessageDO.setId(UniqueIdFacade.generateUuid());
@@ -198,6 +199,11 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         }
         if (data.getUsageScope() != null && !java.util.Set.of("FRONTEND", "BACKEND", "BOTH", "COMMON").contains(data.getUsageScope())) {
             throw new com.peach.common.exception.BusinessException("Invalid translation usage scope");
+        }
+        String type = data.getMessageType() == null ? existing.getMessageType() : data.getMessageType();
+        String scope = data.getUsageScope() == null ? existing.getUsageScope() : data.getUsageScope();
+        if (!java.util.Objects.equals(type, existing.getMessageType()) || !java.util.Objects.equals(scope, existing.getUsageScope())) {
+            validateTranslationScope(type, scope);
         }
         PlatformSettings.persist(() -> multiMessageDao.updateById(multiMessageDO));
         settingVersionCache.changed();
@@ -270,5 +276,15 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         }
     }
 
+    /**
+     * 限定新增或变更分类的发布方向。旧分类仍按历史使用范围发布。
+     * @param type 文案类型
+     * @param scope 使用范围
+     */
+    private void validateTranslationScope(String type, String scope) {
+        boolean internal = "RESPONSE".equals(type) || "VALIDATION".equals(type) || "EXCEPTION".equals(type);
+        if ((internal && !"BACKEND".equals(scope)) || ("FRONTEND".equals(type) && !"FRONTEND".equals(scope))) {
+            throw new com.peach.common.exception.BusinessException("Invalid translation type and scope");
+        }
+    }
 }
-

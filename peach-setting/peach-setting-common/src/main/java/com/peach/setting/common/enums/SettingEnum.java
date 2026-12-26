@@ -169,6 +169,8 @@ public interface SettingEnum {
         FIELD("FIELD", "字段文案"),
         PLACEHOLDER("PLACEHOLDER", "占位文案"),
         FRONTEND("FRONTEND", "前端文案"),
+        COMMON("COMMON", "通用文案"),
+        EXCEPTION("EXCEPTION", "异常提示"),
         BACKEND("BACKEND", "后端文案");
 
         private final String code;

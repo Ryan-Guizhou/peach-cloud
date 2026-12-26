@@ -1,5 +1,7 @@
 package com.peach.setting.rest.internal;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.log.annoation.UserOperLog;
@@ -54,7 +56,7 @@ public class ValueSetController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询值集")
-    public Response pageList(@RequestBody ValueSetQO qo) {
+    public Response pageList(@Valid @RequestBody ValueSetQO qo) {
         return Response.success(valueSetService.pageList(qo));
     }
 
@@ -86,14 +88,17 @@ public class ValueSetController {
     @Operation(summary = "删除值集")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除值集,值集ID集合:['+#p0+']'")
-    public Response delete(@NotNull(message = "ID集合不能为空") @RequestBody List<String> ids) {
+    public Response delete(@NotNull(message = "validation.field.required")
+            @Size(min = 1, max = 100, message = "validation.batch.count")
+            @RequestBody List<@NotBlank(message = "validation.field.required")
+                    @Size(max = 64, message = "validation.field.length") String> ids) {
         valueSetService.delete(ids);
         return Response.success();
     }
 
     @PostMapping("/item/pageList")
     @Operation(summary = "分页查询值集项")
-    public Response itemPageList(@RequestBody ValueSetItemQO qo) {
+    public Response itemPageList(@Valid @RequestBody ValueSetItemQO qo) {
         return Response.success(valueSetService.itemPageList(qo));
     }
 
@@ -131,7 +136,10 @@ public class ValueSetController {
     @Operation(summary = "删除值集项")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除值集项,值集项ID集合:['+#p0+']'")
-    public Response deleteItem(@NotNull(message = "ID集合不能为空") @RequestBody List<String> ids) {
+    public Response deleteItem(@NotNull(message = "validation.field.required")
+            @Size(min = 1, max = 100, message = "validation.batch.count")
+            @RequestBody List<@NotBlank(message = "validation.field.required")
+                    @Size(max = 64, message = "validation.field.length") String> ids) {
         valueSetService.deleteItem(ids);
         return Response.success();
     }

@@ -1,5 +1,7 @@
 package com.peach.setting.rest.internal;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.log.annoation.UserOperLog;
@@ -47,7 +49,7 @@ public class NoticeController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询公告")
-    public Response pageList(@RequestBody NoticeQO qo) {
+    public Response pageList(@Valid @RequestBody NoticeQO qo) {
         return Response.success(noticeService.noticePageList(qo));
     }
 
@@ -79,7 +81,10 @@ public class NoticeController {
     @Operation(summary = "删除公告")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除公告,公告ID集合:['+#p0+']'")
-    public Response delete(@NotNull(message = "ID集合不能为空") @RequestBody List<String> ids) {
+    public Response delete(@NotNull(message = "validation.field.required")
+            @Size(min = 1, max = 100, message = "validation.batch.count")
+            @RequestBody List<@NotBlank(message = "validation.field.required")
+                    @Size(max = 64, message = "validation.field.length") String> ids) {
         noticeService.deleteNotice(ids);
         return Response.success();
     }
@@ -115,7 +120,7 @@ public class NoticeController {
 
     @PostMapping("/message/pageList")
     @Operation(summary = "分页查询站内信")
-    public Response messagePageList(@RequestBody SiteMessageQO qo) {
+    public Response messagePageList(@Valid @RequestBody SiteMessageQO qo) {
         return Response.success(noticeService.siteMessagePageList(qo));
     }
 

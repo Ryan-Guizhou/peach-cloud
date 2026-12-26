@@ -1,5 +1,7 @@
 package com.peach.setting.rest.internal;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.log.annoation.UserOperLog;
@@ -56,7 +58,7 @@ public class IpWhitelistController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询IP白名单")
-    public Response pageList(@RequestBody IpWhitelistQO qo) {
+    public Response pageList(@Valid @RequestBody IpWhitelistQO qo) {
         return Response.success(ipWhitelistService.pageList(qo));
     }
 
@@ -88,7 +90,10 @@ public class IpWhitelistController {
     @Operation(summary = "删除IP白名单")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'删除IP白名单,ID集合数量:['+#p0.size()+']'")
-    public Response delete(@NotNull(message = "ID集合不能为空") @RequestBody List<String> ids) {
+    public Response delete(@NotNull(message = "validation.field.required")
+            @Size(min = 1, max = 100, message = "validation.batch.count")
+            @RequestBody List<@NotBlank(message = "validation.field.required")
+                    @Size(max = 64, message = "validation.field.length") String> ids) {
         ipWhitelistService.delete(ids);
         return Response.success();
     }

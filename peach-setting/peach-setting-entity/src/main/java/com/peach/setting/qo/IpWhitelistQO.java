@@ -2,7 +2,7 @@ package com.peach.setting.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,7 +19,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "IP白名单查询对象")
-public class IpWhitelistQO extends PeachEntity implements Serializable {
+public class IpWhitelistQO extends PageQuery implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -6815161342677099102L;

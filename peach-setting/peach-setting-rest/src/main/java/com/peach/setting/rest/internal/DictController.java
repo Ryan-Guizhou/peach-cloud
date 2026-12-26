@@ -1,5 +1,7 @@
 package com.peach.setting.rest.internal;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.log.annoation.UserOperLog;
@@ -48,7 +50,7 @@ public class DictController {
 
     @PostMapping("/type/pageList")
     @Operation(summary = "分页查询字典类型")
-    public Response typePageList(@RequestBody DictTypeQO qo) {
+    public Response typePageList(@Valid @RequestBody DictTypeQO qo) {
         return Response.success(dictService.typePageList(qo));
     }
 
@@ -80,14 +82,17 @@ public class DictController {
     @Operation(summary = "删除字典类型")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除字典类型,字典类型ID集合:['+#p0+']'")
-    public Response deleteType(@NotNull(message = "ID集合不能为空") @RequestBody List<String> ids) {
+    public Response deleteType(@NotNull(message = "validation.field.required")
+            @Size(min = 1, max = 100, message = "validation.batch.count")
+            @RequestBody List<@NotBlank(message = "validation.field.required")
+                    @Size(max = 64, message = "validation.field.length") String> ids) {
         dictService.deleteType(ids);
         return Response.success();
     }
 
     @PostMapping("/item/pageList")
     @Operation(summary = "分页查询字典项")
-    public Response itemPageList(@RequestBody DictItemQO qo) {
+    public Response itemPageList(@Valid @RequestBody DictItemQO qo) {
         return Response.success(dictService.itemPageList(qo));
     }
 
@@ -125,7 +130,10 @@ public class DictController {
     @Operation(summary = "删除字典项")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除字典项,字典项ID集合:['+#p0+']'")
-    public Response deleteItem(@NotNull(message = "ID集合不能为空") @RequestBody List<String> ids) {
+    public Response deleteItem(@NotNull(message = "validation.field.required")
+            @Size(min = 1, max = 100, message = "validation.batch.count")
+            @RequestBody List<@NotBlank(message = "validation.field.required")
+                    @Size(max = 64, message = "validation.field.length") String> ids) {
         dictService.deleteItem(ids);
         return Response.success();
     }

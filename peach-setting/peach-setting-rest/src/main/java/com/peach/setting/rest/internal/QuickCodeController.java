@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.common.PeachGroup;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
@@ -31,7 +32,7 @@ import jakarta.validation.constraints.NotBlank;
 public class QuickCodeController {
     private final IQuickCodeService service;
     @PostMapping("/pageList")
-    public Response pageList(@RequestBody QuickCodeQO query) {
+    public Response pageList(@Valid @RequestBody QuickCodeQO query) {
         return Response.success(service.pageList(query));
     }
     @GetMapping("/selectById")

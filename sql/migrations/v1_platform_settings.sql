@@ -244,36 +244,36 @@ ON DUPLICATE KEY UPDATE ID = ID;
 
 INSERT INTO PEACH_MULTI_MESSAGE (ID, MESSAGE_KEY, LOCALE, MODULE_CODE, MESSAGE_TYPE, USAGE_SCOPE, MESSAGE_CONTENT, STATUS, ORG_ID, IS_DELETE)
 VALUES
-(MD5('setting-option:zh_CN:dict.boolean.no'), 'dict.boolean.no', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '否', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:dict.boolean.no'), 'dict.boolean.no', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'No', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:dict.boolean.yes'), 'dict.boolean.yes', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '是', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:dict.boolean.yes'), 'dict.boolean.yes', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Yes', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:notice.type.info'), 'notice.type.info', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '普通公告', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:notice.type.info'), 'notice.type.info', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Information', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:notice.type.warning'), 'notice.type.warning', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '警告公告', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:notice.type.warning'), 'notice.type.warning', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Warning', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:notice.type.maintenance'), 'notice.type.maintenance', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '维护公告', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:notice.type.maintenance'), 'notice.type.maintenance', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Maintenance', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:notice.type.promotion'), 'notice.type.promotion', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '活动公告', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:notice.type.promotion'), 'notice.type.promotion', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Promotion', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:notice.publish.draft'), 'notice.publish.draft', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '草稿', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:notice.publish.draft'), 'notice.publish.draft', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Draft', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:notice.publish.published'), 'notice.publish.published', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '已发布', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:notice.publish.published'), 'notice.publish.published', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Published', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:file.status.active'), 'file.status.active', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '已生效', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:file.status.active'), 'file.status.active', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Active', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:message.type.notice'), 'message.type.notice', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '通知', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:message.type.notice'), 'message.type.notice', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Notification', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:value.set.notice.priority.low'), 'value.set.notice.priority.low', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '低', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:value.set.notice.priority.low'), 'value.set.notice.priority.low', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Low', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:value.set.notice.priority.medium'), 'value.set.notice.priority.medium', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '中', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:value.set.notice.priority.medium'), 'value.set.notice.priority.medium', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Medium', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:value.set.notice.priority.high'), 'value.set.notice.priority.high', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '高', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:value.set.notice.priority.high'), 'value.set.notice.priority.high', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'High', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:value.set.file.storage.local'), 'value.set.file.storage.local', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', '本地存储', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:value.set.file.storage.local'), 'value.set.file.storage.local', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'Local storage', 1, 'PLATFORM', 0),
-(MD5('setting-option:zh_CN:value.set.file.storage.minio'), 'value.set.file.storage.minio', 'zh_CN', 'SETTING', 'DICT', 'FRONTEND', 'MinIO', 1, 'PLATFORM', 0),
-(MD5('setting-option:en_US:value.set.file.storage.minio'), 'value.set.file.storage.minio', 'en_US', 'SETTING', 'DICT', 'FRONTEND', 'MinIO', 1, 'PLATFORM', 0)
+(MD5('setting-option:zh_CN:dict.boolean.no'), 'dict.boolean.no', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '否', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:dict.boolean.no'), 'dict.boolean.no', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'No', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:dict.boolean.yes'), 'dict.boolean.yes', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '是', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:dict.boolean.yes'), 'dict.boolean.yes', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Yes', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.type.info'), 'notice.type.info', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '普通公告', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.type.info'), 'notice.type.info', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Information', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.type.warning'), 'notice.type.warning', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '警告公告', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.type.warning'), 'notice.type.warning', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Warning', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.type.maintenance'), 'notice.type.maintenance', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '维护公告', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.type.maintenance'), 'notice.type.maintenance', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Maintenance', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.type.promotion'), 'notice.type.promotion', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '活动公告', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.type.promotion'), 'notice.type.promotion', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Promotion', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.publish.draft'), 'notice.publish.draft', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '草稿', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.publish.draft'), 'notice.publish.draft', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Draft', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:notice.publish.published'), 'notice.publish.published', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '已发布', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:notice.publish.published'), 'notice.publish.published', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Published', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:file.status.active'), 'file.status.active', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '已生效', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:file.status.active'), 'file.status.active', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Active', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:message.type.notice'), 'message.type.notice', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '通知', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:message.type.notice'), 'message.type.notice', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Notification', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.notice.priority.low'), 'value.set.notice.priority.low', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '低', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.notice.priority.low'), 'value.set.notice.priority.low', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Low', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.notice.priority.medium'), 'value.set.notice.priority.medium', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '中', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.notice.priority.medium'), 'value.set.notice.priority.medium', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Medium', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.notice.priority.high'), 'value.set.notice.priority.high', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '高', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.notice.priority.high'), 'value.set.notice.priority.high', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'High', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.file.storage.local'), 'value.set.file.storage.local', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', '本地存储', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.file.storage.local'), 'value.set.file.storage.local', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'Local storage', 1, 'PLATFORM', 0),
+(MD5('setting-option:zh_CN:value.set.file.storage.minio'), 'value.set.file.storage.minio', 'zh_CN', 'SETTING', 'FRONTEND', 'FRONTEND', 'MinIO', 1, 'PLATFORM', 0),
+(MD5('setting-option:en_US:value.set.file.storage.minio'), 'value.set.file.storage.minio', 'en_US', 'SETTING', 'FRONTEND', 'FRONTEND', 'MinIO', 1, 'PLATFORM', 0)
 ON DUPLICATE KEY UPDATE ID = ID;
 
 INSERT INTO PEACH_MULTI_MESSAGE (ID, MESSAGE_KEY, LOCALE, MODULE_CODE, MESSAGE_TYPE, USAGE_SCOPE, MESSAGE_CONTENT, STATUS, ORG_ID, IS_DELETE)
@@ -353,8 +353,8 @@ ON DUPLICATE KEY UPDATE IS_DELETE = 0;
 
 INSERT INTO PEACH_MULTI_MESSAGE (ID, MESSAGE_KEY, LOCALE, MODULE_CODE, MESSAGE_TYPE, USAGE_SCOPE, MESSAGE_CONTENT, STATUS, ORG_ID, IS_DELETE)
 VALUES
-(MD5('gateway.ip.denied:zh_CN'), 'gateway.ip.denied', 'zh_CN', 'GATEWAY', 'ERROR', 'BACKEND', '当前IP不在允许范围内', 1, 'PLATFORM', 0),
-(MD5('gateway.ip.denied:en_US'), 'gateway.ip.denied', 'en_US', 'GATEWAY', 'ERROR', 'BACKEND', 'IP access is denied', 1, 'PLATFORM', 0),
-(MD5('gateway.ip.unavailable:zh_CN'), 'gateway.ip.unavailable', 'zh_CN', 'GATEWAY', 'ERROR', 'BACKEND', '入口策略暂不可用，请稍后重试', 1, 'PLATFORM', 0),
-(MD5('gateway.ip.unavailable:en_US'), 'gateway.ip.unavailable', 'en_US', 'GATEWAY', 'ERROR', 'BACKEND', 'IP policy is unavailable', 1, 'PLATFORM', 0)
+(MD5('gateway.ip.denied:zh_CN'), 'gateway.ip.denied', 'zh_CN', 'GATEWAY', 'EXCEPTION', 'BACKEND', '当前IP不在允许范围内', 1, 'PLATFORM', 0),
+(MD5('gateway.ip.denied:en_US'), 'gateway.ip.denied', 'en_US', 'GATEWAY', 'EXCEPTION', 'BACKEND', 'IP access is denied', 1, 'PLATFORM', 0),
+(MD5('gateway.ip.unavailable:zh_CN'), 'gateway.ip.unavailable', 'zh_CN', 'GATEWAY', 'EXCEPTION', 'BACKEND', '入口策略暂不可用，请稍后重试', 1, 'PLATFORM', 0),
+(MD5('gateway.ip.unavailable:en_US'), 'gateway.ip.unavailable', 'en_US', 'GATEWAY', 'EXCEPTION', 'BACKEND', 'IP policy is unavailable', 1, 'PLATFORM', 0)
 ON DUPLICATE KEY UPDATE ID = ID;
