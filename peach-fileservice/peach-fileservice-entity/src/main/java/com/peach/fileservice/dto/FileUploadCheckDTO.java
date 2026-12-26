@@ -1,5 +1,7 @@
 package com.peach.fileservice.dto;
 
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.io.Serial;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -27,41 +29,51 @@ public class FileUploadCheckDTO implements Serializable {
     @Serial
     private static final long serialVersionUID = -7208445276532057631L;
 
-    @NotBlank(message = "sha256不能为空")
+    @NotBlank(message = "validation.field.required")
     @Schema(description = "文件sha256", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Pattern(regexp = "[a-fA-F0-9]{64}", message = "validation.file.digest")
     private String sha256;
 
     @Schema(description = "文件md5")
+    @Pattern(regexp = "(?:[a-fA-F0-9]{32})?", message = "validation.file.digest")
     private String md5;
 
-    @NotNull(message = "文件大小不能为空")
-    @Min(value = 0L, message = "文件大小不能小于0")
+    @NotNull(message = "validation.field.required")
+    @Min(value = 1L, message = "validation.file.size")
     @Schema(description = "文件大小", requiredMode = Schema.RequiredMode.REQUIRED)
     private Long fileSize;
 
-    @NotBlank(message = "文件名不能为空")
+    @NotBlank(message = "validation.field.required")
     @Schema(description = "文件名", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Size(max = 255, message = "validation.field.length")
     private String fileName;
 
     @Schema(description = "显示文件名")
+    @Size(max = 255, message = "validation.field.length")
     private String displayName;
 
     @Schema(description = "内容类型")
+    @Size(max = 128, message = "validation.field.length")
     private String contentType;
 
-    @NotBlank(message = "业务类型不能为空")
+    @NotBlank(message = "validation.field.required")
     @Schema(description = "业务类型", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Size(max = 32, message = "validation.field.length")
     private String bizType;
 
     @Schema(description = "业务ID")
+    @Size(max = 64, message = "validation.field.length")
     private String bizId;
 
     @Schema(description = "业务标签")
+    @Size(max = 64, message = "validation.field.length")
     private String bizTag;
 
     @Schema(description = "备注")
+    @Size(max = 500, message = "validation.field.length")
     private String remark;
 
     @Schema(description = "指定存储提供方")
+    @Size(max = 64, message = "validation.field.length")
     private String storageProvider;
 }

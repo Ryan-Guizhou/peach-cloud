@@ -1,5 +1,6 @@
 package com.peach.fileservice.rest.internal;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.log.annoation.UserOperLog;
@@ -113,7 +114,7 @@ public class CloudStorageInstanceController {
     @Operation(summary = "查询云存储实例列表")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询云存储实例列表'")
-    public Response list(@RequestBody(required = false) CloudStorageInstanceQO data) {
+    public Response list(@Valid @RequestBody(required = false) CloudStorageInstanceQO data) {
         log.info("Listing cloud storage instances, instanceName={}, storeType={}, enabled={}",
                 data == null ? null : data.getInstanceName(),
                 data == null ? null : data.getStoreType(),

@@ -96,3 +96,9 @@ The Maven command verifies compilation and packaging only. Real provider upload,
 - Frontend documentation applies only to peach-cloud-front, which is a separate Vue 3 + Vite + TypeScript project and is not part of the Maven reactor.
 - Source, scripts, SQL, and Markdown files must stay UTF-8 without BOM. Do not document generated output such as 	arget/, .flattened-pom.xml, dependency caches, or IDE files as source layout.
 - Commands and examples must be verifiable against the current repository. Do not include real secrets, tokens, private keys, production passwords, signed URLs, or complete sensitive payloads.
+
+## Administrative file limits
+
+Standard and object browser uploads are limited to 20 MiB and avatars to 5 MiB. Check gateway and Spring multipart limits at deployment. Multipart sessions are scoped to the uploader and accept at most 10,000 parts per completion request.
+
+Administrative LOCAL and NAS instances use a relative directory such as `documents/reports`. The service places it under the organization ID inside `peach.file.browser-root` (default `./data/peach-browser`). Reserve this root for the service and keep it separate from avatar and business storage. Before upgrading, check existing instances, migrate their files and convert their root paths to relative directories. The service does not move files automatically.

@@ -112,7 +112,7 @@ public class FileController {
      */
     @PostMapping("/pageList")
     @Operation(summary = "分页查询业务文件")
-    public Response pageList(@RequestBody FileQueryQO qo) {
+    public Response pageList(@Valid @RequestBody FileQueryQO qo) {
         return Response.success(fileDomainService.pageList(qo));
     }
 

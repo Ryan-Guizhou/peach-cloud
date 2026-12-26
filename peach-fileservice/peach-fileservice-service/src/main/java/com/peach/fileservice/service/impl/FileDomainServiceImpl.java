@@ -57,6 +57,7 @@ import com.peach.service.MultiZoneStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -129,14 +130,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public FileUploadVO uploadExternal(FileExternalUploadDTO data, MultipartFile file) {
         if (data == null) {
             throw new IllegalArgumentException("upload data is null");
         }
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("upload file is empty");
-        }
+        UploadPolicy.check(file);
         FileUploadCheckDTO check = new FileUploadCheckDTO();
         check.setSha256(FileDigestUtils.sha256(file));
         check.setFileSize(file.getSize());
@@ -174,10 +173,10 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public FileUploadCheckVO uploadCheck(FileUploadCheckDTO data) {
         validateCheckData(data);
-        FileObjectVO objectVO = fileObjectDao.selectActiveBySha256AndSize(data.getSha256(), data.getFileSize());
+        FileObjectVO objectVO = fileObjectDao.selectActiveBySha256AndSize(requireOrgId(), data.getSha256(), data.getFileSize());
         FileUploadCheckVO result = new FileUploadCheckVO();
         if (objectVO == null) {
             result.setInstantUpload(Boolean.FALSE);
@@ -195,21 +194,19 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public FileUploadVO upload(FileUploadCheckDTO data, MultipartFile file) {
         validateCheckData(data);
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("upload file is empty");
-        }
+        UploadPolicy.check(file);
         if (data.getFileSize() != null && file.getSize() != data.getFileSize()) {
-            throw new IllegalArgumentException("file size mismatch");
-        }
-        FileObjectVO objectVO = fileObjectDao.selectActiveBySha256AndSize(data.getSha256(), data.getFileSize());
-        if (objectVO != null) {
-            return createRecordFromExistingObject(data, objectVO);
+            throw new IllegalArgumentException("validation.file.mismatch");
         }
         byte[] bytes = readFileBytes(file);
         verifyDigest(data, bytes);
+        FileObjectVO objectVO = fileObjectDao.selectActiveBySha256AndSize(requireOrgId(), data.getSha256(), data.getFileSize());
+        if (objectVO != null) {
+            return createRecordFromExistingObject(data, objectVO);
+        }
         String objectId = UniqueIdFacade.nextId();
         String fileId = UniqueIdFacade.nextId();
         String objectKey = buildObjectKey(data.getBizType(), data.getFileName());
@@ -236,10 +233,10 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public FileMultipartInitVO initMultipartUpload(FileMultipartInitDTO data) {
         validateCheckData(data);
-        FileObjectVO objectVO = fileObjectDao.selectActiveBySha256AndSize(data.getSha256(), data.getFileSize());
+        FileObjectVO objectVO = fileObjectDao.selectActiveBySha256AndSize(requireOrgId(), data.getSha256(), data.getFileSize());
         if (objectVO != null) {
             FileUploadVO uploadVO = createRecordFromExistingObject(data, objectVO);
             FileMultipartInitVO result = new FileMultipartInitVO();
@@ -292,7 +289,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public FileMultipartPartVO prepareMultipartPart(FileMultipartPartUrlDTO data) {
         FileUploadSessionVO sessionVO = requireActiveSession(data.getSessionId());
         UploadPartResult uploadPartResult = preparePart(sessionVO, data.getPartNumber());
@@ -308,7 +305,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public FileUploadVO completeMultipartUpload(FileMultipartCompleteDTO data) {
         FileUploadSessionVO sessionVO = requireSession(data.getSessionId());
         if (FileDomainConstant.SessionStatus.COMPLETED.equals(sessionVO.getSessionStatus())) {
@@ -320,9 +317,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
             result.setFileSize(sessionVO.getFileSize());
             return result;
         }
+        ensureActiveSession(sessionVO);
+        if (data.getParts().stream().map(FileMultipartCompletePartDTO::getPartNumber).distinct().count() != data.getParts().size()) {
+            throw new IllegalArgumentException("validation.file.part");
+        }
         CompleteMultipartUploadResult completeResult = completeMultipart(sessionVO, data.getParts());
         verifyUploadedObjectDigest(sessionVO);
-        FileObjectVO exists = fileObjectDao.selectActiveBySha256AndSize(sessionVO.getHashSha256(), sessionVO.getFileSize());
+        FileObjectVO exists = fileObjectDao.selectActiveBySha256AndSize(requireOrgId(), sessionVO.getHashSha256(), sessionVO.getFileSize());
         FileUploadVO result;
         if (exists != null) {
             deletePhysicalObject(sessionVO.getStorageProvider(), sessionVO.getBucketName(), sessionVO.getObjectKey());
@@ -364,7 +365,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void abortMultipartUpload(String sessionId) {
         FileUploadSessionVO sessionVO = requireSession(sessionId);
         if (FileDomainConstant.SessionStatus.COMPLETED.equals(sessionVO.getSessionStatus())
@@ -387,12 +388,16 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     @Override
     public FileRecordVO selectByFileId(String fileId) {
-        return fileRecordDao.selectDetailByFileId(fileId);
+        FileRecordVO record = fileRecordDao.selectDetailByFileId(fileId);
+        return record != null && requireOrgId().equals(record.getOrgId()) ? record : null;
     }
 
     @Override
     public FileDownloadUrlVO getDownloadUrl(String fileId) {
         FileRecordVO recordVO = requireActiveRecord(fileId);
+        if ("USER_AVATAR".equals(recordVO.getBizType()) && "local".equalsIgnoreCase(recordVO.getStorageProvider())) {
+            return localAvatar(recordVO);
+        }
         PresignedUrlRequest request = PresignedUrlRequest.builder()
                 .bucketName(recordVO.getBucketName())
                 .objectKey(recordVO.getObjectKey())
@@ -419,7 +424,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void logicalDelete(String fileId) {
         FileRecordVO recordVO = requireRecord(fileId);
         if (FileDomainConstant.LogicDelete.YES.equals(recordVO.getIsDelete())) {
@@ -438,7 +443,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void restore(String fileId) {
         FileRecordVO recordVO = requireRecord(fileId);
         if (!FileDomainConstant.LogicDelete.YES.equals(recordVO.getIsDelete())) {
@@ -457,7 +462,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void cleanupExpiredDeletedFiles() {
         List<FileRecordVO> records = fileRecordDao.selectExpiredDeletedRecords(DateUtil.nowTime());
         for (FileRecordVO recordVO : records) {
@@ -471,7 +476,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void cleanupExpiredUploadSessions() {
         List<FileUploadSessionVO> sessions = fileUploadSessionDao.selectExpiredSessions(DateUtil.nowTime());
         for (FileUploadSessionVO sessionVO : sessions) {
@@ -589,9 +594,10 @@ public class FileDomainServiceImpl implements IFileDomainService {
         if (StringUtil.isBlank(data.getSha256())) {
             throw new IllegalArgumentException("sha256 is empty");
         }
-        if (data.getFileSize() == null || data.getFileSize() < 0) {
+        if (data.getFileSize() == null || data.getFileSize() <= 0) {
             throw new IllegalArgumentException("file size is invalid");
         }
+        UploadPolicy.checkName(data.getFileName());
         if (StringUtil.isBlank(data.getFileName())) {
             throw new IllegalArgumentException("file name is empty");
         }
@@ -600,8 +606,28 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /** 本地存储没有浏览器可用的签名地址，仅向头像所有者返回缩略图。 */
+    private FileDownloadUrlVO localAvatar(FileRecordVO record) {
+        if (!"PROFILE_AVATAR".equals(record.getBizTag())
+                || !requireOrgId().equals(record.getOrgId())
+                || AuditContext.currentUserId().filter(id -> id.equals(record.getBizId())
+                && id.equals(record.getCreatorId())).isEmpty()) {
+            throw new IllegalArgumentException("Avatar is unavailable");
+        }
+        DownloadObjectRequest request = DownloadObjectRequest.builder()
+                .bucketName(record.getBucketName()).objectKey(record.getObjectKey()).build();
+        try (InputStream input = multiZoneStorage.download(record.getStorageProvider(), request)) {
+            FileDownloadUrlVO result = new FileDownloadUrlVO();
+            result.setFileId(record.getFileId());
+            result.setUrl(AvatarPreview.encode(input));
+            return result;
+        } catch (IOException exception) {
+            throw new IllegalStateException("Cannot read avatar", exception);
+        }
+    }
+
     private FileRecordVO requireRecord(String fileId) {
-        FileRecordVO recordVO = fileRecordDao.selectDetailByFileId(fileId);
+        FileRecordVO recordVO = selectByFileId(fileId);
         if (recordVO == null) {
             throw new IllegalArgumentException("file not found");
         }
@@ -619,23 +645,30 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     private FileUploadSessionVO requireSession(String sessionId) {
         FileUploadSessionVO sessionVO = fileUploadSessionDao.selectById(sessionId);
-        if (sessionVO == null) {
-            throw new IllegalArgumentException("upload session not found");
+        if (sessionVO == null || !requireOrgId().equals(sessionVO.getOrgId())
+                || AuditContext.currentUserId().filter(id -> id.equals(sessionVO.getCreatorId())).isEmpty()) {
+            throw new IllegalArgumentException("validation.file.session");
         }
         return sessionVO;
     }
 
     private FileUploadSessionVO requireActiveSession(String sessionId) {
         FileUploadSessionVO sessionVO = requireSession(sessionId);
-        if (FileDomainConstant.LogicDelete.YES.equals(sessionVO.getIsDelete())) {
-            throw new IllegalArgumentException("upload session deleted");
+        ensureActiveSession(sessionVO);
+        return sessionVO;
+    }
+
+    private void ensureActiveSession(FileUploadSessionVO sessionVO) {
+        if (FileDomainConstant.SessionStatus.COMPLETED.equals(sessionVO.getSessionStatus())
+                || FileDomainConstant.LogicDelete.YES.equals(sessionVO.getIsDelete())
+                || (sessionVO.getExpireTime() != null && sessionVO.getExpireTime().compareTo(format(LocalDateTime.now())) <= 0)) {
+            throw new IllegalArgumentException("validation.file.session");
         }
         if (FileDomainConstant.SessionStatus.ABORTED.equals(sessionVO.getSessionStatus())
                 || FileDomainConstant.SessionStatus.EXPIRED.equals(sessionVO.getSessionStatus())
                 || FileDomainConstant.SessionStatus.FAILED.equals(sessionVO.getSessionStatus())) {
-            throw new IllegalArgumentException("upload session is unavailable");
+            throw new IllegalArgumentException("validation.file.session");
         }
-        return sessionVO;
     }
 
     private UploadResult uploadObject(String providerName, UploadObjectRequest request) {
@@ -688,12 +721,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
     private void verifyDigest(FileUploadCheckDTO data, byte[] bytes) {
         String sha256 = digest(FileDomainConstant.DIGEST_SHA256_ALGORITHM, bytes);
         if (!data.getSha256().equalsIgnoreCase(sha256)) {
-            throw new IllegalArgumentException("sha256 verify failed");
+            throw new IllegalArgumentException("validation.file.mismatch");
         }
         if (StringUtil.isNotBlank(data.getMd5())) {
             String md5 = digest(FileDomainConstant.DIGEST_MD5_ALGORITHM, bytes);
             if (!data.getMd5().equalsIgnoreCase(md5)) {
-                throw new IllegalArgumentException("md5 verify failed");
+                throw new IllegalArgumentException("validation.file.mismatch");
             }
         }
     }

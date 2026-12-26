@@ -1,9 +1,10 @@
 package com.peach.fileservice.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import com.peach.enums.StorageType;
 
 import com.peach.common.unique.UniqueIdFacade;
-import com.peach.common.util.desensitize.DesensitizeUtil;
+import java.util.Objects;
 import com.peach.common.util.StringUtil;
 import com.peach.fileservice.dao.CloudStorageInstanceDao;
 import com.peach.fileservice.dto.CloudStorageInstanceSaveDTO;
@@ -15,6 +16,7 @@ import com.peach.manager.CloudStorageManagerService;
 import com.peach.common.audit.AuditContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -43,23 +45,32 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     private final CloudStorageManagerService cloudStorageManagerService;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public CloudStorageInstanceVO add(CloudStorageInstanceSaveDTO data) {
         validateSaveRequest(data, false);
         CloudStorageInstanceDO instanceDO = buildForSave(data, null);
         instanceDO.setInstanceId(UniqueIdFacade.nextId());
+        instanceDO.setBuiltIn(0);
         instanceDO.fillCreateTime();
         cloudStorageInstanceDao.insert(instanceDO);
         return selectById(instanceDO.getInstanceId());
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public CloudStorageInstanceVO update(CloudStorageInstanceSaveDTO data) {
         validateSaveRequest(data, true);
         CloudStorageInstanceVO stored = cloudStorageInstanceDao.selectById(data.getInstanceId());
-        if (stored == null) {
+        if (stored == null || !requireOrgId().equals(stored.getOrgId())) {
             throw new IllegalArgumentException("cloud storage instance not found");
+        }
+        if (StorageType.parse(stored.getStoreType()) != StorageType.parse(data.getStoreType())) {
+            throw new IllegalArgumentException("validation.storage.type");
+        }
+        if (StringUtil.isNotBlank(stored.getSecretKey()) && StringUtil.isBlank(data.getSecretKey())
+                && (!Objects.equals(stored.getEndpoint(), data.getEndpoint())
+                || (StringUtil.isNotBlank(data.getAccessKey()) && !Objects.equals(stored.getAccessKey(), data.getAccessKey())))) {
+            throw new IllegalArgumentException("validation.storage.credentials");
         }
         CloudStorageInstanceDO instanceDO = buildForSave(data, stored);
         instanceDO.setInstanceId(data.getInstanceId());
@@ -69,20 +80,20 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(String instanceId) {
         requireById(instanceId);
         cloudStorageInstanceDao.delById(instanceId);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void enable(String instanceId) {
         updateStatus(instanceId, ENABLED);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void disable(String instanceId) {
         updateStatus(instanceId, DISABLED);
     }
@@ -106,19 +117,14 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
             data = new CloudStorageInstanceQO();
         }
         fillCurrentOrg(data);
-        CloudStorageInstanceDO query = new CloudStorageInstanceDO();
-        query.setInstanceName(data.getInstanceName());
-        query.setStoreType(data.getStoreType());
-        query.setEnabled(data.getEnabled());
-        query.setOrgId(data.getOrgId());
-        List<CloudStorageInstanceVO> records = cloudStorageInstanceDao.select(query);
-        return sanitize(records);
+        return sanitize(cloudStorageInstanceDao.selectByQO(data));
     }
 
     @Override
     public List<CloudStorageInstanceVO> listEnabled() {
-        List<CloudStorageInstanceVO> records = cloudStorageInstanceDao.selectAllEnabled();
-        return sanitize(records);
+        CloudStorageInstanceQO query = new CloudStorageInstanceQO();
+        query.setEnabled(ENABLED);
+        return list(query);
     }
 
     private void updateStatus(String instanceId, Integer status) {
@@ -138,7 +144,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setRegion(data.getRegion());
         instanceDO.setBucketName(data.getBucketName());
         instanceDO.setPrefix(data.getPrefix());
-        instanceDO.setAccessKey(data.getAccessKey());
+        instanceDO.setAccessKey(StringUtil.isBlank(data.getAccessKey()) && stored != null
+                ? stored.getAccessKey() : data.getAccessKey());
         if (StringUtil.isNotBlank(data.getSecretKey())) {
             instanceDO.setSecretKey(cloudStorageInstanceSupport.encryptSecret(data.getSecretKey()));
         } else if (stored != null) {
@@ -151,17 +158,25 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setExtraJson(data.getExtraJson());
         instanceDO.setEnabled(data.getEnabled() == null ? ENABLED : data.getEnabled());
         instanceDO.setRemark(data.getRemark());
+        if (instanceDO.getSecretKey() != null && instanceDO.getSecretKey().length() > 512) {
+            throw new IllegalArgumentException("validation.field.length");
+        }
         return instanceDO;
     }
 
     private CloudStorageInstanceVO requireById(String instanceId) {
         CloudStorageInstanceVO instanceVO = cloudStorageInstanceDao.selectById(instanceId);
-        if (instanceVO == null) {
+        if (instanceVO == null || !requireOrgId().equals(instanceVO.getOrgId())) {
             throw new IllegalArgumentException("cloud storage instance not found");
         }
-        instanceVO.setSecretKeyMasked(DesensitizeUtil.maskSecret(instanceVO.getSecretKey()));
-        instanceVO.setSecretKey(null);
-        return instanceVO;
+        return sanitize(instanceVO);
+    }
+
+    private CloudStorageInstanceVO sanitize(CloudStorageInstanceVO instance) {
+        instance.setSecretKeyMasked(StringUtil.isBlank(instance.getSecretKey()) ? null : "******");
+        instance.setSecretKey(null);
+        instance.setAccessKey(null);
+        return instance;
     }
 
     private void validateSaveRequest(CloudStorageInstanceSaveDTO data, boolean update) {
@@ -171,6 +186,21 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         if (update && StringUtil.isBlank(data.getInstanceId())) {
             throw new IllegalArgumentException("instanceId is empty");
         }
+        cloudStorageInstanceSupport.parseExtra(data.getExtraJson());
+        StorageType type;
+        try {
+            type = StorageType.parse(data.getStoreType());
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("validation.storage.type");
+        }
+        if (type == StorageType.LOCAL || type == StorageType.NAS) {
+            cloudStorageInstanceSupport.browserPath(data.getRootPath());
+        } else if (type != StorageType.SFTP) {
+            if (StringUtil.isBlank(data.getBucketName())
+                    || (!update && (StringUtil.isBlank(data.getAccessKey()) || StringUtil.isBlank(data.getSecretKey())))) {
+                throw new IllegalArgumentException("validation.storage.credentials");
+            }
+        }
     }
 
     private List<CloudStorageInstanceVO> sanitize(List<CloudStorageInstanceVO> records) {
@@ -179,9 +209,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
             if (instanceVo == null) {
                 continue;
             }
-            instanceVo.setSecretKeyMasked(DesensitizeUtil.maskSecret(instanceVo.getSecretKey()));
-            instanceVo.setSecretKey(null);
-            result.add(instanceVo);
+            result.add(sanitize(instanceVo));
         }
         return result;
     }

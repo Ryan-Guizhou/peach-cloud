@@ -24,6 +24,9 @@ public class FileDomainProperties {
      */
     private String defaultProvider;
 
+    /** 仅用于管理端对象浏览，按机构隔离，与业务文件和头像存储分开。 */
+    private String browserRoot = "./data/peach-browser";
+
     /**
      * 对象键前缀
      * <p>所有上传文件的对象键都会添加此前缀，用于隔离不同业务的文件</p>

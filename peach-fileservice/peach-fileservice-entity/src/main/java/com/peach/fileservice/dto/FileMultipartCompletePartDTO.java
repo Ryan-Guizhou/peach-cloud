@@ -1,5 +1,8 @@
 package com.peach.fileservice.dto;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Size;
 import java.io.Serial;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,11 +35,14 @@ public class FileMultipartCompletePartDTO implements Serializable {
     @Serial
     private static final long serialVersionUID = 2098856165874214615L;
 
-    @Min(value = 1L, message = "partNumber必须大于0")
+    @Min(value = 1L, message = "validation.file.part")
     @Schema(description = "分片序号", requiredMode = Schema.RequiredMode.REQUIRED)
+    @NotNull(message = "validation.file.part")
+    @Max(value = 10000, message = "validation.file.part")
     private Integer partNumber;
 
-    @NotBlank(message = "eTag不能为空")
+    @NotBlank(message = "validation.field.required")
     @Schema(description = "分片ETag", requiredMode = Schema.RequiredMode.REQUIRED)
+    @Size(max = 512, message = "validation.field.length")
     private String eTag;
 }

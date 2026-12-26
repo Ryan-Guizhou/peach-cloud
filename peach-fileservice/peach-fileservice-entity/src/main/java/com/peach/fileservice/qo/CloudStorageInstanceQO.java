@@ -2,7 +2,8 @@ package com.peach.fileservice.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
+import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,7 +20,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "云存储实例查询参数")
-public class CloudStorageInstanceQO extends PeachEntity implements Serializable {
+public class CloudStorageInstanceQO extends PageQuery implements Serializable {
 
     @Serial
     private static final long serialVersionUID = -4043078066581200354L;
@@ -36,6 +37,10 @@ public class CloudStorageInstanceQO extends PeachEntity implements Serializable 
      */
     @Schema(description = "存储实例名称")
     private String instanceName;
+
+    @Schema(description = "实例名称、存储类型或存储桶关键字")
+    @Size(max = 256, message = "validation.keyword.length")
+    private String keyword;
 
     /**
      * 存储类型。

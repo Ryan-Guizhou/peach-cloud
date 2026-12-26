@@ -181,3 +181,9 @@ Maven 命令只验证编译和打包，不替代真实 provider、分片直传�
 - 前端文档仅适用于 peach-cloud-front，该目录是独立的 Vue 3 + Vite + TypeScript 工程，不属于 Maven reactor。
 - 源码、脚本、SQL 和 Markdown 均保持 UTF-8 无 BOM；不要把 	arget/、.flattened-pom.xml、依赖缓存或 IDE 文件写入源码结构。
 - README 中的命令、类名、配置项和示例必须能从当前仓库验证；不得写入真实密钥、token、私钥、生产密码、签名 URL 或完整敏感报文。
+
+## 管理端文件边界
+
+普通上传和对象浏览器上传限制为 20 MiB，头像限制为 5 MiB。部署时同时核对网关和 Spring multipart 请求上限。分片上传按会话校验归属，单次完成请求最多包含 10000 个分片。
+
+管理端 LOCAL 和 NAS 实例使用机构内相对目录，例如 `documents/reports`。实际路径为 `peach.file.browser-root`（默认 `./data/peach-browser`）下的机构 ID 和相对目录。此根目录应由服务进程独占，与头像及业务存储隔离。升级前核对已有实例，迁移旧目录内容并将实例路径改为相对目录。服务不会自动移动文件。

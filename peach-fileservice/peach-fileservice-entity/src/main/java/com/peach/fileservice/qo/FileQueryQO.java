@@ -2,7 +2,8 @@ package com.peach.fileservice.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
+import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -21,13 +22,17 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "文件查询参数")
-public class FileQueryQO extends PeachEntity implements Serializable {
+public class FileQueryQO extends PageQuery implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 8962819040298914048L;
 
     @Schema(description = "业务类型")
     private String bizType;
+
+    @Schema(description = "文件名或展示名称关键词")
+    @Size(max = 256, message = "validation.keyword.length")
+    private String keyword;
 
     @Schema(description = "机构ID")
     private String orgId;

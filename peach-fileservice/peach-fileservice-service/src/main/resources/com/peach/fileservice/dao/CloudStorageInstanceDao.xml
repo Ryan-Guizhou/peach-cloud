@@ -223,8 +223,10 @@
             <if test="orgId != null and orgId != ''">
                 AND ORG_ID = #{orgId,jdbcType=VARCHAR}
             </if>
-            <if test="instanceId != null and instanceId != ''">
-                AND INSTANCE_ID = #{instanceId,jdbcType=VARCHAR}
+            <if test="keyword != null and keyword != ''">
+                AND (LOCATE(#{keyword,jdbcType=VARCHAR}, INSTANCE_NAME) &gt; 0
+                    OR LOCATE(#{keyword,jdbcType=VARCHAR}, STORE_TYPE) &gt; 0
+                    OR LOCATE(#{keyword,jdbcType=VARCHAR}, BUCKET_NAME) &gt; 0)
             </if>
             <if test="instanceName != null and instanceName != ''">
                 AND INSTANCE_NAME = #{instanceName,jdbcType=VARCHAR}
@@ -235,11 +237,8 @@
             <if test="enabled != null">
                 AND ENABLED = #{enabled,jdbcType=INTEGER}
             </if>
-            <if test="builtIn != null">
-                AND BUILT_IN = #{builtIn,jdbcType=INTEGER}
-            </if>
         </where>
-        ORDER BY CREATED_TIME DESC
+        ORDER BY CREATED_TIME DESC, INSTANCE_ID DESC
     </select>
 
     <select id="selectAllEnabled" resultType="com.peach.fileservice.vo.CloudStorageInstanceVO">

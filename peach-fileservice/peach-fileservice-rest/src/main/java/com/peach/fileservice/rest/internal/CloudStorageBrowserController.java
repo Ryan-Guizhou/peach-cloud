@@ -73,7 +73,7 @@ public class CloudStorageBrowserController {
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象列表,实例ID:['+#p0+'],目录路径:['+#p1.path+']'")
     public Response list(@PathVariable("instanceId") String instanceId,
 
-                         @RequestBody(required = false) CloudStorageListDTO data) {
+                         @Valid @RequestBody(required = false) CloudStorageListDTO data) {
         log.info("Listing cloud storage objects, instanceId={}, path={}", instanceId, data == null ? null : data.getPath());
         return Response.success(cloudStorageBrowserService.list(instanceId, data));
     }

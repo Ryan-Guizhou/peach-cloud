@@ -2,13 +2,18 @@ package com.peach.fileservice.service.impl;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.TypeReference;
-import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.common.util.StringUtil;
 import com.peach.common.util.encrypt.EncryptConst;
 import com.peach.common.util.encrypt.EncryptFactory;
 import com.peach.common.util.encrypt.EncryptService;
 import com.peach.config.StorageProperties;
 import com.peach.enums.StorageType;
+import com.peach.common.audit.AuditContext;
+import com.peach.fileservice.config.FileDomainProperties;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import lombok.RequiredArgsConstructor;
 import com.peach.fileservice.entity.CloudStorageInstanceDO;
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -39,7 +44,41 @@ import java.util.Map;
  * @CreateTime 2026/7/9
  */
 @Component
+@RequiredArgsConstructor
 public class CloudStorageInstanceSupport {
+
+    private final FileDomainProperties fileProperties;
+
+    /** 根目录由部署配置和可信机构决定，只允许设置机构目录下的相对路径。 */
+    String browserPath(String root) {
+        String orgId = AuditContext.requireOrgId();
+        if (StringUtil.isBlank(root) || !orgId.matches("[a-zA-Z0-9_-]+")) {
+            throw new IllegalArgumentException("validation.storage.root");
+        }
+        try {
+            Path base = Path.of(fileProperties.getBrowserRoot()).toAbsolutePath().normalize();
+            Path scope = base.resolve(orgId);
+            Path relative = Path.of(root);
+            if (relative.getRoot() != null || root.contains(":") || root.indexOf(92) >= 0
+                    || root.chars().anyMatch(Character::isISOControl)) {
+                throw new IllegalArgumentException("validation.storage.root");
+            }
+            Path path = scope;
+            if (Files.isSymbolicLink(scope)) {
+                throw new IllegalArgumentException("validation.storage.root");
+            }
+            for (Path segment : relative) {
+                String part = segment.toString();
+                path = path.resolve(segment);
+                if (part.equals(".") || part.equals("..") || part.isBlank() || Files.isSymbolicLink(path)) {
+                    throw new IllegalArgumentException("validation.storage.root");
+                }
+            }
+            return path.toString();
+        } catch (InvalidPathException exception) {
+            throw new IllegalArgumentException("validation.storage.root");
+        }
+    }
 
     private static final TypeReference<Map<String, String>> EXTRA_MAP_TYPE = new ExtraMapTypeReference();
 
@@ -75,7 +114,8 @@ public class CloudStorageInstanceSupport {
         provider.setPrefix(instanceDO.getPrefix());
         provider.setAccessKey(instanceDO.getAccessKey());
         provider.setSecretKey(decryptIfNecessary(instanceDO.getSecretKey()));
-        provider.setRootPath(instanceDO.getRootPath());
+        provider.setRootPath(provider.getType() == StorageType.LOCAL || provider.getType() == StorageType.NAS
+                ? browserPath(instanceDO.getRootPath()) : instanceDO.getRootPath());
         provider.setDomain(instanceDO.getDomain());
         provider.setPathStyleAccess(Integer.valueOf(1).equals(instanceDO.getPathStyleAccess()));
         provider.setPublicRead(Integer.valueOf(1).equals(instanceDO.getPublicRead()));
@@ -108,9 +148,7 @@ public class CloudStorageInstanceSupport {
         result.setRegion(instanceDO.getRegion());
         result.setBucketName(instanceDO.getBucketName());
         result.setPrefix(instanceDO.getPrefix());
-        result.setAccessKey(instanceDO.getAccessKey());
-        result.setSecretKey(instanceDO.getSecretKey());
-        result.setSecretKeyMasked(DesensitizeUtil.maskSecret(instanceDO.getSecretKey()));
+        result.setSecretKeyMasked(StringUtil.isBlank(instanceDO.getSecretKey()) ? null : "******");
         result.setRootPath(instanceDO.getRootPath());
         result.setDomain(instanceDO.getDomain());
         result.setPathStyleAccess(instanceDO.getPathStyleAccess());
@@ -201,11 +239,19 @@ public class CloudStorageInstanceSupport {
      * @param extraJson 扩展配置 JSON 字符串
      * @return 扩展配置集合
      */
-    private Map<String, String> parseExtra(String extraJson) {
+    Map<String, String> parseExtra(String extraJson) {
         if (StringUtil.isBlank(extraJson)) {
             return Map.of();
         }
-        return JSON.parseObject(extraJson, EXTRA_MAP_TYPE);
+        try {
+            Map<String, String> extra = JSON.parseObject(extraJson, EXTRA_MAP_TYPE);
+            if (extra != null) {
+                return extra;
+            }
+        } catch (com.alibaba.fastjson.JSONException exception) {
+            throw new IllegalArgumentException("validation.request.format");
+        }
+        throw new IllegalArgumentException("validation.request.format");
     }
 
     /**

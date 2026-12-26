@@ -7,7 +7,7 @@ import com.peach.fileservice.vo.CloudStorageUploadVO;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * ICloud存储浏览器服务类。
+ * 当前机构的存储对象浏览、上传与目录管理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -37,7 +37,7 @@ public interface ICloudStorageBrowserService {
      *
      * @param instanceId 存储实例ID
      * @param data 查询参数
-     * @return 对象列表
+     * @return 当前页对象、是否截断以及下一页续传令牌
      */
     CloudStorageObjectPageVO list(String instanceId, CloudStorageListDTO data);
 

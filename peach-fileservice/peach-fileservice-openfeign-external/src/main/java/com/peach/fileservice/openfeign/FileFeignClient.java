@@ -2,7 +2,6 @@ package com.peach.fileservice.openfeign;
 
 import com.peach.common.constant.ServiceContextConstant;
 import com.peach.common.constant.ServiceNameConstant;
-import com.peach.common.constant.ServicePathConstant;
 import com.peach.common.response.Response;
 import com.peach.fileservice.common.FileApiConstant;
 import com.peach.fileservice.openfeign.fallback.FileFeignClientFallbackFactory;
@@ -26,7 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 @FeignClient(
         contextId = ServiceContextConstant.FILE_SERVICE_CONTEXT,
         name = ServiceNameConstant.FILE_SERVICE,
-        path = ServicePathConstant.FILE_PATH_SERVICE,
+        path = FileApiConstant.EXTERNAL_PREFIX,
         fallbackFactory = FileFeignClientFallbackFactory.class
 )
 public interface FileFeignClient {

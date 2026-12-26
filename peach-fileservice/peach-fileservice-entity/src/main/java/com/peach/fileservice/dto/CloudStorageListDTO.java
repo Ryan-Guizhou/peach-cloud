@@ -1,5 +1,8 @@
 package com.peach.fileservice.dto;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Size;
 import java.io.Serial;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -50,6 +53,8 @@ public class CloudStorageListDTO implements Serializable {
      * 对应云存储SDK中的MaxKeys参数
      */
     @Schema(description = "单次返回最大对象数量（分页大小，建议1-1000）")
+    @Min(value = 1, message = "validation.list.limit")
+    @Max(value = 1000, message = "validation.list.limit")
     private Integer maxKeys;
 
     /**
@@ -60,5 +65,6 @@ public class CloudStorageListDTO implements Serializable {
      * 对应云存储SDK中的ContinuationToken或Marker参数
      */
     @Schema(description = "分页续传令牌（首次请求不传，后续使用响应中的nextContinuationToken）")
+    @Size(max = 4096, message = "validation.field.length")
     private String continuationToken;
 }

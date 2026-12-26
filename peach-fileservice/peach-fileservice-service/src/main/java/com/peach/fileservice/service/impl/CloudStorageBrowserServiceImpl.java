@@ -2,6 +2,7 @@ package com.peach.fileservice.service.impl;
 
 import lombok.RequiredArgsConstructor;
 
+import com.peach.common.audit.AuditContext;
 import com.peach.common.util.DateUtil;
 import com.peach.common.util.StringUtil;
 import com.peach.config.StorageProperties;
@@ -99,9 +100,7 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
 
     @Override
     public CloudStorageUploadVO upload(String instanceId, String targetPath, MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("upload file is empty");
-        }
+        UploadPolicy.check(file);
         StorageProperties.StorageProvider providerConfig = providerConfig(instanceId);
         String objectKey = buildTargetObjectKey(targetPath, file.getOriginalFilename());
         try {
@@ -146,7 +145,7 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
 
     private CloudStorageInstanceVO requireEnabledInstance(String instanceId) {
         CloudStorageInstanceVO instanceVO = cloudStorageInstanceDao.selectById(instanceId);
-        if (instanceVO == null) {
+        if (instanceVO == null || !AuditContext.requireOrgId().equals(instanceVO.getOrgId())) {
             throw new IllegalArgumentException("cloud storage instance not found");
         }
         if (!Integer.valueOf(1).equals(instanceVO.getEnabled())) {
