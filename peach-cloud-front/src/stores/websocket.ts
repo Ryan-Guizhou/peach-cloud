@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 import { defineStore } from 'pinia'
 import { message, notification } from 'ant-design-vue'
 
@@ -86,8 +87,8 @@ export const useWebSocketStore = defineStore('websocket', {
       }
       if (event.type === 'MESSAGE_CREATED') {
         notification.info({
-          message: event.payload?.title ?? '收到新消息',
-          description: event.payload?.content ?? '请前往消息中心查看详情。',
+          message: event.payload?.title ?? tr('ui.shell.new.message'),
+          description: event.payload?.content ?? tr('ui.shell.open.the.message.center.for.details'),
         })
         void this.refreshUnreadCount()
         return
@@ -97,7 +98,7 @@ export const useWebSocketStore = defineStore('websocket', {
         return
       }
       if (event.type === 'KICK_OUT') {
-        message.warning('当前账号已在其他位置登录，请重新登录。')
+        message.warning(tr('ui.shell.your.account.signed.in.elsewhere.sign.in'))
         clearAuthSession()
         window.setTimeout(() => {
           window.location.replace('/login')
@@ -106,15 +107,15 @@ export const useWebSocketStore = defineStore('websocket', {
       }
       if (event.type === 'PERMISSION_CHANGED') {
         notification.warning({
-          message: '权限已变更',
-          description: '请刷新页面或重新登录以获取最新菜单和按钮权限。',
+          message: tr('ui.shell.permissions.updated'),
+          description: tr('ui.shell.refresh.the.page.or.sign.in.again'),
         })
         return
       }
       if (event.type === 'SYSTEM_NOTICE') {
         notification.info({
-          message: event.payload?.title ?? '系统通知',
-          description: event.payload?.content ?? '请查看系统公告。',
+          message: event.payload?.title ?? tr('ui.shell.system.notification'),
+          description: event.payload?.content ?? tr('ui.shell.check.the.system.announcements'),
         })
       }
     },

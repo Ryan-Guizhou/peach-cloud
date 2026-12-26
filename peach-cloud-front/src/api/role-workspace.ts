@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 import http, { unwrapApiResponse } from './http'
 import type { ApiResponse, MenuInfo } from '../types/auth'
 import type { PageResult, DataRecord } from './admin'
@@ -11,15 +12,25 @@ export interface Calibration { removedFuncCodes: string[]; removedResourceKeys: 
 export interface GrantCommand { roleId: string; revision: string; funcCodes: string[]; resourceKeys: string[] }
 export async function fetchRoles(query: { keyword: string; pageNum: number; pageSize: number }, signal?: AbortSignal): Promise<PageResult<RoleRecord>> {
   const { data } = await http.post<ApiResponse<PageResult<RoleRecord>>>('/auth/role/pageList', query, { signal })
-  return unwrapApiResponse(data, '加载角色失败', { requireData: true })
+  return unwrapApiResponse(data, tr('ui.role-workspace.could.not.load.roles'), { requireData: true })
 }
 export async function fetchWorkspace(roleId: string, signal?: AbortSignal): Promise<RoleWorkspace> {
   const { data } = await http.get<ApiResponse<RoleWorkspace>>('/auth/role/workspace', { params: { roleId }, signal })
-  return unwrapApiResponse(data, '加载角色授权失败', { requireData: true })
+  const snapshot = unwrapApiResponse(data, tr('ui.role-workspace.could.not.load.role.grants'), { requireData: true })
+  // 服务端会省略空集合，新建角色仍需可编辑、可保存。
+  return {
+    ...snapshot,
+    functions: snapshot.functions ?? [],
+    resources: snapshot.resources ?? [],
+    funcCodes: snapshot.funcCodes ?? [],
+    resourceGrants: snapshot.resourceGrants ?? [],
+    menus: snapshot.menus ?? [],
+  }
 }
 export async function fetchMembers(roleId: string, signal?: AbortSignal): Promise<RoleMembers> {
   const { data } = await http.get<ApiResponse<RoleMembers>>('/auth/role/members', { params: { roleId }, signal })
-  return unwrapApiResponse(data, '加载角色成员失败', { requireData: true })
+  const snapshot = unwrapApiResponse(data, tr('ui.role-workspace.could.not.load.role.members'), { requireData: true })
+  return { ...snapshot, users: snapshot.users ?? [], userCodes: snapshot.userCodes ?? [] }
 }
 export async function saveRole(record: Partial<RoleRecord>): Promise<void> {
   const { data } = await http.post<ApiResponse<void>>(`/auth/role/${record.roleId ? 'update' : 'add'}`, record)
@@ -31,5 +42,6 @@ export async function postWorkspace(action: 'saveGrants' | 'saveMembers' | 'save
 }
 export async function previewCalibration(command: GrantCommand): Promise<Calibration> {
   const { data } = await http.post<ApiResponse<Calibration>>('/auth/role/calibrate', command)
-  return unwrapApiResponse(data, '校准失败', { requireData: true })
+  const result = unwrapApiResponse(data, tr('ui.role-workspace.reconciliation.failed'), { requireData: true })
+  return { removedFuncCodes: result.removedFuncCodes ?? [], removedResourceKeys: result.removedResourceKeys ?? [] }
 }

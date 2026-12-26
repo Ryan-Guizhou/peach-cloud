@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 import http from './http'
 import { unwrapApiResponse } from './http'
 import type { ApiResponse, LoginInfo } from '../types/auth'
@@ -76,7 +77,7 @@ export async function postRecord(url: string, record: DataRecord): Promise<void>
 
 export async function fetchRecord(url: string, idField: string, id: string): Promise<DataRecord> {
   const { data } = await http.get<ApiResponse<DataRecord>>(url, { params: { [idField]: id } })
-  return unwrapApiResponse(data, '加载记录失败', { requireData: true })
+  return unwrapApiResponse(data, tr('ui.shell.unable.to.load.record'), { requireData: true })
 }
 
 export async function deleteById(
@@ -94,7 +95,7 @@ export async function deleteById(
 
 export async function switchContext(request: { orgId: string }): Promise<LoginInfo> {
   const { data } = await http.post<ApiResponse<LoginInfo>>('/auth/switchContext', request)
-  return normalizeLoginInfo(unwrapApiResponse(data, '切换机构失败', { requireData: true }))
+  return normalizeLoginInfo(unwrapApiResponse(data, tr('ui.shell.could.not.switch.organizations'), { requireData: true }))
 }
 
 export async function fetchAuthFunctions(query: DataRecord): Promise<DataRecord[]> {

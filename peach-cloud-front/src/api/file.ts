@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 import http from './http'
 import { unwrapApiResponse } from './http'
 import type { ApiResponse } from '../types/auth'
@@ -18,20 +19,48 @@ export async function saveStorageInstance(record: DataRecord, isUpdate: boolean)
     ? http.put<ApiResponse<DataRecord>>('/file/internal/storage/instance', record)
     : http.post<ApiResponse<DataRecord>>('/file/internal/storage/instance', record)
   const { data } = await request
-  return unwrapApiResponse(data, '保存存储实例失败', { requireData: true })
+  return unwrapApiResponse(data, tr('ui.file.could.not.save.storage.instance'), { requireData: true })
 }
 
 export async function deleteStorageInstance(instanceId: string): Promise<void> {
   const { data } = await http.delete<ApiResponse<void>>(`/file/internal/storage/instance/${encodeURIComponent(instanceId)}`)
-  unwrapApiResponse(data, '删除存储实例失败')
+  unwrapApiResponse(data, tr('ui.file.could.not.delete.storage.instance'))
 }
 
-export async function fetchStorageObjects(instanceId: string, path: string): Promise<DataRecord[]> {
-  const { data } = await http.post<ApiResponse<DataRecord[]>>(
+interface ObjectPage {
+  items: DataRecord[]
+  nextContinuationToken?: string
+  truncated: boolean
+}
+
+export async function fetchStorageObjects(instanceId: string, path: string, continuationToken?: string): Promise<ObjectPage> {
+  const { data } = await http.post<ApiResponse<ObjectPage>>(
     `/file/internal/storage/browser/${encodeURIComponent(instanceId)}/list`,
-    { path },
+    { path, continuationToken, maxKeys: 100 },
   )
-  return unwrapApiResponse(data) ?? []
+  const page = unwrapApiResponse(data, tr('ui.file.unable.to.list.objects'), { requireData: true })
+  if (!Array.isArray(page.items)) throw new Error(tr('ui.file.unable.to.list.objects'))
+  return page
+}
+
+export async function uploadFile(file: File, target?: { instanceId: string; path: string }) {
+  const form = new FormData()
+  form.append('file', file)
+  if (target) {
+    form.append('targetPath', target.path)
+  } else {
+    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+    form.append('sha256', Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join(''))
+    form.append('fileSize', String(file.size))
+    form.append('fileName', file.name)
+    form.append('contentType', file.type || 'application/octet-stream')
+    form.append('bizType', 'MANUAL_UPLOAD')
+  }
+  const path = target ? '/file/internal/storage/browser/' + encodeURIComponent(target.instanceId) + '/upload'
+    : '/file/internal/upload'
+  const { data } = await http.post<ApiResponse<DataRecord>>(path, form, { timeout: 120000 })
+  const saved = unwrapApiResponse(data, tr('ui.file.upload.failed'), { requireData: true })
+  if (!(target ? saved.objectKey : saved.fileId)) throw new Error(tr('ui.file.upload.failed'))
 }
 
 export async function createStorageDirectory(instanceId: string, path: string): Promise<void> {
@@ -39,7 +68,7 @@ export async function createStorageDirectory(instanceId: string, path: string): 
     `/file/internal/storage/browser/${encodeURIComponent(instanceId)}/mkdir`,
     { path },
   )
-  unwrapApiResponse(data, '创建目录失败')
+  unwrapApiResponse(data, tr('ui.file.could.not.create.directory'))
 }
 
 export async function deleteStorageObject(instanceId: string, objectKey: string): Promise<void> {
@@ -47,5 +76,5 @@ export async function deleteStorageObject(instanceId: string, objectKey: string)
     `/file/internal/storage/browser/${encodeURIComponent(instanceId)}/delete-object`,
     { objectKey },
   )
-  unwrapApiResponse(data, '删除对象失败')
+  unwrapApiResponse(data, tr('ui.file.could.not.delete.object'))
 }

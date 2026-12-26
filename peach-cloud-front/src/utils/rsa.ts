@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 function base64ToBytes(value: string): Uint8Array {
   const binary = window.atob(value)
   const bytes = new Uint8Array(binary.length)
@@ -24,7 +25,7 @@ async function importPublicKey(publicKeyBase64: string): Promise<CryptoKey> {
 
 export async function encryptLoginPassword(plainText: string, publicKey: string): Promise<string> {
   if (!publicKey) {
-    throw new Error('登录公钥格式无效')
+    throw new Error(tr('ui.rsa.invalid.sign.in.public.key'))
   }
 
   const cryptoKey = await importPublicKey(publicKey)

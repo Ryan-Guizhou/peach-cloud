@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 import http from './http'
 import { unwrapApiResponse } from './http'
 import type { ApiResponse } from '../types/auth'
@@ -15,5 +16,5 @@ interface Snapshot {
 
 export async function fetchRuntimeSnapshot(section: Section, signal: AbortSignal): Promise<Snapshot> {
   const { data } = await http.get<ApiResponse<Snapshot>>('/monitor/snapshot', { params: { section }, signal })
-  return unwrapApiResponse(data, '加载监控快照失败', { requireData: true })
+  return unwrapApiResponse(data, tr('ui.monitor.failed.to.load.monitoring.snapshot'), { requireData: true })
 }

@@ -6,7 +6,11 @@ let server
 let normalizeLoginInfo
 
 before(async () => {
-  server = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
+  server = await createServer({
+    server: { middlewareMode: true, ws: false },
+    optimizeDeps: { noDiscovery: true },
+    appType: 'custom',
+  })
   ;({ normalizeLoginInfo } = await server.ssrLoadModule('/src/api/auth.ts'))
 })
 

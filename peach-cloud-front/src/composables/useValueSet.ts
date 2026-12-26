@@ -1,3 +1,4 @@
+import { tr } from './translations'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { settingPost } from '../api/setting'
 import type { SettingPage, SettingOption } from '../api/setting'
@@ -27,10 +28,11 @@ export function useValueSet(code: string, enabled = true) {
     try {
       const result = await settingPost<SettingPage<ValueOption>>('/setting/valueSet/resolve',
         { valueSetCode: code, keyword: keyword.value, pageNum: pageNum.value, pageSize: 100 }, current.signal)
+      if (!Array.isArray(result?.result)) throw new Error(tr('ui.shell.could.not.load.options'))
       if (!disposed && request === current) { rows.value = result.result; total.value = result.total; error.value = '' }
     } catch (value: unknown) {
       if (!disposed && !current.signal.aborted && request === current) {
-        error.value = value instanceof Error ? value.message : '候选加载失败'
+        error.value = value instanceof Error ? value.message : tr('ui.shell.could.not.load.options')
       }
     } finally { if (!disposed && request === current) loading.value = false }
   }

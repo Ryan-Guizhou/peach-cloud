@@ -10,7 +10,11 @@ let buildMenuItems
 let fallbackAdminRoutes
 
 before(async () => {
-  server = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
+  server = await createServer({
+    server: { middlewareMode: true, ws: false },
+    optimizeDeps: { noDiscovery: true },
+    appType: 'custom',
+  })
   ;({ buildAdminRoutes, buildMenuItems, fallbackAdminRoutes } = await server.ssrLoadModule('/src/router/dynamic.ts'))
 })
 
@@ -19,14 +23,14 @@ test('all implemented business pages have a canonical route and can appear in an
     .map(path => path.replaceAll('\\', '/'))
     .filter(path => path.endsWith('/index.vue') && !path.startsWith('auth/') && !path.startsWith('error/'))
     .map(path => path.replace('/index.vue', '')).sort()
-  assert.deepEqual(fallbackAdminRoutes.map(route => route.componentPath).sort(), pages)
+  assert.deepEqual([...new Set(fallbackAdminRoutes.map(route => route.componentPath))].sort(), pages)
   const info = {
     routerList: fallbackAdminRoutes.map(route => ({ routerUrl: route.path, filePath: route.componentPath })),
     menuList: fallbackAdminRoutes.map((route, i) => ({ menuUrl: route.path, menuCode: `M${i}`, isLeaf: 1 })),
     permissionList: fallbackAdminRoutes.flatMap(route => route.meta.permissionCode ? [route.meta.permissionCode] : []),
   }
-  assert.equal(buildMenuItems(info).length, pages.length)
-  assert.equal(buildAdminRoutes(info).length, pages.length)
+  assert.equal(buildMenuItems(info).length, fallbackAdminRoutes.length)
+  assert.equal(buildAdminRoutes(info).length, fallbackAdminRoutes.length)
 })
 
 test('known page URL cannot resolve to the workspace component through stale backend data', () => {

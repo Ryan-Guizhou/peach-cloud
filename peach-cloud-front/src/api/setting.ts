@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 import http, { unwrapApiResponse } from './http'
 import type { ApiResponse } from '../types/auth'
 
@@ -17,9 +18,9 @@ export interface NoticeRecipient { userId: string; userName?: string; orgId: str
 export interface SettingOption { value: string; label: string; orgId: string }
 export async function settingPost<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
   const { data } = await http.post<ApiResponse<T>>(url, body, { signal })
-  return unwrapApiResponse(data, '操作失败')
+  return unwrapApiResponse(data, tr('ui.setting.operation.failed'))
 }
 export async function settingGet<T>(url: string, params?: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const { data } = await http.get<ApiResponse<T>>(url, { params, signal })
-  return unwrapApiResponse(data, '查询失败', { requireData: true })
+  return unwrapApiResponse(data, tr('ui.setting.query.failed'), { requireData: true })
 }

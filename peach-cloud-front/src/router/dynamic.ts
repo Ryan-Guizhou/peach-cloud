@@ -27,7 +27,7 @@ const viewModules = import.meta.glob('../views/**/index.vue')
 export const schedulerRoutes: AdminRouteConfig[] = [
   { path: '/scheduler/jobs', name: 'scheduler-jobs', componentPath: 'scheduler/job', meta: { title: '任务管理', menuCode: 'schedulerJob' } },
   { path: '/scheduler/executions', name: 'scheduler-executions', componentPath: 'scheduler/execution', meta: { title: '执行记录', menuCode: 'schedulerExecution' } },
-  { path: '/scheduler/handlers', name: 'scheduler-handlers', componentPath: 'scheduler/handler', meta: { title: 'Handler 列表', menuCode: 'schedulerHandler' } },
+  { path: '/scheduler/handlers', name: 'scheduler-handlers', componentPath: 'scheduler/handler', meta: { title: '处理器列表', menuCode: 'schedulerHandler' } },
 ]
 
 export const fallbackAdminRoutes: AdminRouteConfig[] = [
@@ -50,7 +50,7 @@ export const fallbackAdminRoutes: AdminRouteConfig[] = [
   { path: '/file-record', name: 'file-record', componentPath: 'file/record', meta: { title: '文件管理', menuCode: 'fileRecord', permissionCode: 'fileRecord:view' } },
   { path: '/storage-instance', name: 'storage-instance', componentPath: 'file/storage-instance', meta: { title: '存储实例', menuCode: 'storageInstance', permissionCode: 'storageInstance:view' } },
   { path: '/object-browser', name: 'object-browser', componentPath: 'file/object-browser', meta: { title: '对象浏览', menuCode: 'objectBrowser', permissionCode: 'objectBrowser:view' } },
-  { path: '/runtime-monitor', name: 'runtime-monitor', componentPath: 'monitor/runtime', meta: { title: 'Server监控', menuCode: 'runtimeMonitorServer', permissionCode: 'runtimeMonitor:view' } },
+  { path: '/runtime-monitor', name: 'runtime-monitor', componentPath: 'monitor/runtime', meta: { title: '服务器监控', menuCode: 'runtimeMonitorServer', permissionCode: 'runtimeMonitor:view' } },
   { path: '/runtime-monitor/redis', name: 'runtime-monitor-redis', componentPath: 'monitor/runtime', meta: { title: 'Redis监控', menuCode: 'runtimeMonitorRedis', permissionCode: 'runtimeMonitor:view' } },
   { path: '/runtime-monitor/database', name: 'runtime-monitor-database', componentPath: 'monitor/runtime', meta: { title: '数据库监控', menuCode: 'runtimeMonitorDatabase', permissionCode: 'runtimeMonitor:view' } },
   { path: '/runtime-monitor/rocketmq', name: 'runtime-monitor-rocketmq', componentPath: 'monitor/runtime', meta: { title: 'RocketMQ监控', menuCode: 'runtimeMonitorRocketMQ', permissionCode: 'runtimeMonitor:view' } },

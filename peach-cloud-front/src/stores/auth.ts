@@ -1,3 +1,4 @@
+import { fetchCurrentProfile } from '../api/profile'
 import { defineStore } from 'pinia'
 
 import type { AuthSession, LoginInfo } from '../types/auth'
@@ -15,12 +16,18 @@ const REMEMBER_DURATION = 7 * 24 * 60 * 60 * 1000
 const TAB_DURATION = 12 * 60 * 60 * 1000
 
 interface AuthState {
+  avatarUrl?: string
+  avatarLoaded: boolean
+  avatarRequest: number
   session: AuthSession | null
   loginInfo: LoginInfo | null
 }
 
 export const useAuthStore = defineStore('auth', {
   state: (): AuthState => ({
+    avatarUrl: undefined,
+    avatarLoaded: false,
+    avatarRequest: 0,
     session: readAuthSession(),
     loginInfo: readAuthLoginInfo(),
   }),
@@ -29,8 +36,31 @@ export const useAuthStore = defineStore('auth', {
     permissions: state => new Set(state.loginInfo?.permissionList ?? []),
   },
   actions: {
+    setAvatar(url?: string) {
+      this.avatarRequest++
+      this.avatarUrl = url
+      this.avatarLoaded = true
+    },
+    resetAvatar() {
+      this.avatarRequest++
+      this.avatarUrl = undefined
+      this.avatarLoaded = false
+    },
+    async loadAvatar() {
+      if (this.avatarLoaded || !this.session || !this.permissions.has('GET:/api/auth/profile')) return
+      const current = ++this.avatarRequest
+      try {
+        const profile = await fetchCurrentProfile()
+        if (current === this.avatarRequest && profile.userId === this.session?.userId) {
+          this.setAvatar(profile.currentAvatar?.avatarUrl)
+        }
+      } catch {
+        if (current === this.avatarRequest) this.resetAvatar()
+      }
+    },
     ensureValidSession() {
       const session = readAuthSession()
+      if (!session || this.session?.token !== session.token || this.session?.orgId !== session.orgId) this.resetAvatar()
       if (!session) {
         this.session = null
         this.loginInfo = null
@@ -45,6 +75,7 @@ export const useAuthStore = defineStore('auth', {
       return true
     },
     establishSession(loginInfo: LoginInfo, remember: boolean) {
+      this.resetAvatar()
       const session: AuthSession = {
         token: loginInfo.token,
         userId: loginInfo.userId,
@@ -60,6 +91,7 @@ export const useAuthStore = defineStore('auth', {
     },
     replaceLoginInfo(loginInfo: LoginInfo) {
       const expiresAt = this.session?.expiresAt ?? Date.now() + TAB_DURATION
+      this.resetAvatar()
       const session: AuthSession = {
         token: loginInfo.token,
         userId: loginInfo.userId,
@@ -74,6 +106,7 @@ export const useAuthStore = defineStore('auth', {
       updateAuthLoginInfo(loginInfo)
     },
     clearSession() {
+      this.resetAvatar()
       this.session = null
       this.loginInfo = null
       clearAuthSession()

@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 import http, { unwrapApiResponse } from './http'
 import type { ApiResponse } from '../types/auth'
 import type { JobAction, SchedulerExecution, SchedulerHandler, SchedulerJob, SchedulerJobSave, SchedulerQuery } from '../types/scheduler'
@@ -6,7 +7,7 @@ const base = '/scheduler'
 
 async function get<T>(path: string, params?: object): Promise<T> {
   const { data } = await http.get<ApiResponse<T>>(`${base}${path}`, { params })
-  return unwrapApiResponse(data, '加载调度数据失败', { requireData: true })
+  return unwrapApiResponse(data, tr('ui.scheduler.could.not.load.schedules'), { requireData: true })
 }
 
 export const fetchJobs = (query: SchedulerQuery) => get<SchedulerJob[]>('/jobs', query)
@@ -20,18 +21,18 @@ export async function saveJob(payload: SchedulerJobSave, id?: string): Promise<S
   const response = id
     ? await http.put<ApiResponse<SchedulerJob>>(`${base}/jobs/${encodeURIComponent(id)}`, payload)
     : await http.post<ApiResponse<SchedulerJob>>(`${base}/jobs`, payload)
-  return unwrapApiResponse(response.data, '保存调度任务失败', { requireData: true })
+  return unwrapApiResponse(response.data, tr('ui.scheduler.could.not.save.job'), { requireData: true })
 }
 
 export async function actOnJob(id: string, action: JobAction): Promise<unknown> {
   const path = `${base}/jobs/${encodeURIComponent(id)}`
   const response = action === 'delete' ? await http.delete<ApiResponse<unknown>>(path)
     : await http.post<ApiResponse<unknown>>(`${path}/${action}`)
-  return unwrapApiResponse(response.data, '任务操作失败')
+  return unwrapApiResponse(response.data, tr('ui.scheduler.job.action.failed'))
 }
 
 export async function actOnExecution(id: string, action: 'retry' | 'cancel', reason: string): Promise<unknown> {
   const { data } = await http.post<ApiResponse<unknown>>(`${base}/executions/${encodeURIComponent(id)}/${action}`, undefined, { params: { reason } })
-  return unwrapApiResponse(data, '执行操作失败')
+  return unwrapApiResponse(data, tr('ui.scheduler.execution.action.failed'))
 }
 

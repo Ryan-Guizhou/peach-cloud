@@ -1,3 +1,4 @@
+import { tr } from '../composables/translations'
 import http, { unwrapApiResponse } from './http'
 import type { ApiResponse } from '../types/auth'
 
@@ -31,5 +32,5 @@ export function recordPageView() {
 export async function fetchDashboard(scope: DashboardScope, days: 7 | 30, signal: AbortSignal) {
   await pendingVisit
   const { data } = await http.get<ApiResponse<Dashboard>>('/auth/dashboard/' + scope, { params: { days }, signal })
-  return unwrapApiResponse(data, '看板加载失败', { requireData: true })
+  return unwrapApiResponse(data, tr('ui.dashboard.dashboard.unavailable'), { requireData: true })
 }

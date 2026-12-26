@@ -1,0 +1,74 @@
+import { computed, ref, shallowRef } from 'vue'
+import { readLocale, saveLocale } from '../utils/locale-preference'
+
+export interface Translations {
+  revision: number
+  defaultLocale: string
+  locales: string[]
+  resources: Record<string, Record<string, string>>
+}
+
+const cacheKey = 'peach.frontend.translations.v1'
+export const locale = ref(readLocale())
+const current = shallowRef<Translations>()
+export const ready = computed(() => Boolean(current.value))
+export const revision = computed(() => current.value?.revision ?? 0)
+export const languages = computed(() => current.value?.locales ?? [])
+
+function validBundle(value: unknown): value is Translations {
+  if (!value || typeof value !== 'object') return false
+  const bundle = value as Partial<Translations>
+  if (!Number.isSafeInteger(bundle.revision) || !Array.isArray(bundle.locales)
+    || !bundle.locales.every(item => typeof item === 'string' && /^[a-z]{2,3}_[A-Z]{2}$/.test(item))
+    || !bundle.defaultLocale || !bundle.locales.includes(bundle.defaultLocale)
+    || !bundle.resources?.zh_CN || !Object.keys(bundle.resources.zh_CN).some(key => key.startsWith('ui.shell.'))) return false
+  return Object.values(bundle.resources).every(entries => entries && typeof entries === 'object'
+    && Object.values(entries).every(text => typeof text === 'string'))
+}
+
+export function setLocale(value: unknown) {
+  const next = String(value)
+  if (!languages.value.includes(next)) return
+  const changed = locale.value !== next
+  locale.value = next
+  saveLocale(next)
+  document.documentElement.lang = next.replace('_', '-')
+  if (changed) window.dispatchEvent(new Event('peach:locale-changed'))
+}
+
+export function installBundle(bundle: unknown, persist = true) {
+  if (!validBundle(bundle)) throw new Error('Invalid frontend translations')
+  current.value = bundle
+  setLocale(bundle.locales.includes(locale.value) ? locale.value : bundle.defaultLocale)
+  if (persist) {
+    try { localStorage.setItem(cacheKey, JSON.stringify(bundle)) }
+    catch { /* 存储受限时仍使用本次成功加载的资源。 */ }
+  }
+}
+
+try {
+  const cached = localStorage.getItem(cacheKey)
+  if (cached) installBundle(JSON.parse(cached), false)
+} catch { /* 无有效缓存时等待首次加载。 */ }
+
+function lookup(key: string): string | undefined {
+  const bundle = current.value
+  if (!bundle) return undefined
+  for (const language of [locale.value, bundle.defaultLocale, 'zh_CN']) {
+    const entries = bundle.resources[language]
+    if (entries && Object.prototype.hasOwnProperty.call(entries, key)) return entries[key]
+  }
+}
+
+// 旧菜单由服务端返回中文名称，按基准语言映射到同一资源键。
+const menuKeys = computed(() => new Map(Object.entries(current.value?.resources.zh_CN ?? {})
+  .map(([key, text]) => [text, key] as const)))
+
+export function t(key: string, fallback = key): string {
+  return lookup(key) ?? lookup(menuKeys.value.get(key) ?? '') ?? fallback
+}
+
+export function tr(key: string, values: readonly unknown[] = []): string {
+  const text = lookup(key) ?? '—'
+  return values.length ? text.replace(/\{(\d+)\}/g, (_, index: string) => String(values[Number(index)] ?? '')) : text
+}

@@ -13,12 +13,27 @@ export async function fetchMessagePage(category: 'message' | 'announcement' | 't
   }
 }
 
+async function countUnread(path: string): Promise<number> {
+  const { data } = await http.get<ApiResponse<number>>(path)
+  return Number(unwrapApiResponse(data) ?? 0)
+}
+
+export async function fetchCategoryCounts() {
+  const [message, announcement, publications, todo] = await Promise.all([
+    countUnread('/message/message/unread-count'),
+    countUnread('/message/announcement/unread-count'),
+    countUnread('/setting/notice/publication/unreadCount'),
+    countUnread('/message/todo/unread-count'),
+  ])
+  return { message, announcement: announcement + publications, todo }
+}
+
 export async function fetchUnreadCount(): Promise<number> {
   const [messages, notices] = await Promise.all([
-    http.get<ApiResponse<number>>('/message/unread-count'),
-    http.get<ApiResponse<number>>('/setting/notice/publication/unreadCount'),
+    countUnread('/message/unread-count'),
+    countUnread('/setting/notice/publication/unreadCount'),
   ])
-  return (unwrapApiResponse<number>(messages.data) ?? 0) + (unwrapApiResponse<number>(notices.data) ?? 0)
+  return messages + notices
 }
 
 export async function readMessage(messageId: string): Promise<void> {
