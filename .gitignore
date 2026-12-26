@@ -42,6 +42,9 @@ build/
 # Logs and runtime artifacts
 .logs
 /runtime/
+/data/peach-browser/
+/data/peach-storage/
+/mq/broker.conf
 deploy-pipline/runtime/
 
 # Local CI/CD deploy secrets
