@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../composables/translations'
+
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
@@ -49,7 +51,7 @@ const initializeLogin = async () => {
       captchaPassed.value = true
     }
   } catch (error: unknown) {
-    formError.value = error instanceof Error ? error.message : '初始化登录环境失败，请重试'
+    formError.value = error instanceof Error ? error.message : tr('ui.shell.sign.in.initialization.failed.try.again')
   } finally {
     isInitializing.value = false
   }
@@ -68,15 +70,15 @@ const onCaptchaReset = () => {
 
 const handleSubmit = async () => {
   if (!initInfo.value) {
-    formError.value = '登录环境尚未初始化，请先重试初始化'
+    formError.value = tr('ui.shell.initialize.sign.in.before.continuing')
     return
   }
   if (!loginUsername.value.trim() || !loginPassword.value) {
-    formError.value = '请输入账号和密码'
+    formError.value = tr('ui.shell.enter.your.account.and.password')
     return
   }
   if (captchaRequired.value && !captchaPassed.value) {
-    formError.value = '请先完成滑块验证'
+    formError.value = tr('ui.shell.complete.the.slider.verification.first')
     return
   }
 
@@ -98,7 +100,7 @@ const handleSubmit = async () => {
       : ((loginInfo.roleList?.length ?? 0) === 1 && loginInfo.defaultRoute && router.getRoutes().some(item => item.path === loginInfo.defaultRoute) ? loginInfo.defaultRoute : '/workspace')
     await router.replace(redirect)
   } catch (error: unknown) {
-    formError.value = error instanceof Error ? error.message : '登录失败，请稍后重试'
+    formError.value = error instanceof Error ? error.message : tr('ui.shell.sign.in.failed.try.again.later')
     captchaVerification.value = ''
     captchaPassed.value = !captchaRequired.value
   } finally {
@@ -119,28 +121,29 @@ onMounted(initializeLogin)
     :password-length="passwordLength"
   >
     <div class="segment">
-      <RouterLink to="/login" class="segment__item is-active" aria-current="page">登录</RouterLink>
-      <RouterLink to="/register" class="segment__item">注册</RouterLink>
+      <RouterLink to="/login" class="segment__item is-active" aria-current="page">{{ tr('ui.shell.sign.in') }}</RouterLink>
+      <RouterLink to="/register" class="segment__item">{{ tr('ui.shell.register') }}</RouterLink>
     </div>
 
     <header class="form-header form-header--left">
       <div class="system-status" :class="{ 'system-status--error': formError && !initInfo }">
         <span class="system-status__dot" />
-        {{ isInitializing ? '正在建立安全上下文' : initInfo ? '安全上下文已就绪' : '初始化失败' }}
+        {{ isInitializing ? tr('ui.shell.establishing.a.secure.session') : initInfo ? tr('ui.shell.secure.session.ready') : tr('ui.shell.initialization.failed') }}
       </div>
-      <h2>进入数据中枢</h2>
-      <p>认证成功后，将按当前机构装配你的数据视图、菜单和权限。</p>
+      <h2>{{ tr('ui.shell.open.your.workspace') }}</h2>
+      <p>{{ tr('ui.shell.your.organization.determines.which.data.menus.and') }}</p>
     </header>
 
     <form class="login-form" novalidate @submit.prevent="handleSubmit">
       <label class="field">
-        <span>账号</span>
+        <span>{{ tr('ui.shell.account') }}</span>
         <div class="field__control">
           <input
             v-model="loginUsername"
             type="text"
             autocomplete="username"
-            placeholder="账号 / 手机号 / 邮箱"
+            :maxlength="100"
+            :placeholder="tr('ui.shell.account.phone.or.email')"
             @focus="isEmailFocused = true"
             @blur="isEmailFocused = false"
           />
@@ -148,7 +151,7 @@ onMounted(initializeLogin)
       </label>
 
       <label class="field">
-        <span>登录密码</span>
+        <span>{{ tr('ui.shell.password') }}</span>
         <div class="field__control">
           <input
             v-model="loginPassword"
@@ -160,10 +163,10 @@ onMounted(initializeLogin)
           <button
             type="button"
             class="password-toggle"
-            :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+            :aria-label="showPassword ? tr('ui.shell.hide.password') : tr('ui.shell.show.password')"
             @click="showPassword = !showPassword"
           >
-            {{ showPassword ? '隐藏' : '显示' }}
+            {{ showPassword ? tr('ui.shell.hide') : tr('ui.shell.show') }}
           </button>
         </div>
       </label>
@@ -187,14 +190,14 @@ onMounted(initializeLogin)
           >
             <span v-if="remember" class="remember-indicator" />
           </button>
-          <span>在此设备保持登录 7 天</span>
+          <span>{{ tr('ui.shell.stay.signed.in.on.this.device.for') }}</span>
         </label>
-        <RouterLink to="/forgot-password" class="forgot-link">忘记密码？</RouterLink>
+        <RouterLink to="/forgot-password" class="forgot-link">{{ tr('ui.shell.forgot.password') }}</RouterLink>
       </div>
 
       <div v-if="formError" class="form-alert" role="alert">
         <span>{{ formError }}</span>
-        <button v-if="!initInfo" type="button" @click="initializeLogin">重试初始化</button>
+        <button v-if="!initInfo" type="button" @click="initializeLogin">{{ tr('ui.shell.retry.initialization') }}</button>
       </div>
 
       <button
@@ -204,7 +207,7 @@ onMounted(initializeLogin)
         :aria-busy="isSubmitting"
       >
         <span v-if="isSubmitting" class="button-spinner" aria-hidden="true" />
-        {{ isSubmitting ? '正在验证数据身份' : '安全登录' }}
+        {{ isSubmitting ? tr('ui.shell.verifying.identity') : tr('ui.shell.sign.in.securely') }}
       </button>
     </form>
   </AuthShell>

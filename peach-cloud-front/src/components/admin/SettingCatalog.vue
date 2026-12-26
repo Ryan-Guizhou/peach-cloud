@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Button as AButton, TabPane as ATabPane, Tabs as ATabs } from 'ant-design-vue'
+import { tr } from '../../composables/translations'
+
 import { computed, ref } from 'vue'
 import { useValueSet } from '../../composables/useValueSet'
 import ValueSetPreview from './ValueSetPreview.vue'
@@ -34,69 +37,77 @@ function endpoint(root: string): CrudEndpoint {
 }
 function panel(key: string, title: string, permission: string, root: string, fields: CrudField[], description: string): Panel {
   return { key, title, permission, endpoint: endpoint(root), fields, description,
-    columns: fields.filter(item => item.type !== 'textarea').map(item => ({ title: item.label, dataIndex: item.name })) }
+    columns: fields.filter(item => item.type !== 'textarea' || item.name === 'messageContent').map(item => ({ title: item.label, dataIndex: item.name })) }
 }
 const panels = computed<Panel[]>(() => {
   if (props.kind === 'dict') return [
-    panel('main', '字典管理', 'dict', '/setting/dict/type', [
-      { ...field('字典编码', 'dictCode', true), createOnly: true }, field('字典名称', 'dictName', true),
-      field('模块编码', 'moduleCode'), field('排序', 'sortOrder', false, 'number'), choice('状态', 'status', statuses, true),
-    ], '维护稳定业务编码；程序依赖的编码受保护，展示文案可以调整。'),
-    panel('items', '字典项', 'dict', '/setting/dict/item', [
-      { ...field('字典编码', 'dictCode', true), createOnly: true }, { ...field('项编码', 'itemCode', true), createOnly: true },
-      field('项值', 'itemValue', true), field('国际化Key', 'messageKey'), field('排序', 'sortOrder', false, 'number'),
-      choice('状态', 'status', statuses, true),
-    ], '字典项用于固定业务分类，国际化Key关联公共翻译。'),
+    panel('main', tr('catalog.dictionary.title'), 'dict', '/setting/dict/type', [
+      { ...field(tr('ui.shell.dictionary.code'), 'dictCode', true), createOnly: true }, field(tr('ui.shell.dictionary.name'), 'dictName', true),
+      field(tr('ui.shell.module'), 'moduleCode'), field(tr('ui.shell.order'), 'sortOrder', false, 'number'), choice(tr('ui.shell.status'), 'status', statuses, true),
+    ], tr('ui.shell.maintain.stable.business.codes.and.their.display')),
+    panel('items', tr('catalog.dictionary.items'), 'dict', '/setting/dict/item', [
+      { ...field(tr('ui.shell.dictionary.code'), 'dictCode', true), createOnly: true }, { ...field(tr('ui.shell.item.code'), 'itemCode', true), createOnly: true },
+      field(tr('ui.shell.item.value'), 'itemValue', true), field(tr('ui.shell.translation.key'), 'messageKey'), field(tr('ui.shell.order'), 'sortOrder', false, 'number'),
+      choice(tr('ui.shell.status'), 'status', statuses, true),
+    ], tr('ui.shell.maintain.fixed.business.classifications.and.link.their')),
   ]
   if (props.kind === 'quickCode') {
-    const parameter = panel('main', '业务参数', 'quickCode', '/setting/quickCode', [
-      { ...field('参数编码', 'code', true), createOnly: true }, field('参数名称', 'name', true),
-      field('模块编码', 'moduleCode'), choice('值类型', 'valueType', parameterTypes),
-      { ...field('参数值', 'value', false, 'textarea'), nullable: true },
-      { ...field('默认值', 'defaultValue', false, 'textarea'), nullable: true },
-      { ...field('最小值', 'minValue', false, 'number'), nullable: true },
-      { ...field('最大值', 'maxValue', false, 'number'), nullable: true },
-      choice('允许公开读取', 'publicFlag', flags, true), choice('状态', 'status', statuses, true),
-    ], '快码管理全平台业务参数；修改成功后后续请求立即生效。')
+    const parameter = panel('main', tr('catalog.parameters.title'), 'quickCode', '/setting/quickCode', [
+      { ...field(tr('ui.shell.parameter.code'), 'code', true), createOnly: true }, field(tr('ui.shell.parameter.name'), 'name', true),
+      field(tr('ui.shell.module'), 'moduleCode'), choice(tr('ui.shell.value.type'), 'valueType', parameterTypes),
+      { ...field(tr('ui.shell.value'), 'value', false, 'textarea'), nullable: true },
+      { ...field(tr('ui.shell.default.value'), 'defaultValue', false, 'textarea'), nullable: true },
+      { ...field(tr('ui.shell.minimum'), 'minValue', false, 'number'), nullable: true },
+      { ...field(tr('ui.shell.maximum'), 'maxValue', false, 'number'), nullable: true },
+      choice(tr('ui.shell.publicly.readable'), 'publicFlag', flags, true), choice(tr('ui.shell.status'), 'status', statuses, true),
+    ], tr('ui.shell.manage.platform.wide.business.parameters.successful.changes'))
     parameter.endpoint = { pageList: '/setting/quickCode/pageList', selectById: '/setting/quickCode/selectById',
       add: '/setting/quickCode/add', update: '/setting/quickCode/update', delById: '/setting/quickCode/delById', idField: 'id' }
     return [parameter]
   }
   if (props.kind === 'valueSet') {
     return [
-      panel('main', '值集管理', 'valueSet', '/setting/valueSet', [
-        { ...field('值集编码', 'valueSetCode', true), createOnly: true }, field('值集名称', 'valueSetName', true),
-        field('模块编码', 'moduleCode'), choice('来源类型', 'sourceType', sourceTypes),
-        field('来源编码', 'sourceCode'), field('描述', 'description', false, 'textarea'), choice('状态', 'status', statuses, true),
-      ], '静态项使用CUSTOM；引用字典使用DICT与字典编码；动态来源使用DYNAMIC与ORGANIZATION、ROLE或USER。'),
-      panel('items', '值集项', 'valueSet', '/setting/valueSet/item', [
-        { ...field('值集编码', 'valueSetCode', true), createOnly: true }, { ...field('项编码', 'itemCode', true), createOnly: true },
-        field('项值', 'itemValue', true), field('国际化Key', 'messageKey'), field('排序', 'sortOrder', false, 'number'),
-        choice('是否可见', 'visibleFlag', flags, true), choice('状态', 'status', statuses, true),
-      ], '只维护自定义静态来源的候选项。'),
+      panel('main', tr('catalog.values.title'), 'valueSet', '/setting/valueSet', [
+        { ...field(tr('ui.shell.value.set.code'), 'valueSetCode', true), createOnly: true }, field(tr('ui.shell.value.set.name'), 'valueSetName', true),
+        field(tr('ui.shell.module'), 'moduleCode'), choice(tr('ui.shell.source.type'), 'sourceType', sourceTypes),
+        field(tr('ui.shell.source.code'), 'sourceCode'), field(tr('ui.shell.description'), 'description', false, 'textarea'), choice(tr('ui.shell.status'), 'status', statuses, true),
+      ], tr('ui.shell.choose.static.items.a.referenced.dictionary.or')),
+      panel('items', tr('catalog.values.items'), 'valueSet', '/setting/valueSet/item', [
+        { ...field(tr('ui.shell.value.set.code'), 'valueSetCode', true), createOnly: true }, { ...field(tr('ui.shell.item.code'), 'itemCode', true), createOnly: true },
+        field(tr('ui.shell.item.value'), 'itemValue', true), field(tr('ui.shell.translation.key'), 'messageKey'), field(tr('ui.shell.order'), 'sortOrder', false, 'number'),
+        choice(tr('ui.shell.visible'), 'visibleFlag', flags, true), choice(tr('ui.shell.status'), 'status', statuses, true),
+      ], tr('ui.shell.maintain.options.for.custom.static.value.sets')),
     ]
   }
   if (props.kind === 'ipWhitelist') {
     return [
-      panel('main', 'IP 白名单', 'ipWhitelist', '/setting/ipWhitelist', [
-        field('IP地址或网段', 'ipAddress', true), field('说明', 'ipDesc', false, 'textarea'), choice('状态', 'status', statuses, true),
-      ], '支持IPv4、IPv6单地址和CIDR网段；保存成功后立即应用到网关。'),
+      panel('main', tr('ip.manage'), 'ipWhitelist', '/setting/ipWhitelist', [
+        field(tr('ui.shell.ip.address.or.cidr'), 'ipAddress', true), field(tr('ui.ui.description'), 'ipDesc', false, 'textarea'), choice(tr('ui.shell.status'), 'status', statuses, true),
+      ], tr('ui.shell.allow.ipv4.ipv6.addresses.and.cidr.networks')),
     ]
   }
   return [
-    panel('main', '多语言管理', 'multiMessage', '/setting/multiMessage/language', [
-      { ...field('语言编码', 'languageCode', true), createOnly: true }, field('语言名称', 'languageName', true),
-      field('本地名称', 'nativeName'), choice('默认标识', 'defaultFlag', flags, true),
-      choice('状态', 'status', statuses, true), field('排序', 'sortOrder', false, 'number'),
-    ], '全平台公共语言，缺失翻译回退默认语言。'),
-    panel('messages', '文案翻译', 'multiMessage', '/setting/multiMessage/message', [
-      { ...field('消息Key', 'messageKey', true), createOnly: true }, { ...field('语言编码', 'locale', true), createOnly: true },
-      field('模块编码', 'moduleCode'), choice('使用范围', 'usageScope', scopes),
-      choice('文案类型', 'messageType', messageTypes),
-      field('文案内容', 'messageContent', true, 'textarea'), choice('状态', 'status', statuses, true),
-    ], '按前端、后端和共用分类维护；保存成功后在线页面重新加载翻译。'),
+    panel('main', tr('catalog.language.title'), 'multiMessage', '/setting/multiMessage/language', [
+      { ...field(tr('ui.shell.locale'), 'languageCode', true), createOnly: true }, field(tr('ui.shell.language'), 'languageName', true),
+      field(tr('ui.shell.native.name'), 'nativeName'), choice(tr('ui.shell.default'), 'defaultFlag', flags, true),
+      choice(tr('ui.shell.status'), 'status', statuses, true), field(tr('ui.shell.order'), 'sortOrder', false, 'number'),
+    ], tr('ui.shell.manage.platform.languages.missing.translations.fall.back')),
+    panel('messages', tr('catalog.translations.title'), 'multiMessage', '/setting/multiMessage/message', [
+      { ...field(tr('ui.shell.message.key'), 'messageKey', true), createOnly: true }, { ...field(tr('ui.shell.locale'), 'locale', true), createOnly: true },
+      field(tr('ui.shell.module'), 'moduleCode'), choice(tr('ui.shell.usage.scope'), 'usageScope', scopes),
+      choice(tr('ui.shell.message.type'), 'messageType', messageTypes),
+      field(tr('ui.shell.translation'), 'messageContent', true, 'textarea'), choice(tr('ui.shell.status'), 'status', statuses, true),
+    ], tr('catalog.translationHelp')),
   ]
 })
+
+function filtersFor(item: Panel): CrudField[] {
+  if (props.kind === 'quickCode') return [field(tr('ui.shell.search'), 'keyword')]
+  const filters = item.fields.filter(entry =>
+    ['dictCode', 'valueSetCode', 'moduleCode', 'usageScope', 'messageType', 'locale'].includes(entry.name))
+  if (item.key === 'messages') filters.unshift(field(tr('catalog.searchText'), 'keyword'))
+  return filters
+}
 </script>
 <template>
   <AdminLayout>
@@ -105,9 +116,9 @@ const panels = computed<Panel[]>(() => {
       <a-tab-pane v-for="item in panels" :key="item.key" :tab="t(item.title)">
         <CrudPage embedded :title="item.title" :description="item.description" row-key="id"
           :permission-prefix="item.permission" :endpoint="item.endpoint" :columns="item.columns" :fields="item.fields"
-          :filters="kind === 'quickCode' ? [{label:'查询',name:'keyword'}] : item.fields.filter(field => ['dictCode','valueSetCode','moduleCode','usageScope','messageType','locale'].includes(field.name))">
+          :filters="filtersFor(item)">
           <template v-if="kind === 'valueSet' && item.key === 'main'" #rowActions="{ record }">
-            <a-button type="link" @click="previewCode = String(record.valueSetCode)">{{ t('预览选项') }}</a-button>
+            <a-button type="link" @click="previewCode = String(record.valueSetCode)">{{ t('ui.shell.preview.options') }}</a-button>
           </template>
         </CrudPage>
       </a-tab-pane>

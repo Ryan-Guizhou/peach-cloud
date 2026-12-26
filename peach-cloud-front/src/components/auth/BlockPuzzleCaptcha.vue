@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../composables/translations'
+
 import { computed, onMounted, ref, watch } from 'vue'
 
 import { fetchLoginCaptcha, verifyLoginCaptcha } from '../../api/auth'
@@ -54,7 +56,7 @@ const loadCaptcha = async () => {
     puzzleBase64.value = challenge.newSlidingBlockingImageBase64 ?? ''
     await measureBackgroundWidth()
   } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : '验证码加载失败'
+    errorMessage.value = error instanceof Error ? error.message : tr('ui.shell.verification.challenge.unavailable')
   } finally {
     loading.value = false
   }
@@ -132,12 +134,12 @@ const submitCaptcha = async () => {
       answer,
     })
     if (!result.captchaVerification) {
-      throw new Error('验证码校验未返回凭证')
+      throw new Error(tr('ui.shell.missing.verification.token'))
     }
     verified.value = true
     emit('verified', result.captchaVerification)
   } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : '验证码校验失败'
+    errorMessage.value = error instanceof Error ? error.message : tr('ui.shell.verification.failed')
     await loadCaptcha()
   } finally {
     verifying.value = false
@@ -156,17 +158,17 @@ onMounted(() => {
 <template>
   <section class="captcha-panel" :aria-busy="loading || verifying">
     <header class="captcha-panel__header">
-      <span>安全验证</span>
+      <span>{{ tr('ui.shell.security.verification') }}</span>
       <button type="button" class="captcha-panel__refresh" :disabled="loading || verifying" @click="loadCaptcha">
-        刷新
+        {{ tr('ui.shell.refresh') }}
       </button>
     </header>
 
     <div class="captcha-panel__canvas" :class="{ 'is-verified': verified }">
       <div class="captcha-panel__background" :style="backgroundStyle" />
       <div class="captcha-panel__puzzle" :style="puzzleStyle" />
-      <div v-if="loading" class="captcha-panel__mask">加载中...</div>
-      <div v-else-if="verified" class="captcha-panel__mask is-success">验证通过</div>
+      <div v-if="loading" class="captcha-panel__mask">{{ tr('ui.shell.loading') }}</div>
+      <div v-else-if="verified" class="captcha-panel__mask is-success">{{ tr('ui.shell.verified') }}</div>
     </div>
 
     <div

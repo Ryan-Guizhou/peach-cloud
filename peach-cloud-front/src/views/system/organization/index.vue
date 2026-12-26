@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../composables/translations'
+
 import CrudPage from '../../../components/admin/CrudPage.vue'
 import { useValueSet } from '../../../composables/useValueSet'
 
@@ -7,24 +9,29 @@ const { options: statuses, error: statusError } = useValueSet('AUTH_STATUS_OPTIO
 
 <template>
   <CrudPage
-    title="机构管理"
-    description="维护机构数据，支撑多机构上下文切换。"
+    :title="tr('ui.shell.organizations')"
+    :description="tr('ui.system.manage.organizations.available.for.switching')"
     row-key="orgId"
     permission-prefix="organization"
     :endpoint="{ pageList: '/auth/organization/pageList', add: '/auth/organization/add', update: '/auth/organization/update', delById: '/auth/organization/delById', idField: 'orgId' }"
+    numbered
+    :filters="[
+      { label: tr('ui.system.organization.code'), name: 'orgCode' },
+      { label: tr('ui.system.organization.name'), name: 'orgName' },
+      { label: tr('ui.shell.status'), name: 'status', type: 'select', options: statuses },
+    ]"
     :columns="[
-      { title: '机构ID', dataIndex: 'orgId', width: 180 },
-      { title: '机构编码', dataIndex: 'orgCode' },
-      { title: '机构名称', dataIndex: 'orgName' },
-      { title: '状态', dataIndex: 'status' },
-      { title: '排序', dataIndex: 'sortNum' },
+      { title: tr('ui.system.organization.code'), dataIndex: 'orgCode' },
+      { title: tr('ui.system.organization.name'), dataIndex: 'orgName' },
+      { title: tr('ui.shell.status'), dataIndex: 'status' },
+      { title: tr('ui.shell.order'), dataIndex: 'sortNum' },
     ]"
     :fields="[
-      { label: '机构ID', name: 'orgId', generated: true },
-      { label: '机构编码', name: 'orgCode', required: true, createOnly: true },
-      { label: '机构名称', name: 'orgName', required: true },
-      { label: '状态', name: 'status', type: 'select', options: statuses, optionError: statusError, aliases: { '1': 'ENABLE', '0': 'DISABLE' } },
-      { label: '排序', name: 'sortNum', type: 'number' },
+      { label: tr('ui.log.organization.id'), name: 'orgId', generated: true },
+      { label: tr('ui.system.organization.code'), name: 'orgCode', maxLength: 64, required: true, createOnly: true },
+      { label: tr('ui.system.organization.name'), name: 'orgName', maxLength: 128, required: true },
+      { label: tr('ui.shell.status'), name: 'status', maxLength: 16, type: 'select', options: statuses, optionError: statusError, aliases: { '1': 'ENABLE', '0': 'DISABLE' } },
+      { label: tr('ui.shell.order'), name: 'sortNum', type: 'number', format: 'integer' },
     ]"
   />
 </template>

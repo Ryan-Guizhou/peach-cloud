@@ -1,30 +1,34 @@
 <script setup lang="ts">
+import { Button as AButton, Result as AResult, Skeleton as ASkeleton } from 'ant-design-vue'
+import { locale, tr } from '../../../composables/translations'
+
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchRuntimeSnapshot, type Metrics, type Section } from '../../../api/monitor'
 import AdminLayout from '../../../layouts/admin/index.vue'
 import { usePermission } from '../../../composables/usePermission'
 import { useAuthStore } from '../../../stores/auth'
-import { panels, sample, numeric, format, type Sample } from './panels'
+import { localizedPanels, sample, numeric, format, type Sample } from './panels'
 
 const auth = useAuthStore()
 const { hasPermission, hasAnyPermission } = usePermission()
 const allowed = computed(() => hasPermission('runtimeMonitor:view') && hasAnyPermission(['GET:/api/monitor/snapshot', 'GET:/api/monitor/*']))
 const route = useRoute()
+const panels = computed(localizedPanels)
 const current = computed<Section>(() => {
   const key = route.path.split('/')[2] as Section
-  return Object.prototype.hasOwnProperty.call(panels, key) ? key : 'server'
+  return Object.prototype.hasOwnProperty.call(panels.value, key) ? key : 'server'
 })
-const panel = computed(() => panels[current.value])
+const panel = computed(() => panels.value[current.value])
 const auto = ref(true)
 const busy = ref(false)
 const error = ref('')
 const search = ref('')
-const selected = ref('概览信息')
+const selected = ref(tr('ui.monitor.overview'))
 const history = shallowRef<Sample[]>([])
 const latest = computed(() => history.value[history.value.length - 1])
 const data = computed<Metrics>(() => latest.value?.data ?? {})
-const nav = computed(() => ['概览信息', ...panel.value.groups.map(g => g[0]), panel.value.trend[0],
+const nav = computed(() => [tr('ui.monitor.overview'), ...panel.value.groups.map(g => g[0]), panel.value.trend[0],
   ...panel.value.tables.map(t => t[1])].filter(text => text.toLowerCase().includes(search.value.trim().toLowerCase())))
 function jump(title: string) {
   selected.value = title
@@ -34,7 +38,7 @@ function rows(key: string): Metrics[] {
   const value = data.value[key]
   return Array.isArray(value) ? value : []
 }
-const time = (t: number) => new Date(t).toLocaleTimeString('zh-CN', { hour12: false })
+const time = (t: number) => new Date(t).toLocaleTimeString(locale.value.replace('_', '-'), { hour12: false })
 const chart = computed(() => {
   const [title, first, second] = panel.value.trend
   const points = history.value.map(item => ({
@@ -43,7 +47,7 @@ const chart = computed(() => {
   const max = Math.max(1, ...points.flatMap(p => p.values))
   const last = points[points.length-1]
   const lines = [first, second].map((field, i) => ({
-    name: field[1], value: format(data.value[field[0]], field[2]), color: i ? '#17b889' : '#337aff',
+    name: field[1], value: format(data.value[field[0]], field[2]), color: i ? 'var(--series-two)' : 'var(--color-accent)',
     path: points.map(p => (p.time-points[0].time)*1000/Math.max(1,last.time-points[0].time)+','+(170-160*p.values[i]/max)).join(' '),
   }))
   return { title, points, lines, max: format(max,first[2]), last }
@@ -61,11 +65,11 @@ async function load() {
     if (controller.signal.aborted) return
     const raw = key === 'server' ? snapshot.hostInfo : key === 'jvm' ? snapshot.jvmInfo
       : key === 'database' ? snapshot.databaseInfo : snapshot.middlewareInfo?.[key]
-    if (!raw || !raw.status) throw new Error('暂未收到该组件的监控数据')
-    if (raw.status === 'not_configured') throw new Error('监控服务尚未配置该实例')
-    if (raw.status === 'down') throw new Error('实例连接或采集失败，请检查服务状态及只读权限')
+    if (!raw || !raw.status) throw new Error(tr('ui.monitor.no.monitoring.data.received.yet'))
+    if (raw.status === 'not_configured') throw new Error(tr('ui.monitor.this.instance.is.not.configured.for.monitoring'))
+    if (raw.status === 'down') throw new Error(tr('ui.monitor.connection.or.collection.failed.check.the.service'))
     if (!panel.value.cards.some(([field]) => raw[field] != null)) {
-      throw new Error('实例未返回详细指标，请检查监控服务版本及采集权限')
+      throw new Error(tr('ui.monitor.no.detailed.metrics.returned.check.the.monitoring'))
     }
     const point = sample(key, Number(snapshot.timestamp), raw, latest.value)
     const sameInstance = key !== 'server' || latest.value?.data.hostName === raw.hostName
@@ -74,7 +78,7 @@ async function load() {
   } catch (cause) {
     if (controller.signal.aborted) return
     history.value = []
-    error.value = cause instanceof Error ? cause.message : '监控采集失败'
+    error.value = cause instanceof Error ? cause.message : tr('ui.monitor.metric.collection.failed')
   } finally {
     if (!controller.signal.aborted) busy.value = false
   }
@@ -82,11 +86,12 @@ async function load() {
 function reset() {
   request?.abort()
   history.value = []
-  selected.value = '概览信息'
+  selected.value = tr('ui.monitor.overview')
   search.value = error.value = ''
   busy.value = false
   void load()
 }
+watch(panel, () => { selected.value = tr('ui.monitor.overview') })
 watch([current, allowed, () => auth.session?.token, () => auth.session?.orgId], reset, { immediate: true })
 function tick() {
   if (auto.value) void load()
@@ -102,27 +107,27 @@ onBeforeUnmount(() => {
 
 <template>
   <AdminLayout>
-    <a-result v-if="!allowed" status="403" title="缺少运行监控查看或快照接口权限" />
+    <a-result v-if="!allowed" status="403" :title="tr('ui.monitor.missing.monitoring.or.snapshot.permission')" />
     <div v-else class="monitor">
       <div class="layout">
         <aside>
-          <input v-model="search" type="search" aria-label="搜索监控栏目" placeholder="搜索栏目" />
+          <input v-model="search" type="search" :aria-label="tr('ui.monitor.search.monitoring.sections')" :placeholder="tr('ui.monitor.search.sections')" />
           <button v-for="title in nav" :key="title" :aria-pressed="selected === title" :disabled="!latest" @click="jump(title)">
             {{ title }}
           </button>
-          <small v-if="!nav.length">没有匹配栏目</small>
+          <small v-if="!nav.length">{{ tr('ui.monitor.no.matching.sections') }}</small>
         </aside>
         <main :aria-busy="busy">
-          <header id="metric-概览信息">
-            <h3>{{ panel.title }} 概览</h3>
+          <header :id="'metric-' + tr('ui.monitor.overview')">
+            <h3>{{ panel.title }} {{ tr('ui.monitor.overview.alt') }}</h3>
             <span v-if="latest" class="state" :class="{ partial: data.status === 'partial' }">
-              {{ data.status === 'partial' ? '部分指标不可用' : '采集正常' }} · {{ time(latest.time) }}
+              {{ data.status === 'partial' ? tr('ui.monitor.some.metrics.unavailable') : tr('ui.monitor.collecting.normally') }} · {{ time(latest.time) }}
             </span>
-            <label><input v-model="auto" type="checkbox" /> 15 秒自动刷新</label>
-            <a-button size="small" :loading="busy" @click="load">刷新</a-button>
+            <label><input v-model="auto" type="checkbox" /> {{ tr('ui.monitor.refresh.every.15.seconds') }}</label>
+            <a-button size="small" :loading="busy" @click="load">{{ tr('ui.shell.refresh') }}</a-button>
           </header>
           <a-result v-if="error" status="warning" :title="error">
-            <template #extra><a-button :loading="busy" @click="load">重试</a-button></template>
+            <template #extra><a-button :loading="busy" @click="load">{{ tr('ui.log.retry') }}</a-button></template>
           </a-result>
           <a-skeleton v-else-if="!latest" active />
           <div v-else class="grid">
@@ -130,7 +135,7 @@ onBeforeUnmount(() => {
               <div><b>{{ ['◈','▤','⇅','∿'][i] }}</b>{{ title }}</div>
               <strong>{{ format(data[key], unit) }}</strong>
               <small v-if="key === 'memory' && current === 'server'">{{ format(data.used,'bytes') }} / {{ format(data.total,'bytes') }}</small>
-              <small v-if="key === 'used_memory'">{{ data.maxmemory === '无限制' ? '未设置内存上限' : '上限 ' + format(data.maxmemory,'bytes') }}</small>
+              <small v-if="key === 'used_memory'">{{ data.maxmemory === tr('ui.monitor.unlimited') ? tr('ui.monitor.no.memory.limit') : tr('ui.monitor.limit') + format(data.maxmemory,'bytes') }}</small>
               <progress v-if="key === 'used_memory' && numeric(data.maxmemory) > 0 && numeric(data.used_memory) >= 0"
                 :value="numeric(data.used_memory)" :max="numeric(data.maxmemory)" />
               <progress v-if="unit === 'percent' && numeric(data[key]) >= 0" :value="numeric(data[key])" max="100" />
@@ -145,7 +150,7 @@ onBeforeUnmount(() => {
               </dl>
             </article>
             <article :id="'metric-'+chart.title" class="full">
-              <h3>{{ chart.title }} <small>最近 {{ chart.points.length }} 个有效采样点</small></h3>
+              <h3>{{ chart.title }} <small>{{ tr('ui.monitor.last') }} {{ chart.points.length }} {{ tr('ui.monitor.valid.samples') }}</small></h3>
               <div class="legend">
                 <span v-for="line in chart.lines" :key="line.name" :style="{color:line.color}">● {{ line.name }}　{{ line.value }}</span>
               </div>
@@ -160,7 +165,7 @@ onBeforeUnmount(() => {
                 </svg>
                 <small>{{ time(chart.points[0].time) }}</small><small>{{ time(chart.last.time) }}</small>
               </div>
-              <p v-else>{{ data.status === 'partial' ? '有效采样不足' : '正在采集，速率需要两次快照' }}</p>
+              <p v-else>{{ data.status === 'partial' ? tr('ui.monitor.not.enough.valid.samples') : tr('ui.monitor.collecting.data.rates.require.two.snapshots') }}</p>
             </article>
             <article v-for="[key,title,fields] in panel.tables" :id="'metric-'+title" :key="key" class="full">
               <h3>{{ title }}</h3>
@@ -172,7 +177,7 @@ onBeforeUnmount(() => {
                   </tr></tbody>
                 </table>
               </div>
-              <p v-else>{{ data[key] ? '暂无记录' : '未采集到明细' }}</p>
+              <p v-else>{{ data[key] ? tr('ui.monitor.no.records') : tr('ui.monitor.no.details.collected') }}</p>
             </article>
           </div>
         </main>

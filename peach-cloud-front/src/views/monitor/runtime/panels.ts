@@ -1,3 +1,4 @@
+import { locale, tr } from '../../../composables/translations'
 import type { Metrics, Section } from '../../../api/monitor'
 
 type Unit = 'bytes' | 'percent' | 'duration' | 'date' | 'ms' | 'rate' | 'number'
@@ -10,70 +11,72 @@ interface Panel {
   trend: [string, Field, Field]
 }
 
-export const panels: Record<Section, Panel> = {
-  server: {
-    title: 'Server',
-    cards: [['cpuPercent','CPU 使用率','percent'],['memory','内存使用率','percent'],['read','累计读取','bytes'],['written','累计写入','bytes']],
-    groups: [
-      ['系统信息', [['hostName','主机名'],['hostAddress','IP 地址'],['osName','操作系统'],['osVersion','版本'],['osArch','架构'],['uptime','运行时间','duration']]],
-      ['CPU 与内存', [['cpu','处理器'],['cores','物理核心'],['logical','逻辑处理器'],['used','已用内存','bytes'],['total','总内存','bytes'],['processCount','进程数']]],
-      ['网络信息', [['sent','累计发送','bytes'],['received','累计接收','bytes'],['upload','上传','rate'],['download','下载','rate']]],
-      ['磁盘 I/O', [['read','累计读取','bytes'],['written','累计写入','bytes'],['reads','读取速度','rate'],['writes','写入速度','rate']]],
-    ],
-    tables: [
-      ['volumes','磁盘信息',[['name','挂载点'],['type','文件系统'],['total','总容量','bytes'],['free','可用空间','bytes']]],
-      ['processes','CPU 占用前 10 个进程',[['pid','PID'],['name','进程名'],['cpu','平均 CPU','percent'],['rss','常驻内存','bytes'],['state','状态'],['start','启动时间','date']]],
-    ],
-    trend: ['网络流量趋势',['upload','上传','rate'],['download','下载','rate']],
-  },
-  redis: {
-    title: 'Redis',
-    cards: [['used_memory','已用内存','bytes'],['connected_clients','连接客户端'],['instantaneous_ops_per_sec','每秒操作数'],['hit','命中率','percent']],
-    groups: [
-      ['基本信息',[['redis_version','Redis 版本'],['redis_mode','运行模式'],['role','角色'],['os','操作系统'],['arch_bits','架构位数'],['uptime_in_seconds','运行时间','duration']]],
-      ['内存信息',[['used_memory_rss','RSS 内存','bytes'],['used_memory_peak','内存峰值','bytes'],['memoryLimit','内存限制'],['maxmemory_policy','淘汰策略'],['mem_fragmentation_ratio','碎片率'],['total_system_memory','系统内存','bytes']]],
-      ['客户端',[['total_connections_received','累计连接'],['maxclients','连接上限'],['blocked_clients','阻塞客户端'],['rejected_connections','拒绝连接']]],
-      ['统计信息',[['total_commands_processed','总命令数'],['keyspace_hits','命中次数'],['keyspace_misses','未命中次数'],['expired_keys','过期键'],['evicted_keys','淘汰键']]],
-    ],
-    tables: [['spaces','键空间',[['name','数据库'],['keys','键数量'],['expires','已设过期时间'],['avg_ttl','平均 TTL','ms']]]],
-    trend: ['网络吞吐量（KB/s）',['instantaneous_input_kbps','输入'],['instantaneous_output_kbps','输出']],
-  },
-  database: {
-    title: '数据库',
-    cards: [['usage','连接使用率','percent'],['size','当前库大小','bytes'],['hit','缓冲池命中率','percent'],['Threads_running','运行线程']],
-    groups: [
-      ['基本信息',[['catalog','数据库名'],['productName','数据库类型'],['productVersion','版本'],['driverName','驱动'],['charset','字符集'],['zone','时区']]],
-      ['实例连接',[['Threads_connected','当前连接'],['max','最大连接'],['Connections','累计连接尝试'],['Aborted_connects','失败连接'],['Uptime','运行时间','duration']]],
-      ['存储信息',[['tableCount','表数量'],['size','数据和索引','bytes'],['indexes','索引','bytes']]],
-      ['实例性能',[['Queries','累计查询'],['Slow_queries','慢查询'],['Com_commit','提交命令'],['Com_rollback','回滚命令']]],
-    ],
-    tables: [['tables','当前库容量前 10 张表',[['name','表名'],['rows','估算行数'],['data','数据','bytes'],['index','索引','bytes'],['size','合计','bytes']]]],
-    trend: ['连接趋势',['Threads_connected','连接数'],['Threads_running','运行线程']],
-  },
-  rocketmq: {
-    title: 'RocketMQ',
-    cards: [['clusters','集群数'],['count','Broker 组'],['topics','主题数'],['in','采样写入 TPS']],
-    groups: [['主节点吞吐量',[['in','写入 TPS'],['out','传输 TPS']]]],
-    tables: [['brokers','Broker 状态（最多 4 组）',[['cluster','集群'],['name','Broker'],['version','版本'],['replicas','节点数'],['in','写入 TPS'],['out','传输 TPS'],['messages','累计写入条数'],['bytes','累计写入量','bytes'],['disk','日志盘占用比']]]],
-    trend: ['采样主节点吞吐趋势',['in','写入 TPS'],['out','传输 TPS']],
-  },
-  jvm: {
-    title: 'JVM',
-    cards: [['memory','堆使用率','percent'],['heapUsedBytes','已用堆','bytes'],['threadCount','活动线程'],['loaded','已加载类']],
-    groups: [
-      ['虚拟机',[['vm','虚拟机名称'],['javaVersion','Java 版本'],['startTime','启动时间','date'],['uptime','运行时间','duration'],['peak','峰值线程'],['daemon','守护线程']]],
-      ['内存信息',[['heapMaxBytes','最大堆','bytes'],['jvmTotalMemoryBytes','已分配堆','bytes'],['jvmFreeMemoryBytes','空闲堆','bytes'],['nonHeapUsedBytes','非堆内存','bytes']]],
-    ],
-    tables: [['collectors','垃圾回收',[['name','收集器'],['count','累计次数'],['ms','累计耗时','ms']]]],
-    trend: ['内存使用趋势',['heapUsedBytes','堆','bytes'],['nonHeapUsedBytes','非堆','bytes']],
-  },
-  nacos: {
-    title: 'Nacos',
-    cards: [['nodes','配置节点'],['count','发现服务数'],['latency','TCP 连接耗时','ms'],['address','可达节点']],
-    groups: [['注册中心',[['address','本次探测地址'],['latency','TCP 连接耗时','ms'],['nodes','配置节点数']]]],
-    tables: [['services','当前注册空间的服务（最多 100 项）',[['name','服务名称']]]],
-    trend: ['服务发现趋势',['count','服务数'],['nodes','配置节点数']],
-  },
+export function localizedPanels(): Record<Section, Panel> {
+  return {
+    server: {
+      title: tr('monitor.server'),
+      cards: [['cpuPercent',tr('ui.monitor.cpu.usage'),'percent'],['memory',tr('ui.monitor.memory.usage'),'percent'],['read',tr('ui.monitor.total.read'),'bytes'],['written',tr('ui.monitor.total.written'),'bytes']],
+      groups: [
+        [tr('ui.monitor.system.information'), [['hostName',tr('ui.monitor.host.name')],['hostAddress',tr('ui.monitor.ip.address')],['osName',tr('ui.monitor.operating.system')],['osVersion',tr('notice.version')],['osArch',tr('ui.monitor.architecture')],['uptime',tr('ui.monitor.uptime'),'duration']]],
+        [tr('ui.monitor.cpu.and.memory'), [['cpu',tr('ui.monitor.processor')],['cores',tr('ui.monitor.physical.cores')],['logical',tr('ui.monitor.logical.processors')],['used',tr('ui.monitor.used.memory'),'bytes'],['total',tr('ui.monitor.total.memory'),'bytes'],['processCount',tr('ui.monitor.processes')]]],
+        [tr('ui.monitor.network'), [['sent',tr('ui.monitor.total.sent'),'bytes'],['received',tr('ui.monitor.total.received'),'bytes'],['upload',tr('ui.monitor.upload'),'rate'],['download',tr('ui.monitor.download'),'rate']]],
+        [tr('ui.monitor.disk.i.o'), [['read',tr('ui.monitor.total.read'),'bytes'],['written',tr('ui.monitor.total.written'),'bytes'],['reads',tr('ui.monitor.read.rate'),'rate'],['writes',tr('ui.monitor.write.rate'),'rate']]],
+      ],
+      tables: [
+        ['volumes',tr('ui.monitor.disks'),[['name',tr('ui.monitor.mount.point')],['type',tr('ui.monitor.file.system')],['total',tr('ui.monitor.capacity'),'bytes'],['free',tr('ui.monitor.available.space'),'bytes']]],
+        ['processes',tr('ui.monitor.top.10.processes.by.cpu'),[['pid','PID'],['name',tr('ui.monitor.process')],['cpu',tr('ui.monitor.average.cpu'),'percent'],['rss',tr('ui.monitor.resident.memory'),'bytes'],['state',tr('ui.shell.status')],['start',tr('ui.monitor.started'),'date']]],
+      ],
+      trend: [tr('ui.monitor.network.traffic'),['upload',tr('ui.monitor.upload'),'rate'],['download',tr('ui.monitor.download'),'rate']],
+    },
+    redis: {
+      title: 'Redis',
+      cards: [['used_memory',tr('ui.monitor.used.memory'),'bytes'],['connected_clients',tr('ui.monitor.connected.clients')],['instantaneous_ops_per_sec',tr('ui.monitor.operations.per.second')],['hit',tr('ui.monitor.hit.rate'),'percent']],
+      groups: [
+        [tr('ui.monitor.general'),[['redis_version',tr('ui.monitor.redis.version')],['redis_mode',tr('ui.monitor.mode')],['role',tr('ui.monitor.role')],['os',tr('ui.monitor.operating.system')],['arch_bits',tr('ui.monitor.architecture.bits')],['uptime_in_seconds',tr('ui.monitor.uptime'),'duration']]],
+        [tr('ui.monitor.memory'),[['used_memory_rss',tr('ui.monitor.rss.memory'),'bytes'],['used_memory_peak',tr('ui.monitor.peak.memory'),'bytes'],['memoryLimit',tr('ui.monitor.memory.limit')],['maxmemory_policy',tr('ui.monitor.eviction.policy')],['mem_fragmentation_ratio',tr('ui.monitor.fragmentation.ratio')],['total_system_memory',tr('ui.monitor.system.memory'),'bytes']]],
+        [tr('ui.monitor.clients'),[['total_connections_received',tr('ui.monitor.total.connections')],['maxclients',tr('ui.monitor.connection.limit')],['blocked_clients',tr('ui.monitor.blocked.clients')],['rejected_connections',tr('ui.monitor.rejected.connections')]]],
+        [tr('ui.monitor.statistics'),[['total_commands_processed',tr('ui.monitor.total.commands')],['keyspace_hits',tr('ui.monitor.hits')],['keyspace_misses',tr('ui.monitor.misses')],['expired_keys',tr('ui.monitor.expired.keys')],['evicted_keys',tr('ui.monitor.evicted.keys')]]],
+      ],
+      tables: [['spaces',tr('ui.monitor.keyspace'),[['name',tr('ui.monitor.database')],['keys',tr('ui.monitor.keys')],['expires',tr('ui.monitor.expiring.keys')],['avg_ttl',tr('ui.monitor.average.ttl'),'ms']]]],
+      trend: [tr('ui.monitor.network.throughput.kb.s'),['instantaneous_input_kbps',tr('ui.monitor.input')],['instantaneous_output_kbps',tr('ui.monitor.output')]],
+    },
+    database: {
+      title: tr('ui.monitor.database'),
+      cards: [['usage',tr('ui.monitor.connection.usage'),'percent'],['size',tr('ui.monitor.database.size'),'bytes'],['hit',tr('ui.monitor.buffer.pool.hit.rate'),'percent'],['Threads_running',tr('ui.monitor.running.threads')]],
+      groups: [
+        [tr('ui.monitor.general'),[['catalog',tr('ui.monitor.database.name')],['productName',tr('ui.monitor.database.type')],['productVersion',tr('notice.version')],['driverName',tr('ui.monitor.driver')],['charset',tr('ui.monitor.character.set')],['zone',tr('ui.monitor.time.zone')]]],
+        [tr('ui.monitor.instance.connections'),[['Threads_connected',tr('ui.monitor.current.connections')],['max',tr('ui.monitor.maximum.connections')],['Connections',tr('ui.monitor.connection.attempts')],['Aborted_connects',tr('ui.monitor.failed.connections')],['Uptime',tr('ui.monitor.uptime'),'duration']]],
+        [tr('ui.monitor.storage'),[['tableCount',tr('ui.monitor.tables')],['size',tr('ui.monitor.data.and.indexes'),'bytes'],['indexes',tr('ui.monitor.indexes'),'bytes']]],
+        [tr('ui.monitor.instance.performance'),[['Queries',tr('ui.monitor.total.queries')],['Slow_queries',tr('ui.monitor.slow.queries')],['Com_commit',tr('ui.monitor.commits')],['Com_rollback',tr('ui.monitor.rollbacks')]]],
+      ],
+      tables: [['tables',tr('ui.monitor.10.largest.tables.in.this.database'),[['name',tr('ui.monitor.table.name')],['rows',tr('ui.monitor.estimated.rows')],['data',tr('ui.monitor.data'),'bytes'],['index',tr('ui.monitor.indexes'),'bytes'],['size',tr('ui.monitor.total'),'bytes']]]],
+      trend: [tr('ui.monitor.connection.trend'),['Threads_connected',tr('ui.monitor.connections')],['Threads_running',tr('ui.monitor.running.threads')]],
+    },
+    rocketmq: {
+      title: 'RocketMQ',
+      cards: [['clusters',tr('ui.monitor.clusters')],['count',tr('ui.monitor.broker.groups')],['topics',tr('ui.monitor.topics')],['in',tr('ui.monitor.sample.write.tps')]],
+      groups: [[tr('ui.monitor.primary.throughput'),[['in',tr('ui.monitor.write.tps')],['out',tr('ui.monitor.transfer.tps')]]]],
+      tables: [['brokers',tr('ui.monitor.broker.status.up.to.4.groups'),[['cluster',tr('ui.monitor.cluster')],['name','Broker'],['version',tr('notice.version')],['replicas',tr('ui.monitor.nodes')],['in',tr('ui.monitor.write.tps')],['out',tr('ui.monitor.transfer.tps')],['messages',tr('ui.monitor.messages.written')],['bytes',tr('ui.monitor.bytes.written'),'bytes'],['disk',tr('ui.monitor.log.disk.usage')]]]],
+      trend: [tr('ui.monitor.sampled.primary.throughput'),['in',tr('ui.monitor.write.tps')],['out',tr('ui.monitor.transfer.tps')]],
+    },
+    jvm: {
+      title: 'JVM',
+      cards: [['memory',tr('ui.monitor.heap.usage'),'percent'],['heapUsedBytes',tr('ui.monitor.used.heap'),'bytes'],['threadCount',tr('ui.monitor.active.threads')],['loaded',tr('ui.monitor.loaded.classes')]],
+      groups: [
+        [tr('ui.monitor.virtual.machine'),[['vm',tr('ui.monitor.vm.name')],['javaVersion',tr('ui.monitor.java.version')],['startTime',tr('ui.monitor.started'),'date'],['uptime',tr('ui.monitor.uptime'),'duration'],['peak',tr('ui.monitor.peak.threads')],['daemon',tr('ui.monitor.daemon.threads')]]],
+        [tr('ui.monitor.memory'),[['heapMaxBytes',tr('ui.monitor.max.heap'),'bytes'],['jvmTotalMemoryBytes',tr('ui.monitor.allocated.heap'),'bytes'],['jvmFreeMemoryBytes',tr('ui.monitor.free.heap'),'bytes'],['nonHeapUsedBytes',tr('ui.monitor.non.heap.memory'),'bytes']]],
+      ],
+      tables: [['collectors',tr('ui.monitor.garbage.collection'),[['name',tr('ui.monitor.collector')],['count',tr('ui.monitor.total.count')],['ms',tr('ui.monitor.total.duration'),'ms']]]],
+      trend: [tr('ui.monitor.memory.usage.trend'),['heapUsedBytes',tr('ui.monitor.heap'),'bytes'],['nonHeapUsedBytes',tr('ui.monitor.non.heap'),'bytes']],
+    },
+    nacos: {
+      title: 'Nacos',
+      cards: [['nodes',tr('ui.monitor.configured.nodes')],['count',tr('ui.monitor.discovered.services')],['latency',tr('ui.monitor.tcp.connection.time'),'ms'],['address',tr('ui.monitor.reachable.nodes')]],
+      groups: [[tr('ui.monitor.registry'),[['address',tr('ui.monitor.probe.address')],['latency',tr('ui.monitor.tcp.connection.time'),'ms'],['nodes',tr('ui.monitor.configured.node.count')]]]],
+      tables: [['services',tr('ui.monitor.services.in.this.namespace.up.to.100'),[['name',tr('ui.monitor.service.name')]]]],
+      trend: [tr('ui.monitor.service.discovery.trend'),['count',tr('ui.monitor.services')],['nodes',tr('ui.monitor.configured.node.count')]],
+    },
+  }
 }
 
 export function numeric(value: unknown) {
@@ -85,13 +88,13 @@ export function format(value: unknown, unit?: Unit) {
   const n = numeric(value)
   if (!unit && typeof value === 'string' && !Number.isFinite(n)) return value || '—'
   if (!Number.isFinite(n) || n < 0) return '—'
-  if (unit === 'date') return new Date(n).toLocaleString('zh-CN', { hour12: false })
-  if (unit === 'duration') return Math.floor(n/86400)+' 天 '+Math.floor(n/3600%24)+' 小时 '+Math.floor(n/60%60)+' 分'
+  if (unit === 'date') return new Date(n).toLocaleString(locale.value.replace('_', '-'), { hour12: false })
+  if (unit === 'duration') return Math.floor(n/86400)+tr('ui.monitor.days')+Math.floor(n/3600%24)+tr('ui.monitor.hours')+Math.floor(n/60%60)+tr('ui.monitor.min')
   if (unit === 'bytes' || unit === 'rate') {
     const i = Math.min(5, Math.floor(Math.log2(Math.max(1,n))/10))
     return +(n/1024**i).toFixed(2)+' '+['B','KB','MB','GB','TB','PB'][i]+(unit === 'rate' ? '/s' : '')
   }
-  return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + (unit === 'percent' ? '%' : unit === 'ms' ? ' ms' : '')
+  return n.toLocaleString(locale.value.replace('_', '-'), { maximumFractionDigits: 2 }) + (unit === 'percent' ? '%' : unit === 'ms' ? ' ms' : '')
 }
 
 export interface Sample { time: number; data: Metrics }
@@ -108,8 +111,8 @@ export function sample(key: Section, time: number, raw: Metrics, previous?: Samp
     }
   } else if (key === 'redis') {
     data.hit = percent(n('keyspace_hits'), n('keyspace_hits') + n('keyspace_misses'))
-    if (n('maxmemory') === 0) data.maxmemory = '无限制'
-    data.memoryLimit = n('maxmemory') === 0 ? '无限制' : format(raw.maxmemory,'bytes')
+    if (n('maxmemory') === 0) data.maxmemory = tr('ui.monitor.unlimited')
+    data.memoryLimit = n('maxmemory') === 0 ? tr('ui.monitor.unlimited') : format(raw.maxmemory,'bytes')
   } else if (key === 'database') {
     data.usage = percent(n('Threads_connected'), n('max'))
     data.hit = 100 - percent(n('Innodb_buffer_pool_reads'), n('Innodb_buffer_pool_read_requests'))

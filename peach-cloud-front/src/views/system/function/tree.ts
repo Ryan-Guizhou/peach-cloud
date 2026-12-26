@@ -27,7 +27,7 @@ export function buildFunctionTree(rows: FunctionDefinition[], keyword = ''): Fun
       const matches = byCode.get(ancestor) ?? []
       const parent = matches[0]
       if (matches.length !== 1 || !parent || seen.has(parent.key)) {
-        node.anomaly = matches.length === 0 ? '上级缺失' : '层级异常'
+        node.anomaly = matches.length === 0 ? 'ui.system.missing.parent' : 'ui.system.invalid.hierarchy'
         invalid = true
         break
       }

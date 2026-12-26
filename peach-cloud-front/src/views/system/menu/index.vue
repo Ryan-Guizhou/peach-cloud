@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Alert as AAlert, Button as AButton } from 'ant-design-vue'
+import { tr } from '../../../composables/translations'
+
 import { onMounted, ref } from 'vue'
 import CrudPage from '../../../components/admin/CrudPage.vue'
 import { fetchFunctions } from '../../../api/function'
@@ -10,7 +13,7 @@ async function loadFunctions() {
   try {
     functionOptions.value = (await fetchFunctions()).map(row => ({ value: row.funcCode, label: `${row.funcCode} ${row.funcName}` }))
   } catch (error: unknown) {
-    functionError.value = error instanceof Error ? error.message : '功能列表加载失败'
+    functionError.value = error instanceof Error ? error.message : tr('ui.system.could.not.load.features')
   }
 }
 onMounted(loadFunctions)
@@ -18,27 +21,31 @@ onMounted(loadFunctions)
 
 <template>
   <CrudPage
-    title="菜单管理"
-    description="维护后端登录返回的菜单数据，前端按菜单 URL 组装导航。"
+    :title="tr('ui.shell.menus')"
+    :description="tr('ui.system.manage.the.menus.used.to.build.navigation')"
     row-key="menuId"
     permission-prefix="menu"
     :endpoint="{ pageList: '/auth/menu/pageList', add: '/auth/menu/add', update: '/auth/menu/update', delById: '/auth/menu/delById', idField: 'menuId' }"
+    numbered
+    :filters="[
+      { label: tr('ui.system.menu.code'), name: 'menuCode' },
+      { label: tr('ui.system.menu.name'), name: 'menuName' },
+    ]"
     :columns="[
-      { title: '菜单ID', dataIndex: 'menuId', width: 180 },
-      { title: '菜单编码', dataIndex: 'menuCode' },
-      { title: '菜单名称', dataIndex: 'menuName' },
-      { title: '菜单路径', dataIndex: 'menuUrl' },
-      { title: '功能编码', dataIndex: 'funcCode' },
+      { title: tr('ui.system.menu.code'), dataIndex: 'menuCode' },
+      { title: tr('ui.system.menu.name'), dataIndex: 'menuName' },
+      { title: tr('ui.system.menu.path'), dataIndex: 'menuUrl' },
+      { title: tr('ui.system.feature.code'), dataIndex: 'funcCode' },
     ]"
     :fields="[
-      { label: '菜单编码', name: 'menuCode', generated: true },
-      { label: '菜单名称', name: 'menuName', required: true },
-      { label: '菜单路径', name: 'menuUrl', required: true },
-      { label: '所属功能', name: 'funcCode', required: true, type: 'select', options: functionOptions },
-      { label: '父级菜单ID', name: 'parentMenuId' },
-      { label: '排序', name: 'sortNo', type: 'number' },
+      { label: tr('ui.system.menu.code'), name: 'menuCode', maxLength: 50, generated: true },
+      { label: tr('ui.system.menu.name'), name: 'menuName', maxLength: 100, required: true },
+      { label: tr('ui.system.menu.path'), name: 'menuUrl', maxLength: 255, required: true },
+      { label: tr('ui.system.feature'), name: 'funcCode', maxLength: 50, required: true, type: 'select', options: functionOptions },
+      { label: tr('ui.system.parent.menu.id'), name: 'parentMenuId', maxLength: 50 },
+      { label: tr('ui.shell.order'), name: 'sortNo', type: 'number', format: 'integer' },
     ]"
   >
-    <template #editor-before><a-alert v-if="functionError" :message="functionError" type="error" show-icon><template #action><a-button @click="loadFunctions">重试</a-button></template></a-alert></template>
+    <template #editor-before><a-alert v-if="functionError" :message="functionError" type="error" show-icon><template #action><a-button @click="loadFunctions">{{ tr('ui.log.retry') }}</a-button></template></a-alert></template>
   </CrudPage>
 </template>

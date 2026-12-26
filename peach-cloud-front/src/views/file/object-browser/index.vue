@@ -1,4 +1,21 @@
 <script setup lang="ts">
+import {
+  Alert as AAlert,
+  Button as AButton,
+  Card as ACard,
+  Empty as AEmpty,
+  Form as AForm,
+  FormItem as AFormItem,
+  Input as AInput,
+  InputSearch as AInputSearch,
+  Popconfirm as APopconfirm,
+  Select as ASelect,
+  Space as ASpace,
+  Table as ATable,
+} from 'ant-design-vue'
+import { useLatestRequest } from '../../../composables/useLatestRequest'
+import { tr } from '../../../composables/translations'
+
 import { computed, onMounted, ref } from 'vue'
 import { message } from 'ant-design-vue'
 
@@ -10,89 +27,116 @@ import {
 } from '../../../api/file'
 import type { DataRecord } from '../../../api/admin'
 import { usePermission } from '../../../composables/usePermission'
+import FileUploadButton from '../../../components/admin/FileUploadButton.vue'
 import AdminLayout from '../../../layouts/admin/index.vue'
 
 const { hasPermission } = usePermission()
-const loading = ref(false)
+const { loading, begin } = useLatestRequest()
 const instanceId = ref('')
 const currentPath = ref('')
+const pathInput = ref('')
+const nextToken = ref<string>()
+const busy = ref(false)
+const errorText = ref('')
 const newDirectory = ref('')
 const instances = ref<DataRecord[]>([])
 const rows = ref<DataRecord[]>([])
 
 const hasInstance = computed(() => instanceOptions.value.length > 0)
 const instanceOptions = computed(() => instances.value.map(item => ({
-  label: String(item.instanceName ?? item.instanceId ?? '存储实例'),
+  label: String(item.instanceName ?? item.instanceId ?? tr('ui.shell.storage.instances')),
   value: String(item.instanceId ?? ''),
 })).filter(item => item.value.length > 0))
 const emptyDescription = computed(() => {
   if (!hasInstance.value) {
-    return '暂无启用的存储实例。请先在“存储实例”页面新增并启用实例。'
+    return tr('ui.file.no.storage.instances.enabled.add.and.enable')
   }
-  return '当前路径暂无对象。可切换路径、刷新列表，或创建一个目录。'
+  return tr('ui.file.this.path.is.empty.change.paths.refresh')
 })
-const columns = [
-  { title: '对象 Key', dataIndex: 'objectKey', ellipsis: true },
-  { title: '名称', dataIndex: 'name', ellipsis: true },
-  { title: '大小', dataIndex: 'size', width: 120 },
-  { title: '类型', dataIndex: 'type', width: 120 },
-  { title: '最后修改时间', dataIndex: 'lastModified', width: 190 },
-  { title: '操作', dataIndex: 'actions', width: 120, fixed: 'right' as const },
-]
+const columns = computed(() => ([
+  { title: tr('ui.file.object.key'), dataIndex: 'objectKey', ellipsis: true },
+  { title: tr('ui.file.name'), dataIndex: 'name', ellipsis: true },
+  { title: tr('ui.file.size'), dataIndex: 'size', width: 120 },
+  { title: tr('ui.file.type'), dataIndex: 'type', width: 120 },
+  { title: tr('ui.file.last.modified'), dataIndex: 'lastModified', width: 190 },
+  { title: tr('ui.shell.actions'), dataIndex: 'actions', width: 120, fixed: 'right' as const },
+]))
 
-async function loadInstances() {
-  instances.value = await fetchEnabledStorageInstances()
-  if (!instanceId.value && instanceOptions.value.length > 0) {
-    instanceId.value = instanceOptions.value[0].value
+function normalized(path: string) {
+  return path.trim().replace(/^\/+|\/+$/g, '')
+}
+
+async function loadObjects(path = currentPath.value, more = false, reload = false) {
+  if (busy.value) return
+  const task = begin()
+  errorText.value = ''
+  if (!more) {
+    rows.value = []
+    nextToken.value = undefined
+  }
+  try {
+    if (reload) {
+      const available = await fetchEnabledStorageInstances()
+      if (!task.current()) return
+      instances.value = available
+      if (!instanceOptions.value.some(item => item.value === instanceId.value)) {
+        instanceId.value = instanceOptions.value[0]?.value ?? ''
+        path = ''
+      }
+    }
+    currentPath.value = normalized(path)
+    pathInput.value = currentPath.value
+    if (!instanceId.value) return
+    const prefix = currentPath.value ? currentPath.value + '/' : ''
+    const page = await fetchStorageObjects(instanceId.value, prefix, more ? nextToken.value : undefined)
+    if (!task.current()) return
+    const unique = new Map((more ? rows.value : []).map(item => [item.objectKey, item]))
+    for (const item of page.items) {
+      if (item.objectKey !== prefix) unique.set(item.objectKey, item)
+    }
+    rows.value = [...unique.values()]
+    nextToken.value = page.truncated ? page.nextContinuationToken : undefined
+  } catch (error: unknown) {
+    if (task.current()) errorText.value = error instanceof Error ? error.message : tr('ui.file.unable.to.list.objects')
+  } finally {
+    task.finish()
   }
 }
 
-async function loadObjects() {
-  if (!instanceId.value) {
-    rows.value = []
-    return
-  }
-  loading.value = true
+async function mutate(action: () => Promise<void>, success: string) {
+  if (busy.value || loading.value || !instanceId.value) return
+  busy.value = true
   try {
-    rows.value = await fetchStorageObjects(instanceId.value, currentPath.value)
+    await action()
+    message.success(tr(success))
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '加载对象列表失败')
+    message.error(error instanceof Error ? error.message : tr('ui.shell.save.failed'))
+    return
   } finally {
-    loading.value = false
+    busy.value = false
   }
+  await loadObjects()
 }
 
 async function createDirectory() {
-  const directory = newDirectory.value.trim()
-  if (!instanceId.value) {
-    message.warning('请先选择存储实例')
+  if (!hasPermission('objectBrowser:add')) return
+  const directory = normalized(newDirectory.value)
+  if (!directory || directory.split('/').some(part => !part || part === '..' || part === '.')) {
+    message.warning(tr('ui.file.enter.a.directory.name'))
     return
   }
-  if (!directory) {
-    message.warning('请填写新目录')
-    return
-  }
-  await createStorageDirectory(instanceId.value, directory)
-  message.success('目录已创建')
-  newDirectory.value = ''
-  await loadObjects()
+  await mutate(async () => {
+    await createStorageDirectory(instanceId.value, [currentPath.value, directory].filter(Boolean).join('/'))
+    newDirectory.value = ''
+  }, 'ui.file.directory.created')
 }
 
 async function removeObject(record: DataRecord) {
-  const objectKey = String(record.objectKey ?? record.key ?? '')
-  if (!objectKey) {
-    message.warning('缺少对象 Key')
-    return
-  }
-  await deleteStorageObject(instanceId.value, objectKey)
-  message.success('对象已删除')
-  await loadObjects()
+  if (!hasPermission('objectBrowser:delete') || record.directory || !record.objectKey || !rows.value.includes(record)) return
+  await mutate(() => deleteStorageObject(instanceId.value, String(record.objectKey)), 'ui.file.object.deleted')
 }
 
-onMounted(async () => {
-  await loadInstances()
-  await loadObjects()
-})
+onMounted(() => loadObjects('', false, true))
 </script>
 
 <template>
@@ -101,41 +145,48 @@ onMounted(async () => {
       <template #title>
         <div class="page-heading">
           <div>
-            <h2>对象浏览</h2>
-            <p>浏览已启用存储实例中的对象和目录，支持创建目录与删除对象。</p>
+            <h2>{{ tr('ui.shell.object.browser') }}</h2>
+            <p>{{ tr('ui.file.browse.storage.objects.create.directories.and.delete') }}</p>
           </div>
           <a-space>
-            <a-button @click="loadObjects">刷新</a-button>
+            <FileUploadButton :target="{ instanceId, path: currentPath }" :disabled="!instanceId || loading || busy || !!errorText"
+              @busy="busy = $event" @uploaded="busy = false; loadObjects()" />
+            <a-button :loading="loading" :disabled="busy" @click="loadObjects(currentPath, false, true)">{{ tr('ui.shell.refresh') }}</a-button>
           </a-space>
         </div>
       </template>
-      <a-form layout="inline" class="admin-inline-form">
-        <a-form-item label="存储实例">
+      <a-form layout="vertical" class="catalog-filters">
+        <a-form-item :label="tr('ui.shell.storage.instances')">
           <a-select
             v-model:value="instanceId"
             class="context-select"
             :options="instanceOptions"
-            placeholder="选择存储实例"
-            @change="loadObjects"
+            :placeholder="tr('ui.file.select.storage.instance')"
+            :disabled="busy || loading" @change="loadObjects('')"
           />
         </a-form-item>
-        <a-form-item label="路径">
-          <a-input v-model:value="currentPath" placeholder="/" @press-enter="loadObjects" />
+        <a-form-item :label="tr('ui.file.path')">
+          <a-input-search v-model:value="pathInput" placeholder="/" :disabled="busy || loading || !hasInstance"
+            @search="loadObjects(pathInput)" />
         </a-form-item>
-        <a-form-item label="新目录">
-          <a-input v-model:value="newDirectory" placeholder="例如 reports/2026" @press-enter="createDirectory" />
+        <a-form-item v-if="hasPermission('objectBrowser:add')" :label="tr('ui.file.new.directory')">
+          <a-input v-model:value="newDirectory" :placeholder="tr('ui.file.for.example.reports.2026')" :disabled="busy || loading" @press-enter.prevent="createDirectory" />
         </a-form-item>
         <a-form-item>
           <a-button
             v-if="hasPermission('objectBrowser:add')"
             type="primary"
-            :disabled="!hasInstance"
+            :disabled="busy || loading || !hasInstance"
             @click="createDirectory"
           >
-            创建目录
+            {{ tr('ui.file.create.directory') }}
           </a-button>
         </a-form-item>
       </a-form>
+      <a-alert v-if="errorText" type="error" show-icon :message="errorText" />
+      <a-button v-if="currentPath" :disabled="busy || loading" @click="loadObjects(currentPath.split('/').slice(0, -1).join('/'))">
+        ↑ {{ currentPath }}
+      </a-button>
       <a-table
         class="admin-section admin-data-table"
         :loading="loading"
@@ -148,15 +199,19 @@ onMounted(async () => {
           <a-empty :description="emptyDescription" />
         </template>
         <template #bodyCell="{ column, record }">
+          <a-button v-if="column.dataIndex === 'name' && record.directory" type="link" :disabled="loading || busy"
+            @click="loadObjects(String(record.path))">{{ record.name }}/</a-button>
+          <template v-else-if="column.dataIndex === 'type'">{{ record.directory ? tr('ui.file.folder') : record.contentType || tr('ui.file.object') }}</template>
           <a-popconfirm
-            v-if="column.dataIndex === 'actions' && hasPermission('objectBrowser:delete')"
-            title="确认删除该对象？"
+            v-else-if="column.dataIndex === 'actions' && !record.directory && hasPermission('objectBrowser:delete')"
+            :title="tr('ui.file.delete.this.object')"
             @confirm="removeObject(record as DataRecord)"
           >
-            <a-button type="link" danger>删除</a-button>
+            <a-button type="link" danger :disabled="busy || loading">{{ tr('ui.shell.delete') }}</a-button>
           </a-popconfirm>
         </template>
       </a-table>
+      <a-button v-if="nextToken" :loading="loading" :disabled="busy" @click="loadObjects(currentPath, true)">{{ tr('ui.file.more') }}</a-button>
     </a-card>
   </AdminLayout>
 </template>

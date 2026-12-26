@@ -1,12 +1,41 @@
+import { tr } from '../../composables/translations'
 import type { JobAction, JobState, SchedulerJobSave } from '../../types/scheduler'
 
-export const jobStates: Record<JobState, string> = { DRAFT: '草稿', ENABLED: '启用', PAUSED: '已暂停', DISABLED: '禁用', DELETED: '已删除' }
-export const executionStates: Record<string, string> = { CREATED: '待分发', QUEUED: '已入队', RUNNING: '执行中', RETRY_WAIT: '等待重试', SUCCEEDED: '成功', FAILED: '失败', TIMED_OUT: '超时', CANCELLED: '已取消', SKIPPED: '已跳过', DEAD: '重试耗尽' }
-export const actionLabels: Record<JobAction, string> = { enable: '启用', pause: '暂停', resume: '恢复', disable: '禁用', delete: '删除', run: '立即执行' }
-export const scheduleLabels = { CRON: 'Cron 表达式', FIXED_INTERVAL: '固定周期', ONE_TIME: '一次性' }
+export const jobStates: Record<JobState, string> = {
+  get DRAFT() { return tr('ui.scheduler.draft') },
+  get ENABLED() { return tr('common.enable') },
+  get PAUSED() { return tr('ui.scheduler.paused') },
+  get DISABLED() { return tr('ui.scheduler.disabled') },
+  get DELETED() { return tr('ui.scheduler.deleted') },
+}
+export const executionStates: Record<string, string> = {
+  get CREATED() { return tr('ui.scheduler.pending.dispatch') },
+  get QUEUED() { return tr('ui.scheduler.queued') },
+  get RUNNING() { return tr('ui.scheduler.running') },
+  get RETRY_WAIT() { return tr('ui.scheduler.waiting.to.retry') },
+  get SUCCEEDED() { return tr('ui.scheduler.success') },
+  get FAILED() { return tr('ui.scheduler.failed') },
+  get TIMED_OUT() { return tr('ui.scheduler.timed.out') },
+  get CANCELLED() { return tr('ui.scheduler.cancelled') },
+  get SKIPPED() { return tr('ui.scheduler.skipped') },
+  get DEAD() { return tr('ui.scheduler.retries.exhausted') },
+}
+export const actionLabels: Record<JobAction, string> = {
+  get enable() { return tr('common.enable') },
+  get pause() { return tr('ui.scheduler.pause') },
+  get resume() { return tr('ui.scheduler.resume') },
+  get disable() { return tr('ui.scheduler.disabled') },
+  get delete() { return tr('ui.shell.delete') },
+  get run() { return tr('ui.scheduler.run.now') },
+}
+export const scheduleLabels = {
+  get CRON() { return tr('ui.scheduler.cron.expression') },
+  get FIXED_INTERVAL() { return tr('ui.scheduler.fixed.interval') },
+  get ONE_TIME() { return tr('ui.scheduler.once') },
+}
 export const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
 export const displayTime = (value?: string) => value ? value.replace('T', ' ') : '—'
-export const errorText = (error: unknown) => error instanceof Error ? error.message : '操作失败，请重试'
+export const errorText = (error: unknown) => error instanceof Error ? error.message : tr('ui.scheduler.operation.failed.try.again')
 export function canAct(state: JobState, action: JobAction): boolean {
   const allowed: Record<JobAction, JobState[]> = {
     enable: ['DRAFT', 'DISABLED'], pause: ['ENABLED'], resume: ['PAUSED'],

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Descriptions as ADescriptions, DescriptionsItem as ADescriptionsItem, Drawer as ADrawer, Spin as ASpin } from 'ant-design-vue'
 defineProps<{ open: boolean; title: string; loading: boolean; fields: Array<{ label: string; value: unknown }> }>()
 defineEmits<{ close: [] }>()
 </script>

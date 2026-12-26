@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../composables/translations'
+
 defineProps<{ compact?: boolean }>()
 </script>
 
@@ -11,7 +13,7 @@ defineProps<{ compact?: boolean }>()
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <rect width="48" height="48" rx="15" fill="#1677ff" />
+      <rect width="48" height="48" rx="15" fill="var(--color-accent)" />
       <path d="M14 15.5H34" stroke="#6DD3FF" stroke-width="2.8" stroke-linecap="round" opacity="0.9" />
       <path d="M14 24H34" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="0.75" />
       <path d="M14 32.5H34" stroke="#FFB14A" stroke-width="2.8" stroke-linecap="round" opacity="0.9" />
@@ -21,7 +23,7 @@ defineProps<{ compact?: boolean }>()
     </svg>
     <div class="brand__text">
       <strong>Peach Cloud</strong>
-      <span>Control Plane</span>
+      <span>{{ tr('shell.controlPanel') }}</span>
     </div>
   </div>
 </template>

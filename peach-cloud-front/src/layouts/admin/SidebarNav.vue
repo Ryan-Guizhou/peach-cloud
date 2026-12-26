@@ -6,6 +6,7 @@ const expanded = reactive(new Set<string>())
 </script>
 
 <script setup lang="ts">
+
 import { computed, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import type { AdminMenuGroup } from '../../router/dynamic'
@@ -66,18 +67,19 @@ onMounted(() => {
 </script>
 
 <template>
-  <nav class="navigation" :aria-label="t('主导航')">
-    <button type="button" class="mobile" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
-      {{ t('功能导航') }} <span>{{ mobileOpen ? t('收起') : t('展开') }}</span>
+  <nav class="navigation" :aria-label="t('ui.shell.main.navigation')">
+    <button type="button" class="mobile" :aria-label="t('ui.shell.navigation')" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      <span>{{ mobileOpen ? t('ui.shell.collapse') : t('ui.shell.expand') }}</span>
     </button>
     <div class="panel" :class="{ opened: mobileOpen }">
       <label class="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
-        <input v-model="search" type="search" :placeholder="t('搜索菜单')" :aria-label="t('搜索菜单')" @keydown.esc="search = ''" />
+        <input v-model="search" type="search" :placeholder="t('ui.shell.search.menus')" :aria-label="t('ui.shell.search.menus')" @keydown.esc="search = ''" />
       </label>
       <div class="toolbar">
-        <span>{{ term ? t('搜索结果') : t('功能导航') }}</span>
-        <button v-if="visible.length" type="button" @click="toggleAll">{{ anyOpen ? t('全部收起') : t('全部展开') }}</button>
+        <span>{{ term ? t('ui.shell.search.results') : t('ui.shell.navigation') }}</span>
+        <button v-if="visible.length" type="button" @click="toggleAll">{{ anyOpen ? t('ui.shell.collapse.all') : t('ui.shell.expand.all') }}</button>
       </div>
       <div ref="groupList" class="groups">
         <section v-for="group in visible" :key="group.title">
@@ -85,7 +87,6 @@ onMounted(() => {
             :aria-expanded="isOpen(group.title)" @click="toggle(group.title)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons[group.title] || icons['快捷入口']" /></svg>
             <span>{{ t(group.title) }}</span>
-            <small>{{ group.items.length }}</small>
             <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
           </button>
           <div v-if="isOpen(group.title)" class="children">
@@ -95,7 +96,7 @@ onMounted(() => {
             </button>
           </div>
         </section>
-        <p v-if="!visible.length">{{ t('没有匹配的菜单') }}</p>
+        <p v-if="!visible.length">{{ t('ui.shell.no.matching.menus') }}</p>
       </div>
     </div>
   </nav>
@@ -105,31 +106,33 @@ onMounted(() => {
 .navigation, .panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .panel { padding: 16px 12px 0; }
 button { border: 0; background: transparent; cursor: pointer; color: inherit; }
-button:focus-visible { outline-offset: -2px; }
+button:focus-visible { outline: 2px solid var(--rail-active); outline-offset: -2px; }
+input::placeholder { color: var(--rail-muted); }
+button { transition: background-color .16s, color .16s; overflow-wrap: anywhere; }
 .mobile { display: none; }
 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.search { display: flex; align-items: center; gap: 8px; padding: 0 10px; min-height: 36px; background: #f5f7fb; border: 1px solid #e7ecf4; border-radius: 9px; color: #697b95; }
-.search:focus-within { border-color: var(--color-accent); }
-input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--color-text-primary); background: transparent; font-size: 13px; }
-.toolbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 6px 8px; color: #66758c; font-size: 12px; }
-.toolbar button { color: #245dc4; padding: 4px; }
+.search { display: flex; align-items: center; gap: 8px; padding: 0 10px; min-height: 36px; background: var(--rail-hover); border: 1px solid var(--rail-line); border-radius: var(--control-radius); color: var(--rail-muted); }
+.search:focus-within { border-color: var(--rail-active); }
+input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--rail-ink); background: transparent; font-size: 13px; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 6px 8px; color: var(--rail-muted); font-size: 12px; }
+.toolbar button { color: var(--rail-active); padding: 4px; }
 .groups { overflow-y: auto; min-height: 0; padding: 0 3px 14px 0; scrollbar-width: thin; }
 section + section { margin-top: 5px; }
-.heading { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; font-size: 14px; font-weight: 650; color: #32445f; border-radius: 9px; text-align: left; }
+.heading { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; font-size: 14px; font-weight: 650; color: var(--rail-ink); border-radius: var(--control-radius); text-align: left; }
 .heading span { flex: 1; }
-.heading small { font-size: 11px; padding: 1px 6px; color: #60728c; background: #eff3f8; border-radius: 6px; }
-.heading.current { color: #1558c1; }
-.heading:hover, .children button:hover { background: #f3f7fc; }
+.heading.current { color: var(--rail-active); }
+.heading:hover, .children button:hover { background: var(--rail-hover); }
 .arrow { width: 16px; transition: transform .16s; stroke-width: 2.3; }
 [aria-expanded="true"] .arrow { transform: rotate(90deg); }
-.children { margin: 3px 0 9px 18px; border-left: 1px solid #dfe6f0; padding-left: 10px; }
-.children button { display: block; width: 100%; min-height: 36px; padding: 7px 12px; border-radius: 7px; color: #50617b; font-size: 13px; text-align: left; }
-.children [aria-current="page"] { position: relative; background: #eaf2ff; color: #165bc7; font-weight: 650; }
-.children [aria-current="page"]::before { content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--color-accent); }
-p { padding: 16px 0; color: #66758c; text-align: center; }
+.children { margin: 3px 0 9px 18px; border-left: 1px solid var(--rail-line); padding-left: 10px; }
+.children button { display: block; width: 100%; min-height: 36px; padding: 7px 12px; border-radius: var(--control-radius); color: var(--rail-muted); font-size: 13px; text-align: left; }
+.children [aria-current="page"] { position: relative; background: var(--rail-selected); color: var(--rail-active); font-weight: 650; }
+.children [aria-current="page"]::before { content: ''; position: absolute; left: -12px; top: 50%; transform: translate(-2px, -50%); width: 7px; height: 7px; box-shadow: 0 0 0 3px var(--rail); border-radius: 50%; background: var(--rail-active); }
+p { padding: 16px 0; color: var(--rail-muted); text-align: center; }
 @media (max-width: 640px) {
-  .mobile { display: flex; justify-content: space-between; padding: 12px 16px; font-weight: 600; }
-  .panel { display: none; padding-top: 0; }
+  .mobile { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 6px; padding: 0 10px; min-height: 44px; border-radius: var(--control-radius); background: var(--rail-hover); color: var(--rail-active); font-size: 13px; font-weight: 600; }
+  .mobile span { max-width: 76px; overflow-wrap: anywhere; }
+  .panel { display: none; padding-top: 10px; }
   .panel.opened { display: flex; flex: auto; max-height: 50vh; }
 }
 </style>

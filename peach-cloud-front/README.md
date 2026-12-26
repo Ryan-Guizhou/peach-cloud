@@ -6,6 +6,12 @@
 类型：前端工程  
 技术栈：Vue 3、Vite、TypeScript、Pinia、Vue Router、Ant Design Vue、Axios
 
+## 界面风格
+
+在顶栏调色板中选择云蓝、松墨或桃霞。偏好保存在当前浏览器。已有环境需先应用[平台文案增量脚本](../sql/migrations/v1_platform_translations.sql)，并确认设置服务已发布新版语言包。详见[设计规范](DESIGN.md)和[交互约定](UX-CONTRACT.md)。
+
+开发和生产环境均从设置服务加载已发布的语言包。浏览器只接收前端资源和明确共享的通用文案。加载失败或语言包缺少必要资源时，页面保留最近成功加载的版本。首次访问且无有效缓存时，页面显示重试提示。升级后可通过 `/api/setting/runtime/frontend` 核对版本号和各语言的 `ui.shell.*` 资源。
+
 ## 模块定位
 
 `peach-cloud-front` 是 Peach Cloud 的前端工程目录，用于承载管理端或业务前端代码。该目录独立于后端 Maven reactor，使用 npm 和 Vite 构建。
@@ -147,3 +153,17 @@ Handler 保留在线和离线记录，只展示心跳状态；支持应用、关
 用户新增表单填写账号和初始密码，由服务端生成 ID 并绑定当前机构；编辑时加载单条详情，避免把列表脱敏值写回。机构 ID 同样由服务端生成。授权页面读取完整角色快照，携带修订号一次保存功能和资源；保存前必须先读取授权。顶部“刷新权限”重建当前菜单、路由和按钮，同时更新可切换机构列表。机构与授权的后端边界见 [预制管理员与资源授权](../peach-auth/README.md#预制管理员与资源授权)。
 
 配置页面增加字典项、值集项、业务参数及翻译分类维护；公告使用管理/接收卡片和阅读统计抽屉。布局提供简体中文/英文切换，请求携带当前语言；消息连接支持退避重连与机构切换。开发代理同时转发 /api 和 /webSocket。详见 [Guide](../docs/platform-settings-guide.md)。
+
+## 平台文案
+
+在「多语言管理 → 文案翻译」按消息键、内容、语言、类型或范围查找文案。例如，个人中心的基础资料标题使用 `profile.basic`。修改时保留 `{0}`、`{1}` 等参数位置。前端使用 `tr(key, values)`，通过 `/setting/runtime/frontend` 加载已发布的资源，并按 `/setting/runtime/version` 发现更新。
+
+| 类型 | 使用范围 |
+| --- | --- |
+| FRONTEND | FRONTEND |
+| RESPONSE、EXCEPTION、VALIDATION | BACKEND |
+| COMMON | 按实际用途选择 FRONTEND、BACKEND 或共享范围 BOTH、COMMON |
+
+新环境使用 [INIT.sql](../sql/INIT.sql)。已初始化平台设置的环境先应用[增量脚本](../sql/migrations/v1_platform_translations.sql)，保留已有翻译。部署设置服务并等待新快照发布，确认前端资源包含 `zh_CN` 下的 `profile.basic` 和 `ui.shell.*` 后再切换前端。网关和使用公共响应处理的服务需同步更新。
+
+浏览器只缓存最近成功加载的公开语言包。缺词时依次查找平台默认语言和简体中文。首次无可用语言包时仅显示重试提示。服务端优先匹配具体消息，标准响应按 `response.<状态码>` 查询，未收录的具体提示保留原文。品牌、技术标识和用户录入内容不自动翻译。

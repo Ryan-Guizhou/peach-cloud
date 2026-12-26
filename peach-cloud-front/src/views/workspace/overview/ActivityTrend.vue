@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { Empty as AEmpty, RadioButton as ARadioButton, RadioGroup as ARadioGroup } from 'ant-design-vue'
+import { tr } from '../../../composables/translations'
+
 import { computed, ref, watch } from 'vue'
 import type { DashboardDay } from '../../../api/dashboard'
 
 const props = defineProps<{ days: DashboardDay[] }>()
-const metrics = { views: '浏览次数', visitors: '去重访客', newUsers: '新增人数' }
-type Metric = keyof typeof metrics
+const metrics = computed(() => ({ views: tr('ui.workspace.views'), visitors: tr('ui.workspace.unique.visitors'), newUsers: tr('ui.workspace.new.users') }))
+type Metric = keyof typeof metrics.value
 const metric = ref<Metric>('views')
 const selected = ref(props.days.length - 1)
 const detail = computed(() => props.days[selected.value])
@@ -36,8 +39,8 @@ function move(index: number, event: KeyboardEvent) {
   <div class="trend">
     <figure>
       <figcaption>
-        <h3>每日趋势</h3>
-        <a-radio-group v-model:value="metric" size="small" aria-label="趋势指标">
+        <h3>{{ tr('ui.workspace.daily.trend') }}</h3>
+        <a-radio-group v-model:value="metric" size="small" :aria-label="tr('ui.workspace.metric')">
           <a-radio-button v-for="(label, key) in metrics" :key="key" :value="key">{{ label }}</a-radio-button>
         </a-radio-group>
       </figcaption>
@@ -58,7 +61,7 @@ function move(index: number, event: KeyboardEvent) {
         </svg>
         <div class="targets">
           <button v-for="(day, index) in days" :key="day.day" type="button"
-            :aria-label="day.day + ' ' + metrics[metric] + ' ' + (day[metric] ?? '未采集')"
+            :aria-label="day.day + ' ' + metrics[metric] + ' ' + (day[metric] ?? tr('ui.workspace.not.collected'))"
             :aria-pressed="index === selected" :tabindex="index === selected ? 0 : -1"
             @mouseenter="selected = index" @focus="selected = index" @click="selected = index"
             @keydown.left.prevent="move(index - 1, $event)" @keydown.right.prevent="move(index + 1, $event)">
@@ -68,36 +71,36 @@ function move(index: number, event: KeyboardEvent) {
         <i v-for="point in points" :key="point.index" :class="{ picked: point.index === selected }"
           :style="{ left: point.x + '%', top: point.y + '%' }" />
       </div>
-      <a-empty v-else description="尚无浏览记录" />
+      <a-empty v-else :description="tr('ui.workspace.no.page.views.yet')" />
       <div v-if="points.length" class="caption">
-        <span>本期单日峰值 <strong>{{ peak.toLocaleString() }}</strong></span>
-        <span>选择日期查看明细</span>
+        <span>{{ tr('ui.workspace.peak.day.this.period') }} <strong>{{ peak.toLocaleString() }}</strong></span>
+        <span>{{ tr('ui.workspace.select.a.date.for.details') }}</span>
       </div>
     </figure>
-    <aside v-if="detail" aria-label="单日明细">
-      <header><h3>单日明细</h3><button type="button" @click="selected = days.length - 1">回到今天</button></header>
+    <aside v-if="detail" :aria-label="tr('ui.workspace.daily.details')">
+      <header><h3>{{ tr('ui.workspace.daily.details') }}</h3><button type="button" @click="selected = days.length - 1">{{ tr('ui.workspace.today') }}</button></header>
       <time :datetime="detail.day">{{ detail.day }}</time>
       <dl>
         <div v-for="(label, key) in metrics" :key="key" :class="key">
           <dt>{{ label }}</dt>
-          <dd>{{ detail[key]?.toLocaleString() ?? '未采集' }}</dd>
+          <dd>{{ detail[key]?.toLocaleString() ?? tr('ui.workspace.not.collected') }}</dd>
         </div>
       </dl>
-      <p>人均浏览 <strong>{{ detail.visitors && detail.views != null ? (detail.views / detail.visitors).toFixed(1) + ' 次' : '—' }}</strong></p>
+      <p>{{ tr('ui.workspace.views.per.user') }} <strong>{{ detail.visitors && detail.views != null ? (detail.views / detail.visitors).toFixed(1) + tr('ui.workspace.views.alt') : '—' }}</strong></p>
     </aside>
   </div>
 </template>
 
 <style scoped>
 .trend { display: grid; grid-template-columns: minmax(0, 1fr) minmax(228px, 26%); gap: 16px; }
-figure, aside { min-width: 0; margin: 0; padding: 20px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-bg-surface); }
+figure, aside { min-width: 0; margin: 0; padding: 20px; border: 1px solid var(--color-border); border-radius: var(--card-radius); box-shadow: var(--shadow-raised); background: var(--color-bg-surface); }
 figcaption, header, .caption, dl div, p { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 h3 { margin: 0; font-size: 16px; }
-.views { color: #2269e4; }
-.visitors { color: #008976; }
-.newUsers { color: #7650d5; }
+.views { color: var(--color-accent); }
+.visitors { color: var(--series-two); }
+.newUsers { color: var(--series-three); }
 .plot { position: relative; height: 180px; margin: 32px 14px 40px 44px; font-variant-numeric: tabular-nums; }
-.guide { position: absolute; width: 100%; border-top: 1px dashed #e1e8f2; }
+.guide { position: absolute; width: 100%; border-top: 1px dashed var(--color-border); }
 .guide span, .targets span { position: absolute; color: var(--color-text-secondary); font-size: 11px; white-space: nowrap; }
 .guide span { right: calc(100% + 10px); transform: translateY(-50%); }
 svg, .targets { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -108,7 +111,7 @@ svg, .targets { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plot i { position: absolute; transform: translate(-50%, -50%); width: 7px; height: 7px; border-radius: 50%; border: 2px solid currentColor; background: white; pointer-events: none; }
 .plot .picked { width: 12px; height: 12px; background: currentColor; border-color: white; box-shadow: 0 0 0 2px currentColor; }
 .caption, time, p { color: var(--color-text-secondary); font-size: 12px; }
-header button { padding: 4px; color: #205ec0; background: none; border: 0; cursor: pointer; font-size: 12px; }
+header button { padding: 4px; color: var(--color-accent); background: none; border: 0; cursor: pointer; font-size: 12px; }
 time { display: block; margin-top: 8px; }
 dl { margin: 16px 0; }
 dl div { padding: 11px 0; border-bottom: 1px solid var(--color-border); }

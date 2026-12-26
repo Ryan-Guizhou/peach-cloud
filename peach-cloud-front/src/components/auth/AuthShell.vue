@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../composables/translations'
+
 import PeachCloudLogo from './PeachCloudLogo.vue'
 
 defineProps<{
@@ -18,25 +20,25 @@ defineProps<{
       </div>
 
       <div class="hero-copy">
-        <span class="hero-copy__eyebrow">PEACH CLOUD · CONTROL PLANE</span>
-        <h1>一个工作空间，连接团队与业务。</h1>
-        <p>{{ systemDescription || '统一数据、权限与业务上下文，在一个可信的数据中枢内协同运行。' }}</p>
+        <span class="hero-copy__eyebrow">{{ tr('ui.shell.peach.cloud.control.panel') }}</span>
+        <h1>{{ tr('ui.shell.one.workspace.for.your.team.and.business') }}</h1>
+        <p>{{ systemDescription || tr('ui.shell.manage.data.permissions.and.operations.in.one') }}</p>
       </div>
 
-      <ul class="hero-features" aria-label="平台能力">
-        <li><strong>统一身份</strong><span>管理账户与机构，协同处理日常工作。</span></li>
-        <li><strong>权限管理</strong><span>通过角色与功能授权，访问属于你的业务空间。</span></li>
-        <li><strong>运行与审计</strong><span>查看任务执行与操作记录，让工作有迹可循。</span></li>
+      <ul class="hero-features" :aria-label="tr('ui.shell.platform.features')">
+        <li><strong>{{ tr('ui.shell.identity') }}</strong><span>{{ tr('ui.shell.manage.accounts.and.organizations.in.one.place') }}</span></li>
+        <li><strong>{{ tr('ui.shell.permissions') }}</strong><span>{{ tr('ui.shell.role.and.feature.permissions.control.access.to') }}</span></li>
+        <li><strong>{{ tr('ui.shell.operations.and.audit') }}</strong><span>{{ tr('ui.shell.review.job.executions.and.activity.logs') }}</span></li>
       </ul>
 
       <div class="hero-panel__footer">
         <div>
           <strong>{{ systemName || 'Peach Cloud' }}</strong>
-          <span>Copyright 2026 PeachCloud Systems. All rights reserved.</span>
+          <span>{{ tr('auth.copyright') }}</span>
         </div>
         <div>
-          <span>账户与业务管理平台</span>
-          <span>统一身份 · 协同管理</span>
+          <span>{{ tr('ui.shell.account.and.business.management') }}</span>
+          <span>{{ tr('ui.shell.identity.and.collaboration') }}</span>
         </div>
       </div>
 

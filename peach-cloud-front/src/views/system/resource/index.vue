@@ -1,27 +1,37 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { tr } from '../../../composables/translations'
+
 import CrudPage from '../../../components/admin/CrudPage.vue'
+
+const resourceTypes = computed(() => ([{ value: 'BUTTON', label: tr('ui.system.button') }, { value: 'API', label: tr('ui.system.api.endpoint') }]))
 </script>
 
 <template>
   <CrudPage
-    title="资源管理"
-    description="维护按钮、API 等可授权资源，供角色授权、前端按钮权限和网关接口权限使用。"
+    :title="tr('ui.shell.resources')"
+    :description="tr('ui.system.manage.buttons.and.apis.for.roles.frontend')"
     row-key="resourceId"
     permission-prefix="resource"
     :endpoint="{ pageList: '/auth/resource/pageList', add: '/auth/resource/add', update: '/auth/resource/update', delById: '/auth/resource/delById', idField: 'resourceId' }"
+    numbered
+    :filters="[
+      { label: tr('ui.system.code.or.name'), name: 'keyword' },
+      { label: tr('ui.system.feature.code'), name: 'funcCode' },
+      { label: tr('ui.system.resource.type'), name: 'resourceType', type: 'select', options: resourceTypes },
+    ]"
     :columns="[
-      { title: '资源ID', dataIndex: 'resourceId', width: 180 },
-      { title: '功能编码', dataIndex: 'funcCode' },
-      { title: '资源类型', dataIndex: 'resourceType' },
-      { title: '资源编码', dataIndex: 'resourceCode' },
-      { title: '资源名称', dataIndex: 'resourceName' },
+      { title: tr('ui.system.feature.code'), dataIndex: 'funcCode' },
+      { title: tr('ui.system.resource.type'), dataIndex: 'resourceType' },
+      { title: tr('ui.system.resource.code'), dataIndex: 'resourceCode' },
+      { title: tr('ui.system.resource.name'), dataIndex: 'resourceName' },
     ]"
     :fields="[
-      { label: '资源ID', name: 'resourceId' },
-      { label: '功能编码', name: 'funcCode', required: true },
-      { label: '资源类型', name: 'resourceType', required: true },
-      { label: '资源编码', name: 'resourceCode', required: true },
-      { label: '资源名称', name: 'resourceName', required: true },
+      { label: tr('ui.system.resource.id'), name: 'resourceId', maxLength: 32, generated: true },
+      { label: tr('ui.system.feature.code'), name: 'funcCode', maxLength: 50, required: true },
+      { label: tr('ui.system.resource.type'), name: 'resourceType', maxLength: 20, type: 'select', options: resourceTypes, required: true },
+      { label: tr('ui.system.resource.code'), name: 'resourceCode', maxLength: 64, required: true },
+      { label: tr('ui.system.resource.name'), name: 'resourceName', maxLength: 32, required: true },
     ]"
   />
 </template>

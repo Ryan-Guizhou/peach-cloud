@@ -1,4 +1,22 @@
 <script setup lang="ts">
+import {
+  Button as AButton,
+  Card as ACard,
+  Col as ACol,
+  Empty as AEmpty,
+  Form as AForm,
+  FormItem as AFormItem,
+  Input as AInput,
+  Row as ARow,
+  Select as ASelect,
+  Space as ASpace,
+  TabPane as ATabPane,
+  Table as ATable,
+  Tabs as ATabs,
+  Tree as ATree,
+} from 'ant-design-vue'
+import { tr } from '../../../composables/translations'
+
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 
@@ -82,34 +100,39 @@ const resourceTableData = computed(() => resourceOptions.value.map(item => ({
   resourceName: item.resourceName ?? '',
 })))
 
-const resourceColumns = [
-  { title: '功能编码', dataIndex: 'funcCode', ellipsis: true },
-  { title: '类型', dataIndex: 'opType', width: 110 },
-  { title: '资源编码', dataIndex: 'resourceCode', ellipsis: true },
-  { title: '资源名称', dataIndex: 'resourceName', ellipsis: true },
-]
+const resourceColumns = computed(() => ([
+  { title: tr('ui.system.feature.code'), dataIndex: 'funcCode', ellipsis: true },
+  { title: tr('ui.file.type'), dataIndex: 'opType', width: 110 },
+  { title: tr('ui.system.resource.code'), dataIndex: 'resourceCode', ellipsis: true },
+  { title: tr('ui.system.resource.name'), dataIndex: 'resourceName', ellipsis: true },
+]))
 
-function buildScopeQuery(extra: DataRecord = {}): DataRecord {
-  return {
-    orgId: orgId.value,
-    pageNum: 1,
-    pageSize: 500,
-    ...extra,
+async function loadOptions<T extends DataRecord>(path: string, scope: string | undefined) {
+  const options: T[] = []
+  const pageSize = 100
+  for (let pageNum = 1; pageNum <= 5; pageNum++) {
+    const page = await fetchPage<T>(path, { orgId: scope, pageNum, pageSize })
+    const rows = page.list ?? []
+    options.push(...rows)
+    if (rows.length < pageSize || (page.total && options.length >= page.total)) break
   }
+  return options
 }
 
 async function loadBaseOptions() {
+  const scope = orgId.value
   const [roles, users] = await Promise.all([
-    fetchPage<RoleOption>('/auth/role/pageList', buildScopeQuery()),
-    fetchPage<UserOption>('/auth/user/pageList', buildScopeQuery()),
+    loadOptions<RoleOption>('/auth/role/pageList', scope),
+    loadOptions<UserOption>('/auth/user/pageList', scope),
   ])
-  roleOptions.value = roles.list ?? []
-  userOptions.value = users.list ?? []
+  if (scope !== orgId.value) return
+  roleOptions.value = roles
+  userOptions.value = users
 }
 
 async function loadRoleAuth() {
   if (!formState.partyCode) {
-    message.warning('请选择角色')
+    message.warning(tr('ui.system.select.a.role'))
     return
   }
   loading.value = true
@@ -125,7 +148,7 @@ async function loadRoleAuth() {
     selectedFuncCodes.value = snapshot.funcCodes
     selectedResourceKeys.value = snapshot.resourceGrants.map(item => resourceKey(item.funcCode, item.opType, item.resourceCode))
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '加载角色授权失败')
+    message.error(error instanceof Error ? error.message : tr('ui.role-workspace.could.not.load.role.grants'))
   } finally {
     loading.value = false
   }
@@ -133,7 +156,7 @@ async function loadRoleAuth() {
 
 async function loadUserRoles() {
   if (!formState.userCode) {
-    message.warning('请选择用户')
+    message.warning(tr('ui.system.select.a.user'))
     return
   }
   loading.value = true
@@ -147,7 +170,7 @@ async function loadUserRoles() {
       .map(item => String(item.roleCode ?? ''))
       .filter(item => item.length > 0)
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '加载用户角色失败')
+    message.error(error instanceof Error ? error.message : tr('ui.system.could.not.load.user.roles'))
   } finally {
     loading.value = false
   }
@@ -155,11 +178,11 @@ async function loadUserRoles() {
 
 async function saveRoleAuth() {
   if (!canSaveRoleAuth.value) {
-    message.warning('缺少 authorization:update 权限')
+    message.warning(tr('ui.system.missing.authorization.update.permission'))
     return
   }
   if (!formState.partyCode) {
-    message.warning('请选择角色')
+    message.warning(tr('ui.system.select.a.role'))
     return
   }
   if (saving.value || loading.value || !loadedRoleId.value || !grantRevision.value) return
@@ -172,9 +195,9 @@ async function saveRoleAuth() {
       resourceKeys: selectedResourceKeys.value,
     })
     await loadRoleAuth()
-    message.success('角色授权保存成功')
+    message.success(tr('ui.system.role.permissions.saved'))
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '角色授权保存失败')
+    message.error(error instanceof Error ? error.message : tr('ui.system.could.not.save.role.permissions'))
   } finally {
     saving.value = false
   }
@@ -183,11 +206,11 @@ async function saveRoleAuth() {
 async function saveUserRoleBinding() {
   if (saving.value || loading.value) return
   if (!canSaveUserRoles.value) {
-    message.warning('缺少 authorization:update 权限')
+    message.warning(tr('ui.system.missing.authorization.update.permission'))
     return
   }
   if (!formState.userCode) {
-    message.warning('请选择用户')
+    message.warning(tr('ui.system.select.a.user'))
     return
   }
   saving.value = true
@@ -197,9 +220,9 @@ async function saveUserRoleBinding() {
       userCode: formState.userCode,
       roleCodeList: selectedUserRoleCodes.value,
     })
-    message.success('用户角色绑定保存成功')
+    message.success(tr('ui.system.user.roles.saved'))
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '用户角色绑定保存失败')
+    message.error(error instanceof Error ? error.message : tr('ui.system.could.not.save.user.roles'))
   } finally {
     saving.value = false
   }
@@ -227,7 +250,7 @@ onMounted(async () => {
   try {
     await loadBaseOptions()
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '加载基础数据失败')
+    message.error(error instanceof Error ? error.message : tr('ui.system.unable.to.load.initial.data'))
   } finally {
     loading.value = false
   }
@@ -240,43 +263,43 @@ onMounted(async () => {
       <template #title>
         <div class="page-heading">
           <div>
-            <h2>权限授权</h2>
-            <p>维护角色功能/资源授权与用户角色绑定，变更会写入授权日志并刷新在线用户权限缓存。</p>
+            <h2>{{ tr('ui.system.permissions') }}</h2>
+            <p>{{ tr('ui.system.manage.role.features.resources.and.user.assignments') }}</p>
           </div>
         </div>
       </template>
 
       <a-tabs v-model:active-key="activeTab">
-        <a-tab-pane key="role" tab="角色授权">
+        <a-tab-pane key="role" :tab="tr('ui.shell.authorization')">
           <a-form layout="vertical" class="admin-inline-form">
             <a-row :gutter="16">
               <a-col :xs="24" :md="8">
-                <a-form-item label="角色" required>
+                <a-form-item :label="tr('ui.monitor.role')" required>
                   <a-select
                     v-model:value="formState.partyCode"
                     show-search
-                    placeholder="选择角色"
+                    :placeholder="tr('ui.system.select.role')"
                     :options="roleOptions.map(item => ({ label: `${item.roleName} (${item.roleCode})`, value: item.roleCode }))"
                   />
                 </a-form-item>
               </a-col>
               <a-col :xs="24" :md="8">
-                <a-form-item label="当前上下文">
+                <a-form-item :label="tr('ui.system.current.context')">
                   <a-input :value="orgId || '-'" disabled />
                 </a-form-item>
               </a-col>
             </a-row>
             <a-space>
-              <a-button :loading="loading" @click="loadRoleAuth">读取授权</a-button>
+              <a-button :loading="loading" @click="loadRoleAuth">{{ tr('ui.system.load.permissions') }}</a-button>
               <a-button type="primary" :loading="saving" :disabled="!canSaveRoleAuth || !grantRevision || loading" @click="saveRoleAuth">
-                保存授权
+                {{ tr('ui.system.save.permissions') }}
               </a-button>
             </a-space>
           </a-form>
 
           <a-row :gutter="[16, 16]" class="admin-section">
             <a-col :xs="24" :xl="9">
-              <a-card class="admin-section-card" title="功能授权">
+              <a-card class="admin-section-card" :title="tr('ui.system.feature.permissions')">
                 <a-tree
                   v-if="functionTreeData.length > 0"
                   :checked-keys="{ checked: selectedFuncCodes, halfChecked: [] }"
@@ -286,23 +309,23 @@ onMounted(async () => {
                   default-expand-all
                   :tree-data="functionTreeData"
                 />
-                <a-empty v-else description="暂无可授权功能，请先在功能定义中维护。" />
+                <a-empty v-else :description="tr('ui.system.no.features.available.define.features.first')" />
               </a-card>
             </a-col>
             <a-col :xs="24" :xl="15">
-              <a-card class="admin-section-card" title="资源授权">
+              <a-card class="admin-section-card" :title="tr('ui.system.resource.permissions')">
                 <a-table
                   class="inner-table admin-data-table"
                   size="small"
                   row-key="key"
                   :pagination="{ pageSize: 12 }"
-                  :row-selection="{ selectedRowKeys: selectedResourceKeys, onChange: (keys: string[]) => { selectedResourceKeys = keys } }"
+                  :row-selection="{ selectedRowKeys: selectedResourceKeys, onChange: (keys: (string | number)[]) => { selectedResourceKeys = keys.map(String) } }"
                   :data-source="resourceTableData"
                   :columns="resourceColumns"
                   :scroll="{ x: 'max-content' }"
                 >
                   <template #emptyText>
-                    <a-empty description="暂无可授权资源，请先在资源管理中维护。" />
+                    <a-empty :description="tr('ui.system.no.resources.available.add.resources.first')" />
                   </template>
                 </a-table>
               </a-card>
@@ -310,34 +333,34 @@ onMounted(async () => {
           </a-row>
         </a-tab-pane>
 
-        <a-tab-pane key="user" tab="用户角色">
+        <a-tab-pane key="user" :tab="tr('ui.system.user.roles')">
           <a-form layout="vertical" class="admin-inline-form">
             <a-row :gutter="16">
               <a-col :xs="24" :md="8">
-                <a-form-item label="用户" required>
+                <a-form-item :label="tr('common.user')" required>
                   <a-select
                     v-model:value="formState.userCode"
                     show-search
-                    placeholder="选择用户"
+                    :placeholder="tr('ui.system.select.user')"
                     :options="userOptions.map(item => ({ label: `${item.userName} (${item.userCode})`, value: item.userCode }))"
                   />
                 </a-form-item>
               </a-col>
               <a-col :xs="24" :md="8">
-                <a-form-item label="绑定角色">
+                <a-form-item :label="tr('ui.system.assign.roles')">
                   <a-select
                     v-model:value="selectedUserRoleCodes"
                     mode="multiple"
-                    placeholder="选择要绑定的角色"
+                    :placeholder="tr('ui.system.choose.roles.to.assign')"
                     :options="roleOptions.map(item => ({ label: `${item.roleName} (${item.roleCode})`, value: item.roleCode }))"
                   />
                 </a-form-item>
               </a-col>
             </a-row>
             <a-space>
-              <a-button :loading="loading" @click="loadUserRoles">读取绑定</a-button>
+              <a-button :loading="loading" @click="loadUserRoles">{{ tr('ui.system.load.assignments') }}</a-button>
               <a-button type="primary" :loading="saving" :disabled="!canSaveUserRoles" @click="saveUserRoleBinding">
-                保存绑定
+                {{ tr('ui.system.save.assignments') }}
               </a-button>
             </a-space>
           </a-form>

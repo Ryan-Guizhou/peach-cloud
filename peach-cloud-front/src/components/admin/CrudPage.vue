@@ -1,7 +1,30 @@
 <script setup lang="ts">
+import {
+  Button as AButton,
+  Card as ACard,
+  Empty as AEmpty,
+  Form as AForm,
+  FormItem as AFormItem,
+  Input as AInput,
+  InputNumber as AInputNumber,
+  InputPassword as AInputPassword,
+  Modal as AModal,
+  Popconfirm as APopconfirm,
+  Result as AResult,
+  Select as ASelect,
+  Space as ASpace,
+  Table as ATable,
+  Textarea as ATextarea,
+  TypographyText as ATypographyText,
+} from 'ant-design-vue'
+import { useLatestRequest } from '../../composables/useLatestRequest'
+import { fieldError, type FieldRules } from '../../composables/useFieldValidation'
+import SearchActions from '../../components/admin/SearchActions.vue'
+import { tr } from '../../composables/translations'
+
 import { useLocale } from '../../composables/useLocale'
-import { computed, onMounted, reactive, ref } from 'vue'
-import { message } from 'ant-design-vue'
+import { computed, h, onMounted, reactive, ref } from 'vue'
+import { message, Tag } from 'ant-design-vue'
 
 import { deleteById, fetchPage, fetchRecord, postRecord, type CrudEndpoint, type DataRecord } from '../../api/admin'
 import { usePermission } from '../../composables/usePermission'
@@ -12,15 +35,15 @@ const { t } = useLocale()
 export interface CrudColumn {
   title: string
   dataIndex: string
-  format?: (value: unknown) => string
+  statusColors?: Record<string, 'success' | 'error'>
+  format?: (value: unknown, record: DataRecord) => string
   width?: number
   ellipsis?: boolean
 }
 
-export interface CrudField {
+export interface CrudField extends FieldRules {
   label: string
   name: string
-  required?: boolean
   generated?: boolean
   createOnly?: boolean
   nullable?: boolean
@@ -38,16 +61,33 @@ const props = defineProps<{
   fields: CrudField[]
   rowKey: string
   permissionPrefix: string
+  numbered?: boolean
   embedded?: boolean
-  filters?: CrudField[]
+  filters?: (CrudField & { wide?: boolean })[]
 }>()
 
 const { hasPermission } = usePermission()
 const authStore = useAuthStore()
 const query = reactive<DataRecord>({ pageNum: 1, pageSize: 10 })
+const filterValues = reactive<DataRecord>({})
+
+function search(reset = false) {
+  if (!reset && String(filterValues.keyword ?? '').trim().length > 256) {
+    message.warning(tr('ui.form.keyword'))
+    return
+  }
+  for (const filter of props.filters ?? []) {
+    if (reset) delete filterValues[filter.name]
+    const value = filterValues[filter.name]
+    query[filter.name] = typeof value === 'string' ? value.trim() || undefined : value
+  }
+  query.pageNum = 1
+  void loadData()
+}
+
 const rows = ref<DataRecord[]>([])
 const total = ref(0)
-const loading = ref(false)
+const { loading, begin } = useLatestRequest()
 const saving = ref(false)
 const modalOpen = ref(false)
 const editingId = ref('')
@@ -65,29 +105,38 @@ const canUpdate = computed(() => Boolean(props.endpoint.update) && props.fields.
 const canDelete = computed(() => Boolean(props.endpoint.delById) && hasPermission(`${props.permissionPrefix}:delete`))
 const emptyDescription = computed(() => {
   if (canAdd.value) {
-    return `暂无${props.title}数据，可点击右上角新增创建第一条记录。`
+    return tr('ui.shell.no.records.in.0.select.add.to', [props.title])
   }
-  return `暂无${props.title}数据，可点击刷新重新获取，或确认当前账号是否有对应权限。`
+  return tr('ui.shell.no.records.in.0.refresh.or.check', [props.title])
 })
 const tableColumns = computed(() => {
   const columns = props.columns.map(column => {
     const field = props.fields.find(item => item.name === column.dataIndex && item.type === 'select')
-    const { format, ...definition } = column
+      ?? props.filters?.find(item => item.name === column.dataIndex && item.type === 'select')
+    const { format, statusColors, ...definition } = column
     const base = { ellipsis: true, ...definition, title: t(column.title) }
-    if (format) return { ...base, customRender: ({ text }: { text: unknown }) => format(text) }
+    if (format) return { ...base, customRender: ({ text, record }: { text: unknown; record: DataRecord }) => format(text, record) }
+    if (statusColors && field) return { ...base, customRender: ({ text }: { text: unknown }) =>
+      h(Tag, { color: statusColors[String(text)] }, () => field.options?.find(item => item.value === text)?.label ?? '—') }
     if (!field) return base
     return { ...base, customRender: ({ text }: { text: unknown }) => {
       const value = optionValue(field, text)
       return field.options?.find(option => option.value === value)?.label ?? String(text ?? '')
     } }
   })
+  const visibleColumns = props.numbered
+    ? [{
+      title: t('ui.shell.no'), dataIndex: 'rowNumber', width: 76, ellipsis: false,
+      customRender: ({ index }: { index: number }) => String((Number(query.pageNum) - 1) * Number(query.pageSize) + index + 1),
+    }, ...columns]
+    : columns
   if (!hasRowActions.value) {
-    return columns
+    return visibleColumns
   }
   return [
-    ...columns,
+    ...visibleColumns,
     {
-      title: t('操作'),
+      title: t('ui.shell.actions'),
       dataIndex: 'actions',
       width: props.permissionPrefix === 'valueSet' ? 260 : 180,
       fixed: 'right' as const,
@@ -96,30 +145,44 @@ const tableColumns = computed(() => {
 })
 
 function applySessionScope() {
-  if (authStore.session?.orgId) {
+  if (props.rowKey !== 'orgId' && authStore.session?.orgId) {
     query.orgId = authStore.session.orgId
   }
 }
 
 async function loadData() {
+  const task = begin()
   applySessionScope()
-  loading.value = true
   errorMessage.value = ''
   try {
-    const page = await fetchPage<DataRecord>(props.endpoint.pageList, query)
+    const page = await fetchPage<DataRecord>(props.endpoint.pageList, { ...query })
+    if (!task.current()) return
     rows.value = page.list ?? []
     total.value = page.total ?? rows.value.length
   } catch (error: unknown) {
+    if (!task.current()) return
     rows.value = []
     total.value = 0
-    errorMessage.value = error instanceof Error ? error.message : '加载数据失败'
+    errorMessage.value = error instanceof Error ? error.message : tr('ui.shell.could.not.load.data')
     message.error(errorMessage.value)
   } finally {
-    loading.value = false
+    task.finish()
   }
 }
 
+const attempted = ref(false)
+const errors = computed(() => {
+  const result: Record<string, string> = {}
+  if (attempted.value) {
+    for (const field of editorFields.value) {
+      if (!field.generated) result[field.name] = fieldError(field, formState[field.name])
+    }
+  }
+  return result
+})
+
 function resetFormState() {
+  attempted.value = false
   Object.keys(formState).forEach(key => delete formState[key])
 }
 
@@ -139,12 +202,13 @@ async function openEdit(record: DataRecord) {
   if (!canUpdate.value || loading.value) {
     return
   }
-  loading.value = true
+  const task = begin()
   try {
     const id = String(record[props.rowKey] ?? '')
     const detail = props.endpoint.selectById
       ? await fetchRecord(props.endpoint.selectById, props.endpoint.idField ?? props.rowKey, id)
       : record
+    if (!task.current()) return
     editingId.value = id
     resetFormState()
     editorFields.value.forEach((field) => {
@@ -152,38 +216,26 @@ async function openEdit(record: DataRecord) {
     })
     modalOpen.value = true
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '加载记录失败')
+    if (task.current()) message.error(error instanceof Error ? error.message : tr('ui.shell.unable.to.load.record'))
   } finally {
-    loading.value = false
+    task.finish()
   }
-}
-
-function validateRequiredFields(): boolean {
-  const missingField = editorFields.value.find((field) => {
-    const value = formState[field.name]
-    return !field.generated && field.required && (value === undefined || value === null || String(value).trim().length === 0)
-  })
-  if (!missingField) {
-    return true
-  }
-  message.warning(t('common.required', '请填写必填字段') + ': ' + t(missingField.label))
-  return false
 }
 
 async function saveRecord() {
   if (saving.value || (editingId.value ? !canUpdate.value : !canAdd.value)) return
-  if (!validateRequiredFields()) {
-    return
-  }
+  attempted.value = true
+  if (Object.values(errors.value).some(Boolean)) return
   const url = editingId.value ? props.endpoint.update : props.endpoint.add
   if (!url) {
-    message.warning('当前接口未配置保存地址')
+    message.warning(tr('ui.shell.no.save.endpoint.configured'))
     return
   }
   saving.value = true
   try {
+    const creating = !editingId.value
     const payload: DataRecord = { ...formState }
-    const clearFields = props.fields.filter(field => field.nullable
+    const clearFields = editorFields.value.filter(field => !creating && field.nullable
       && (payload[field.name] === null || payload[field.name] === undefined)).map(field => field.name)
     if (clearFields.length) payload.clearFields = clearFields
     props.fields.filter(field => field.generated).forEach(field => delete payload[field.name])
@@ -195,33 +247,46 @@ async function saveRecord() {
     }
     await postRecord(url, payload)
     window.dispatchEvent(new Event('peach:settings-changed'))
-    message.success(t('common.saveSuccess', '保存成功'))
+    message.success(t('common.saveSuccess'))
     modalOpen.value = false
+    if (creating) {
+      query.pageNum = 1
+      for (const field of props.filters ?? []) {
+        delete query[field.name]
+        delete filterValues[field.name]
+      }
+    }
     await loadData()
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '保存失败')
+    message.error(error instanceof Error ? error.message : tr('ui.shell.save.failed'))
   } finally {
     saving.value = false
   }
 }
 
+const deleting = ref(false)
 async function removeRecord(record: DataRecord) {
+  if (deleting.value) return
   if (!canDelete.value || !props.endpoint.delById) {
-    message.warning('当前接口未配置删除地址')
+    message.warning(tr('ui.shell.no.delete.endpoint.configured'))
     return
   }
   const id = String(record[props.rowKey] ?? '')
   if (!id) {
-    message.warning('缺少主键，无法删除')
+    message.warning(tr('ui.shell.missing.record.key.cannot.delete'))
     return
   }
+  deleting.value = true
   try {
     await deleteById(props.endpoint.delById, props.endpoint.idField ?? props.rowKey, id, props.endpoint.deleteMode)
     window.dispatchEvent(new Event('peach:settings-changed'))
-    message.success(t('common.deleteSuccess', '删除成功'))
+    message.success(t('common.deleteSuccess'))
+    if (rows.value.length === 1 && Number(query.pageNum) > 1) query.pageNum = Number(query.pageNum) - 1
     await loadData()
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '删除失败')
+    message.error(error instanceof Error ? error.message : tr('ui.shell.delete.failed'))
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -247,19 +312,20 @@ onMounted(() => {
             <p>{{ t(description) }}</p>
           </div>
           <a-space>
-            <a-button @click="loadData">{{ t('刷新') }}</a-button>
-            <a-button v-if="canAdd" type="primary" @click="openCreate">{{ t('新增') }}</a-button>
+            <a-button :loading="loading" @click="loadData">{{ t('ui.shell.refresh') }}</a-button>
+            <slot name="toolbar" :reload="() => search(true)" />
+            <a-button v-if="canAdd" :disabled="loading" type="primary" @click="openCreate">{{ t('common.create') }}</a-button>
           </a-space>
         </div>
       </template>
 
-      <a-form v-if="filters?.length" layout="inline" style="margin-bottom:16px" @finish="query.pageNum = 1; loadData()">
-        <a-form-item v-for="filter in filters" :key="filter.name" :label="t(filter.label)">
-          <a-select v-if="filter.type === 'select'" v-model:value="query[filter.name] as string | undefined"
-            :options="filter.options" allow-clear style="min-width:140px" />
-          <a-input v-else v-model:value="query[filter.name] as string | undefined" allow-clear style="max-width:180px" />
+      <a-form v-if="filters?.length" :model="filterValues" layout="vertical" class="catalog-filters" @finish="search()">
+        <a-form-item v-for="filter in filters" :key="filter.name" :class="{ 'filter-wide': filter.wide }" :label="t(filter.label)">
+          <a-select v-if="filter.type === 'select'" v-model:value="filterValues[filter.name] as string | undefined"
+            :aria-label="t(filter.label)" :options="filter.options" allow-clear :placeholder="tr('ui.shell.all')" />
+          <a-input v-else :aria-label="t(filter.label)" v-model:value="filterValues[filter.name] as string | undefined" allow-clear />
         </a-form-item>
-        <a-button html-type="submit">{{ t('查询', '查询') }}</a-button>
+        <SearchActions :loading="loading" @reset="search(true)" />
       </a-form>
       <a-table
         class="admin-data-table"
@@ -275,11 +341,11 @@ onMounted(() => {
           <a-result
             v-if="errorMessage"
             status="warning"
-            :title="t('common.loadError', '数据加载失败')"
+            :title="t('common.loadError')"
             :sub-title="errorMessage"
           >
             <template #extra>
-              <a-button type="primary" @click="loadData">重新加载</a-button>
+              <a-button type="primary" @click="loadData">{{ tr('ui.shell.reload') }}</a-button>
             </template>
           </a-result>
           <a-empty v-else :description="emptyDescription" />
@@ -288,9 +354,9 @@ onMounted(() => {
           <template v-if="column.dataIndex === 'actions'">
             <a-space>
               <slot name="rowActions" :record="record" />
-              <a-button v-if="canUpdate" type="link" @click="openEdit(record as DataRecord)">{{ t('编辑') }}</a-button>
-              <a-popconfirm v-if="canDelete" :title="t('common.deleteConfirm', '确认删除该记录？')" @confirm="removeRecord(record as DataRecord)">
-                <a-button type="link" danger>{{ t('删除') }}</a-button>
+              <a-button v-if="canUpdate" type="link" @click="openEdit(record as DataRecord)">{{ t('common.edit') }}</a-button>
+              <a-popconfirm v-if="canDelete" :title="t('common.deleteConfirm')" @confirm="removeRecord(record as DataRecord)">
+                <a-button type="link" danger>{{ t('ui.shell.delete') }}</a-button>
               </a-popconfirm>
             </a-space>
           </template>
@@ -300,14 +366,16 @@ onMounted(() => {
 
     <a-modal
       v-model:open="modalOpen"
-      :title="(editingId ? t('common.edit','编辑') : t('common.create','新增')) + ' ' + t(title)"
+      :title="(editingId ? t('common.edit') : t('common.create')) + ' ' + t(title)"
       :confirm-loading="saving"
+      :closable="!saving" :keyboard="!saving" :mask-closable="!saving" :cancel-button-props="{ disabled: saving }"
       @ok="saveRecord"
     >
       <a-form layout="vertical">
         <slot name="editor-before" />
-        <a-form-item v-for="field in editorFields" :key="field.name" :label="t(field.label)" :required="field.required && !field.generated">
-          <a-input v-if="field.generated" :value="formState[field.name] as string | undefined" disabled placeholder="保存后自动生成" />
+        <a-form-item v-for="field in editorFields" :key="field.name" :label="t(field.label)" :required="field.required && !field.generated"
+          :validate-status="errors[field.name] ? 'error' : undefined" :help="errors[field.name] || undefined">
+          <a-input v-if="field.generated" :value="formState[field.name] as string | undefined" disabled :placeholder="tr('ui.shell.generated.on.save')" />
           <a-input-password v-else-if="field.type === 'password'" v-model:value="formState[field.name] as string | undefined" autocomplete="new-password" />
           <a-select v-else-if="field.type === 'select'" v-model:value="formState[field.name] as string | number | undefined" :options="field.options" show-search option-filter-prop="label" allow-clear />
           <a-input-number
@@ -322,7 +390,7 @@ onMounted(() => {
           />
           <a-input v-else v-model:value="formState[field.name] as string | undefined" />
           <a-button v-if="field.nullable" size="small" type="link" @click="formState[field.name] = null">
-            {{ t('common.clear', '清空') }}
+            {{ t('common.clear') }}
           </a-button>
           <a-typography-text v-if="field.optionError" type="danger">{{ field.optionError }}</a-typography-text>
         </a-form-item>

@@ -1,22 +1,28 @@
 <script setup lang="ts">
+import { tr } from '../../../composables/translations'
+
 import CrudPage from '../../../components/admin/CrudPage.vue'
 </script>
 
 <template>
   <CrudPage
-    title="授权日志"
-    description="查看角色功能授权、角色资源授权与用户角色绑定变更记录。"
+    :title="tr('ui.shell.authorization.logs')"
+    :description="tr('ui.log.review.changes.to.role.features.resources.and')"
     row-key="logId"
     permission-prefix="authLog"
     :endpoint="{ pageList: '/auth/authLog/pageList' }"
+    numbered
+    :filters="[
+      { label: tr('ui.log.operator.account'), name: 'operatorCode' },
+      { label: tr('ui.log.target.code'), name: 'userCode' },
+    ]"
     :columns="[
-      { title: '操作时间', dataIndex: 'operatTime', width: 170 },
-      { title: '操作人账号', dataIndex: 'operatorCode', width: 140 },
-      { title: '操作人名称', dataIndex: 'operatorName', width: 140 },
-      { title: '被授权对象', dataIndex: 'userCode', width: 140 },
-      { title: '对象名称', dataIndex: 'userName', width: 140 },
-      { title: '授权描述', dataIndex: 'authDescribe', ellipsis: true },
-      { title: '机构', dataIndex: 'orgId', width: 120 },
+      { title: tr('ui.log.time'), dataIndex: 'operatTime', width: 170 },
+      { title: tr('ui.log.operator.account'), dataIndex: 'operatorCode', width: 140 },
+      { title: tr('ui.log.operator.name'), dataIndex: 'operatorName', width: 140 },
+      { title: tr('ui.log.grantee'), dataIndex: 'userCode', width: 140 },
+      { title: tr('ui.log.target.name'), dataIndex: 'userName', width: 140 },
+      { title: tr('ui.log.grant.details'), dataIndex: 'authDescribe', ellipsis: true },
     ]"
     :fields="[]"
   />

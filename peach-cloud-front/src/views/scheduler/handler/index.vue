@@ -1,4 +1,17 @@
 <script setup lang="ts">
+import {
+  Alert as AAlert,
+  Button as AButton,
+  Card as ACard,
+  Input as AInput,
+  Select as ASelect,
+  Space as ASpace,
+  Table as ATable,
+  Tag as ATag,
+} from 'ant-design-vue'
+import { computed } from 'vue'
+import { tr } from '../../../composables/translations'
+
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import AdminLayout from '../components/SchedulerLayout.vue'
 import { fetchHandlers } from '../../../api/scheduler'
@@ -13,11 +26,11 @@ const application = ref('')
 const status = ref<string>()
 let sequence = 0
 onBeforeUnmount(() => { sequence++ })
-const columns = [
-  { title: '应用名称', dataIndex: 'applicationName', width: 200 }, { title: 'Handler', dataIndex: 'handlerName', width: 200 },
-  { title: '说明', dataIndex: 'description', width: 240 }, { title: '在线状态', key: 'status', width: 110 },
-  { title: '实例', dataIndex: 'instanceId', width: 240 }, { title: '最近心跳', key: 'lastHeartbeatTime', width: 190 },
-]
+const columns = computed(() => ([
+  { title: tr('ui.scheduler.application.name'), dataIndex: 'applicationName', width: 200 }, { title: tr('ui.monitor.processor'), dataIndex: 'handlerName', width: 200 },
+  { title: tr('ui.ui.description'), dataIndex: 'description', width: 240 }, { title: tr('ui.scheduler.online.status'), key: 'status', width: 110 },
+  { title: tr('ui.scheduler.instance'), dataIndex: 'instanceId', width: 240 }, { title: tr('ui.scheduler.last.heartbeat'), key: 'lastHeartbeatTime', width: 190 },
+]))
 async function load() {
   const current = ++sequence
   loading.value = true
@@ -32,19 +45,19 @@ onMounted(load)
 <template>
   <AdminLayout>
     <a-card class="admin-page-card">
-      <template #title><div class="page-heading"><div><h2>Handler 列表</h2><p>查看业务服务自动注册的处理器及其心跳在线状态。</p></div></div></template>
+      <template #title><div class="page-heading"><div><h2>{{ tr('ui.shell.handlers') }}</h2><p>{{ tr('ui.scheduler.review.registered.handlers.and.their.heartbeat.status') }}</p></div></div></template>
       <a-space wrap class="scheduler-toolbar">
-        <a-input v-model:value="keyword" aria-label="搜索应用或 Handler" placeholder="搜索应用、Handler 或说明" allow-clear @press-enter="load" />
-        <a-input v-model:value="application" aria-label="应用" placeholder="应用名称（精确匹配）" allow-clear @press-enter="load" />
-        <a-select v-model:value="status" aria-label="在线状态" placeholder="全部在线状态" allow-clear :options="[{ value: 'ONLINE', label: '在线' }, { value: 'OFFLINE', label: '离线' }]" style="width: 150px" />
-        <a-button @click="keyword = ''; application = ''; status = undefined; load()">重置</a-button>
-        <a-button type="primary" :loading="loading" @click="load">查询</a-button>
-        <a-button :disabled="loading" @click="load">刷新</a-button>
+        <a-input v-model:value="keyword" :aria-label="tr('ui.scheduler.search.application.or.handler')" :placeholder="tr('ui.scheduler.search.applications.handlers.or.descriptions')" allow-clear @press-enter="load" />
+        <a-input v-model:value="application" :aria-label="tr('ui.scheduler.application')" :placeholder="tr('ui.scheduler.application.name.exact')" allow-clear @press-enter="load" />
+        <a-select v-model:value="status" :aria-label="tr('ui.scheduler.online.status')" :placeholder="tr('ui.scheduler.all.connection.states')" allow-clear :options="[{ value: 'ONLINE', label: tr('ui.scheduler.online') }, { value: 'OFFLINE', label: tr('ui.scheduler.offline') }]" style="width: 150px" />
+        <a-button @click="keyword = ''; application = ''; status = undefined; load()">{{ tr('ui.shell.reset') }}</a-button>
+        <a-button type="primary" :loading="loading" @click="load">{{ tr('ui.shell.search') }}</a-button>
+        <a-button :disabled="loading" @click="load">{{ tr('ui.shell.refresh') }}</a-button>
       </a-space>
-      <a-alert v-if="failure" type="error" show-icon :message="failure"><template #action><a-button size="small" @click="load">重试</a-button></template></a-alert>
-      <a-table row-key="id" :columns="columns" :data-source="rows" :loading="loading" :scroll="{ x: 1170 }" :pagination="{ pageSize: 20, showSizeChanger: false }" :locale="{ emptyText: failure ? '加载失败，请重试' : keyword ? '没有匹配的 Handler' : '暂无 Handler' }">
+      <a-alert v-if="failure" type="error" show-icon :message="failure"><template #action><a-button size="small" @click="load">{{ tr('ui.log.retry') }}</a-button></template></a-alert>
+      <a-table row-key="id" :columns="columns" :data-source="rows" :loading="loading" :scroll="{ x: 1170 }" :pagination="{ pageSize: 20, showSizeChanger: false }" :locale="{ emptyText: failure ? tr('ui.log.loading.failed.try.again') : keyword ? tr('ui.scheduler.no.matching.handlers') : tr('ui.scheduler.no.handlers') }">
         <template #bodyCell="{ column, record }">
-          <template v-if="column.key === 'status'"><a-tag :color="record.status === 'ONLINE' ? 'success' : 'default'">{{ record.status === 'ONLINE' ? '在线' : '离线' }}</a-tag></template>
+          <template v-if="column.key === 'status'"><a-tag :color="record.status === 'ONLINE' ? 'success' : 'default'">{{ record.status === 'ONLINE' ? tr('ui.scheduler.online') : tr('ui.scheduler.offline') }}</a-tag></template>
           <template v-else-if="column.key === 'lastHeartbeatTime'">{{ displayTime(record.lastHeartbeatTime) }}</template>
         </template>
       </a-table>

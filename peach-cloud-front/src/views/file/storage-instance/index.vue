@@ -1,4 +1,24 @@
 <script setup lang="ts">
+import {
+  Button as AButton,
+  Card as ACard,
+  Empty as AEmpty,
+  Form as AForm,
+  FormItem as AFormItem,
+  Input as AInput,
+  InputPassword as AInputPassword,
+  Modal as AModal,
+  Popconfirm as APopconfirm,
+  Select as ASelect,
+  Space as ASpace,
+  Table as ATable,
+  Tag as ATag,
+  Textarea as ATextarea,
+} from 'ant-design-vue'
+import { useLatestRequest } from '../../../composables/useLatestRequest'
+import SearchActions from '../../../components/admin/SearchActions.vue'
+import { tr } from '../../../composables/translations'
+
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 
@@ -8,33 +28,62 @@ import { usePermission } from '../../../composables/usePermission'
 import AdminLayout from '../../../layouts/admin/index.vue'
 
 const { hasPermission } = usePermission()
-const loading = ref(false)
+const { loading, begin } = useLatestRequest()
 const saving = ref(false)
 const modalOpen = ref(false)
 const rows = ref<DataRecord[]>([])
+const keyword = ref('')
+const enabled = ref<number>()
+const pagination = reactive({ current: 1, pageSize: 10, showSizeChanger: true })
+const filters = reactive<{ keyword?: string; enabled?: number }>({})
+const storeTypes = ['LOCAL', 'MINIO', 'S3', 'OSS', 'OBS', 'COS', 'BOS', 'CEPH']
+const choices = computed(() => [{ value: 1, label: tr('common.enable') }, { value: 0, label: tr('common.disable') }])
+
+function search(reset = false) {
+  if (reset) {
+    keyword.value = ''
+    enabled.value = undefined
+  }
+  filters.keyword = keyword.value?.trim() || undefined
+  filters.enabled = enabled.value
+  pagination.current = 1
+  return loadData()
+}
+
+function changePage(page: { current?: number; pageSize?: number }) {
+  pagination.current = page.current ?? 1
+  pagination.pageSize = page.pageSize ?? 10
+}
+
 const editingId = ref('')
 const formState = reactive<DataRecord>({})
 
 const canAdd = computed(() => hasPermission('storageInstance:add'))
-const columns = [
-  { title: '实例ID', dataIndex: 'instanceId', ellipsis: true },
-  { title: '实例名称', dataIndex: 'instanceName', ellipsis: true },
-  { title: '存储类型', dataIndex: 'storeType', width: 130 },
-  { title: 'Endpoint', dataIndex: 'endpoint', ellipsis: true },
-  { title: 'Bucket', dataIndex: 'bucketName', ellipsis: true },
-  { title: '启用状态', dataIndex: 'enabled', width: 110 },
-  { title: '内置', dataIndex: 'builtIn', width: 90 },
-  { title: '操作', dataIndex: 'actions', width: 160, fixed: 'right' as const },
-]
+const columns = computed(() => ([
+  { title: tr('ui.shell.no'), key: 'rowNumber', width: 76, customRender: ({ index }: { index: number }) => (pagination.current - 1) * pagination.pageSize + index + 1 },
+  { title: tr('ui.file.instance.name'), dataIndex: 'instanceName', ellipsis: true },
+  { title: tr('ui.file.storage.type'), dataIndex: 'storeType', width: 130 },
+  { title: tr('ui.file.endpoint'), dataIndex: 'endpoint', ellipsis: true },
+  { title: tr('ui.file.bucket'), dataIndex: 'bucketName', ellipsis: true },
+  { title: tr('ui.file.enabled.status'), dataIndex: 'enabled', width: 110 },
+  { title: tr('ui.file.built.in'), dataIndex: 'builtIn', width: 90 },
+  { title: tr('ui.shell.actions'), dataIndex: 'actions', width: 160, fixed: 'right' as const },
+]))
 
 async function loadData() {
-  loading.value = true
+  const task = begin()
   try {
-    rows.value = await fetchStorageInstances()
+    const result = await fetchStorageInstances({ ...filters })
+    if (task.current()) {
+      rows.value = result
+      pagination.current = Math.min(pagination.current, Math.max(1, Math.ceil(result.length / pagination.pageSize)))
+    }
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '加载存储实例失败')
+    if (!task.current()) return
+    rows.value = []
+    message.error(error instanceof Error ? error.message : tr('ui.file.failed.to.load.storage.instances'))
   } finally {
-    loading.value = false
+    task.finish()
   }
 }
 
@@ -48,6 +97,7 @@ function openCreate() {
   }
   editingId.value = ''
   resetFormState()
+  Object.assign(formState, { storeType: 'LOCAL', enabled: 1, pathStyleAccess: 0 })
   modalOpen.value = true
 }
 
@@ -57,35 +107,55 @@ function openEdit(record: DataRecord) {
   }
   editingId.value = String(record.instanceId ?? '')
   resetFormState()
-  Object.assign(formState, record)
+  if (!editingId.value) return
+  for (const key of ['instanceId', 'instanceName', 'storeType', 'endpoint', 'region', 'bucketName', 'prefix',
+    'accessKey', 'rootPath', 'domain', 'pathStyleAccess', 'publicRead', 'extraJson', 'enabled', 'remark']) {
+    formState[key] = record[key]
+  }
   modalOpen.value = true
 }
 
 function validateForm(): boolean {
   if (!String(formState.instanceName ?? '').trim()) {
-    message.warning('请填写实例名称')
+    message.warning(tr('ui.file.enter.an.instance.name'))
     return false
   }
   if (!String(formState.storeType ?? '').trim()) {
-    message.warning('请填写存储类型')
+    message.warning(tr('ui.file.enter.a.storage.type'))
+    return false
+  }
+  const root = String(formState.rootPath ?? '')
+  if (formState.storeType === 'LOCAL' && (!root.trim() || /[:\\]/.test(root)
+    || root.split('/').some(part => !part.trim() || part === '.' || part === '..'))) {
+    message.warning(tr('ui.file.rootHint'))
+    return false
+  }
+  if (formState.storeType !== 'LOCAL' && (!formState.bucketName || (!editingId.value && (!formState.accessKey || !formState.secretKey)) || (formState.accessKey && !formState.secretKey))) {
+    message.warning(tr('ui.file.providerRequired'))
     return false
   }
   return true
 }
 
 async function saveData() {
-  if (!validateForm()) {
+  if (saving.value || !hasPermission(editingId.value ? 'storageInstance:update' : 'storageInstance:add') || !validateForm()) {
     return
   }
   saving.value = true
   try {
-    await saveStorageInstance({ ...formState }, Boolean(editingId.value))
-    message.success('保存成功')
+    const payload = { ...formState }
+    if (payload.storeType === 'LOCAL') {
+      delete payload.secretKey
+      delete payload.accessKey
+    }
+    await saveStorageInstance(payload, Boolean(editingId.value))
+    message.success(tr('common.saveSuccess'))
     modalOpen.value = false
-    await loadData()
+    await search(true)
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '保存失败')
+    message.error(error instanceof Error ? error.message : tr('ui.shell.save.failed'))
   } finally {
+    delete formState.secretKey
     saving.value = false
   }
 }
@@ -96,24 +166,24 @@ async function removeRecord(record: DataRecord) {
   }
   const instanceId = String(record.instanceId ?? '')
   if (!instanceId) {
-    message.warning('缺少实例ID，无法删除')
+    message.warning(tr('ui.file.cannot.delete.without.an.instance.id'))
     return
   }
   try {
     await deleteStorageInstance(instanceId)
-    message.success('删除成功')
+    message.success(tr('common.deleteSuccess'))
     await loadData()
   } catch (error: unknown) {
-    message.error(error instanceof Error ? error.message : '删除失败')
+    message.error(error instanceof Error ? error.message : tr('ui.shell.delete.failed'))
   }
 }
 
 function enabledText(value: unknown): string {
-  return Number(value) === 1 ? '启用' : '停用'
+  return Number(value) === 1 ? tr('common.enable') : tr('common.disable')
 }
 
 function booleanText(value: unknown): string {
-  return Number(value) === 1 ? '是' : '否'
+  return Number(value) === 1 ? tr('ui.file.yes') : tr('ui.file.no')
 }
 
 onMounted(loadData)
@@ -125,81 +195,99 @@ onMounted(loadData)
       <template #title>
         <div class="page-heading">
           <div>
-            <h2>存储实例</h2>
-            <p>维护对象存储实例配置，支持多 Provider 与启停管理。</p>
+            <h2>{{ tr('ui.shell.storage.instances') }}</h2>
+            <p>{{ tr('ui.file.configure.storage.providers.and.enable.or.disable') }}</p>
           </div>
           <a-space>
-            <a-button @click="loadData">刷新</a-button>
-            <a-button v-if="canAdd" type="primary" @click="openCreate">新增</a-button>
+            <a-button :loading="loading" @click="loadData">{{ tr('ui.shell.refresh') }}</a-button>
+            <a-button v-if="canAdd" type="primary" @click="openCreate">{{ tr('common.create') }}</a-button>
           </a-space>
         </div>
       </template>
+      <a-form :model="{ keyword, enabled }" layout="inline" style="margin-bottom:16px; gap:10px" @finish="search()">
+        <a-input v-model:value="keyword" :maxlength="256" :aria-label="tr('ui.file.find.storage.instances')" :placeholder="tr('ui.file.name.storage.type.or.bucket')" allow-clear style="width:240px" />
+        <a-select v-model:value="enabled" :aria-label="tr('ui.file.enabled.status')" :placeholder="tr('ui.file.all.statuses')" allow-clear style="width:140px"
+          :options="[{ value: 1, label: tr('common.enable') }, { value: 0, label: tr('common.disable') }]" />
+        <SearchActions :loading="loading" @reset="search(true)" />
+      </a-form>
       <a-table
         class="admin-data-table"
         :loading="loading"
         :data-source="rows"
         row-key="instanceId"
+        :pagination="pagination"
+        @change="changePage"
         :columns="columns"
         :scroll="{ x: 'max-content' }"
       >
         <template #emptyText>
-          <a-empty description="暂无存储实例。可新增一个实例后，再到对象浏览页查看文件对象。" />
+          <a-empty :description="filters.keyword || filters.enabled !== undefined ? tr('ui.file.no.matching.storage.instances') : tr('ui.file.no.storage.instances')" />
         </template>
         <template #bodyCell="{ column, record }">
-          <a-tag v-if="column.dataIndex === 'enabled'" :color="Number(record.enabled) === 1 ? 'green' : 'default'">
+          <template v-if="column.dataIndex === 'storeType' && record.storeType === 'LOCAL'">{{ tr('ui.file.local') }}</template>
+          <a-tag v-else-if="column.dataIndex === 'enabled'" :color="Number(record.enabled) === 1 ? 'green' : 'default'">
             {{ enabledText(record.enabled) }}
           </a-tag>
           <a-tag v-else-if="column.dataIndex === 'builtIn'" :color="Number(record.builtIn) === 1 ? 'blue' : 'default'">
             {{ booleanText(record.builtIn) }}
           </a-tag>
           <a-space v-else-if="column.dataIndex === 'actions'">
-            <a-button v-if="hasPermission('storageInstance:update')" type="link" @click="openEdit(record as DataRecord)">编辑</a-button>
+            <a-button v-if="hasPermission('storageInstance:update')" type="link" @click="openEdit(record as DataRecord)">{{ tr('common.edit') }}</a-button>
             <a-popconfirm
               v-if="hasPermission('storageInstance:delete')"
-              title="确认删除该存储实例？"
+              :title="tr('ui.file.delete.this.storage.instance')"
               @confirm="removeRecord(record as DataRecord)"
             >
-              <a-button type="link" danger>删除</a-button>
+              <a-button type="link" danger>{{ tr('ui.shell.delete') }}</a-button>
             </a-popconfirm>
           </a-space>
         </template>
       </a-table>
     </a-card>
 
-    <a-modal v-model:open="modalOpen" title="存储实例" :confirm-loading="saving" @ok="saveData">
+    <a-modal v-model:open="modalOpen" :title="tr('ui.shell.storage.instances')" :confirm-loading="saving" :mask-closable="!saving" :keyboard="!saving" :closable="!saving" :cancel-button-props="{ disabled: saving }" @cancel="resetFormState" @ok="saveData">
       <a-form layout="vertical">
-        <a-form-item label="实例ID">
-          <a-input v-model:value="formState.instanceId as string | undefined" :disabled="Boolean(editingId)" />
+        <a-form-item :label="tr('ui.file.instance.name')" required>
+          <a-input :maxlength="128" v-model:value="formState.instanceName as string | undefined" />
         </a-form-item>
-        <a-form-item label="实例名称" required>
-          <a-input v-model:value="formState.instanceName as string | undefined" />
+        <a-form-item :label="tr('ui.file.storage.type')" required>
+          <a-select v-model:value="formState.storeType as string" :disabled="!!editingId"
+            :options="storeTypes.map(value => ({ value, label: value === 'LOCAL' ? tr('ui.file.local') : value }))" />
         </a-form-item>
-        <a-form-item label="存储类型" required>
-          <a-input v-model:value="formState.storeType as string | undefined" />
+        <template v-if="formState.storeType !== 'LOCAL'">
+        <a-form-item :label="tr('ui.file.endpoint')">
+          <a-input :maxlength="512" v-model:value="formState.endpoint as string | undefined" />
         </a-form-item>
-        <a-form-item label="Endpoint">
-          <a-input v-model:value="formState.endpoint as string | undefined" />
+        <a-form-item :label="tr('ui.file.region')">
+          <a-input :maxlength="64" v-model:value="formState.region as string | undefined" />
         </a-form-item>
-        <a-form-item label="Region">
-          <a-input v-model:value="formState.region as string | undefined" />
+        <a-form-item :label="tr('ui.file.accessKey')" :required="!editingId">
+          <a-input :maxlength="256" v-model:value="formState.accessKey as string" autocomplete="off" :placeholder="editingId ? tr('ui.file.keepSecret') : ''" />
         </a-form-item>
-        <a-form-item label="Bucket">
-          <a-input v-model:value="formState.bucketName as string | undefined" />
+        <a-form-item :label="tr('ui.file.secretKey')" :required="!editingId">
+          <a-input-password v-model:value="formState.secretKey as string" autocomplete="new-password" :placeholder="editingId ? tr('ui.file.keepSecret') : ''" />
         </a-form-item>
-        <a-form-item label="前缀">
-          <a-input v-model:value="formState.prefix as string | undefined" />
+        <a-form-item :label="tr('ui.file.pathStyle')">
+          <a-select v-model:value="formState.pathStyleAccess as number" :options="choices" />
         </a-form-item>
-        <a-form-item label="Root Path">
-          <a-input v-model:value="formState.rootPath as string | undefined" />
+        </template>
+        <a-form-item :label="tr('ui.file.bucket')" :required="formState.storeType !== 'LOCAL'">
+          <a-input :maxlength="128" v-model:value="formState.bucketName as string | undefined" />
         </a-form-item>
-        <a-form-item label="访问域名">
-          <a-input v-model:value="formState.domain as string | undefined" />
+        <a-form-item :label="tr('ui.file.prefix')">
+          <a-input :maxlength="512" v-model:value="formState.prefix as string | undefined" />
         </a-form-item>
-        <a-form-item label="启用状态">
-          <a-input-number v-model:value="formState.enabled as number | undefined" class="full-control" />
+        <a-form-item v-if="formState.storeType === 'LOCAL'" :label="tr('ui.file.root')" required>
+          <a-input v-model:value="formState.rootPath as string | undefined" :placeholder="tr('ui.file.rootHint')" :maxlength="512" />
         </a-form-item>
-        <a-form-item label="备注">
-          <a-textarea v-model:value="formState.remark as string | undefined" :rows="3" />
+        <a-form-item :label="tr('ui.file.access.domain')">
+          <a-input :maxlength="512" v-model:value="formState.domain as string | undefined" />
+        </a-form-item>
+        <a-form-item :label="tr('ui.file.enabled.status')">
+          <a-select v-model:value="formState.enabled as number" :options="choices" />
+        </a-form-item>
+        <a-form-item :label="tr('ui.file.notes')">
+          <a-textarea :maxlength="512" v-model:value="formState.remark as string | undefined" :rows="3" />
         </a-form-item>
       </a-form>
     </a-modal>

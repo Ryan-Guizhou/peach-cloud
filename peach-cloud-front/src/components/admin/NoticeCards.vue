@@ -1,6 +1,33 @@
 <script setup lang="ts">
+import {
+  Alert as AAlert,
+  Button as AButton,
+  Card as ACard,
+  Col as ACol,
+  Drawer as ADrawer,
+  Empty as AEmpty,
+  Form as AForm,
+  FormItem as AFormItem,
+  Input as AInput,
+  InputSearch as AInputSearch,
+  Modal as AModal,
+  Pagination as APagination,
+  Popconfirm as APopconfirm,
+  Progress as AProgress,
+  Row as ARow,
+  Select as ASelect,
+  Space as ASpace,
+  Spin as ASpin,
+  Statistic as AStatistic,
+  Table as ATable,
+  Tag as ATag,
+  Textarea as ATextarea,
+} from 'ant-design-vue'
+import { tr } from '../../composables/translations'
+
 import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
+import { useAuthStore } from '../../stores/auth'
 import { usePermission } from '../../composables/usePermission'
 import { useLocale } from '../../composables/useLocale'
 import { useValueSet } from '../../composables/useValueSet'
@@ -18,6 +45,16 @@ const drafts = ref<NoticeDraft[]>([])
 const publications = ref<NoticePublication[]>([])
 const total = ref(0)
 const page = ref(1)
+const auth = useAuthStore()
+const filters = reactive<{ noticeCode?: string; noticeType?: string; publishStatus?: string }>({})
+const applied = ref<typeof filters>({})
+
+function search(reset = false) {
+  if (reset) Object.assign(filters, { noticeCode: undefined, noticeType: undefined, publishStatus: undefined })
+  applied.value = { ...filters, noticeCode: filters.noticeCode?.trim() || undefined }
+  page.value = 1
+  void load()
+}
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
@@ -61,17 +98,22 @@ async function refreshCards() {
   const sequence = ++cardsRequest
   const currentPage = page.value
   try {
-    const result = await settingPost<SettingPage<NoticeDraft>>('/setting/notice/pageList', { pageNum: currentPage, pageSize: 12 })
+    const result = await settingPost<SettingPage<NoticeDraft>>('/setting/notice/pageList', { ...applied.value, pageNum: currentPage, pageSize: 12 })
+    if (!Array.isArray(result?.result)) throw new Error(t('common.loadingError'))
     if (!disposed && sequence === cardsRequest && currentPage === page.value) { drafts.value = result.result; total.value = result.total }
   } catch (value: unknown) { if (!disposed && sequence === cardsRequest) error.value = failure(value) }
   finally { refreshingCards = false }
 }
 const recipientColumns = computed(() => [
-  { title: t('notice.user', '用户'), dataIndex: 'userName' },
-  { title: t('notice.org', '机构'), dataIndex: 'orgId' },
-  { title: t('notice.readTime', '首次阅读时间'), dataIndex: 'readTime' },
+  { title: t('notice.user'), dataIndex: 'userName' },
+  {
+    title: t('notice.org'), dataIndex: 'orgId',
+    customRender: ({ text }: { text: string }) => auth.loginInfo?.userOrgList?.find(org => org.orgId === text)?.orgName
+      || (auth.session?.orgId === text && auth.session?.orgName) || tr('ui.shell.organization.name.unavailable'),
+  },
+  { title: t('notice.readTime'), dataIndex: 'readTime' },
 ])
-function failure(value: unknown) { return value instanceof Error ? value.message : t('common.loadingError', '加载失败') }
+function failure(value: unknown) { return value instanceof Error ? value.message : t('common.loadingError') }
 async function load() {
   cardsRequest++
   request?.abort()
@@ -82,10 +124,12 @@ async function load() {
   try {
     const query = { pageNum: page.value, pageSize: 12 }
     if (props.manager) {
-      const result = await settingPost<SettingPage<NoticeDraft>>('/setting/notice/pageList', query, current.signal)
+      const result = await settingPost<SettingPage<NoticeDraft>>('/setting/notice/pageList', { ...query, ...applied.value }, current.signal)
+      if (!Array.isArray(result?.result)) throw new Error(t('common.loadingError'))
       if (!disposed && request === current) { drafts.value = result.result; total.value = result.total }
     } else {
       const result = await settingPost<SettingPage<NoticePublication>>('/setting/notice/publication/inbox', query, current.signal)
+      if (!Array.isArray(result?.result)) throw new Error(t('common.loadingError'))
       if (!disposed && request === current) { publications.value = result.result; total.value = result.total }
     }
   } catch (value: unknown) {
@@ -110,12 +154,12 @@ async function edit(row: NoticeDraft) {
 async function save() {
   if (saving.value) return
   if (!form.noticeCode.trim() || !form.titleZh.trim() || !form.contentZh.trim()) {
-    message.warning(t('notice.required', '请填写公告编码、中文标题和正文')); return
+    message.warning(t('notice.required')); return
   }
   saving.value = true
   try {
     await settingPost<void>(form.id ? '/setting/notice/update' : '/setting/notice/save', { ...form, inboxEnabled: 1, status: 1 })
-    if (!disposed) { editorOpen.value = false; message.success(t('common.saved', '已保存')); await load() }
+    if (!disposed) { editorOpen.value = false; message.success(t('common.saved')); await load() }
   } catch (value: unknown) { if (!disposed) message.error(failure(value)) }
   finally { if (!disposed) saving.value = false }
 }
@@ -166,10 +210,10 @@ watch(() => audience.roleCodes.slice(), codes => {
 async function publish() {
   if (saving.value || !selected.value) return
   if (audience.targetType !== 'ALL_ORGS' && !audience.orgIds.length) {
-    message.warning(t('notice.selectOrgs', '请选择目标机构')); return
+    message.warning(t('notice.selectOrgs')); return
   }
   if (audience.targetType === 'ROLES' && !audience.roleCodes.length) {
-    message.warning(t('notice.selectRoles', '请选择目标角色')); return
+    message.warning(t('notice.selectRoles')); return
   }
   saving.value = true
   try {
@@ -195,7 +239,7 @@ async function remove(row: NoticeDraft) {
     if (!disposed) {
       if (drafts.value.length === 1 && page.value > 1) page.value--
       if (selected.value?.id === row.id) historyOpen.value = false
-      message.success(t('common.deleteSuccess', '删除成功'))
+      message.success(t('common.deleteSuccess'))
       await load()
     }
   } catch (value: unknown) { if (!disposed) message.error(failure(value)) }
@@ -274,111 +318,127 @@ onBeforeUnmount(() => {
   window.removeEventListener('peach:notice-changed', onNoticeChanged)
   window.removeEventListener('peach:locale-changed', onNoticeChanged)
 })
-const statusText = (status: string) => t('notice.status.' + status, ({ DRAFT: '草稿', PUBLISHED: '已发布', REVOKED: '已撤回', OFFLINE: '已下线' } as Record<string, string>)[status] ?? status)
+const statusText = (status: string) => t('notice.status.' + status, status)
 </script>
 
 <template>
   <section class="notice-board">
     <div class="notice-toolbar">
-      <h2>{{ manager ? t('公告管理') : t('notice.detail', '公告') }}</h2>
+      <h2>{{ manager ? t('notice.manage') : t('ui.shell.announcements') }}</h2>
       <a-space>
-        <a-button :loading="loading" @click="load">{{ t('刷新') }}</a-button>
-        <a-button v-if="manager && hasPermission('notice:add')" type="primary" @click="create">{{ t('notice.create', '新增公告') }}</a-button>
+        <a-button :loading="loading" @click="load">{{ t('ui.shell.refresh') }}</a-button>
+        <a-button v-if="manager && hasPermission('notice:add')" type="primary" @click="create">{{ t('notice.create') }}</a-button>
       </a-space>
     </div>
+    <a-form v-if="manager" :model="filters" layout="vertical" class="catalog-filters" @finish="search()">
+      <a-form-item :label="tr('notice.code')"><a-input v-model:value="filters.noticeCode" allow-clear :aria-label="tr('notice.code')" /></a-form-item>
+      <a-form-item :label="tr('notice.type')">
+        <a-select v-model:value="filters.noticeType" :options="noticeTypeOptions" :loading="typeLoading"
+          :aria-label="tr('notice.type')" :placeholder="tr('ui.shell.all')" allow-clear />
+      </a-form-item>
+      <a-form-item :label="tr('ui.shell.publication.status')">
+        <a-select v-model:value="filters.publishStatus" :aria-label="tr('ui.shell.publication.status')" :placeholder="tr('ui.shell.all')" allow-clear
+          :options="['DRAFT', 'PUBLISHED', 'REVOKED', 'OFFLINE'].map(value => ({ value, label: statusText(value) }))" />
+      </a-form-item>
+      <a-space>
+        <a-button html-type="submit" type="primary" :loading="loading">{{ t('ui.shell.search') }}</a-button>
+        <a-button @click="search(true)">{{ t('ui.shell.reset') }}</a-button>
+      </a-space>
+    </a-form>
+    <a-alert v-if="manager && typeError" type="warning" :message="typeError" show-icon />
     <a-alert v-if="error" type="error" :message="error" show-icon />
     <a-spin :spinning="loading">
       <div v-if="manager ? drafts.length : publications.length" class="notice-grid">
         <template v-if="manager">
           <a-card v-for="row in drafts" :key="row.id" class="notice-card">
             <template #title>{{ locale.startsWith('en') ? row.titleEn || row.titleZh || row.noticeCode : row.titleZh || row.noticeCode }}</template>
-            <template #extra><a-tag>{{ statusText(row.publishStatus) }}</a-tag></template>
+            <template #extra><a-tag :color="row.publishStatus === 'PUBLISHED' ? 'success' : undefined">{{ statusText(row.publishStatus) }}</a-tag></template>
             <p class="notice-summary">{{ locale.startsWith('en') ? row.contentEn || row.contentZh : row.contentZh }}</p>
-            <p class="notice-period">{{ row.effectiveFrom || '—' }} → {{ row.effectiveTo || '—' }}</p>
-            <p v-if="row.recipientCount">{{ t('notice.readers','已读人次') }} {{ row.readCount ?? 0 }} / {{ row.recipientCount }}</p>
-            <p v-else>{{ t('notice.noSnapshot','尚无新版本接收快照') }}</p>
+            <p v-if="row.effectiveFrom || row.effectiveTo" class="notice-period">{{ row.effectiveFrom || '—' }} → {{ row.effectiveTo || '—' }}</p>
+            <p v-if="row.recipientCount">{{ t('notice.readers') }} {{ row.readCount ?? 0 }} / {{ row.recipientCount }}</p>
+            <p v-else>{{ t('notice.noSnapshot') }}</p>
             <a-progress v-if="row.recipientCount" :percent="Math.round((row.readCount ?? 0) * 100 / row.recipientCount)" size="small" />
             <a-space wrap>
-              <a-button v-if="canEdit && row.publishStatus !== 'PUBLISHED'" size="small" @click="edit(row)">{{ t('编辑') }}</a-button>
-              <a-button v-if="canEdit && row.publishStatus !== 'PUBLISHED'" size="small" type="primary" :disabled="saving" @click="preparePublish(row)">{{ t('notice.publish', '发布') }}</a-button>
-              <a-popconfirm v-if="canEdit && row.publishStatus === 'PUBLISHED'" :title="t('notice.revokeConfirm', '确认撤回？接收人将无法继续查看正文。')" @confirm="revoke(row)">
-                <a-button size="small" danger :disabled="saving">{{ t('notice.revoke', '撤回') }}</a-button>
+              <a-button v-if="canEdit && row.publishStatus !== 'PUBLISHED'" size="small" @click="edit(row)">{{ t('common.edit') }}</a-button>
+              <a-button v-if="canEdit && row.publishStatus !== 'PUBLISHED'" size="small" type="primary" :disabled="saving" @click="preparePublish(row)">{{ t('notice.publish') }}</a-button>
+              <a-popconfirm v-if="canEdit && row.publishStatus === 'PUBLISHED'" :title="t('notice.revokeConfirm')" @confirm="revoke(row)">
+                <a-button size="small" danger :disabled="saving">{{ t('notice.revoke') }}</a-button>
               </a-popconfirm>
-              <a-button size="small" @click="showStatistics(row)">{{ t('notice.stats', '阅读统计') }}</a-button>
+              <a-button size="small" @click="showStatistics(row)">{{ t('notice.stats') }}</a-button>
               <a-popconfirm v-if="hasPermission('notice:delete') && row.publishStatus !== 'PUBLISHED' && !row.recipientCount"
-                :title="t('common.deleteConfirm', '确认删除该记录？')" @confirm="remove(row)">
-                <a-button size="small" danger :disabled="saving">{{ t('删除') }}</a-button>
+                :title="t('common.deleteConfirm')" @confirm="remove(row)">
+                <a-button size="small" danger :disabled="saving">{{ t('ui.shell.delete') }}</a-button>
               </a-popconfirm>
             </a-space>
           </a-card>
         </template>
         <template v-else>
           <a-card v-for="row in publications" :key="row.id" class="notice-card" :title="row.title">
-            <template #extra><a-tag :color="row.readTime ? undefined : 'blue'">{{ row.readTime ? t('notice.read', '已读') : t('notice.unread', '未读') }}</a-tag></template>
-            <p>{{ t('notice.version', '版本') }} {{ row.version }}</p>
+            <template #extra><a-tag :color="row.readTime ? undefined : 'processing'">{{ row.readTime ? t('notice.read') : t('notice.unread') }}</a-tag></template>
+            <p>{{ t('notice.version') }} {{ row.version }}</p>
             <p class="notice-summary">{{ row.summary }}</p>
-            <a-button type="primary" @click="openDetail(row)">{{ t('notice.detail', '查看公告') }}</a-button>
+            <a-button type="primary" @click="openDetail(row)">{{ t('notice.detail') }}</a-button>
           </a-card>
         </template>
       </div>
-      <a-empty v-else-if="!loading && !error" :description="t('notice.empty', '暂无公告')" />
+      <a-empty v-else-if="!loading && !error" :description="t('notice.empty')" />
     </a-spin>
     <a-pagination v-model:current="page" :total="total" :page-size="12" @change="load" />
-    <a-modal v-model:open="editorOpen" :title="t('公告管理')" :confirm-loading="saving" :width="760" @ok="save">
+    <a-modal v-model:open="editorOpen" :title="t('notice.manage')" :confirm-loading="saving" :width="760" @ok="save">
       <a-alert v-if="typeError || priorityError" type="error" :message="typeError || priorityError" />
       <a-form layout="vertical">
-        <a-form-item :label="t('notice.code', '公告编码')" required><a-input v-model:value="form.noticeCode" :disabled="Boolean(form.id)" :maxlength="64" /></a-form-item>
-        <a-form-item :label="t('notice.titleZh', '中文标题')" required><a-input v-model:value="form.titleZh" :maxlength="200" /></a-form-item>
-        <a-form-item :label="t('notice.contentZh', '中文正文')" required><a-textarea v-model:value="form.contentZh" :rows="6" :maxlength="20000" /></a-form-item>
-        <a-form-item :label="t('notice.titleEn', '英文标题')"><a-input v-model:value="form.titleEn" :maxlength="200" /></a-form-item>
-        <a-form-item :label="t('notice.contentEn', '英文正文')"><a-textarea v-model:value="form.contentEn" :rows="4" :maxlength="20000" /></a-form-item>
+        <a-form-item :label="t('notice.code')" required><a-input v-model:value="form.noticeCode" :disabled="Boolean(form.id)" :maxlength="64" /></a-form-item>
+        <a-form-item :label="t('notice.titleZh')" required><a-input v-model:value="form.titleZh" :maxlength="200" /></a-form-item>
+        <a-form-item :label="t('notice.contentZh')" required><a-textarea v-model:value="form.contentZh" :rows="6" :maxlength="20000" /></a-form-item>
+        <a-form-item :label="t('notice.titleEn')"><a-input v-model:value="form.titleEn" :maxlength="200" /></a-form-item>
+        <a-form-item :label="t('notice.contentEn')"><a-textarea v-model:value="form.contentEn" :rows="4" :maxlength="20000" /></a-form-item>
         <a-row :gutter="16">
-          <a-col :span="12"><a-form-item :label="t('notice.type', '公告类型')"><a-select v-model:value="form.noticeType" :options="noticeTypeOptions" :loading="typeLoading" /></a-form-item></a-col>
-          <a-col :span="12"><a-form-item :label="t('notice.priority', '优先级')"><a-select v-model:value="form.priority" :options="priorityOptions.map(option => ({...option,value:Number(option.value)}))" :loading="priorityLoading" /></a-form-item></a-col>
+          <a-col :span="12"><a-form-item :label="t('notice.type')"><a-select v-model:value="form.noticeType" :options="noticeTypeOptions" :loading="typeLoading" /></a-form-item></a-col>
+          <a-col :span="12"><a-form-item :label="t('notice.priority')"><a-select v-model:value="form.priority" :options="priorityOptions.map(option => ({...option,value:Number(option.value)}))" :loading="priorityLoading" /></a-form-item></a-col>
         </a-row>
-        <a-form-item :label="t('notice.from', '生效开始')"><a-input v-model:value="form.effectiveFrom" placeholder="yyyy-MM-dd HH:mm:ss" /></a-form-item>
-        <a-form-item :label="t('notice.to', '生效结束')"><a-input v-model:value="form.effectiveTo" placeholder="yyyy-MM-dd HH:mm:ss" /></a-form-item>
+        <a-form-item :label="t('notice.from')"><a-input v-model:value="form.effectiveFrom" placeholder="yyyy-MM-dd HH:mm:ss" /></a-form-item>
+        <a-form-item :label="t('notice.to')"><a-input v-model:value="form.effectiveTo" placeholder="yyyy-MM-dd HH:mm:ss" /></a-form-item>
       </a-form>
     </a-modal>
-    <a-modal v-model:open="publishOpen" :title="t('notice.publish', '发布公告')" :confirm-loading="saving" @ok="publish">
+    <a-modal v-model:open="publishOpen" :title="t('notice.publishTitle')" :confirm-loading="saving" @ok="publish">
       <a-form layout="vertical">
-        <a-form-item :label="t('notice.audience', '分发范围')">
+        <a-form-item :label="t('notice.audience')">
           <a-select v-model:value="audience.targetType" :options="[
-            {value:'ALL_ORGS',label:t('notice.allOrgs','全部授权机构')},
-            {value:'ORGS',label:t('notice.orgs','指定机构')},
-            {value:'ROLES',label:t('notice.roles','机构内角色')}]" />
+            {value:'ALL_ORGS',label:t('notice.allOrgs')},
+            {value:'ORGS',label:t('notice.orgs')},
+            {value:'ROLES',label:t('notice.roles')}]" />
         </a-form-item>
-        <a-form-item v-if="audience.targetType !== 'ALL_ORGS'" :label="t('notice.organization', '目标机构')" required>
+        <a-form-item v-if="audience.targetType !== 'ALL_ORGS'" :label="t('notice.organization')" required>
           <a-select v-model:value="audience.orgIds" mode="multiple" :options="orgOptions" option-filter-prop="label" />
         </a-form-item>
-        <a-form-item v-if="audience.targetType === 'ROLES'" :label="t('notice.role', '目标角色')" required>
+        <a-form-item v-if="audience.targetType === 'ROLES'" :label="t('notice.role')" required>
           <a-select v-model:value="roleOrgId" :options="orgOptions.filter(row => audience.orgIds.includes(row.value))"
-            :placeholder="t('notice.browseRoleOrg', '选择机构浏览角色')" @change="searchRoles" />
+            :placeholder="t('notice.browseRoleOrg')" @change="searchRoles" />
           <a-input-search v-model:value="roleKeyword" :maxlength="100" allow-clear
-            :placeholder="t('notice.searchRoles', '按角色名称或编码查询')" @search="searchRoles" />
+            :placeholder="t('notice.searchRoles')" @search="searchRoles" />
           <a-alert v-if="rolesError" type="error" :message="rolesError" />
           <a-select v-model:value="audience.roleCodes" mode="multiple" :options="roleChoices"
             :loading="rolesLoading" option-filter-prop="label" />
           <a-pagination v-model:current="rolePage" :total="roleTotal" :page-size="20" :show-size-changer="false"
             size="small" @change="loadRoles" />
-          <p>{{ t('notice.roleHint', '所选角色编码在每个目标机构内匹配，接收人按机构去重。') }}</p>
+          <p>{{ t('notice.roleHint') }}</p>
         </a-form-item>
       </a-form>
     </a-modal>
     <a-drawer :open="Boolean(detail)" :title="detail?.title" :width="640" @close="detail = undefined">
       <article class="notice-content">{{ detail?.content }}</article>
     </a-drawer>
-    <a-drawer v-model:open="historyOpen" :title="t('notice.stats', '阅读统计')" :width="850">
-      <a-select v-model:value="statisticsId" style="width:100%" :options="history.map(row => ({value:row.id,label:t('notice.version','版本') + ' ' + row.version + ' · ' + statusText(row.publishStatus)}))" />
+    <a-drawer v-model:open="historyOpen" :title="t('notice.stats')" :width="850">
+      <a-select v-model:value="statisticsId" style="width:100%" :options="history.map(row => ({value:row.id,label:t('notice.version') + ' ' + row.version + ' · ' + statusText(row.publishStatus)}))" />
       <template v-for="row in history.filter(item => item.id === statisticsId)" :key="row.id">
         <h3>{{ row.title }}</h3>
         <p class="notice-content">{{ row.content }}</p>
         <a-row :gutter="16" class="notice-metrics">
-          <a-col :span="8"><a-statistic :title="t('notice.recipients','接收人次')" :value="row.recipientCount" /></a-col>
-          <a-col :span="8"><a-statistic :title="t('notice.readers','已读人次')" :value="row.readCount" /></a-col>
-          <a-col :span="8"><a-statistic :title="t('notice.rate','阅读率')" :value="row.recipientCount ? row.readCount * 100 / row.recipientCount : 0" :precision="1" suffix="%" /></a-col>
+          <a-col :span="8"><a-statistic :title="t('notice.recipients')" :value="row.recipientCount" /></a-col>
+          <a-col :span="8"><a-statistic :title="t('notice.readers')" :value="row.readCount" /></a-col>
+          <a-col :span="8"><a-statistic :title="t('notice.rate')" :value="row.recipientCount ? row.readCount * 100 / row.recipientCount : 0" :precision="1" suffix="%" /></a-col>
         </a-row>
-        <p>{{ t('notice.unique','去重用户') }}：{{ row.uniqueReadCount }} / {{ row.uniqueRecipientCount }}</p>
+        <p>{{ t('notice.unique') }}：{{ row.uniqueReadCount }} / {{ row.uniqueRecipientCount }}</p>
       </template>
       <a-table :row-key="(row: NoticeRecipient) => row.orgId + ':' + row.userId" :columns="recipientColumns" :data-source="recipientRows"
         :pagination="{current:recipientPage,pageSize:20,total:recipientTotal}"
@@ -388,13 +448,30 @@ const statusText = (status: string) => t('notice.status.' + status, ({ DRAFT: '�
 </template>
 
 <style scoped>
-.notice-board { display: grid; gap: 20px; }
+.notice-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.notice-board .catalog-filters {
+  margin: 0;
+  padding: 16px 20px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-raised);
+}
 .notice-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.notice-toolbar h2 { margin: 0; }
-.notice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
-.notice-summary { white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: 66px; }
-.notice-period { color: #718096; font-size: 12px; }
+.notice-toolbar h2 { margin: 0; font: 650 22px/1.4 var(--display); }
+.notice-card { display: flex; flex-direction: column; }
+.notice-card :deep(.ant-card-body) { display: flex; flex-direction: column; flex: 1; }
+.notice-card :deep(.ant-card-body > .ant-space:last-child) {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+.notice-card :deep(.ant-progress) { margin-bottom: 12px; }
+.notice-card :deep(.ant-tag) { margin-inline-end: 0; }
+.notice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; }
+.notice-summary { white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.7; min-height: 3.4em; }
+.notice-period { color: var(--color-text-muted); font-size: 12px; }
 .notice-content { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
 .notice-metrics { margin: 24px 0; }
-@media (max-width: 600px) { .notice-toolbar { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 600px) { .notice-toolbar { flex-wrap: wrap; gap: 10px; } }
 </style>
