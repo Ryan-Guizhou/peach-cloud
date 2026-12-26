@@ -60,6 +60,8 @@ public class AuthLogServiceImpl implements IAuthLogService {
         authLogDO.setOrgId(com.peach.auth.service.support.AdminScope.actor().getOrgId());
         authLogDO.setOperatorUserId(authLogQO.getOperatorUserId());
         authLogDO.setUserId(authLogQO.getUserId());
+        authLogDO.setOperatorCode(authLogQO.getOperatorCode());
+        authLogDO.setUserCode(authLogQO.getUserCode());
         return authLogDO;
     }
 }

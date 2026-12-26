@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -89,7 +90,7 @@ public class RoleController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询角色")
-    public Response pageList(@RequestBody RoleQO roleQO) {
+    public Response pageList(@Valid @RequestBody RoleQO roleQO) {
         PageInfo<RoleVO> pageInfo = roleService.pageList(roleQO);
         return Response.success(pageInfo);
     }

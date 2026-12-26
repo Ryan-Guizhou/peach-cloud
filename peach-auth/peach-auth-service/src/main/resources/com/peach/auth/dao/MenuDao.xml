@@ -449,6 +449,9 @@
             <if test="menuCode != null and menuCode != '' ">
                 AND MENU_CODE = #{menuCode,jdbcType=VARCHAR}
             </if>
+            <if test="menuName != null and menuName != ''">
+                AND LOCATE(#{menuName,jdbcType=VARCHAR}, MENU_NAME) &gt; 0
+            </if>
             <if test="menuIdList != null and menuIdList.size() > 0">
                 AND menuId in
                 <foreach collection="menuIdList" index="index" item="menuId" open="(" separator="," close=")">

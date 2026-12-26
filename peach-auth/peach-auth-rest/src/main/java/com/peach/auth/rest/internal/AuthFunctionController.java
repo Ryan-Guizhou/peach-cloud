@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import com.github.pagehelper.PageInfo;
@@ -38,7 +39,7 @@ public class AuthFunctionController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询角色功能授权")
-    public Response pageList(@RequestBody AuthFunctionQO authFunctionQO) {
+    public Response pageList(@Valid @RequestBody AuthFunctionQO authFunctionQO) {
         PageInfo<AuthFunctionVO> pageInfo = authFunctionService.pageList(authFunctionQO);
         return Response.success(pageInfo);
     }

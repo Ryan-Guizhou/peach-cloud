@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.auth.group.RouterGroup;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +51,7 @@ public class RouterController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询路由信息")
-    public Response pageList(@RequestBody RouterQO routerQO) {
+    public Response pageList(@Valid @RequestBody RouterQO routerQO) {
         PageInfo<RouterVO> pageInfo = routerService.pageList(routerQO);
         return Response.success(pageInfo);
     }

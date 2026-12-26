@@ -11,15 +11,12 @@ import com.peach.auth.service.support.UserSensitiveFieldSupport;
 import com.peach.auth.dao.UserAvatarHistoryDao;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dto.UserProfileUpdateDTO;
-import com.peach.auth.entity.UserAvatarHistoryDO;
 import com.peach.auth.qo.UserQO;
 import com.peach.auth.service.IUserProfileService;
 import com.peach.auth.vo.AvatarHistoryVO;
 import com.peach.auth.vo.UserProfileVO;
 import com.peach.auth.vo.UserVO;
-import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.response.Response;
-import com.peach.common.util.DateUtil;
 import com.peach.common.util.StringUtil;
 import com.peach.fileservice.openfeign.FileFeignClient;
 import com.peach.fileservice.vo.FileDownloadUrlVO;
@@ -29,13 +26,11 @@ import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -56,10 +51,6 @@ public class UserProfileServiceImpl implements IUserProfileService {
      */
     private static final long MAX_AVATAR_SIZE = 5L * 1024L * 1024L;
     /**
-     * 保留的历史头像数量。
-     */
-    private static final int MAX_AVATAR_HISTORY = 10;
-    /**
      * 头像文件的业务类型。
      */
     private static final String AVATAR_BIZ_TYPE = "USER_AVATAR";
@@ -74,6 +65,8 @@ public class UserProfileServiceImpl implements IUserProfileService {
     private static final String USER_PROFILE_LOCK = "USER_PROFILE";
 
     private final UserDao userDao;
+
+    private final UserProfileWriter writer;
 
     private final UserAvatarHistoryDao userAvatarHistoryDao;
 
@@ -115,98 +108,42 @@ public class UserProfileServiceImpl implements IUserProfileService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public UserProfileVO updateCurrentProfile(UserProfileUpdateDTO updateDTO) {
         String userId = AdminScope.actor().getUserId();
         return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
             String userName = normalizeRequired(updateDTO.getUserName(), "User name must not be blank");
             String mobilePhone = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getMobilePhone()));
             String email = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getEmail()));
-            int affected = userDao.updateProfileBasic(userId, userName, mobilePhone, email, DateUtil.nowTime(), userId);
-            if (affected != 1) {
-                throw new IllegalStateException("Profile update failed");
-            }
+            writer.updateBasic(userId, userName, mobilePhone, email);
             putProfileCacheField(userId, SatokenConstant.USER_PROFILE_FIELD_USER_NAME, Objects.requireNonNull(userName));
             return getCurrentProfile();
         });
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public AvatarHistoryVO uploadAvatar(MultipartFile file) {
         validateAvatar(file);
         String userId = AdminScope.actor().getUserId();
-        FileUploadVO uploaded = requireData(fileFeignClient.upload(file, AVATAR_BIZ_TYPE, userId,
-                AVATAR_BIZ_TAG, file.getOriginalFilename(), file.getContentType(), "用户头像", null),
-                FileUploadVO.class, "Avatar upload failed");
-        if (StringUtil.isBlank(uploaded.getFileId())) {
-            throw new IllegalStateException("Avatar upload result is missing a file id");
-        }
-
-        try {
-            return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
-                List<AvatarHistoryVO> existing = userAvatarHistoryDao.selectActiveByUserId(userId);
-                String now = DateUtil.nowTime();
-                for (int index = 0; index < existing.size(); index++) {
-                    AvatarHistoryVO item = existing.get(index);
-                    userAvatarHistoryDao.updateOrder(item.getAvatarHistoryId(), userId, index + 2, 0, now, userId);
-                }
-
-                UserAvatarHistoryDO historyDO = new UserAvatarHistoryDO();
-                historyDO.setAvatarHistoryId(UniqueIdFacade.nextId());
-                historyDO.setUserId(userId);
-                historyDO.setFileId(uploaded.getFileId());
-                historyDO.setSortNo(1);
-                historyDO.setIsCurrent(1);
-                historyDO.setIsDelete(0);
-                historyDO.fillCreateTime(userId);
-                userAvatarHistoryDao.insert(historyDO);
-
-                if (existing.size() >= MAX_AVATAR_HISTORY) {
-                    List<AvatarHistoryVO> overflow = existing.subList(MAX_AVATAR_HISTORY - 1, existing.size());
-                    markOverflowDeleted(userId, overflow, now);
-                }
-                return requireCurrent(loadAvatarHistory(userId));
-            });
-        } catch (RuntimeException exception) {
-            safeDeleteFile(uploaded.getFileId());
-            throw exception;
-        }
+        return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
+            FileUploadVO uploaded = requireData(fileFeignClient.upload(file, AVATAR_BIZ_TYPE, userId,
+                    AVATAR_BIZ_TAG, file.getOriginalFilename(), file.getContentType(), "用户头像", null),
+                    FileUploadVO.class, "Avatar upload failed");
+            if (StringUtil.isBlank(uploaded.getFileId())) {
+                throw new IllegalStateException("Avatar upload result is missing a file id");
+            }
+            writer.appendAvatar(userId, uploaded.getFileId(), this::safeDeleteFile);
+            return requireCurrent(loadAvatarHistory(userId));
+        });
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public AvatarHistoryVO selectAvatar(String avatarHistoryId) {
         if (StringUtil.isBlank(avatarHistoryId)) {
             throw new IllegalArgumentException("Avatar history id must not be blank");
         }
         String userId = AdminScope.actor().getUserId();
         return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
-            List<AvatarHistoryVO> history = userAvatarHistoryDao.selectActiveByUserId(userId);
-            AvatarHistoryVO selected = null;
-            for (AvatarHistoryVO item : history) {
-                if (avatarHistoryId.equals(item.getAvatarHistoryId())) {
-                    selected = item;
-                    break;
-                }
-            }
-            if (selected == null) {
-                throw new IllegalArgumentException("Avatar history does not exist or does not belong to the current user");
-            }
-
-            List<AvatarHistoryVO> reordered = new ArrayList<>();
-            reordered.add(selected);
-            for (AvatarHistoryVO item : history) {
-                if (!avatarHistoryId.equals(item.getAvatarHistoryId())) {
-                    reordered.add(item);
-                }
-            }
-            String now = DateUtil.nowTime();
-            for (int index = 0; index < reordered.size(); index++) {
-                AvatarHistoryVO item = reordered.get(index);
-                userAvatarHistoryDao.updateOrder(item.getAvatarHistoryId(), userId, index + 1,
-                        index == 0 ? 1 : 0, now, userId);
-            }
+            writer.selectAvatar(userId, avatarHistoryId);
             return requireCurrent(loadAvatarHistory(userId));
         });
     }
@@ -257,19 +194,8 @@ public class UserProfileServiceImpl implements IUserProfileService {
                     FileDownloadUrlVO.class, "Failed to get the avatar address");
             return result.getUrl();
         } catch (RuntimeException exception) {
-            log.warn("Failed to resolve temporary avatar URL, fileId={}", fileId);
+            log.warn("Failed to resolve temporary avatar URL, fileId={}, errorType={}", fileId, exception.getClass().getSimpleName());
             return null;
-        }
-    }
-
-    private void markOverflowDeleted(String userId, List<AvatarHistoryVO> overflow, String now) {
-        List<String> historyIds = new ArrayList<>();
-        for (AvatarHistoryVO item : overflow) {
-            historyIds.add(item.getAvatarHistoryId());
-        }
-        userAvatarHistoryDao.markDeleted(historyIds, userId, now, userId);
-        for (AvatarHistoryVO item : overflow) {
-            safeDeleteFile(item.getFileId());
         }
     }
 
@@ -280,7 +206,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
                 log.warn("Avatar file cleanup was not successful, fileId={}", fileId);
             }
         } catch (RuntimeException exception) {
-            log.warn("Avatar file cleanup failed, fileId={}", fileId);
+            log.warn("Avatar file cleanup failed, fileId={}, errorType={}", fileId, exception.getClass().getSimpleName());
         }
     }
 

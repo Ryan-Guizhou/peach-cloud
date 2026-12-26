@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -45,7 +46,7 @@ public class UserController {
 
     @Operation(summary = "查询用户列表")
     @PostMapping("/pageList")
-    public Response pageList(@RequestBody UserQO userQO) {
+    public Response pageList(@Valid @RequestBody UserQO userQO) {
         PageInfo<UserVO> pageInfo = userService.pageList(userQO);
         return Response.success(pageInfo);
     }

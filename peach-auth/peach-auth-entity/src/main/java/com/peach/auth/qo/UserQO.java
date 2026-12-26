@@ -2,7 +2,7 @@ package com.peach.auth.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,7 +20,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "用户查询参数")
-public class UserQO extends PeachEntity implements Serializable {
+public class UserQO extends PageQuery implements Serializable {
 
     @Schema(description = "查询机构，由服务端当前上下文覆盖")
     private String orgId;
@@ -33,6 +33,9 @@ public class UserQO extends PeachEntity implements Serializable {
 
     @Schema(description = "用户名")
     private String username;
+
+    @Schema(description = "用户账号")
+    private String userCode;
 
     @Schema(description = "手机号")
     private String phone;

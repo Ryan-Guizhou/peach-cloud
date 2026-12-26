@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -45,7 +46,7 @@ public class MenuController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询菜单")
-    public Response pageList(@RequestBody MenuQO menuQO) {
+    public Response pageList(@Valid @RequestBody MenuQO menuQO) {
         PageInfo<MenuVO> pageInfo = menuService.pageList(menuQO);
         return Response.success(pageInfo);
     }

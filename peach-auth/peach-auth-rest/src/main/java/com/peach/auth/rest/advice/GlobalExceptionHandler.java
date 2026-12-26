@@ -9,6 +9,8 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.core.annotation.Order;
 import org.springframework.validation.BindException;
 import org.springframework.validation.BindingResult;
@@ -23,7 +25,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 /**
- * 认证服务统一异常处理，把校验失败和业务异常转成英文提示。
+ * 认证服务统一异常处理，把校验失败和业务异常转换为可本地化响应。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -45,7 +47,7 @@ public class GlobalExceptionHandler {
         String code = StringUtil.isNotBlank(exception.getCode())
                 ? exception.getCode() : StatusEnum.BUSINESS_FAIL_CODE.getCode();
         String message = resolveMessage(exception.getMsg(), exception.getMessage(), "Business processing failed");
-        log.warn("Auth business exception handled, code={}, message={}", code, message);
+        log.warn("Auth business exception handled, code={}", code);
         return Response.businessResponse(code, message);
     }
 
@@ -58,12 +60,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(LockException.class)
     public Response handleLockException(LockException exception) {
         String message = resolveMessage(exception.getMessage(), "Too many requests, try again later");
-        log.warn("Auth lock exception handled, message={}", message);
+        log.warn("Auth lock exception handled, errorType={}", exception.getClass().getSimpleName());
         return Response.businessResponse(StatusEnum.TOO_MANY_REQUESTS.getCode(), message);
     }
 
     /**
-     * 返回字段校验的第一条英文提示。
+     * 返回字段校验的第一条校验提示。
      *
      * @param exception 请求体绑定异常
      * @return 参数错误响应
@@ -74,12 +76,12 @@ public class GlobalExceptionHandler {
                 ? methodArgumentNotValidException.getBindingResult()
                 : ((BindException) exception).getBindingResult();
         String message = resolveBindingMessage(bindingResult);
-        log.warn("Auth bind exception handled, message={}", message);
+        log.warn("Auth bind exception handled, errorType={}", exception.getClass().getSimpleName());
         return Response.paramError(message);
     }
 
     /**
-     * 返回方法参数约束的第一条英文提示。
+     * 返回方法参数约束的第一条校验提示。
      *
      * @param exception 约束违反异常
      * @return 参数错误响应
@@ -91,7 +93,7 @@ public class GlobalExceptionHandler {
                 .filter(StringUtil::isNotBlank)
                 .findFirst()
                 .orElse("Invalid request parameters");
-        log.warn("Auth constraint violation handled, message={}", message);
+        log.warn("Auth constraint violation handled, errorType={}", exception.getClass().getSimpleName());
         return Response.paramError(message);
     }
 
@@ -105,7 +107,7 @@ public class GlobalExceptionHandler {
     public Response handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException exception) {
         String message = StringUtil.isNotBlank(exception.getName())
                 ? exception.getName() + " has an invalid type" : "Request parameter type is invalid";
-        log.warn("Auth argument type mismatch handled, message={}", message);
+        log.warn("Auth argument type mismatch handled, errorType={}", exception.getClass().getSimpleName());
         return Response.paramError(message);
     }
 
@@ -118,8 +120,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public Response handleMissingServletRequestParameterException(MissingServletRequestParameterException exception) {
         String message = exception.getParameterName() + " must not be blank";
-        log.warn("Auth missing request parameter handled, message={}", message);
+        log.warn("Auth missing request parameter handled, errorType={}", exception.getClass().getSimpleName());
         return Response.paramError(message);
+    }
+
+    @ExceptionHandler({HttpMessageNotReadableException.class, MaxUploadSizeExceededException.class})
+    public Response handleRequestBody(Exception exception) {
+        log.warn("Request body rejected, errorType={}", exception.getClass().getSimpleName());
+        return Response.paramError(exception instanceof MaxUploadSizeExceededException
+                ? "validation.request.size" : "validation.request.format");
     }
 
     /**
@@ -131,7 +140,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public Response handleIllegalArgumentException(IllegalArgumentException exception) {
         String message = resolveMessage(exception.getMessage(), "Invalid request parameters");
-        log.warn("Auth illegal argument handled, message={}", message);
+        log.warn("Auth illegal argument handled, errorType={}", exception.getClass().getSimpleName());
         return Response.paramError(message);
     }
 
@@ -143,7 +152,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public Response handleHttpRequestMethodNotSupportedException(HttpRequestMethodNotSupportedException exception) {
-        log.warn("Auth request method not supported, method={}", exception.getMethod());
+        log.warn("Auth request method not supported, errorType={}", exception.getClass().getSimpleName());
         return Response.fail(StatusEnum.NOT_SUPPORTED).setMsg("Request method is not supported");
     }
 
@@ -155,7 +164,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public Response handleHttpMediaTypeNotSupportedException(HttpMediaTypeNotSupportedException exception) {
-        log.warn("Auth media type not supported, contentType={}", exception.getContentType());
+        log.warn("Auth media type not supported, errorType={}", exception.getClass().getSimpleName());
         return Response.fail(StatusEnum.UNSUPPORTED_MEDIA_TYPE).setMsg("Unsupported media type");
     }
 
@@ -167,7 +176,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(NoHandlerFoundException.class)
     public Response handleNoHandlerFoundException(NoHandlerFoundException exception) {
-        log.warn("Auth request path not found, path={}", exception.getRequestURL());
+        log.warn("Auth request path not found, errorType={}", exception.getClass().getSimpleName());
         return Response.fail(StatusEnum.NOT_FOUND).setMsg("Request path does not exist");
     }
 
@@ -202,6 +211,9 @@ public class GlobalExceptionHandler {
      */
     private String resolveBindingMessage(BindingResult bindingResult) {
         FieldError fieldError = bindingResult.getFieldError();
+        if (fieldError != null && fieldError.isBindingFailure()) {
+            return "validation.request.format";
+        }
 
         if (fieldError != null && StringUtil.isNotBlank(fieldError.getDefaultMessage())) {
             return fieldError.getDefaultMessage();

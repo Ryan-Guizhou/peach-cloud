@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -51,7 +52,7 @@ public class FunctionController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询功能")
-    public Response pageList(@RequestBody FunctionQO functionQO) {
+    public Response pageList(@Valid @RequestBody FunctionQO functionQO) {
         PageInfo<FunctionVO> pageInfo = functionService.pageList(functionQO);
         return Response.success(pageInfo);
     }

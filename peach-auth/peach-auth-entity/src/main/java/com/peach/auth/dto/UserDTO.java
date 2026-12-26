@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 
@@ -96,6 +97,7 @@ public class UserDTO implements Serializable {
 
     @Schema(description = "邮箱")
     @Size(max = 100, message = "Email must not exceed 100 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Email(message = "Email format is invalid", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String email;
 
     @Schema(description = "默认机构ID")

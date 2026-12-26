@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -44,7 +45,7 @@ public class OrganizationController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询机构")
-    public Response pageList(@RequestBody OrganizationQO organizationQO) {
+    public Response pageList(@Valid @RequestBody OrganizationQO organizationQO) {
         PageInfo<OrganizationVO> pageInfo = organizationService.pageList(organizationQO);
         return Response.success(pageInfo);
     }

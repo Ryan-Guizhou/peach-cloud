@@ -485,6 +485,9 @@
             <if test="phone != null and phone != ''">
                 AND MOBILE_PHONE = #{phone,jdbcType=VARCHAR}
             </if>
+            <if test="userCode != null and userCode != ''">
+                AND USER_CODE = #{userCode,jdbcType=VARCHAR}
+            </if>
             <if test="username != null and username != ''">
                 AND USER_NAME = #{username,jdbcType=VARCHAR}
             </if>

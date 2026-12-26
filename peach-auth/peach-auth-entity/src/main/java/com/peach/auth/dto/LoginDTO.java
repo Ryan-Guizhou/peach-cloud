@@ -26,7 +26,7 @@ public class LoginDTO implements Serializable {
 
     @Schema(description = "用户名，可以是手机号、邮箱、账号")
     @NotBlank(message = "Username must not be blank", groups = {LoginGroup.Login.class})
-    @Size(min = 5, max = 20, message = "Username length must be 5-20 characters")
+    @Size(max = 100, message = "validation.field.length", groups = LoginGroup.Login.class)
     private String username;
 
     @Schema(description = "密码")
@@ -35,6 +35,7 @@ public class LoginDTO implements Serializable {
     private String password;
 
     @Schema(description = "机构ID")
+    @Size(max = 32, message = "validation.field.length", groups = LoginGroup.Login.class)
     private String orgId;
 
     @Schema(description = "滑块验证码二次校验凭证，启用验证码时须先通过 /auth/checkCaptcha 获取")

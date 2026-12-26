@@ -1,6 +1,7 @@
 package com.peach.log.util;
 
 import com.peach.common.response.Response;
+import com.peach.common.response.StatusEnum;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
 import com.peach.log.annoation.UserOperLog;
@@ -92,7 +93,7 @@ public final class TransferUtil {
         record.setExecutionTime(Math.max(0, elapsed));
         boolean successful = failure == null && (!(result instanceof Response response) || response.isSuccess());
         record.setIsSuccess(successful ? "Y" : "N");
-        record.setErrorMsg(successful ? null : failure == null ? "Business processing failed" : failure.getClass().getSimpleName());
+        record.setErrorMsg(successful ? null : failureReason(result, failure));
 
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
             var request = attributes.getRequest();
@@ -102,6 +103,33 @@ public final class TransferUtil {
             record.setPublicIp(bound(request.getRemoteAddr(), 50));
         }
         return record;
+    }
+
+    /**
+     * 审计仅记录异常类型或标准状态，不保存可能包含敏感信息的原始消息。
+     */
+    private static String failureReason(Object result, Throwable failure) {
+        if (failure instanceof IllegalArgumentException invalid) {
+            String key = invalid.getMessage();
+            if (key != null && key.startsWith("validation.file.")) {
+                return "UPLOAD_REJECTED";
+            }
+            if (key != null && key.startsWith("validation.storage.")) {
+                return "STORAGE_REJECTED";
+            }
+            return StatusEnum.PARAM_ERROR.name();
+        }
+        if (failure != null) {
+            return failure.getClass().getSimpleName();
+        }
+        if (result instanceof Response response) {
+            for (StatusEnum status : StatusEnum.values()) {
+                if (status != StatusEnum.SUCCESS && status.getCode().equals(response.getCode())) {
+                    return status.name();
+                }
+            }
+        }
+        return StatusEnum.BUSINESS_FAIL_CODE.name();
     }
 
     private static String bound(String value, int length) {

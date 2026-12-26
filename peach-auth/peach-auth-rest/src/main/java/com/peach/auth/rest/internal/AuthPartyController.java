@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.auth.dto.UserRoleAuthDTO;
 import com.peach.log.enums.UserLogEnum;
@@ -35,7 +36,7 @@ public class AuthPartyController {
 
     @PostMapping("/listUserRoles")
     @Operation(summary = "查询用户已绑定角色")
-    public Response listUserRoles(@RequestBody AuthPartyQO authPartyQO) {
+    public Response listUserRoles(@Valid @RequestBody AuthPartyQO authPartyQO) {
         return Response.success(authPartyService.listUserRoles(authPartyQO));
     }
 

@@ -2,7 +2,7 @@ package com.peach.auth.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,7 +19,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "路由查询参数")
-public class RouterQO extends PeachEntity implements Serializable {
+public class RouterQO extends PageQuery implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 8864374824970631691L;

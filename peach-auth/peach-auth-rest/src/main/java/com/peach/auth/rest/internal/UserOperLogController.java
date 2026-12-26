@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import com.github.pagehelper.PageInfo;
@@ -35,7 +36,7 @@ public class UserOperLogController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询操作日志")
-    public Response pageList(@RequestBody UserOperLogQO userOperLogQO) {
+    public Response pageList(@Valid @RequestBody UserOperLogQO userOperLogQO) {
         PageInfo<UserOperLogVO> pageInfo = userOperLogService.pageList(userOperLogQO);
         return Response.success(pageInfo);
     }

@@ -92,6 +92,7 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
         userOperLogDO.setOptTypeCode(userOperLogQO.getOptTypeCode());
         userOperLogDO.setModuleCode(userOperLogQO.getModuleCode());
         userOperLogDO.setCreatorCode(userOperLogQO.getCreatorCode());
+        userOperLogDO.setCreatorName(userOperLogQO.getCreatorName());
         userOperLogDO.setOptLevel(userOperLogQO.getOptLevel());
         userOperLogDO.setIsSuccess(userOperLogQO.getIsSuccess());
         userOperLogDO.setRequestUri(userOperLogQO.getRequestUri());

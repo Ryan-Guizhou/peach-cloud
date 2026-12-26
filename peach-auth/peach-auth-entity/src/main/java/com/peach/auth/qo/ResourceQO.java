@@ -2,7 +2,8 @@ package com.peach.auth.qo;
 
 import java.io.Serial;
 
-import com.peach.common.PeachEntity;
+import com.peach.common.PageQuery;
+import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -19,7 +20,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "资源查询参数")
-public class ResourceQO extends PeachEntity implements Serializable {
+public class ResourceQO extends PageQuery implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 7671598811405720084L;
@@ -37,5 +38,6 @@ public class ResourceQO extends PeachEntity implements Serializable {
     private String resourceCode;
 
     @Schema(description = "资源编码或名称关键字")
+    @Size(max = 256, message = "validation.keyword.length")
     private String keyword;
 }

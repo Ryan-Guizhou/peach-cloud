@@ -232,6 +232,7 @@
         <where>
             <include refid="allColumnCond" />
         </where>
+        ORDER BY OPERAT_TIME DESC, LOG_ID DESC
     </select>
 
     <select id="count" parameterType="com.peach.auth.entity.AuthLogDO" resultType="java.lang.Integer">

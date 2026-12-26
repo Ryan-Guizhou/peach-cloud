@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import com.github.pagehelper.PageInfo;
@@ -35,7 +36,7 @@ public class AuthLogController {
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询授权日志")
-    public Response pageList(@RequestBody AuthLogQO authLogQO) {
+    public Response pageList(@Valid @RequestBody AuthLogQO authLogQO) {
         PageInfo<AuthLogVO> pageInfo = authLogService.pageList(authLogQO);
         return Response.success(pageInfo);
     }
