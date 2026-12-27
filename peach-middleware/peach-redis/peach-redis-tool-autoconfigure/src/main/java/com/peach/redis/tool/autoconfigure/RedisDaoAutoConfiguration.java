@@ -2,6 +2,7 @@ package com.peach.redis.tool.autoconfigure;
 
 import com.peach.redis.tool.RedisDao;
 import com.peach.redis.tool.RedisDaoImpl;
+import com.peach.redis.tool.RedisTextDao;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -12,6 +13,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
  * 在 Redis 底座之后装配默认 RedisDao，并绑定工具扫描配置。
@@ -28,6 +30,13 @@ import org.springframework.data.redis.core.RedisTemplate;
 @EnableConfigurationProperties(RedisToolProperties.class)
 @AutoConfigureAfter(name = "com.peach.redis.autoconfigure.PeachRedisAutoConfiguration")
 public class RedisDaoAutoConfiguration {
+
+    @Bean
+    @ConditionalOnBean(StringRedisTemplate.class)
+    @ConditionalOnMissingBean(RedisTextDao.class)
+    public RedisTextDao redisTextDao(StringRedisTemplate template) {
+        return new RedisTextDao(template);
+    }
 
     @Bean
     @ConditionalOnBean(RedisTemplate.class)
