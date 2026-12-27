@@ -24,21 +24,18 @@ import java.util.List;
 @Schema(description = "业务服务调度 Handler 注册请求")
 public class HandlerRegistrationDTO {
 
-    /** 业务应用名称。 */
-    @NotBlank
-    @Size(max = 128)
+    @NotBlank(message = "validation.field.required")
+    @Size(max = 128, message = "validation.field.length")
     @Schema(description = "业务应用名称")
     private String applicationName;
 
-    /** 当前业务服务实例标识。 */
-    @NotBlank
-    @Size(max = 160)
+    @NotBlank(message = "validation.field.required")
+    @Size(max = 160, message = "validation.field.length")
     @Schema(description = "当前业务服务实例标识")
     private String instanceId;
 
-    /** 当前实例支持的 Handler 列表。 */
     @Valid
-    @NotEmpty
+    @NotEmpty(message = "validation.field.required")
     @Schema(description = "当前实例支持的 Handler 列表")
     private List<Item> handlers = new ArrayList<Item>();
 
@@ -56,14 +53,12 @@ public class HandlerRegistrationDTO {
         @Valid
         private SchedulerJobSaveDTO task;
 
-        /** Handler 名称。 */
-        @NotBlank
-        @Size(max = 128)
+        @NotBlank(message = "validation.field.required")
+        @Size(max = 128, message = "validation.field.length")
         @Schema(description = "Handler 名称")
         private String handlerName;
 
-        /** Handler 说明。 */
-        @Size(max = 500)
+        @Size(max = 500, message = "validation.field.length")
         @Schema(description = "Handler 说明")
         private String description;
     }

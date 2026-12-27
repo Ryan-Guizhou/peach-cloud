@@ -17,9 +17,8 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "调度执行实例租约抢占请求")
 public class ExecutionClaimDTO {
 
-    /** 执行器实例唯一标识。 */
-    @NotBlank
-    @Size(max = 160)
+    @NotBlank(message = "validation.field.required")
+    @Size(max = 160, message = "validation.field.length")
     @Schema(description = "执行器实例唯一标识")
     private String executorInstance;
 }

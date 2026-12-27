@@ -1,21 +1,20 @@
 package com.peach.fileservice.rest.external;
 
-import lombok.RequiredArgsConstructor;
-
-import io.swagger.v3.oas.annotations.tags.Tag;
 import com.peach.common.response.Response;
 import com.peach.fileservice.common.FileApiConstant;
 import com.peach.fileservice.dto.FileExternalUploadDTO;
 import com.peach.fileservice.service.IFileDomainService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -55,19 +54,19 @@ public class FileExternalController {
 
     @GetMapping(FileApiConstant.EXTERNAL_FILE_ID)
     @Operation(summary = "查询外部文件详情")
-    public Response detail(@NotBlank @PathVariable("fileId") String fileId) {
+    public Response detail(@NotBlank(message = "validation.field.required") @PathVariable("fileId") String fileId) {
         return Response.success(fileDomainService.selectExternalByFileId(fileId));
     }
 
     @GetMapping(FileApiConstant.EXTERNAL_FILE_URL)
     @Operation(summary = "获取外部文件下载地址")
-    public Response url(@NotBlank @PathVariable("fileId") String fileId) {
+    public Response url(@NotBlank(message = "validation.field.required") @PathVariable("fileId") String fileId) {
         return Response.success(fileDomainService.getDownloadUrl(fileId));
     }
 
     @DeleteMapping(FileApiConstant.EXTERNAL_FILE_ID)
     @Operation(summary = "删除外部文件")
-    public Response delete(@NotBlank @PathVariable("fileId") String fileId) {
+    public Response delete(@NotBlank(message = "validation.field.required") @PathVariable("fileId") String fileId) {
         fileDomainService.logicalDelete(fileId);
         return Response.success();
     }

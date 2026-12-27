@@ -1,16 +1,14 @@
 package com.peach.auth.dto;
 
-import java.io.Serial;
-
 import com.peach.common.PeachGroup;
-
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Max;
+import java.io.Serial;
 import java.io.Serializable;
 
 
@@ -54,7 +52,7 @@ public class ResourceDTO implements Serializable {
 
 
     @Schema(description = "是否删除")
-    @Min(value = 0, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
-    @Max(value = 1, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Min(value = 0, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Max(value = 1, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private Integer isDelete;
 }

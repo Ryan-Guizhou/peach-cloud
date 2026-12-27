@@ -1,20 +1,19 @@
 package com.peach.auth.rest.internal;
 
-import lombok.RequiredArgsConstructor;
-
-import lombok.extern.slf4j.Slf4j;
 import com.peach.auth.dto.UserProfileUpdateDTO;
 import com.peach.auth.service.IUserProfileService;
 import com.peach.common.response.Response;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.validation.annotation.Validated;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -58,7 +57,7 @@ public class UserProfileController {
 
     @PostMapping("/avatar/{avatarHistoryId}/select")
     @Operation(summary = "选择历史头像并置顶")
-    public Response selectAvatar(@NotBlank @PathVariable("avatarHistoryId") String avatarHistoryId) {
+    public Response selectAvatar(@NotBlank(message = "validation.field.required") @PathVariable("avatarHistoryId") String avatarHistoryId) {
         return Response.success(userProfileService.selectAvatar(avatarHistoryId));
     }
 }
