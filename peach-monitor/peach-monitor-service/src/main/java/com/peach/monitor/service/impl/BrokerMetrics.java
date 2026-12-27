@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * 复用只读管理客户端，按需读取主节点运行统计。
@@ -26,8 +27,28 @@ final class BrokerMetrics {
 
     private final Environment environment;
     private DefaultMQAdminExt client;
+    private final ReentrantLock lock = new ReentrantLock();
 
-    synchronized Map<String, Object> read() {
+    /**
+     * 读取当前 Broker 运行统计，客户端生命周期由同一把锁保护。
+     *
+     * @return 监控快照
+     */
+    Map<String, Object> read() {
+        lock.lock();
+        try {
+            return readLocked();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * 在已持锁的前提下访问管理客户端。
+     *
+     * @return 监控快照
+     */
+    private Map<String, Object> readLocked() {
         String address = environment.getProperty("rocketmq.name-server", environment.getProperty("ROCKETMQ_NAME_SERVER", ""));
         if (address.isBlank()) {
             return Map.of("status", "not_configured");
@@ -100,10 +121,18 @@ final class BrokerMetrics {
     }
 
     @PreDestroy
-    synchronized void close() {
-        if (client != null) {
-            client.shutdown();
-            client = null;
+    /**
+     * 关闭管理客户端并释放连接。
+     */
+    void close() {
+        lock.lock();
+        try {
+            if (client != null) {
+                client.shutdown();
+                client = null;
+            }
+        } finally {
+            lock.unlock();
         }
     }
 }

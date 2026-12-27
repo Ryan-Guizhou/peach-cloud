@@ -119,6 +119,20 @@
         WHERE p.NOTICE_ID = #{noticeId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
           AND COALESCE(p.IS_DELETE, 0) = 0 ORDER BY p.VERSION DESC LIMIT 1
     </select>
+    <select id="selectLatestByNoticeIds" resultType="com.peach.setting.vo.NoticePublicationVO">
+        SELECT <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
+        INNER JOIN (
+            SELECT NOTICE_ID, MAX(VERSION) AS VERSION
+            FROM PEACH_NOTICE_PUBLICATION
+            WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+              AND NOTICE_ID IN
+            <foreach collection="noticeIds" item="noticeId" open="(" separator="," close=")">
+                #{noticeId,jdbcType=VARCHAR}
+            </foreach>
+            GROUP BY NOTICE_ID
+        ) latest ON latest.NOTICE_ID = p.NOTICE_ID AND latest.VERSION = p.VERSION
+        WHERE p.ORG_ID = #{orgId,jdbcType=VARCHAR} AND COALESCE(p.IS_DELETE, 0) = 0
+    </select>
     <select id="selectInbox" resultType="com.peach.setting.vo.NoticePublicationVO">
         SELECT <include refid="allColumnAlias"/>, r.READ_TIME as readTime
         FROM PEACH_NOTICE_PUBLICATION p JOIN PEACH_NOTICE_RECIPIENT r ON r.PUBLICATION_ID = p.ID

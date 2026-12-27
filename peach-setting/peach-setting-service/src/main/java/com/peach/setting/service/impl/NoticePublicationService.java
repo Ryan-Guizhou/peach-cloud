@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 公告受众快照、版本生命周期和机构内幂等阅读。
@@ -71,10 +72,31 @@ public class NoticePublicationService {
 
     /** 给管理卡片补齐最新版本的阅读进度。 */
     public void fillStatistics(NoticeVO notice) {
-        var latest = dao.selectLatest(notice.getId(), AuditContext.requireOrgId());
-        if (latest != null) {
-            notice.setRecipientCount(latest.getRecipientCount());
-            notice.setReadCount(Math.toIntExact(latest.getReadCount()));
+        fillStatistics(List.of(notice));
+    }
+
+    /**
+     * 按页批量补齐最新发布统计。
+     *
+     * @param notices 当前页公告
+     */
+    public void fillStatistics(List<NoticeVO> notices) {
+        if (notices == null || notices.isEmpty()) {
+            return;
+        }
+        List<String> noticeIds = notices.stream().map(NoticeVO::getId).filter(id -> id != null && !id.isBlank()).toList();
+        if (noticeIds.isEmpty()) {
+            return;
+        }
+        Map<String, NoticePublicationVO> latestByNotice = dao.selectLatestByNoticeIds(noticeIds, AuditContext.requireOrgId())
+                .stream()
+                .collect(Collectors.toMap(NoticePublicationVO::getNoticeId, item -> item, (left, right) -> left));
+        for (NoticeVO notice : notices) {
+            NoticePublicationVO latest = latestByNotice.get(notice.getId());
+            if (latest != null) {
+                notice.setRecipientCount(latest.getRecipientCount());
+                notice.setReadCount(Math.toIntExact(latest.getReadCount()));
+            }
         }
     }
 

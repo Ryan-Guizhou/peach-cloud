@@ -160,7 +160,8 @@ class PlatformSettingsDatabaseTest {
             record.setReadTime("changed-after-delete");
             noticeReads.updateById(record);
             noticeReads.update(record);
-            var historical = noticeReads.selectByNoticeCodeAndUserId(record.getNoticeCode(), record.getReadUserId());
+            var historical = noticeReads.selectByNoticeCodeAndUserId(
+                    record.getOrgId(), record.getNoticeCode(), record.getReadUserId());
             assertThat(historical).isNotNull();
             assertThat(historical.getIsDelete()).isEqualTo(1);
             assertThat(historical.getReadTime()).isEqualTo("2026-12-13 00:00:00");

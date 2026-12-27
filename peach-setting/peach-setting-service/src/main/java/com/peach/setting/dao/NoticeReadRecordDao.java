@@ -30,9 +30,11 @@ public interface NoticeReadRecordDao extends PeachDao<NoticeReadRecordDO, Notice
     /**
      * 探测旧阅读队列的唯一记录，包括已删除行，防止重放消息重新创建已删除的历史。
      *
+     * @param orgId 公告所属机构
      * @param noticeCode  公告编码
      * @param readUserId  阅读用户ID
      * @return 公告已读记录视图对象，不存在时返回null
      */
-    NoticeReadRecordVO selectByNoticeCodeAndUserId(@Param("noticeCode") String noticeCode, @Param("readUserId") String readUserId);
+    NoticeReadRecordVO selectByNoticeCodeAndUserId(@Param("orgId") String orgId,
+            @Param("noticeCode") String noticeCode, @Param("readUserId") String readUserId);
 }

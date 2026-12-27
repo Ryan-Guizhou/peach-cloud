@@ -46,6 +46,15 @@
         WHERE ID = #{id}
     </select>
 
+    <select id="selectByIds" resultMap="JobMap">
+        SELECT <include refid="columns" />
+        FROM PEACH_SCHEDULER_JOB
+        WHERE ID IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
     <select id="selectByCode" resultMap="JobMap">
         SELECT <include refid="columns" />
         FROM PEACH_SCHEDULER_JOB

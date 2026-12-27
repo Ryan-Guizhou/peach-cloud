@@ -36,6 +36,14 @@ public interface MultiMessageDao extends PeachDao<MultiMessageDO, MulitMessageVO
     List<MulitMessageVO> selectByMessageKey(@Param("messageKey") String messageKey);
 
     /**
+     * 按消息Key批量查询启用文案，供公告列表一次补齐标题和正文。
+     *
+     * @param messageKeys 消息Key集合
+     * @return 多语言消息视图对象列表
+     */
+    List<MulitMessageVO> selectByMessageKeys(@Param("messageKeys") List<String> messageKeys);
+
+    /**
      * 查询公共语言包资源，排除公告正文等独立内容。
      * @return 当前可发布的启用资源，最多返回上限加一条以便检测超限
      */

@@ -42,10 +42,11 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
      *
      * <p>用于判断文件对象是否仍被使用，决定是否物理删除存储对象。</p>
      *
+     * @param orgId 机构ID
      * @param objectId 文件对象ID
      * @return 活跃引用数量
      */
-    int countActiveByObjectId(@Param("objectId") String objectId);
+    int countActiveByObjectId(@Param("orgId") String orgId, @Param("objectId") String objectId);
 
     /**
      * 逻辑删除文件记录

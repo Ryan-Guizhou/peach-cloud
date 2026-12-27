@@ -28,6 +28,14 @@ public interface SchedulerJobDao extends PeachDao<SchedulerJobDO, SchedulerJobDO
     SchedulerJobDO selectById(@Param("id") String id);
 
     /**
+     * 按主键批量查询任务定义，供恢复任务一次加载。
+     *
+     * @param ids 任务主键集合
+     * @return 任务定义列表
+     */
+    List<SchedulerJobDO> selectByIds(@Param("ids") List<String> ids);
+
+    /**
      * 根据稳定任务编码查询任务定义。
      *
      * @param jobCode 任务编码

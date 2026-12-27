@@ -435,7 +435,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
         fileRecordDao.logicalDelete(fileId, FileDomainConstant.FileStatus.DELETED, now, expireTime,
                 FileDomainConstant.LogicDelete.YES, now, currentOperator());
         fileObjectDao.decreaseRefCount(recordVO.getObjectId(), 1, now, currentOperator());
-        if (fileRecordDao.countActiveByObjectId(recordVO.getObjectId()) <= 0) {
+        if (fileRecordDao.countActiveByObjectId(recordVO.getOrgId(), recordVO.getObjectId()) <= 0) {
             fileObjectDao.updateStorageStatus(recordVO.getObjectId(), FileDomainConstant.StorageStatus.DELETE_PENDING,
                     FileDomainConstant.LogicDelete.NO, now, currentOperator());
         }
@@ -466,7 +466,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
     public void cleanupExpiredDeletedFiles() {
         List<FileRecordVO> records = fileRecordDao.selectExpiredDeletedRecords(DateUtil.nowTime());
         for (FileRecordVO recordVO : records) {
-            if (fileRecordDao.countActiveByObjectId(recordVO.getObjectId()) > 0) {
+            if (fileRecordDao.countActiveByObjectId(recordVO.getOrgId(), recordVO.getObjectId()) > 0) {
                 continue;
             }
             deletePhysicalObject(recordVO.getStorageProvider(), recordVO.getBucketName(), recordVO.getObjectKey());

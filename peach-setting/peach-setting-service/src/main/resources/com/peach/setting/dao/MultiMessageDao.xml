@@ -336,6 +336,17 @@
         WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1 AND MESSAGE_KEY = #{messageKey,jdbcType=VARCHAR}
         ORDER BY LOCALE ASC
     </select>
+    <select id="selectByMessageKeys" resultType="com.peach.setting.vo.MulitMessageVO">
+        SELECT
+        <include refid="allColumnAlias" />
+        FROM PEACH_MULTI_MESSAGE
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1
+          AND MESSAGE_KEY IN
+        <foreach collection="messageKeys" item="messageKey" open="(" separator="," close=")">
+            #{messageKey,jdbcType=VARCHAR}
+        </foreach>
+        ORDER BY MESSAGE_KEY ASC, LOCALE ASC
+    </select>
     <select id="selectPublishedResources" resultType="com.peach.setting.vo.MulitMessageVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_MULTI_MESSAGE
         WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1

@@ -6,7 +6,7 @@ JDBC 应用共享的 MySQL 初始化模块。Flyway V1 从 `src/main/resources/d
 
 ## 开发库启动
 
-已应用的 V1 资源保持不变。Flyway 依次执行 `V2__setting_catalog.sql` 增加业务参数和字典选项，执行 `V3__console_navigation.sql` 修正调度菜单层级并显示个人中心。`V4__dashboard.sql` 增加每日浏览量及独立的上报、本机构和全局接口授权。`V5__system_monitor.sql` 将系统监控移至一级菜单并保留原有授权。`V6__monitor_sections.sql` 将系统监控拆为六个二级菜单，沿用同一套授权。`V7__platform_translations.sql` 补齐前端、响应、通用、异常和校验五类文案，使新库无需额外手工脚本即可提供完整语言包。迁移后共有 32 个页面路由和 277 个有效资源。
+已应用的 V1 资源保持不变。Flyway 依次执行 `V2__setting_catalog.sql` 增加业务参数和字典选项，执行 `V3__console_navigation.sql` 修正调度菜单层级并显示个人中心。`V4__dashboard.sql` 增加每日浏览量及独立的上报、本机构和全局接口授权。`V5__system_monitor.sql` 将系统监控移至一级菜单并保留原有授权。`V6__monitor_sections.sql` 将系统监控拆为六个二级菜单，沿用同一套授权。`V7__platform_translations.sql` 补齐前端、响应、通用、异常和校验五类文案，使新库无需额外手工脚本即可提供完整语言包。`V8__query_indexes.sql` 为秒传摘要、公告内容键补齐查询索引。迁移后共有 32 个页面路由和 277 个有效资源。
 
 配置新的空开发 schema，字符集使用 `utf8mb4`，按现有数据源配置启动应用。V1 创建完整表结构、26 个页面路由、菜单与功能关联、管理员授权及 M/F/RT/RL 四位编码。移除租户管理功能并补齐平台配置接口后，资源共有 264 项，包含控制台资源，以及保留的平台登录日志和路由删除权限。四种编码规则与签发账本均初始化；新库没有历史编码映射表。
 

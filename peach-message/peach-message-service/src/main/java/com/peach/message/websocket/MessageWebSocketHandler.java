@@ -89,7 +89,12 @@ public class MessageWebSocketHandler implements WebSocketHandler {
      * @return 连接生命周期完成信号
      */
     private Mono<Void> doHandle(WebSocketSession session, String userId, String orgId, String token) {
-        sessionManager.register(userId, orgId, session);
+        try {
+            sessionManager.register(userId, orgId, session);
+        } catch (IllegalStateException exception) {
+            log.warn("WebSocket session rejected, sessionId={}, reason={}", session.getId(), exception.getMessage());
+            return session.close();
+        }
         Flux<WebSocketMessage> pingFlux = Flux.interval(Duration.ofSeconds(PING_INTERVAL_SECONDS))
                 .map(tick -> session.pingMessage(bufferFactory -> bufferFactory.wrap(new byte[0])));
         Flux<WebSocketMessage> textFlux = sessionManager.outbound(session.getId())

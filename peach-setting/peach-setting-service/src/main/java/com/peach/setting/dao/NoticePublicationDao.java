@@ -90,6 +90,15 @@ public interface NoticePublicationDao {
      * @return 最新版本，无发布时为空
      */
     NoticePublicationVO selectLatest(@Param("noticeId") String noticeId, @Param("orgId") String orgId);
+
+    /**
+     * 按公告批量读取最新发布及统计，避免管理列表逐条查询。
+     *
+     * @param noticeIds 公告ID集合
+     * @param orgId 已认证发布机构
+     * @return 每个公告的最新版本
+     */
+    List<NoticePublicationVO> selectLatestByNoticeIds(@Param("noticeIds") List<String> noticeIds, @Param("orgId") String orgId);
     /**
      * 查询当前用户和机构中仍有效且有接收资格的公告。
      * @param userId 已认证用户ID

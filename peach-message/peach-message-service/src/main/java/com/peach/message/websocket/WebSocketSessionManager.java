@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.socket.WebSocketSession;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
+import reactor.util.concurrent.Queues;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,6 +25,10 @@ public class WebSocketSessionManager {
 
     /** 单个连接允许登记的最大频道数。 */
     private static final int MAX_CHANNELS_PER_SESSION = 5;
+    /** 单实例允许登记的最大连接数，防止泄漏时内存无界增长。 */
+    static final int MAX_SESSIONS = 10_000;
+    /** 单连接出站缓冲上限，超出后丢弃新消息并记录失败。 */
+    private static final int MAX_OUTBOUND_BUFFER = 256;
     private final ConcurrentHashMap<String, String> sessionOrganizations = new ConcurrentHashMap<>();
 
     /** 使用凭证Session中的机构绑定连接，禁止由客户端订阅消息声明机构。 */
@@ -66,6 +71,9 @@ public class WebSocketSessionManager {
      * @param session 当前WebSocket连接
      */
     public void register(String userId, WebSocketSession session) {
+        if (sessionMap.size() >= MAX_SESSIONS && !sessionMap.containsKey(session.getId())) {
+            throw new IllegalStateException("WebSocket session limit reached");
+        }
         userSessions.compute(userId, (key, sessions) -> {
             if (sessions == null) {
                 sessions = new CopyOnWriteArraySet<WebSocketSession>();
@@ -73,7 +81,8 @@ public class WebSocketSessionManager {
             sessions.add(session);
             return sessions;
         });
-        sessionSinks.put(session.getId(), Sinks.many().unicast().onBackpressureBuffer());
+        sessionSinks.put(session.getId(),
+                Sinks.many().unicast().onBackpressureBuffer(Queues.<String>get(MAX_OUTBOUND_BUFFER).get()));
         sessionMap.put(session.getId(), session);
         log.info("WebSocket session registered, userId={}, sessionId={}, totalSessions={}",
                 userId, session.getId(), countAll());

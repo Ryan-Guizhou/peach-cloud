@@ -76,16 +76,17 @@ public class NoticeReadFlushTask {
 
     private void persistReadRecordIfAbsent(String noticeCode, String readUserId, String readTime,
                                            Map<String, Integer> readCountMap) {
-        NoticeReadRecordVO exists = noticeReadRecordDao.selectByNoticeCodeAndUserId(noticeCode, readUserId);
-        if (exists != null) {
-            return;
-        }
         NoticeVO notice = noticeDao.selectByNoticeCode(noticeCode);
         if (notice == null) {
             return;
         }
         if (notice.getOrgId() == null || notice.getOrgId().isBlank()) {
             log.warn("skip notice read record flush because organization is missing, noticeCode={}", noticeCode);
+            return;
+        }
+        NoticeReadRecordVO exists = noticeReadRecordDao.selectByNoticeCodeAndUserId(
+                notice.getOrgId(), noticeCode, readUserId);
+        if (exists != null) {
             return;
         }
         NoticeReadRecordDO readRecord = new NoticeReadRecordDO();

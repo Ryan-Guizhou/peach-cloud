@@ -55,8 +55,8 @@ public class NoticeServiceImpl implements INoticeService {
         fillCurrentOrg(qo);
         PageInfo<NoticeVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> noticeDao.selectByQO(qo));
-        pageInfo.getList().forEach(contentService::populate);
-        pageInfo.getList().forEach(publications::fillStatistics);
+        contentService.populateAll(pageInfo.getList());
+        publications.fillStatistics(pageInfo.getList());
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
     }
 

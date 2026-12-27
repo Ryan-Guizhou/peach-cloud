@@ -9,7 +9,11 @@ import com.peach.scheduler.dao.SchedulerJobDao;
 import com.peach.scheduled.entity.SchedulerExecutionDO;
 import com.peach.scheduled.entity.SchedulerJobDO;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -73,9 +77,10 @@ public class SchedulerRetryRecoveryService {
 
     private void recoverExpired(int limit) {
         List<SchedulerExecutionDO> expired = executionDao.selectExpiredRunning(LocalDateTime.now(ZoneId.systemDefault()), limit);
+        Map<String, SchedulerJobDO> jobs = loadJobs(expired);
         for (SchedulerExecutionDO execution : expired) {
             try {
-                SchedulerJobDO job = jobDao.selectById(execution.getJobId());
+                SchedulerJobDO job = jobs.get(execution.getJobId());
                 int maxAttempts = job == null || job.getMaxAttempts() == null ? 1 : Math.max(1, job.getMaxAttempts());
                 int retryIntervalSeconds = job == null || job.getRetryIntervalSeconds() == null
                         ? 60 : Math.max(1, job.getRetryIntervalSeconds());
@@ -98,9 +103,10 @@ public class SchedulerRetryRecoveryService {
 
     private void dispatchDueRetries(int limit) {
         List<SchedulerExecutionDO> due = executionDao.selectDueRetries(LocalDateTime.now(ZoneId.systemDefault()), limit);
+        Map<String, SchedulerJobDO> jobs = loadJobs(due);
         for (SchedulerExecutionDO execution : due) {
             try {
-                SchedulerJobDO job = jobDao.selectById(execution.getJobId());
+                SchedulerJobDO job = jobs.get(execution.getJobId());
                 if (job == null) {
                     lifecycleService.transition(execution.getExecutionId(), ExecutionEvent.EXHAUST,
                             "JOB_MISSING", "Scheduler job no longer exists", "system");
@@ -112,5 +118,28 @@ public class SchedulerRetryRecoveryService {
                         execution.getExecutionId(), ex.getClass().getName(), ex);
             }
         }
+    }
+
+    /**
+     * 按执行实例批量加载任务定义。
+     *
+     * @param executions 待恢复或待重试的执行实例
+     * @return 任务主键到任务定义的映射
+     */
+    private Map<String, SchedulerJobDO> loadJobs(List<SchedulerExecutionDO> executions) {
+        Set<String> ids = new HashSet<>();
+        for (SchedulerExecutionDO execution : executions) {
+            if (execution.getJobId() != null) {
+                ids.add(execution.getJobId());
+            }
+        }
+        Map<String, SchedulerJobDO> jobs = new HashMap<>();
+        if (ids.isEmpty()) {
+            return jobs;
+        }
+        for (SchedulerJobDO job : jobDao.selectByIds(List.copyOf(ids))) {
+            jobs.put(job.getId(), job);
+        }
+        return jobs;
     }
 }

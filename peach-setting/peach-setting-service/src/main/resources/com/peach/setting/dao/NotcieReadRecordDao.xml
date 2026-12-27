@@ -243,7 +243,8 @@
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_NOTICE_READ_RECORD
-        WHERE NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR}
+        AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
         AND READ_USER_ID = #{readUserId,jdbcType=VARCHAR}
         LIMIT 1
     </select>

@@ -8,6 +8,8 @@ import org.slf4j.LoggerFactory;
 
 import java.net.InetAddress;
 import java.net.NetworkInterface;
+import java.util.concurrent.locks.LockSupport;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * 64 位雪花算法（Snowflake）分布式唯一 ID 生成器。ID 二进制结构划分（共 64 位）： 1 位符号位：恒为 0，保证生成的 ID
@@ -89,6 +91,8 @@ public class SnowflakeUniqueGenerator implements UniqueGenerator {
 
     private long lastTimestamp = -1L;
 
+    private final ReentrantLock lock = new ReentrantLock();
+
     public SnowflakeUniqueGenerator() {
         this(resolveWorkerId(), resolveDatacenterId());
     }
@@ -118,42 +122,45 @@ public class SnowflakeUniqueGenerator implements UniqueGenerator {
     }
 
     @Override
-    public synchronized long nextLongId() {
-        long timestamp = timeGen();
-
-        if (timestamp < lastTimestamp) {
-            long offset = lastTimestamp - timestamp;
-            if (offset <= MAX_BACKWARD_MS) {
-                try {
-                    wait(offset << 1);
-                    timestamp = timeGen();
-                    if (timestamp < lastTimestamp) {
-                        throw new IllegalStateException(String.format("Clock moved backwards. Refusing to generate id for %d milliseconds", offset));
+    public long nextLongId() {
+        while (true) {
+            lock.lock();
+            try {
+                long timestamp = timeGen();
+                if (timestamp < lastTimestamp) {
+                    long offset = lastTimestamp - timestamp;
+                    if (offset <= MAX_BACKWARD_MS) {
+                        lock.unlock();
+                        LockSupport.parkNanos((offset << 1) * 1_000_000L);
+                        if (Thread.currentThread().isInterrupted()) {
+                            throw new IllegalStateException("Interrupted while waiting for clock to catch up");
+                        }
+                        continue;
                     }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new IllegalStateException("Interrupted while waiting for clock to catch up", e);
+                    throw new IllegalStateException(String.format("Clock moved backwards too far (%d ms). Refusing to generate id", offset));
                 }
-            } else {
-                throw new IllegalStateException(String.format("Clock moved backwards too far (%d ms). Refusing to generate id", offset));
+
+                if (lastTimestamp == timestamp) {
+                    sequence = (sequence + 1) & SEQUENCE_MASK;
+                    if (sequence == 0) {
+                        timestamp = tilNextMillis(lastTimestamp);
+                    }
+                } else {
+                    sequence = 0L;
+                }
+
+                lastTimestamp = timestamp;
+
+                return ((timestamp - START_TIMESTAMP) << TIMESTAMP_LEFT_SHIFT)
+                        | (datacenterId << DATACENTER_ID_SHIFT)
+                        | (workerId << WORKER_ID_SHIFT)
+                        | sequence;
+            } finally {
+                if (lock.isHeldByCurrentThread()) {
+                    lock.unlock();
+                }
             }
         }
-
-        if (lastTimestamp == timestamp) {
-            sequence = (sequence + 1) & SEQUENCE_MASK;
-            if (sequence == 0) {
-                timestamp = tilNextMillis(lastTimestamp);
-            }
-        } else {
-            sequence = 0L;
-        }
-
-        lastTimestamp = timestamp;
-
-        return ((timestamp - START_TIMESTAMP) << TIMESTAMP_LEFT_SHIFT)
-                | (datacenterId << DATACENTER_ID_SHIFT)
-                | (workerId << WORKER_ID_SHIFT)
-                | sequence;
     }
 
     @Override
