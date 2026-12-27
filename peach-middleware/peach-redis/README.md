@@ -61,6 +61,7 @@ Redis Cluster 只支持数据库 `0`，非法值启动时直接失败。两份 N
 ### 如何选择
 
 - 原始 UTF-8 文本协议使用 `RedisTextDao`。在已有 `StringRedisTemplate` 且没有自定义实现时自动装配，提供精确读取、文本发布和字符串参数脚本执行。与 `RedisDao` 的对象序列化契约分开，避免 JSON 重复编码。发布返回订阅者数量，不能据此判断业务已完成。
+- `RedisTextDao.replaceSet` 和 `replaceHash` 使用单键脚本整体替换文本集合或哈希，空内容删除键，替换后不保留旧 TTL。跨键操作不保证原子性。
 - **批量查找与清理：** `RedisDao#scan` 默认最多收集 10,000 个唯一键且最多执行 10 秒；超限明确报错、不返回截断结果。`deletePattern` 拒绝 `*` 等无业务前缀的通配模式，全部扫描成功才分批删除。`COUNT` 仍只是 Redis 遍历提示，操作不是一致快照；大键空间需按业务 namespace 拆分处理。
 - **仅缓存键值、结构化数据：** 使用 Tool。原生 `RedisTemplate` 可直接满足的场景无需再次封装 DAO。
 - **Caffeine L1 选项：** 默认强引用，显式 `WEAK` 会改变缓存键的引用匹配行为；`putIfAbsent` 使用 Redis 原子 SET NX，而跨节点失效仍依赖尽力而为的 Pub/Sub。

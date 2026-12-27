@@ -11,7 +11,7 @@ import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dto.WebSocketMessageDTO;
 import com.peach.message.service.IWebSocketPushService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisTemplate;
+import com.peach.redis.tool.RedisDao;
 import org.springframework.stereotype.Service;
 
 /**
@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class WebSocketPushServiceImpl implements IWebSocketPushService {
 
-    private final RedisTemplate<String, Object> redisTemplate;
+    private final RedisDao redisDao;
 
     @Override
     public void publish(WebSocketMessageDTO message) {
@@ -40,7 +40,7 @@ public class WebSocketPushServiceImpl implements IWebSocketPushService {
         if (message.getTimestamp() == null) {
             message.setTimestamp(System.currentTimeMillis());
         }
-        redisTemplate.convertAndSend(MessageConst.WEBSOCKET_REDIS_TOPIC, JSON.toJSONString(message));
+        redisDao.convertAndSend(MessageConst.WEBSOCKET_REDIS_TOPIC, JSON.toJSONString(message));
     }
 
     @Override

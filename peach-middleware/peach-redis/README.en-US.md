@@ -49,6 +49,7 @@ Redis Cluster requires database `0`; invalid values fail during startup. Both Na
 ### Which module should I use?
 
 - Use `RedisTextDao` for raw UTF-8 protocols. It is registered when a `StringRedisTemplate` is available and no custom implementation exists. It provides exact reads, text publication and scripts with string arguments, separate from `RedisDao` object serialization to avoid double-encoding JSON. The subscriber count does not confirm business processing.
+- `RedisTextDao.replaceSet` and `replaceHash` replace a text set or hash in a single-key script. Empty inputs delete the key. Replacement discards the old TTL. Changes across keys are not atomic.
 - **Key enumeration and cleanup:** `RedisDao#scan` returns at most 10,000 unique keys within a 10-second traversal by default; exceeding either bound throws without returning partial results. `deletePattern` rejects unscoped wildcard patterns such as `*` and deletes only after a complete bounded scan. `COUNT` remains a cursor hint; large keyspaces need separate business namespaces.
 - **Redis structures:** Tool, or Spring `RedisTemplate` directly if no wrapper is needed.
 - **Caffeine L1 behavior:** Strong references are now the default; explicit `WEAK` changes key reference semantics. `putIfAbsent` uses Redis atomic SET NX; cross-node invalidation still uses best-effort Pub/Sub.

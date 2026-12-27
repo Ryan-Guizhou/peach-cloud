@@ -8,7 +8,7 @@ import com.peach.monitor.service.IMonitorRuntimeService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.data.redis.connection.RedisConnection;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.stereotype.Service;
 
 import javax.sql.DataSource;
@@ -44,7 +44,7 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
 
     private final Environment environment;
     private final ObjectProvider<DataSource> dataSourceProvider;
-    private final ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider;
+    private final ObjectProvider<RedisConnectionFactory> redisConnectionFactory;
     private final ObjectProvider<DiscoveryClient> discovery;
     private final BrokerMetrics brokerMetrics;
 
@@ -168,12 +168,12 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
     }
 
     private Map<String, Object> redis(boolean details) {
-        StringRedisTemplate template = stringRedisTemplateProvider.getIfAvailable();
-        if (template == null || template.getConnectionFactory() == null) {
+        RedisConnectionFactory factory = redisConnectionFactory.getIfAvailable();
+        if (factory == null) {
             return Map.of("status", "not_configured");
         }
         Map<String, Object> info = new LinkedHashMap<>();
-        try (RedisConnection connection = template.getConnectionFactory().getConnection()) {
+        try (RedisConnection connection = factory.getConnection()) {
             info.put("ping", connection.ping());
             if (!"PONG".equals(info.get("ping"))) {
                 return Map.of("status", "down");

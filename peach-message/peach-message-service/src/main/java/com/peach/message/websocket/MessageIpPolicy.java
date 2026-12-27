@@ -4,7 +4,7 @@ import com.alibaba.fastjson.JSON;
 import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.IpNetwork;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisTextDao;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.socket.WebSocketSession;
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class MessageIpPolicy {
-    private final StringRedisTemplate redis;
+    private final RedisTextDao redis;
     private volatile Snapshot cached;
     /**
      * 读取当前已发布IP策略复核连接，策略缺失或无匹配规则时拒绝访问。
@@ -26,7 +26,7 @@ public class MessageIpPolicy {
      * @return 当前连接是否仍被已发布策略允许
      */
     public boolean allowed(WebSocketSession session) {
-        String json = redis.opsForValue().get(IpWhitelistPolicy.REDIS_KEY);
+        String json = redis.get(IpWhitelistPolicy.REDIS_KEY);
         if (json == null) {
             return false;
         }
