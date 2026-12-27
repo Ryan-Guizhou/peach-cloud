@@ -4,6 +4,7 @@ import com.peach.redis.quickstart.PeachRedisQuickstartApplication;
 import com.peach.redis.tool.RedisDao;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -44,6 +45,7 @@ class RedisToolTopologyServerIntegrationTest {
      * @param strings 字符串模板
      * @param connectionFactory Redis 连接工厂
      */
+    @Autowired
     RedisToolTopologyServerIntegrationTest(RedisDao dao, StringRedisTemplate strings,
             RedisConnectionFactory connectionFactory) {
         this.dao = dao;

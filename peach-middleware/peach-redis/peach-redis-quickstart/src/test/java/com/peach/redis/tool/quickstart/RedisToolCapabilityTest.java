@@ -8,6 +8,7 @@ import com.peach.redis.tool.quickstart.example.UserProfileHashExample;
 import com.peach.redis.tool.quickstart.example.UserTagSetExample;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -63,6 +64,7 @@ class RedisToolCapabilityTest {
      * @param userTagSetExample 用户标签集合示例
      * @param redisTemplate 通用 Redis 模板
      */
+    @Autowired
     RedisToolCapabilityTest(RedisConnectionFactory connectionFactory,
             SessionStringExample sessionStringExample,
             RedisDao redisDao,

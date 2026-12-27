@@ -12,6 +12,7 @@ import com.peach.redis.quickstart.PeachRedisQuickstartApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -71,6 +72,7 @@ class MulticacheCapabilityTest {
      * @param scopedExample 作用域缓存示例
      * @param scopedCacheManager 共享缓存管理器
      */
+    @Autowired
     MulticacheCapabilityTest(ProductManagerCacheExample managerExample,
             ProductAnnotationCacheExample annotationExample,
             InMemoryProductStore productStore,
