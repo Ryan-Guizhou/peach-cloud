@@ -22,7 +22,7 @@ Internal APIs are management or local service APIs:
 | `FileController` | `/file/internal` | Upload, pre-check, detail, download URL, page query, logical delete, restore |
 | `FileMultipartController` | `/file/internal/multipart` | Multipart init, part URL, complete, abort |
 | `FileToolController` | `/file/internal/tools` | Internal file utilities |
-| `CloudStorageInstanceController` | `/file/internal/storage/instance` | Storage instance configuration |
+| `CloudStorageInstanceController` | `/file/internal/storage/instance` | Storage instance configuration. Detail and enabled-list reads cache the sanitized view per organization and evict after writes; object browsing still loads the current credentialed instance. |
 | `CloudStorageBrowserController` | `/file/internal/storage/browser` | Object browsing and object operations |
 | `HealthController` | `/file/health` | Health check |
 

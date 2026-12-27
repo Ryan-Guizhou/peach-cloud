@@ -43,5 +43,10 @@ private final PeachFeignFallbackSupport fallbackSupport;
         public Response listValueSetItems(String valueSetCode) {
             return Response.fail("setting service unavailable");
         }
+
+        @Override
+        public Response version() {
+            return Response.fail("setting service unavailable");
+        }
     }
 }

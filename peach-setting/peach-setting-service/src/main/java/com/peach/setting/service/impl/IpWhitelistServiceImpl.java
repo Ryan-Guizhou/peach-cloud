@@ -54,7 +54,7 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
 
     @Override
     public IpWhitelistVO selectById(String id) {
-        IpWhitelistVO value = ipWhitelistDao.selectById(id);
+        IpWhitelistVO value = cache.read("ipWhitelistDao", id, IpWhitelistVO.class, () -> ipWhitelistDao.selectById(id));
         if (value == null) {
             throw new BusinessException("IP rule was not found");
         }

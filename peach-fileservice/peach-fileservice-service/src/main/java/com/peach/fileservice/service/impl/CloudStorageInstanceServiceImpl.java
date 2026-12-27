@@ -11,6 +11,7 @@ import com.peach.fileservice.dto.CloudStorageInstanceSaveDTO;
 import com.peach.fileservice.entity.CloudStorageInstanceDO;
 import com.peach.fileservice.qo.CloudStorageInstanceQO;
 import com.peach.fileservice.service.ICloudStorageInstanceService;
+import com.peach.fileservice.service.support.StorageInstanceCache;
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import com.peach.manager.CloudStorageManagerService;
 import com.peach.common.audit.AuditContext;
@@ -44,6 +45,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
 
     private final CloudStorageManagerService cloudStorageManagerService;
 
+    private final StorageInstanceCache storageInstanceCache;
+
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public CloudStorageInstanceVO add(CloudStorageInstanceSaveDTO data) {
@@ -53,6 +56,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setBuiltIn(0);
         instanceDO.fillCreateTime();
         cloudStorageInstanceDao.insert(instanceDO);
+        StorageInstanceCache.evictAfterCommit(storageInstanceCache, requireOrgId(), instanceDO.getInstanceId());
         return selectById(instanceDO.getInstanceId());
     }
 
@@ -76,6 +80,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setInstanceId(data.getInstanceId());
         instanceDO.fillModifyTime(cloudStorageInstanceSupport.currentOperator());
         cloudStorageInstanceDao.updateById(instanceDO);
+        StorageInstanceCache.evictAfterCommit(storageInstanceCache, requireOrgId(), data.getInstanceId());
         return selectById(data.getInstanceId());
     }
 
@@ -84,6 +89,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     public void delete(String instanceId) {
         requireById(instanceId);
         cloudStorageInstanceDao.delById(instanceId);
+        StorageInstanceCache.evictAfterCommit(storageInstanceCache, requireOrgId(), instanceId);
     }
 
     @Override
@@ -124,7 +130,9 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     public List<CloudStorageInstanceVO> listEnabled() {
         CloudStorageInstanceQO query = new CloudStorageInstanceQO();
         query.setEnabled(ENABLED);
-        return list(query);
+        fillCurrentOrg(query);
+        return storageInstanceCache.readEnabled(requireOrgId(),
+                () -> sanitize(cloudStorageInstanceDao.selectByQO(query)));
     }
 
     private void updateStatus(String instanceId, Integer status) {
@@ -134,6 +142,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         update.setEnabled(status);
         update.fillModifyTime(cloudStorageInstanceSupport.currentOperator());
         cloudStorageInstanceDao.updateById(update);
+        StorageInstanceCache.evictAfterCommit(storageInstanceCache, requireOrgId(), instanceId);
     }
 
     private CloudStorageInstanceDO buildForSave(CloudStorageInstanceSaveDTO data, CloudStorageInstanceVO stored) {
@@ -165,11 +174,15 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     }
 
     private CloudStorageInstanceVO requireById(String instanceId) {
-        CloudStorageInstanceVO instanceVO = cloudStorageInstanceDao.selectById(instanceId);
-        if (instanceVO == null || !requireOrgId().equals(instanceVO.getOrgId())) {
+        String orgId = requireOrgId();
+        CloudStorageInstanceVO instanceVO = storageInstanceCache.read(orgId, instanceId, () -> {
+            CloudStorageInstanceVO loaded = cloudStorageInstanceDao.selectById(instanceId);
+            return loaded == null ? null : sanitize(loaded);
+        });
+        if (instanceVO == null || !orgId.equals(instanceVO.getOrgId())) {
             throw new IllegalArgumentException("cloud storage instance not found");
         }
-        return sanitize(instanceVO);
+        return instanceVO;
     }
 
     private CloudStorageInstanceVO sanitize(CloudStorageInstanceVO instance) {

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Bean;
 import java.io.IOException;
 
@@ -26,6 +27,7 @@ import javax.sql.DataSource;
  * @Version 1.0.0
  * @CreateTime 2026/1/25 16:02
  */
+@EnableCaching
 @SpringBootApplication(scanBasePackages = "com.peach")
 @MapperScan(basePackages = {"com.peach.*.dao"},
         annotationClass = MybatisDao.class,

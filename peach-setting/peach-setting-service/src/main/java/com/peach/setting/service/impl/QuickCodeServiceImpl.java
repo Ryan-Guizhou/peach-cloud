@@ -49,7 +49,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
     @Override
     public QuickCodeVO selectById(String id) {
         PlatformSettings.requireActor();
-        QuickCodeVO value = dao.selectById(id);
+        QuickCodeVO value = cache.read("quickCodeDao", id, QuickCodeVO.class, () -> dao.selectById(id));
         if (value == null) {
             throw new BusinessException("Parameter was not found");
         }

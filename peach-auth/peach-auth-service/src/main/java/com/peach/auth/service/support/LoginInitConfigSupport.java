@@ -1,21 +1,14 @@
 package com.peach.auth.service.support;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.auth.common.AuthLoginValueSetConst;
 import com.peach.auth.vo.LoginInitVO;
 import com.peach.captcha.constant.CaptchaEnum;
-import com.peach.common.response.Response;
 import com.peach.common.util.StringUtil;
-import com.peach.setting.openfeign.SettingFeignClient;
-import com.peach.setting.vo.ValueSetItemVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -45,9 +38,7 @@ public class LoginInitConfigSupport {
      */
     private static final String DEFAULT_ENCRYPTION_ALGORITHM = "RSA-OAEP";
 
-    private final SettingFeignClient settingFeignClient;
-
-    private final ObjectMapper objectMapper;
+    private final LoginInitConfigCache loginInitConfigCache;
 
     public LoginInitVO buildLoginInit(String publicKey) {
         Map<String, String> config = loadLoginConfigMap();
@@ -77,32 +68,20 @@ public class LoginInitConfigSupport {
 
     private Map<String, String> loadLoginConfigMap() {
         Map<String, String> defaults = defaultConfig();
-        try {
-            Response response = settingFeignClient.listValueSetItems(AuthLoginValueSetConst.VALUE_SET_CODE);
-            if (response == null || !response.isSuccess() || response.getData() == null) {
-                log.warn("Failed to load login value set from setting service, using defaults");
-                return defaults;
-            }
-            List<ValueSetItemVO> items = objectMapper.convertValue(response.getData(), new TypeReference<>() {
-            });
-            if (CollectionUtils.isEmpty(items)) {
-                return defaults;
-            }
-            Map<String, String> merged = new LinkedHashMap<>(defaults);
-            for (ValueSetItemVO item : items) {
-                if (item == null || StringUtil.isBlank(item.getItemCode()) || StringUtil.isBlank(item.getItemValue())) {
-                    continue;
-                }
-                if (item.getStatus() != null && item.getStatus() == 0) {
-                    continue;
-                }
-                merged.put(StringUtil.trim(item.getItemCode()), StringUtil.trim(item.getItemValue()));
-            }
-            return merged;
-        } catch (RuntimeException exception) {
-            log.warn("Load login value set failed, using defaults", exception);
+        Long version = loginInitConfigCache.currentVersion();
+        Map<String, String> loaded = version == null
+                ? loginInitConfigCache.loadFromSetting()
+                : loginInitConfigCache.load(version);
+        if (loaded == null) {
+            log.warn("Failed to load login value set from setting service, using defaults");
             return defaults;
         }
+        if (loaded.isEmpty()) {
+            return defaults;
+        }
+        Map<String, String> merged = new LinkedHashMap<>(defaults);
+        merged.putAll(loaded);
+        return merged;
     }
 
     private Map<String, String> defaultConfig() {

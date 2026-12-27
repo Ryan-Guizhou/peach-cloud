@@ -35,6 +35,8 @@ peach:
         - method: GET
           path: /setting/external/valueSet/item/list/**
         - method: GET
+          path: /setting/external/runtime/version
+        - method: GET
           path: /setting/runtime/frontend
         - method: GET
           path: /setting/runtime/version

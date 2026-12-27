@@ -51,6 +51,7 @@ public class UserContextProperties {
             SatokenEndpointRule.of("POST", "/auth/init"),
             SatokenEndpointRule.of("GET", "/auth/rsa-public-key"),
             SatokenEndpointRule.of("GET", "/setting/external/valueSet/item/list/**"),
+            SatokenEndpointRule.of("GET", "/setting/external/runtime/version"),
             SatokenEndpointRule.any("/doc.html"),
             SatokenEndpointRule.any("/swagger-resources"),
             SatokenEndpointRule.any("/swagger-resources/**"),
