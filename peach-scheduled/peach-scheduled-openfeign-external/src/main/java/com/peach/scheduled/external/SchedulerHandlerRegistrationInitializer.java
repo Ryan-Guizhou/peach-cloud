@@ -1,15 +1,18 @@
 package com.peach.scheduled.external;
 
 import com.peach.common.response.Response;
+import com.peach.scheduled.dto.HandlerRegistrationDTO;
+import com.peach.scheduled.dto.SchedulerJobSaveDTO;
 import com.peach.scheduler.config.PeachSchedulerProperties;
 import com.peach.scheduler.core.JobDescriptor;
 import com.peach.scheduler.core.JobRegistry;
-import com.peach.scheduled.dto.HandlerRegistrationDTO;
-import java.net.InetAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.scheduling.annotation.Scheduled;
+
+import java.net.InetAddress;
 
 /**
  * 调度处理器Registration初始化器。
@@ -70,8 +73,8 @@ public class SchedulerHandlerRegistrationInitializer implements SmartInitializin
             }
             if (definition != null && descriptor.jobCode() != null && !descriptor.jobCode().isBlank()
                     && descriptor.jobName() != null && !descriptor.jobName().isBlank()) {
-                var task = new com.peach.scheduled.dto.SchedulerJobSaveDTO();
-                org.springframework.beans.BeanUtils.copyProperties(definition, task);
+                var task = new SchedulerJobSaveDTO();
+                BeanUtils.copyProperties(definition, task);
                 task.setJobCode(descriptor.jobCode());
                 task.setJobName(descriptor.jobName());
                 task.setApplicationName(request.getApplicationName());

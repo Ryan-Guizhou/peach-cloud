@@ -15,6 +15,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -108,7 +109,7 @@ class RedisStreamPendingRecoveryTest {
                 .thenReturn(new PendingMessages(GROUP, List.of(p)));
         MapRecord<String, Object, Object> raw = mock(MapRecord.class);
         when(raw.getId()).thenReturn(id);
-        when(raw.getValue()).thenReturn(java.util.Map.of("_raw", "test-payload"));
+        when(raw.getValue()).thenReturn(Map.of("_raw", "test-payload"));
         when(operations.claim(eq(STREAM), eq(GROUP), anyString(), eq(Duration.ofMillis(40)), eq(id)))
                 .thenReturn(List.of(raw));
         when(operations.add(any(MapRecord.class)))
@@ -136,7 +137,7 @@ class RedisStreamPendingRecoveryTest {
                 .thenReturn(new PendingMessages(GROUP, List.of(p)));
         MapRecord<String, Object, Object> raw = mock(MapRecord.class);
         when(raw.getId()).thenReturn(id);
-        when(raw.getValue()).thenReturn(java.util.Map.of("_raw", "test-payload"));
+        when(raw.getValue()).thenReturn(Map.of("_raw", "test-payload"));
         when(operations.claim(eq(STREAM), eq(GROUP), anyString(), eq(Duration.ofMillis(40)), eq(id)))
                 .thenReturn(List.of(raw));
         when(operations.add(any(MapRecord.class)))

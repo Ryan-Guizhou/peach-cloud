@@ -1,5 +1,7 @@
 package com.peach.setting.service.impl;
 
+import com.alibaba.fastjson.JSON;
+import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.redis.tool.RedisTextDao;
 import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.entity.QuickCodeDO;
@@ -29,11 +31,11 @@ public class IpWhitelistPolicyService {
      */
     public boolean enabled() {
         PlatformSettings.requireActor();
-        String json = redis.get(com.peach.common.security.IpWhitelistPolicy.REDIS_KEY);
+        String json = redis.get(IpWhitelistPolicy.REDIS_KEY);
         if (json == null) {
             throw new IllegalStateException("IP policy has not been published");
         }
-        var policy = com.alibaba.fastjson.JSON.parseObject(json, com.peach.common.security.IpWhitelistPolicy.class);
+        var policy = JSON.parseObject(json, IpWhitelistPolicy.class);
         if (policy == null || policy.getRevision() < 1) {
             throw new IllegalStateException("Published IP policy is invalid");
         }

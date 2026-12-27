@@ -19,7 +19,9 @@ import reactor.netty.http.client.HttpClient;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.EnumMap;
+import java.util.HexFormat;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -195,11 +197,11 @@ public class RateLimitScriptRepository {
             try {
                 byte[] digest = MessageDigest.getInstance("SHA-256")
                         .digest(value.getBytes(StandardCharsets.UTF_8));
-                String actual = java.util.HexFormat.of().formatHex(digest);
+                String actual = HexFormat.of().formatHex(digest);
                 if (!actual.equalsIgnoreCase(expectedChecksum.trim())) {
                     throw new IllegalArgumentException("Rate limit Lua SHA-256 mismatch: " + algorithm);
                 }
-            } catch (java.security.NoSuchAlgorithmException exception) {
+            } catch (NoSuchAlgorithmException exception) {
                 throw new IllegalStateException("SHA-256 is unavailable", exception);
             }
         });

@@ -8,8 +8,10 @@ import com.peach.scheduler.model.MisfirePolicy;
 import com.peach.scheduler.model.ScheduleType;
 import com.peach.scheduler.model.SchedulerCapability;
 import com.peach.scheduler.provider.SchedulingProvider;
+import com.peach.scheduler.quartz.internal.QuartzDateBridge;
 import org.quartz.CronExpression;
 import org.quartz.CronScheduleBuilder;
+import org.quartz.Job;
 import org.quartz.JobBuilder;
 import org.quartz.JobDataMap;
 import org.quartz.JobDetail;
@@ -21,8 +23,6 @@ import org.quartz.TriggerBuilder;
 import org.quartz.TriggerKey;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import com.peach.scheduler.quartz.internal.QuartzDateBridge;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -192,7 +192,7 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
     }
 
     private JobDetail buildJobDetail(JobDefinition definition) {
-        Class<? extends org.quartz.Job> jobClass =
+        Class<? extends Job> jobClass =
                 definition.getConcurrencyPolicy() == ConcurrencyPolicy.DISALLOW
                         ? PeachQuartzDisallowConcurrentJob.class
                         : PeachQuartzConcurrentJob.class;

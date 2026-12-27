@@ -1,14 +1,23 @@
 package com.peach.scheduler.service.impl;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.peach.scheduled.common.JobEvent;
+import com.peach.scheduled.common.JobState;
+import com.peach.scheduled.dto.HandlerRegistrationDTO;
+import com.peach.scheduled.dto.SchedulerJobSaveDTO;
+import com.peach.scheduled.entity.SchedulerJobDO;
 import com.peach.scheduler.dao.SchedulerHandlerDao;
 import com.peach.scheduler.dao.SchedulerJobDao;
 import com.peach.scheduler.dao.SchedulerJobVersionDao;
-import com.peach.scheduled.common.JobState;
-import com.peach.scheduled.dto.HandlerRegistrationDTO;
-import com.peach.scheduled.entity.SchedulerJobDO;
+import com.peach.scheduler.dao.SchedulerStateLogDao;
+import com.peach.scheduler.provider.SchedulingProvider;
+import com.peach.scheduler.service.SchedulerJobLifecycleService;
+import com.peach.scheduler.service.SchedulerReconciler;
+import com.peach.scheduler.statemachine.JobStateMachineFactory;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,7 +41,7 @@ class SchedulerTaskRegistrationTest {
         var request = request("app");
         request.getHandlers().getFirst().setTask(null);
         new SchedulerHandlerServiceImpl(handlers, jobs, mock(SchedulerJobVersionDao.class),
-                new com.fasterxml.jackson.databind.ObjectMapper()).register(request);
+                new ObjectMapper()).register(request);
         verify(handlers).upsert(any());
         verifyNoInteractions(jobs);
     }
@@ -45,15 +54,15 @@ class SchedulerTaskRegistrationTest {
         job.setState(JobState.DRAFT);
         job.setScheduleType("CRON");
         when(jobs.selectById("1")).thenReturn(job);
-        var lifecycle = new com.peach.scheduler.service.SchedulerJobLifecycleService(jobs,
-                mock(SchedulerJobVersionDao.class), mock(com.peach.scheduler.dao.SchedulerStateLogDao.class),
-                new com.peach.scheduler.statemachine.JobStateMachineFactory());
-        assertThatThrownBy(() -> lifecycle.transition("1", com.peach.scheduled.common.JobEvent.ENABLE, "admin"))
+        var lifecycle = new SchedulerJobLifecycleService(jobs,
+                mock(SchedulerJobVersionDao.class), mock(SchedulerStateLogDao.class),
+                new JobStateMachineFactory());
+        assertThatThrownBy(() -> lifecycle.transition("1", JobEvent.ENABLE, "admin"))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Configure the job schedule");
         verify(jobs, never()).updateState(any(), any(), any(), any(), any());
-        var provider = mock(com.peach.scheduler.provider.SchedulingProvider.class);
-        when(jobs.selectPendingSync(100)).thenReturn(java.util.List.of(job));
-        new com.peach.scheduler.service.SchedulerReconciler(jobs, provider).reconcile();
+        var provider = mock(SchedulingProvider.class);
+        when(jobs.selectPendingSync(100)).thenReturn(List.of(job));
+        new SchedulerReconciler(jobs, provider).reconcile();
         verifyNoInteractions(provider);
     }
 
@@ -69,7 +78,7 @@ class SchedulerTaskRegistrationTest {
         }).when(jobs).insertRegistered(any());
         when(jobs.selectByCode(anyString())).thenAnswer(call -> stored.get(call.getArgument(0)));
         when(jobs.selectByCodeForUpdate(anyString())).thenAnswer(call -> stored.get(call.getArgument(0)));
-        var service = new SchedulerHandlerServiceImpl(mock(SchedulerHandlerDao.class), jobs, versions, new com.fasterxml.jackson.databind.ObjectMapper());
+        var service = new SchedulerHandlerServiceImpl(mock(SchedulerHandlerDao.class), jobs, versions, new ObjectMapper());
         var request = request("app-one");
         service.register(request);
         assertThat(stored).hasSize(1);
@@ -100,7 +109,7 @@ class SchedulerTaskRegistrationTest {
         request.setInstanceId("instance-one");
         var item = new HandlerRegistrationDTO.Item();
         item.setHandlerName("handler");
-        var task = new com.peach.scheduled.dto.SchedulerJobSaveDTO();
+        var task = new SchedulerJobSaveDTO();
         task.setJobCode(application + "_task");
         task.setJobName("Registered task");
         task.setApplicationName(application);

@@ -16,10 +16,17 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -105,12 +112,12 @@ class EmailAtomicIdempotencyTest {
     @Test
     void independentKeysShouldRespectCapacityAndReleaseClaimTokensConcurrently() throws Exception {
         SimpleIdempotencyStore store = new SimpleIdempotencyStore(Duration.ofMinutes(10), 16);
-        java.util.concurrent.CountDownLatch begin = new java.util.concurrent.CountDownLatch(1);
-        java.util.concurrent.atomic.AtomicInteger accepted = new java.util.concurrent.atomic.AtomicInteger();
-        java.util.concurrent.atomic.AtomicInteger rejected = new java.util.concurrent.atomic.AtomicInteger();
-        java.util.concurrent.ConcurrentMap<String, String> tokens = new java.util.concurrent.ConcurrentHashMap<>();
-        try (java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
-            java.util.List<java.util.concurrent.Future<?>> futures = new java.util.ArrayList<>();
+        CountDownLatch begin = new CountDownLatch(1);
+        AtomicInteger accepted = new AtomicInteger();
+        AtomicInteger rejected = new AtomicInteger();
+        ConcurrentMap<String, String> tokens = new ConcurrentHashMap<>();
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<?>> futures = new ArrayList<>();
             for (int i = 0; i < 64; i++) {
                 final String key = "parallel-" + i;
                 futures.add(executor.submit(() -> {

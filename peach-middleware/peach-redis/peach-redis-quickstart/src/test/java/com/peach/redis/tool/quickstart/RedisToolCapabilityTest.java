@@ -1,31 +1,32 @@
 package com.peach.redis.tool.quickstart;
 
+import com.peach.redis.quickstart.PeachRedisQuickstartApplication;
 import com.peach.redis.tool.RedisDao;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisDaoImpl;
 import com.peach.redis.tool.quickstart.example.SessionStringExample;
 import com.peach.redis.tool.quickstart.example.UserProfileHashExample;
 import com.peach.redis.tool.quickstart.example.UserTagSetExample;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
 import java.time.Duration;
-import java.util.UUID;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.test.util.ReflectionTestUtils;
-import com.peach.redis.tool.RedisDaoImpl;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 验证 RedisDao 全方法示例覆盖、清理配置及集合扫描预算。
@@ -34,12 +35,49 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:50
  */
-@SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = "quickstart.redis-tool.demo.enabled=false")
+@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.redis-tool.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class RedisToolCapabilityTest {
 
-    @Autowired
-    private org.springframework.data.redis.connection.RedisConnectionFactory connectionFactory;
+    private final RedisConnectionFactory connectionFactory;
+
+    private final SessionStringExample sessionStringExample;
+
+    private final RedisDao redisDao;
+
+    private final StringRedisTemplate stringRedisTemplate;
+
+    private final UserProfileHashExample userProfileHashExample;
+
+    private final UserTagSetExample userTagSetExample;
+
+    private final RedisTemplate<?, ?> redisTemplate;
+
+    /**
+     * 构造器注入 Redis 连接、示例 Bean 与 DAO。
+     * @param connectionFactory Redis 连接工厂
+     * @param sessionStringExample 会话字符串示例
+     * @param redisDao Redis DAO
+     * @param stringRedisTemplate 字符串模板
+     * @param userProfileHashExample 用户档案哈希示例
+     * @param userTagSetExample 用户标签集合示例
+     * @param redisTemplate 通用 Redis 模板
+     */
+    RedisToolCapabilityTest(RedisConnectionFactory connectionFactory,
+            SessionStringExample sessionStringExample,
+            RedisDao redisDao,
+            StringRedisTemplate stringRedisTemplate,
+            UserProfileHashExample userProfileHashExample,
+            UserTagSetExample userTagSetExample,
+            RedisTemplate<?, ?> redisTemplate) {
+        this.connectionFactory = connectionFactory;
+        this.sessionStringExample = sessionStringExample;
+        this.redisDao = redisDao;
+        this.stringRedisTemplate = stringRedisTemplate;
+        this.userProfileHashExample = userProfileHashExample;
+        this.userTagSetExample = userTagSetExample;
+        this.redisTemplate = redisTemplate;
+    }
 
     @Test
     void allOperationsAndCleanupModesShouldWork() throws Exception {
@@ -58,21 +96,6 @@ class RedisToolCapabilityTest {
         registry.add("peach.redis.password", () -> "");
         registry.add("peach.redis.database", () -> "0");
     }
-
-    @Autowired
-    private SessionStringExample sessionStringExample;
-
-    @Autowired
-    private RedisDao redisDao;
-
-    @Autowired
-    private StringRedisTemplate stringRedisTemplate;
-
-    @Autowired
-    private UserProfileHashExample userProfileHashExample;
-
-    @Autowired
-    private UserTagSetExample userTagSetExample;
 
     @BeforeEach
     void clean() {
@@ -138,9 +161,6 @@ class RedisToolCapabilityTest {
             redisDao.delete(zset);
         }
     }
-
-    @Autowired
-    private RedisTemplate<?, ?> redisTemplate;
 
     private RedisTemplate<?, ?> redisDaoTemplate() {
         return redisTemplate;

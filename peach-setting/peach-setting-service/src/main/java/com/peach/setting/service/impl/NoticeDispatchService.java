@@ -1,14 +1,18 @@
 package com.peach.setting.service.impl;
 
 import com.alibaba.fastjson.JSON;
-import com.peach.message.dto.WebSocketMessageDTO;
 import com.peach.message.common.enums.MessageEnum;
+import com.peach.message.dto.WebSocketMessageDTO;
+import com.peach.redis.tool.RedisTextDao;
 import com.peach.setting.dao.NoticePublicationDao;
 import com.peach.setting.vo.NoticeRecipientVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.peach.redis.tool.RedisTextDao;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.Map;
 
@@ -26,8 +30,8 @@ public class NoticeDispatchService {
     private final RedisTextDao redis;
 
     /** 有界发送待发布或撤回事件，失败保留重试状态。 */
-    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW,
-            isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(propagation = Propagation.REQUIRES_NEW,
+            isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public boolean dispatch() {
         boolean failed = false;
         for (NoticeRecipientVO recipient : dao.selectPendingDelivery()) {

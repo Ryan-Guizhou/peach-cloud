@@ -9,10 +9,10 @@ import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.entity.QuickCodeDO;
 import com.peach.setting.qo.QuickCodeQO;
-import com.peach.setting.vo.QuickCodeVO;
 import com.peach.setting.service.IQuickCodeService;
 import com.peach.setting.service.support.PlatformSettings;
 import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.vo.QuickCodeVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -20,7 +20,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
+import java.util.Set;
 
 /**
  * 校验业务参数定义，并在事务提交后发布新版本。
@@ -203,9 +205,9 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
      */
     private void validate(QuickCodeDO value) {
         if (value.getName() == null || value.getName().isBlank()
-                || value.getValueType() == null || !java.util.Set.of("STRING", "BOOLEAN", "NUMBER").contains(value.getValueType())
-                || value.getStatus() == null || !java.util.Set.of(0, 1).contains(value.getStatus())
-                || value.getPublicFlag() == null || !java.util.Set.of(0, 1).contains(value.getPublicFlag())) {
+                || value.getValueType() == null || !Set.of("STRING", "BOOLEAN", "NUMBER").contains(value.getValueType())
+                || value.getStatus() == null || !Set.of(0, 1).contains(value.getStatus())
+                || value.getPublicFlag() == null || !Set.of(0, 1).contains(value.getPublicFlag())) {
             throw new BusinessException("Invalid parameter definition");
         }
         validateValue(value, value.getValue());

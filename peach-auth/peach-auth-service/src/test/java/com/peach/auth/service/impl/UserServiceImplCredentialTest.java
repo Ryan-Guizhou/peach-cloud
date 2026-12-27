@@ -5,6 +5,7 @@ import com.peach.auth.common.RsaPasswordUtil;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.dto.LoginDTO;
+import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.service.LoginLockService;
 import com.peach.auth.service.support.LoginInitConfigSupport;
 import com.peach.auth.vo.LoginLockStatusVO;
@@ -15,6 +16,7 @@ import org.redisson.api.RedissonClient;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -52,7 +54,7 @@ class UserServiceImplCredentialTest {
         row.setPassword(Base64.getEncoder().encodeToString("matching-fixture".getBytes(StandardCharsets.UTF_8)));
         when(locks.checkLock(request.getUsername())).thenReturn(new LoginLockStatusVO());
         when(users.login(eq(request.getUsername()), anyString())).thenReturn(row);
-        when(orgs.selectByUserId(row.getUserId())).thenReturn(java.util.List.of());
+        when(orgs.selectByUserId(row.getUserId())).thenReturn(List.of());
 
         try (var loader = mockStatic(InstanceLazyLoader.class)) {
             loader.when(() -> InstanceLazyLoader.getInstance(RedissonClient.class))
@@ -74,7 +76,7 @@ class UserServiceImplCredentialTest {
      */
     @Test
     void shouldRejectUnavailableSelfRegistration() {
-        assertThat(service.register(new com.peach.auth.dto.RegisterDTO()).isSuccess()).isFalse();
+        assertThat(service.register(new RegisterDTO()).isSuccess()).isFalse();
         verifyNoInteractions(users, orgs, locks);
     }
 

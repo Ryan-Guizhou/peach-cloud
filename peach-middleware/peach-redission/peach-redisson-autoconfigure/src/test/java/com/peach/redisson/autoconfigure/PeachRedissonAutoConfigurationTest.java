@@ -1,5 +1,6 @@
 package com.peach.redisson.autoconfigure;
 
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
@@ -64,7 +65,7 @@ class PeachRedissonAutoConfigurationTest {
     void redissonClusterRejectsNonzeroDatabaseBeforeClientConnect() {
         PeachRedissonProperties properties = new PeachRedissonProperties();
         properties.setDatabase(1);
-        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+        Assertions.assertThatThrownBy(() ->
                 PeachRedissonAutoConfiguration.configureCluster(
                         new Config(), properties, properties.getRedisson(),
                         new String[]{"redis://127.0.0.1:7001"}))

@@ -1,6 +1,7 @@
 package com.peach.redission.delayqueue.quickstart;
 
 import com.peach.redission.delayqueue.quickstart.example.OrderTimeoutDelayExample;
+import com.peach.redisson.quickstart.PeachRedissonQuickstartApplication;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 18:05
  */
-@SpringBootTest(classes = com.peach.redisson.quickstart.PeachRedissonQuickstartApplication.class, properties = "quickstart.delayqueue.demo.enabled=false")
+@SpringBootTest(classes = PeachRedissonQuickstartApplication.class, properties = "quickstart.delayqueue.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class DelayQueueCapabilityTest {
 

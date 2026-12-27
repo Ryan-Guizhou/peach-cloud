@@ -1,30 +1,32 @@
 package com.peach.rocket.outbox;
 
 import com.peach.rocket.autoconfigure.PeachRocketProperties;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-import com.peach.rocket.core.MqSendOptions;
 import com.peach.rocket.core.MqDelay;
-import org.springframework.messaging.Message;
-import org.mockito.ArgumentCaptor;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.RejectedExecutionException;
+import com.peach.rocket.core.MqSendOptions;
 import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.client.producer.SendStatus;
 import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.messaging.Message;
 
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** Broker 发送与 Store ACK 失败场景的回归验证。 * @Author Mr Shu
@@ -71,7 +73,7 @@ class MqOutboxDispatcherTest {
 
         verify(store, never()).markFailed(first);
         verify(store).markSent(second);
-        var deliveryOrder = org.mockito.Mockito.inOrder(store, template);
+        var deliveryOrder = Mockito.inOrder(store, template);
         deliveryOrder.verify(store).claimPending(1);
         deliveryOrder.verify(template).syncSend(anyString(), any(Message.class), anyLong());
         deliveryOrder.verify(store).markSent(first);

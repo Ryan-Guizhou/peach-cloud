@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 无 Spring 容器的切片：直接证明 {@link com.peach.scheduler.core.JobHandler} 执行与 Claim 门闩开关。
+ * 无 Spring 容器的切片：直接证明 {@link JobHandler} 执行与 Claim 门闩开关。
  *
  * @Author Mr Shu
  * @Version 1.0.0

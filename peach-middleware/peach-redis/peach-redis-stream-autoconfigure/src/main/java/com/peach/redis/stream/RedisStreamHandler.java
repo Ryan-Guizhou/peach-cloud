@@ -2,6 +2,7 @@ package com.peach.redis.stream;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.stream.RecordId;
+import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.util.Objects;
@@ -50,7 +51,7 @@ public class RedisStreamHandler {
         RecordId bootstrap = null;
         if (!Boolean.TRUE.equals(hasKey(streamName))) {
             bootstrap = stringRedisTemplate.opsForStream().add(
-                    org.springframework.data.redis.connection.stream.StreamRecords.newRecord()
+                    StreamRecords.newRecord()
                             .in(streamName).ofObject("{\"bootstrap\":true}"));
         }
         try {

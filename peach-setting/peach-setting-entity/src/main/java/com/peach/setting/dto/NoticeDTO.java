@@ -1,12 +1,12 @@
 package com.peach.setting.dto;
 
-import java.io.Serial;
-
 import com.peach.setting.common.enums.NoticeGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -38,22 +38,22 @@ public class NoticeDTO implements Serializable {
     private String contentMessageKey;
 
     @Schema(description = "简体中文标题；不传时沿用消息Key")
-    @jakarta.validation.constraints.Size(max = 200, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
+    @Size(max = 200, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
             message = "Notice title is too long")
     private String titleZh;
 
     @Schema(description = "简体中文正文")
-    @jakarta.validation.constraints.Size(max = 20000, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
+    @Size(max = 20000, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
             message = "Notice content is too long")
     private String contentZh;
 
     @Schema(description = "英文标题")
-    @jakarta.validation.constraints.Size(max = 200, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
+    @Size(max = 200, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
             message = "Notice title is too long")
     private String titleEn;
 
     @Schema(description = "英文正文")
-    @jakarta.validation.constraints.Size(max = 20000, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
+    @Size(max = 20000, groups = {NoticeGroup.InsertGroup.class, NoticeGroup.UpdatetGroup.class},
             message = "Notice content is too long")
     private String contentEn;
 

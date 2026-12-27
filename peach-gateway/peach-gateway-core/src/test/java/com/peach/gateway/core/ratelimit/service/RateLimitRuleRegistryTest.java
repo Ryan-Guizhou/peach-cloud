@@ -2,8 +2,9 @@ package com.peach.gateway.core.ratelimit.service;
 
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.model.RateLimitAlgorithm;
-import com.peach.gateway.core.ratelimit.model.RateLimitScope;
 import com.peach.gateway.core.ratelimit.model.RateLimitConfigurationSnapshot;
+import com.peach.gateway.core.ratelimit.model.RateLimitRule;
+import com.peach.gateway.core.ratelimit.model.RateLimitScope;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.context.environment.EnvironmentChangeEvent;
 import org.springframework.cloud.context.scope.refresh.RefreshScopeRefreshedEvent;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.AnnotationConfigApplicationContext
 import java.net.InetAddress;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -162,7 +164,7 @@ class RateLimitRuleRegistryTest {
     void shouldRequireSha256ForEachConfiguredRemoteScript() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.getScripts().setAllowedRemoteHosts(List.of("1.1.1.1"));
-        properties.getScripts().setRemoteUrls(java.util.Map.of(
+        properties.getScripts().setRemoteUrls(Map.of(
                 "token-bucket", "https://1.1.1.1/rate-limit/token-bucket.lua"));
 
         assertThatThrownBy(() -> new RateLimitRuleRegistry(properties))
@@ -227,7 +229,7 @@ class RateLimitRuleRegistryTest {
 
             assertThat(registry.getSnapshot()).isSameAs(refreshed);
             assertThat(registry.getSnapshot().rules())
-                    .extracting(com.peach.gateway.core.ratelimit.model.RateLimitRule::id)
+                    .extracting(RateLimitRule::id)
                     .containsExactly("global");
         }
     }

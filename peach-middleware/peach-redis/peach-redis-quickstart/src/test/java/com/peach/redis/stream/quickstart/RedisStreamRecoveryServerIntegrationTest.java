@@ -15,14 +15,15 @@ import org.springframework.data.redis.connection.stream.Consumer;
 import org.springframework.data.redis.connection.stream.MapRecord;
 import org.springframework.data.redis.connection.stream.ReadOffset;
 import org.springframework.data.redis.connection.stream.RecordId;
-import org.springframework.data.redis.connection.stream.StreamReadOptions;
 import org.springframework.data.redis.connection.stream.StreamOffset;
+import org.springframework.data.redis.connection.stream.StreamReadOptions;
 import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StreamOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -101,7 +102,7 @@ class RedisStreamRecoveryServerIntegrationTest {
 
             // 模拟 DLQ XADD 已持久化但进程在源 XACK 前崩溃：只读对账发现 PEL。
             RecordId deadLetterId = redis.opsForStream().add(StreamRecords.newRecord()
-                    .in(stream + ":dlq").ofMap(java.util.Map.of(
+                    .in(stream + ":dlq").ofMap(Map.of(
                             "sourceStream", stream, "sourceGroup", group,
                             "sourceId", sourceId.getValue(), "payload", "{_raw=order:paid}")));
             assertThat(deadLetterId).isNotNull();
@@ -195,7 +196,7 @@ class RedisStreamRecoveryServerIntegrationTest {
 
             // 历史 DLQ 没有结构化字段时，仍只允许精确查询旧源；找不到必须报错。
             RecordId oldDeadLetterId = operations.add(StreamRecords.newRecord().in(dlq).ofMap(
-                    java.util.Map.of("sourceStream", stream, "sourceGroup", group,
+                    Map.of("sourceStream", stream, "sourceGroup", group,
                             "sourceId", sourceId.getValue(), "payload", "{_raw=old}")));
             assertThat(oldDeadLetterId).isNotNull();
             assertThatThrownBy(() -> recovery.replayDeadLetter(oldDeadLetterId.getValue()))

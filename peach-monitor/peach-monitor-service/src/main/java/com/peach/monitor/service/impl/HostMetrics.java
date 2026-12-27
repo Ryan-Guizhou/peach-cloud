@@ -1,5 +1,6 @@
 package com.peach.monitor.service.impl;
 
+import com.sun.management.OperatingSystemMXBean;
 import oshi.SystemInfo;
 import oshi.hardware.HWDiskStore;
 import oshi.hardware.NetworkIF;
@@ -29,7 +30,7 @@ final class HostMetrics {
         info.put("cpu", cpu.getProcessorIdentifier().getName());
         info.put("cores", cpu.getPhysicalProcessorCount());
         info.put("logical", cpu.getLogicalProcessorCount());
-        if (ManagementFactory.getOperatingSystemMXBean() instanceof com.sun.management.OperatingSystemMXBean bean) {
+        if (ManagementFactory.getOperatingSystemMXBean() instanceof OperatingSystemMXBean bean) {
             double load = bean.getCpuLoad();
             if (load >= 0) {
                 info.put("cpuPercent", load * 100);

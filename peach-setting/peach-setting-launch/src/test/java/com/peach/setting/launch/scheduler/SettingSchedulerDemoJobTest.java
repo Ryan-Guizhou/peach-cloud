@@ -1,7 +1,12 @@
 package com.peach.setting.launch.scheduler;
 
 import com.peach.scheduler.core.JobRegistry;
+import com.peach.scheduler.core.PeachJobExecutor;
+import com.peach.scheduler.transport.JobExecutionCommand;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -23,19 +28,19 @@ class SettingSchedulerDemoJobTest {
 
     @Test
     void shouldDelegateCommandsToManagedExecutor() {
-        var executor = org.mockito.Mockito.mock(com.peach.scheduler.core.PeachJobExecutor.class);
-        var command = new com.peach.scheduler.transport.JobExecutionCommand(
+        var executor = Mockito.mock(PeachJobExecutor.class);
+        var command = new JobExecutionCommand(
                 "test-execution", "test-job", "peach-setting", "settingSchedulerDemo", "{}", 30000, 1, "test-trace");
         new SettingSchedulerDemoConsumer(executor).handle(command, null);
-        org.mockito.Mockito.verify(executor).execute(command);
+        Mockito.verify(executor).execute(command);
     }
 
     @Test
     void shouldOnlyExposeHandlerWhenDemoIsEnabled() {
-        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+        new ApplicationContextRunner()
                 .withUserConfiguration(SettingSchedulerDemoJob.class)
                 .run(context -> assertThat(context).doesNotHaveBean(SettingSchedulerDemoJob.class));
-        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+        new ApplicationContextRunner()
                 .withPropertyValues("peach.scheduler.demo.enabled=true")
                 .withUserConfiguration(SettingSchedulerDemoJob.class)
                 .run(context -> assertThat(context).hasSingleBean(SettingSchedulerDemoJob.class));

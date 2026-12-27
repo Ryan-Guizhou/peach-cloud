@@ -1,13 +1,15 @@
 package com.peach.scheduled.external;
 
+import com.peach.scheduled.dto.HandlerRegistrationDTO;
 import com.peach.scheduler.config.JobRegistrationDefinition;
 import com.peach.scheduler.config.PeachSchedulerProperties;
 import com.peach.scheduler.core.JobDescriptor;
 import com.peach.scheduler.core.JobRegistry;
-import com.peach.scheduled.dto.HandlerRegistrationDTO;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+
 import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;

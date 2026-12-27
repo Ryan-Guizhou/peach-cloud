@@ -1,9 +1,15 @@
 package com.peach.storage;
 
 import com.peach.enums.StorageType;
+import com.peach.request.DeleteObjectRequest;
+import com.peach.request.DownloadObjectRequest;
+import com.peach.request.UploadObjectRequest;
+import com.peach.response.DeleteResult;
+import com.peach.response.UploadResult;
 import com.peach.storage.spi.StorageProvider;
 import org.junit.jupiter.api.Test;
 
+import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -87,17 +93,17 @@ class StorageProviderRegistryTest {
         }
 
         @Override
-        public com.peach.response.UploadResult upload(com.peach.request.UploadObjectRequest request) {
+        public UploadResult upload(UploadObjectRequest request) {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public java.io.InputStream download(com.peach.request.DownloadObjectRequest request) {
+        public InputStream download(DownloadObjectRequest request) {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public com.peach.response.DeleteResult delete(com.peach.request.DeleteObjectRequest request) {
+        public DeleteResult delete(DeleteObjectRequest request) {
             throw new UnsupportedOperationException();
         }
 

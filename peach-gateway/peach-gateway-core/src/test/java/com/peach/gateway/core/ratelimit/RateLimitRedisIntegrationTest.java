@@ -1,5 +1,6 @@
 package com.peach.gateway.core.ratelimit;
 
+import com.peach.gateway.core.GatewayRedisOperations;
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.model.RateLimitAlgorithm;
 import com.peach.gateway.core.ratelimit.model.RateLimitCheckResult;
@@ -7,23 +8,25 @@ import com.peach.gateway.core.ratelimit.model.RateLimitDecision;
 import com.peach.gateway.core.ratelimit.model.RateLimitRule;
 import com.peach.gateway.core.ratelimit.model.RateLimitScope;
 import com.peach.gateway.core.ratelimit.script.RateLimitScriptRepository;
-import com.peach.gateway.core.ratelimit.service.RedisRateLimitExecutor;
 import com.peach.gateway.core.ratelimit.service.RateLimitEnforcementService;
 import com.peach.gateway.core.ratelimit.service.RateLimitKeyFactory;
 import com.peach.gateway.core.ratelimit.service.RateLimitMetrics;
 import com.peach.gateway.core.ratelimit.service.RateLimitRuleMatcher;
-import com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver;
 import com.peach.gateway.core.ratelimit.service.RateLimitRuleRegistry;
+import com.peach.gateway.core.ratelimit.service.RedisRateLimitExecutor;
+import com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.DefaultResourceLoader;
-import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
-import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceClientConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -33,8 +36,6 @@ import reactor.core.publisher.Mono;
 import java.net.InetSocketAddress;
 import java.time.Duration;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,8 +79,8 @@ class RateLimitRedisIntegrationTest {
         secondFactory = connectionFactory();
         firstTemplate = new ReactiveStringRedisTemplate(firstFactory);
         secondTemplate = new ReactiveStringRedisTemplate(secondFactory);
-        firstExecutor = new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(firstTemplate), scriptRepository);
-        secondExecutor = new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(secondTemplate), scriptRepository);
+        firstExecutor = new RedisRateLimitExecutor(new GatewayRedisOperations(firstTemplate), scriptRepository);
+        secondExecutor = new RedisRateLimitExecutor(new GatewayRedisOperations(secondTemplate), scriptRepository);
     }
 
     @AfterAll
@@ -195,7 +196,7 @@ class RateLimitRedisIntegrationTest {
                 return "return redis.call('PEACH_UNKNOWN_RATE_LIMIT_COMMAND')";
             }
         };
-        RedisRateLimitExecutor brokenExecutor = new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(firstTemplate), brokenRepository);
+        RedisRateLimitExecutor brokenExecutor = new RedisRateLimitExecutor(new GatewayRedisOperations(firstTemplate), brokenRepository);
 
         assertThatThrownBy(() -> brokenExecutor.execute(
                 rule(RateLimitAlgorithm.TOKEN_BUCKET, 1, 1), "integration:lua-error")
@@ -217,7 +218,7 @@ class RateLimitRedisIntegrationTest {
             ReactiveStringRedisTemplate unavailableTemplate =
                     new ReactiveStringRedisTemplate(unavailableFactory);
             RedisRateLimitExecutor unavailableExecutor =
-                    new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(unavailableTemplate), scriptRepository);
+                    new RedisRateLimitExecutor(new GatewayRedisOperations(unavailableTemplate), scriptRepository);
 
             assertThatThrownBy(() -> unavailableExecutor.execute(
                     rule(RateLimitAlgorithm.TOKEN_BUCKET, 1, 1), "integration:redis-unavailable")
@@ -255,7 +256,7 @@ class RateLimitRedisIntegrationTest {
                 registry,
                 new RateLimitRuleMatcher(),
                 new RateLimitKeyFactory(),
-                new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(redisTemplate), repository),
+                new RedisRateLimitExecutor(new GatewayRedisOperations(redisTemplate), repository),
                 new TrustedProxyClientIpResolver(registry),
                 mock(RateLimitMetrics.class),
                 repository);

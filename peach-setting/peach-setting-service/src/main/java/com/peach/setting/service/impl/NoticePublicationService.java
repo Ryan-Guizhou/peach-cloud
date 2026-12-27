@@ -7,27 +7,33 @@ import com.peach.common.PageResult;
 import com.peach.common.audit.AuditContext;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
+import com.peach.setting.dao.MultiMessageDao;
 import com.peach.setting.dao.NoticeDao;
 import com.peach.setting.dao.NoticePublicationDao;
-import com.peach.setting.dao.MultiMessageDao;
 import com.peach.setting.dto.NoticePublishDTO;
 import com.peach.setting.entity.NoticeDO;
 import com.peach.setting.entity.NoticePublicationDO;
 import com.peach.setting.qo.NoticePublicationQO;
+import com.peach.setting.qo.SettingOptionQO;
+import com.peach.setting.service.support.PlatformSettings;
+import com.peach.setting.service.support.TransactionUtils;
 import com.peach.setting.vo.NoticePublicationVO;
 import com.peach.setting.vo.NoticeRecipientVO;
+import com.peach.setting.vo.NoticeVO;
 import com.peach.setting.vo.SettingOptionVO;
-import com.peach.setting.service.support.TransactionUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -49,7 +55,7 @@ public class NoticePublicationService {
     private final NoticeDispatchService dispatch;
 
     /** 编辑与删除必须锁住所属机构草稿，已发布版本禁止原地修改。 */
-    public com.peach.setting.vo.NoticeVO lockDraft(String id) {
+    public NoticeVO lockDraft(String id) {
         actor();
         var value = dao.lockNotice(id, AuditContext.requireOrgId());
         if (value == null || "PUBLISHED".equals(value.getPublishStatus())) {
@@ -64,7 +70,7 @@ public class NoticePublicationService {
     }
 
     /** 给管理卡片补齐最新版本的阅读进度。 */
-    public void fillStatistics(com.peach.setting.vo.NoticeVO notice) {
+    public void fillStatistics(NoticeVO notice) {
         var latest = dao.selectLatest(notice.getId(), AuditContext.requireOrgId());
         if (latest != null) {
             notice.setRecipientCount(latest.getRecipientCount());
@@ -88,7 +94,7 @@ public class NoticePublicationService {
         if ("ORGANIZATION".equals(kind)) {
             return organizations();
         }
-        var query = new com.peach.setting.qo.SettingOptionQO();
+        var query = new SettingOptionQO();
         query.setKind(kind);
         query.setOrgId(orgId);
         query.setKeyword(keyword);
@@ -102,8 +108,8 @@ public class NoticePublicationService {
      * @param query 候选类型、机构、检索词和分页
      * @return 当前候选页及完整总数
      */
-    public PageResult<SettingOptionVO> optionPage(com.peach.setting.qo.SettingOptionQO query) {
-        com.peach.setting.service.support.PlatformSettings.requirePage(query);
+    public PageResult<SettingOptionVO> optionPage(SettingOptionQO query) {
+        PlatformSettings.requirePage(query);
         if (query.getKeyword() != null && query.getKeyword().length() > 100) {
             throw new BusinessException("Option keyword is too long");
         }
@@ -207,7 +213,7 @@ public class NoticePublicationService {
     /** 管理端分页查看当前发布机构的历史。 */
     public PageResult<NoticePublicationVO> history(NoticePublicationQO query, String locale) {
         actor();
-        com.peach.setting.service.support.PlatformSettings.requirePage(query);
+        PlatformSettings.requirePage(query);
         PageInfo<NoticePublicationVO> page = PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> dao.selectHistory(query.getNoticeId(), AuditContext.requireOrgId()));
         page.getList().forEach(item -> localize(item, locale));
@@ -216,7 +222,7 @@ public class NoticePublicationService {
 
     /** 接收中心只返回当前机构内仍有资格查看的有效公告。 */
     public PageResult<NoticePublicationVO> inbox(NoticePublicationQO query, String locale) {
-        com.peach.setting.service.support.PlatformSettings.requirePage(query);
+        PlatformSettings.requirePage(query);
         String userId = actor();
         String orgId = AuditContext.requireOrgId();
         PageInfo<NoticePublicationVO> page = PageMethod.startPage(query.getPageNum(), query.getPageSize())
@@ -280,7 +286,7 @@ public class NoticePublicationService {
 
     /** 发布机构内有统计接口权限的管理员可查看阅读明细。 */
     public PageResult<NoticeRecipientVO> recipients(NoticePublicationQO query) {
-        com.peach.setting.service.support.PlatformSettings.requirePage(query);
+        PlatformSettings.requirePage(query);
         var publication = dao.selectById(query.getPublicationId());
         actor();
         if (publication == null || !AuditContext.requireOrgId().equals(publication.getOrgId())) {
@@ -322,7 +328,7 @@ public class NoticePublicationService {
      * @param locale 请求语言
      */
     private void localize(NoticePublicationVO value, String locale) {
-        String language = locale != null && locale.toLowerCase(java.util.Locale.ROOT).startsWith("en") ? "en_US" : "zh_CN";
+        String language = locale != null && locale.toLowerCase(Locale.ROOT).startsWith("en") ? "en_US" : "zh_CN";
         var titles = JSON.parseObject(value.getTitleJson());
         var contents = JSON.parseObject(value.getContentJson());
         value.setTitle(titles.getString(language) == null ? titles.getString("zh_CN") : titles.getString(language));
@@ -351,7 +357,7 @@ public class NoticePublicationService {
             if (end != null && ((start != null && !end.isAfter(start)) || !end.isAfter(LocalDateTime.now()))) {
                 throw new BusinessException("Invalid notice effective period");
             }
-        } catch (java.time.format.DateTimeParseException exception) {
+        } catch (DateTimeParseException exception) {
             throw new BusinessException("Notice time must use yyyy-MM-dd HH:mm:ss");
         }
     }

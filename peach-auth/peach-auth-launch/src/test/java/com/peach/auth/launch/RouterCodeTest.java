@@ -6,17 +6,18 @@ import com.peach.auth.dto.RouterDTO;
 import com.peach.auth.entity.RouterDO;
 import com.peach.auth.service.impl.RouterServiceImpl;
 import com.peach.auth.service.support.NavigationVersion;
-import org.mockito.Mockito;
 import com.peach.auth.vo.RouterVO;
 import com.peach.code.CodeGenerator;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * 验证服务端路由发号与历史编码不可变。

@@ -1,11 +1,10 @@
 package com.peach.scheduler.service.impl;
 
 import com.peach.scheduled.qo.SchedulerExecutionQO;
+import com.peach.scheduled.qo.SchedulerHandlerQO;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
-
-import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,7 +20,7 @@ class SchedulerGovernanceMapperTest {
     void handlerFiltersShouldBeOptionalAndBound() throws Exception {
         var configuration = load("SchedulerHandlerDao");
         var statement = configuration.getMappedStatement("com.peach.scheduler.dao.SchedulerHandlerDao.selectFiltered");
-        var query = new com.peach.scheduled.qo.SchedulerHandlerQO();
+        var query = new SchedulerHandlerQO();
         assertThat(statement.getBoundSql(query).getSql()).doesNotContain("STATUS =");
         query.setApplicationName("peach-auth");
         query.setStatus("OFFLINE");

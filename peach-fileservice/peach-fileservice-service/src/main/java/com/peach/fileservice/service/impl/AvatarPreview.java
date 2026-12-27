@@ -1,15 +1,16 @@
 package com.peach.fileservice.service.impl;
 
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReadParam;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Base64;
 import java.util.Iterator;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 
 /**
  * 生成个人头像预览。限制输入体积和解码尺寸，不返回本机文件路径。
@@ -31,7 +32,7 @@ final class AvatarPreview {
         if (bytes.length > MAX_BYTES) {
             throw new IOException("Avatar exceeds size limit");
         }
-        try (MemoryCacheImageInputStream image = new MemoryCacheImageInputStream(new java.io.ByteArrayInputStream(bytes))) {
+        try (MemoryCacheImageInputStream image = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(image);
             if (!readers.hasNext()) {
                 throw new IOException("Invalid avatar");

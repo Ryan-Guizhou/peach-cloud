@@ -1,9 +1,12 @@
 package com.peach.auth.dao;
 
+import com.peach.auth.entity.FunctionDO;
+import com.peach.auth.qo.FunctionQO;
+import com.peach.auth.vo.FunctionVO;
 import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
-import com.peach.auth.entity.FunctionDO;
-import com.peach.auth.vo.FunctionVO;
+
+import java.util.List;
 
 /**
  * 功能数据访问。
@@ -14,8 +17,12 @@ import com.peach.auth.vo.FunctionVO;
  */
 @MybatisDao
 public interface FunctionDao extends PeachDao<FunctionDO, FunctionVO> {
-    /** 按功能条件查询，返回稳定排序的完整树数据。 */
-    java.util.List<FunctionVO> selectByQO(com.peach.auth.qo.FunctionQO query);
+    /**
+     * 按功能条件查询，返回稳定排序的完整树数据。
+     * @param query 功能查询条件
+     * @return 稳定排序的功能列表
+     */
+    List<FunctionVO> selectByQO(FunctionQO query);
 
     /** 锁定功能定义；调用方必须在事务内使用，同一功能的资源维护共享此锁。 */
     FunctionVO lockByCode(FunctionDO query);

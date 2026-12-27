@@ -1,11 +1,14 @@
 package com.peach.setting.qo;
 
 import com.peach.common.PeachEntity;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import io.swagger.v3.oas.annotations.media.Schema;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 业务字段候选解析条件，动态来源按当前身份过滤。
@@ -16,8 +19,8 @@ import jakarta.validation.constraints.Size;
 @Data
 @Schema(description = "候选值集解析条件")
 @EqualsAndHashCode(callSuper = true)
-public class ValueSetResolveQO extends PeachEntity implements java.io.Serializable {
-    @java.io.Serial
+public class ValueSetResolveQO extends PeachEntity implements Serializable {
+    @Serial
     private static final long serialVersionUID = 593183671649802751L;
     @Schema(description = "值集编码")
     @NotBlank(message = "Value set code is required")

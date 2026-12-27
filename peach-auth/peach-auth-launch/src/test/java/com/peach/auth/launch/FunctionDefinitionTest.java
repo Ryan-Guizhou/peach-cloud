@@ -2,9 +2,12 @@ package com.peach.auth.launch;
 
 import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.dto.FunctionDTO;
+import com.peach.auth.entity.FunctionDO;
 import com.peach.auth.qo.FunctionQO;
 import com.peach.auth.service.impl.FunctionServiceImpl;
+import com.peach.auth.service.support.AdministratorProvisioner;
 import com.peach.auth.vo.FunctionVO;
+import com.peach.code.CodeGenerator;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
@@ -12,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,9 +33,9 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class FunctionDefinitionTest {
 
-    @Mock private com.peach.auth.service.support.AdministratorProvisioner provisioner;
+    @Mock private AdministratorProvisioner provisioner;
     @Mock private FunctionDao dao;
-    @Mock private com.peach.code.CodeGenerator codeGenerator;
+    @Mock private CodeGenerator codeGenerator;
     @InjectMocks private FunctionServiceImpl service;
 
     @BeforeEach void context() {
@@ -89,7 +93,7 @@ class FunctionDefinitionTest {
         child.setFuncCode("CHILD");
         child.setParentFuncCode("CODE");
         when(dao.lockByCode(any())).thenAnswer(call ->
-                "CHILD".equals(((com.peach.auth.entity.FunctionDO) call.getArgument(0)).getFuncCode()) ? child : row);
+                "CHILD".equals(((FunctionDO) call.getArgument(0)).getFuncCode()) ? child : row);
         FunctionDTO change = new FunctionDTO();
         change.setFuncId("id");
         change.setParentFuncCode("CHILD");
@@ -110,7 +114,7 @@ class FunctionDefinitionTest {
         FunctionDTO input = new FunctionDTO();
         input.setFuncCode("NEW");
         service.add(input);
-        var saved = org.mockito.ArgumentCaptor.forClass(com.peach.auth.entity.FunctionDO.class);
+        var saved = ArgumentCaptor.forClass(FunctionDO.class);
         verify(dao).insert(saved.capture());
         assertEquals(32, saved.getValue().getFuncId().length());
         assertEquals("F0001", saved.getValue().getFuncCode());

@@ -1,32 +1,33 @@
 package com.peach.auth.service.impl;
 
-import com.github.pagehelper.page.PageMethod;
-import com.peach.code.CodeGenerator;
-
-import lombok.RequiredArgsConstructor;
-
 import com.github.pagehelper.PageInfo;
-import com.peach.auth.dto.FunctionDTO;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.FunctionDao;
+import com.peach.auth.dto.FunctionDTO;
 import com.peach.auth.entity.FunctionDO;
 import com.peach.auth.qo.FunctionQO;
 import com.peach.auth.service.IFunctionService;
+import com.peach.auth.service.support.AdminScope;
+import com.peach.auth.service.support.AdministratorProvisioner;
 import com.peach.auth.vo.FunctionVO;
+import com.peach.code.CodeGenerator;
 import com.peach.common.constant.PubCommonConst;
+import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
 import com.peach.common.util.ThrowUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
-
-import java.util.Objects;
-import java.util.HashSet;
-import java.util.Set;
-import com.peach.common.exception.BusinessException;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.dao.DuplicateKeyException;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * 功能服务实现类。
@@ -40,13 +41,13 @@ import org.springframework.dao.DuplicateKeyException;
 @RequiredArgsConstructor
 public class FunctionServiceImpl implements IFunctionService {
 
-    private final com.peach.auth.service.support.AdministratorProvisioner administratorProvisioner;
+    private final AdministratorProvisioner administratorProvisioner;
 
     private final FunctionDao functionDao;
     private final CodeGenerator codeGenerator;
 
     @Override
-    public java.util.List<FunctionVO> definitionTree() {
+    public List<FunctionVO> definitionTree() {
         return functionDao.selectByQO(new FunctionQO());
     }
 
@@ -73,7 +74,7 @@ public class FunctionServiceImpl implements IFunctionService {
         functionDO.setFuncCode(null);
         validateParent(functionDO);
         functionDO.setFuncCode(codeGenerator.next("FUNCTION"));
-        functionDO.fillCreateTime(com.peach.auth.service.support.AdminScope.actor().getUserId());
+        functionDO.fillCreateTime(AdminScope.actor().getUserId());
         functionDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
 
         if (functionDO.getIsMenu() == null) {
@@ -123,7 +124,7 @@ public class FunctionServiceImpl implements IFunctionService {
             change.setParentFuncCode(existing.getParentFuncCode());
         }
         validateParent(change);
-        change.fillModifyTime(com.peach.auth.service.support.AdminScope.actor().getUserId());
+        change.fillModifyTime(AdminScope.actor().getUserId());
         functionDao.updateById(change);
         administratorProvisioner.synchronizeDefinitions();
     }

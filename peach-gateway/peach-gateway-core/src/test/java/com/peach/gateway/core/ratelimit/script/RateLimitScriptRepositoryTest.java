@@ -11,8 +11,9 @@ import org.springframework.core.io.DefaultResourceLoader;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.net.NetworkInterface;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
@@ -500,7 +501,7 @@ class RateLimitScriptRepositoryTest {
             InetAddress address = InetAddress.getByName(serverHost);
             scripts.setAllowedRemoteCidrs(address.isSiteLocalAddress()
                     ? List.of(serverHost + "/32") : List.of());
-        } catch (java.net.UnknownHostException exception) {
+        } catch (UnknownHostException exception) {
             throw new IllegalStateException("Unable to resolve the test HTTP server address", exception);
         }
         scripts.setAllowedRemotePorts(List.of(server.getAddress().getPort()));

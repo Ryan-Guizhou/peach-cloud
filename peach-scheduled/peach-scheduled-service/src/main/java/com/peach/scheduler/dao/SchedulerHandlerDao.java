@@ -3,6 +3,7 @@ package com.peach.scheduler.dao;
 import com.peach.common.PeachDao;
 import com.peach.common.annoation.MybatisDao;
 import com.peach.scheduled.entity.SchedulerHandlerDO;
+import com.peach.scheduled.qo.SchedulerHandlerQO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -54,7 +55,7 @@ public interface SchedulerHandlerDao extends PeachDao<SchedulerHandlerDO, Schedu
      * @param query 查询条件
      * @return 匹配的 Handler
      */
-    List<SchedulerHandlerDO> selectFiltered(com.peach.scheduled.qo.SchedulerHandlerQO query);
+    List<SchedulerHandlerDO> selectFiltered(SchedulerHandlerQO query);
 
 
     /**

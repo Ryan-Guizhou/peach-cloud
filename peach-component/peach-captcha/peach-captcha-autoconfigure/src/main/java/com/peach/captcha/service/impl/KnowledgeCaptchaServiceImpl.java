@@ -1,15 +1,15 @@
 package com.peach.captcha.service.impl;
 
-import com.peach.captcha.key.CaptchaRedisKey;
-import com.peach.common.key.KeyBuilder;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.peach.captcha.key.CaptchaRedisKey;
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.util.AesUtil;
 import com.peach.captcha.util.CaptchaImageUtil;
 import com.peach.captcha.util.RandomUtils;
+import com.peach.common.key.KeyBuilder;
 import com.peach.common.response.Response;
 import com.peach.common.response.StatusEnum;
+import com.peach.common.util.PeachSecureRandom;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,10 +20,9 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
+import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.Map;
-import com.peach.common.util.PeachSecureRandom;
-import java.util.Properties;
 
 /**
  * Knowledge验证码服务实现类。
@@ -39,7 +38,8 @@ public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
 
     private static final int IMAGE_HEIGHT = 60;
 
-    private static final java.security.SecureRandom RANDOM = PeachSecureRandom.get();
+    /** 生成题库题目与随机位置的密码学安全随机源。 */
+    private static final SecureRandom RANDOM = PeachSecureRandom.get();
     // 简单的内置题库
     private static Map<String, String> QUESTION_BANK = new HashMap<>();
 

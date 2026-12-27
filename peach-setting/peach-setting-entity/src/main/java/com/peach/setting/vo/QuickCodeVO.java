@@ -1,10 +1,13 @@
 package com.peach.setting.vo;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.peach.setting.entity.QuickCodeDO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import com.fasterxml.jackson.annotation.JsonInclude;
+
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 业务参数维护视图，供管理员调整类型、默认值和读取范围。
@@ -16,7 +19,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 @Schema(description = "业务参数维护视图")
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class QuickCodeVO extends QuickCodeDO implements java.io.Serializable {
-    @java.io.Serial
+public class QuickCodeVO extends QuickCodeDO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 733134612649802771L;
 }

@@ -4,9 +4,10 @@ import com.peach.email.build.MimeMessageBuilder;
 import com.peach.email.core.Attachment;
 import com.peach.email.core.EmailMessage;
 import com.peach.email.core.InlineResource;
-import jakarta.mail.Session;
 import org.junit.jupiter.api.Test;
 
+import jakarta.mail.MessagingException;
+import jakarta.mail.Session;
 import java.util.List;
 import java.util.Properties;
 
@@ -30,7 +31,7 @@ class MimeMessageBuilderResourceTest {
                 .build();
 
         assertThatThrownBy(() -> MimeMessageBuilder.build(session, message))
-                .isInstanceOf(jakarta.mail.MessagingException.class)
+                .isInstanceOf(MessagingException.class)
                 .hasMessageContaining("Attachment requires content");
     }
 
@@ -43,7 +44,7 @@ class MimeMessageBuilderResourceTest {
                 .build();
 
         assertThatThrownBy(() -> MimeMessageBuilder.build(session, message))
-                .isInstanceOf(jakarta.mail.MessagingException.class)
+                .isInstanceOf(MessagingException.class)
                 .hasMessageContaining("Inline resource file is not readable");
     }
 

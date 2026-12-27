@@ -1,19 +1,18 @@
 package com.peach.auth.service.impl;
 
 import cn.hutool.core.util.ObjectUtil;
-import com.github.pagehelper.page.PageMethod;
-
-import lombok.RequiredArgsConstructor;
-
 import com.github.pagehelper.PageInfo;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.AuthLogDao;
 import com.peach.auth.entity.AuthLogDO;
 import com.peach.auth.qo.AuthLogQO;
 import com.peach.auth.service.IAuthLogService;
+import com.peach.auth.service.support.AdminScope;
 import com.peach.auth.vo.AuthLogVO;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
 import com.peach.common.util.StringUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -53,11 +52,11 @@ public class AuthLogServiceImpl implements IAuthLogService {
 
     private AuthLogDO buildQuery(AuthLogQO authLogQO) {
         AuthLogDO authLogDO = new AuthLogDO();
-        authLogDO.setOrgId(com.peach.auth.service.support.AdminScope.actor().getOrgId());
+        authLogDO.setOrgId(AdminScope.actor().getOrgId());
         if (ObjectUtil.isNull(authLogQO)) {
             return authLogDO;
         }
-        authLogDO.setOrgId(com.peach.auth.service.support.AdminScope.actor().getOrgId());
+        authLogDO.setOrgId(AdminScope.actor().getOrgId());
         authLogDO.setOperatorUserId(authLogQO.getOperatorUserId());
         authLogDO.setUserId(authLogQO.getUserId());
         authLogDO.setOperatorCode(authLogQO.getOperatorCode());

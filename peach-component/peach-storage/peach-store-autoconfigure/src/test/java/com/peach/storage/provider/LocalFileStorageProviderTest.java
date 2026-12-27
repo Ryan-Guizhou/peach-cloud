@@ -2,6 +2,8 @@ package com.peach.storage.provider;
 
 import com.peach.config.StorageProperties;
 import com.peach.content.UploadContent;
+import com.peach.enums.StorageType;
+import com.peach.exception.StorageException;
 import com.peach.request.BatchDeleteObjectsRequest;
 import com.peach.request.CopyObjectRequest;
 import com.peach.request.DeleteObjectRequest;
@@ -147,7 +149,7 @@ class LocalFileStorageProviderTest {
                 .build());
         assertEquals("bucket", head.getBucketName());
 
-        assertThrows(com.peach.exception.StorageException.class, () -> provider.head(HeadObjectRequest.builder()
+        assertThrows(StorageException.class, () -> provider.head(HeadObjectRequest.builder()
                 .bucketName("another-bucket")
                 .objectKey("docs/alias.txt")
                 .build()));
@@ -156,7 +158,7 @@ class LocalFileStorageProviderTest {
     private StorageProperties.StorageProvider localConfig() {
         StorageProperties.StorageProvider provider = new StorageProperties.StorageProvider();
         provider.setName("local");
-        provider.setType(com.peach.enums.StorageType.LOCAL);
+        provider.setType(StorageType.LOCAL);
         provider.setBucketName("bucket");
         provider.setRootPath(tempDir.toString());
         provider.setPrefix("org-a");

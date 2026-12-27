@@ -3,10 +3,11 @@ package com.peach.redission.distributedlock.quickstart;
 import com.peach.redission.distributedlock.quickstart.example.InventoryAnnotationLockExample;
 import com.peach.redission.distributedlock.quickstart.example.InventoryTemplateLockExample;
 import com.peach.redission.distributedlock.quickstart.store.InventoryStockStore;
+import com.peach.redisson.quickstart.PeachRedissonQuickstartApplication;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:55
  */
-@SpringBootTest(classes = com.peach.redisson.quickstart.PeachRedissonQuickstartApplication.class, properties = "quickstart.distributedlock.demo.enabled=false")
+@SpringBootTest(classes = PeachRedissonQuickstartApplication.class, properties = "quickstart.distributedlock.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class DistributedLockCapabilityTest {
 

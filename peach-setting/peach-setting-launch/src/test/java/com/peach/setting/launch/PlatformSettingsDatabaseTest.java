@@ -3,16 +3,14 @@ package com.peach.setting.launch;
 import com.peach.database.PeachDatabaseAutoConfiguration;
 import com.peach.database.PeachMigrationStrategy;
 import com.peach.setting.dao.NoticePublicationDao;
-import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.dao.NoticeReadRecordDao;
-import com.peach.setting.entity.QuickCodeDO;
+import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.entity.NoticeReadRecordDO;
+import com.peach.setting.entity.QuickCodeDO;
 import com.peach.setting.qo.NoticeReadRecordQO;
 import com.peach.setting.qo.QuickCodeQO;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import java.math.BigDecimal;
-import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,6 +22,11 @@ import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -143,12 +146,12 @@ class PlatformSettingsDatabaseTest {
             if (mode == 0) {
                 noticeReads.delById(record.getId());
             } else if (mode == 1) {
-                noticeReads.delByIds(java.util.List.of(record.getId()));
+                noticeReads.delByIds(List.of(record.getId()));
             } else {
                 noticeReads.del(record);
             }
             assertThat(noticeReads.selectById(record.getId())).isNull();
-            assertThat(noticeReads.selectByIds(java.util.List.of(record.getId()))).isEmpty();
+            assertThat(noticeReads.selectByIds(List.of(record.getId()))).isEmpty();
             assertThat(noticeReads.select(record)).isEmpty();
             assertThat(noticeReads.count(record)).isZero();
             var query = new NoticeReadRecordQO();

@@ -1,21 +1,21 @@
 package com.peach.redis.multicache.quickstart;
 
+import com.peach.redis.config.CaffeineCacheConfig;
+import com.peach.redis.config.MultiCacheConfig;
+import com.peach.redis.manager.MultiCacheManager;
 import com.peach.redis.multicache.quickstart.domain.Product;
 import com.peach.redis.multicache.quickstart.example.ProductAnnotationCacheExample;
 import com.peach.redis.multicache.quickstart.example.ProductManagerCacheExample;
+import com.peach.redis.multicache.quickstart.example.ScopedCacheExample;
 import com.peach.redis.multicache.quickstart.store.InMemoryProductStore;
-import com.peach.redis.manager.MultiCacheManager;
-import com.peach.redis.config.MultiCacheConfig;
-import com.peach.redis.config.CaffeineCacheConfig;
-import org.springframework.data.redis.core.RedisTemplate;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import java.io.IOException;
-import org.springframework.cache.Cache;
-import org.mockito.Mockito;
+import com.peach.redis.quickstart.PeachRedisQuickstartApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.mockito.Mockito;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cache.Cache;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -23,7 +23,11 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import java.io.IOException;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 验证 MultiCache 的 CacheManager 注入、注解用法，以及 L1/L2 分层命中。
@@ -32,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:40
  */
-@SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = "quickstart.multicache.demo.enabled=false")
+@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.multicache.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class MulticacheCapabilityTest {
 
@@ -49,14 +53,35 @@ class MulticacheCapabilityTest {
         registry.add("peach.redis.database", () -> "0");
     }
 
-    @Autowired
-    private ProductManagerCacheExample managerExample;
+    private final ProductManagerCacheExample managerExample;
 
-    @Autowired
-    private ProductAnnotationCacheExample annotationExample;
+    private final ProductAnnotationCacheExample annotationExample;
 
-    @Autowired
-    private InMemoryProductStore productStore;
+    private final InMemoryProductStore productStore;
+
+    private final ScopedCacheExample scopedExample;
+
+    private final MultiCacheManager scopedCacheManager;
+
+    /**
+     * 构造器注入示例 Bean 与共享缓存管理器。
+     * @param managerExample 编程式缓存示例
+     * @param annotationExample 注解式缓存示例
+     * @param productStore 内存商品存储
+     * @param scopedExample 作用域缓存示例
+     * @param scopedCacheManager 共享缓存管理器
+     */
+    MulticacheCapabilityTest(ProductManagerCacheExample managerExample,
+            ProductAnnotationCacheExample annotationExample,
+            InMemoryProductStore productStore,
+            ScopedCacheExample scopedExample,
+            MultiCacheManager scopedCacheManager) {
+        this.managerExample = managerExample;
+        this.annotationExample = annotationExample;
+        this.productStore = productStore;
+        this.scopedExample = scopedExample;
+        this.scopedCacheManager = scopedCacheManager;
+    }
 
     @BeforeEach
     void setUp() {
@@ -79,7 +104,7 @@ class MulticacheCapabilityTest {
     void loaderExceptionShouldPreserveOriginalCause() {
         MultiCacheConfig config = new MultiCacheConfig();
         RedisTemplate redis = Mockito.mock(RedisTemplate.class);
-        Mockito.when(redis.opsForValue()).thenReturn(Mockito.mock(org.springframework.data.redis.core.ValueOperations.class));
+        Mockito.when(redis.opsForValue()).thenReturn(Mockito.mock(ValueOperations.class));
         MultiCacheManager cacheManager = new MultiCacheManager(redis, config);
         Cache cache = cacheManager.getCache("loader-error");
         assertThatThrownBy(() -> cache.get("missing", () -> {
@@ -129,18 +154,12 @@ class MulticacheCapabilityTest {
         assertThat(afterEvict).isNotNull();
         assertThat(productStore.loadCount()).isEqualTo(1);
     }
-    @Autowired
-    private com.peach.redis.multicache.quickstart.example.ScopedCacheExample scopedExample;
-
-    @Autowired
-    private MultiCacheManager scopedCacheManager;
-
     @Test
     void shouldShareAnnotationAndManualEvictionKeysWithinScope() {
-        String id = "scoped-" + java.util.UUID.randomUUID();
+        String id = "scoped-" + UUID.randomUUID();
         try {
             assertThat(scopedExample.find("catalog", id)).isEqualTo("catalog:" + id);
-            org.springframework.cache.Cache catalog = scopedCacheManager.getCache("scoped-product:catalog");
+            Cache catalog = scopedCacheManager.getCache("scoped-product:catalog");
             assertThat(catalog).isNotNull();
             catalog.put(id, "cached-value");
             assertThat(scopedExample.find("catalog", id)).isEqualTo("cached-value");

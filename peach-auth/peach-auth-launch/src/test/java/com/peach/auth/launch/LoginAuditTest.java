@@ -1,19 +1,26 @@
 package com.peach.auth.launch;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.auth.dao.LoginLogDao;
 import com.peach.auth.entity.LoginLogDO;
 import com.peach.auth.qo.LoginLogQO;
+import com.peach.auth.rest.audit.LoginAuditFilter;
 import com.peach.auth.service.impl.LoginLogService;
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.auth.service.support.LoginAuditProperties;
 import com.peach.auth.service.support.LoginLogWriter;
 import com.peach.common.exception.BusinessException;
+import com.peach.common.util.DateUtil;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import java.time.LocalDateTime;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -58,7 +65,7 @@ class LoginAuditTest {
         var service = new LoginLogService(dao);
         UserContext actor = new UserContext(); actor.setUserId("user"); actor.setOrgId("org");
         SecurityContextHolder.set(actor);
-        LoginLogDO row = new LoginLogDO(); row.setOrgId("other"); row.setOccurredAt(com.peach.common.util.DateUtil.nowTime());
+        LoginLogDO row = new LoginLogDO(); row.setOrgId("other"); row.setOccurredAt(DateUtil.nowTime());
         when(dao.selectById("id")).thenReturn(row);
         assertThrows(BusinessException.class, () -> service.selectById("id"));
     }
@@ -66,11 +73,11 @@ class LoginAuditTest {
     @Test void writerFailureNeverChangesAuthenticationResponseAndContextIsCleared() throws Exception {
         var writer = mock(LoginLogWriter.class);
         doThrow(new IllegalStateException("unavailable")).when(writer).save(any());
-        var filter = new com.peach.auth.rest.audit.LoginAuditFilter(writer, new LoginAuditProperties());
-        var request = new org.springframework.mock.web.MockHttpServletRequest("POST", "/auth/login");
+        var filter = new LoginAuditFilter(writer, new LoginAuditProperties());
+        var request = new MockHttpServletRequest("POST", "/auth/login");
         request.setRemoteAddr("192.0.2.10"); request.addHeader("X-Forwarded-For", "198.51.100.5");
         request.addHeader("User-Agent", "Mozilla Chrome/100 Windows");
-        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var response = new MockHttpServletResponse();
         filter.doFilter(request, response, (req, res) -> {
             LoginAuditContext.account("admin-account"); LoginAuditContext.success();
             res.getWriter().write("success");
@@ -84,36 +91,36 @@ class LoginAuditTest {
     }
 
     @Test void trustedProxyParsingStopsAtFirstUntrustedHop() {
-        var properties = new LoginAuditProperties(); properties.setTrustedProxies(java.util.List.of("127.0.0.1"));
-        var filter = new com.peach.auth.rest.audit.LoginAuditFilter(mock(LoginLogWriter.class), properties);
-        var request = new org.springframework.mock.web.MockHttpServletRequest();
+        var properties = new LoginAuditProperties(); properties.setTrustedProxies(List.of("127.0.0.1"));
+        var filter = new LoginAuditFilter(mock(LoginLogWriter.class), properties);
+        var request = new MockHttpServletRequest();
         request.setRemoteAddr("127.0.0.1"); request.addHeader("X-Forwarded-For", "198.51.100.1, 203.0.113.2");
         assertEquals("203.0.113.2", filter.sourceIp(request));
     }
 
     @Test void onlyFailedCaptchaEventsAreWritten() throws Exception {
         var writer = mock(LoginLogWriter.class);
-        var filter = new com.peach.auth.rest.audit.LoginAuditFilter(writer, new LoginAuditProperties());
-        var request = new org.springframework.mock.web.MockHttpServletRequest("POST", "/auth/checkCaptcha");
-        filter.doFilter(request, new org.springframework.mock.web.MockHttpServletResponse(), (req, res) -> LoginAuditContext.success());
+        var filter = new LoginAuditFilter(writer, new LoginAuditProperties());
+        var request = new MockHttpServletRequest("POST", "/auth/checkCaptcha");
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> LoginAuditContext.success());
         verifyNoInteractions(writer);
-        filter.doFilter(new org.springframework.mock.web.MockHttpServletRequest("POST", "/auth/checkCaptcha"), new org.springframework.mock.web.MockHttpServletResponse(), (req, res) -> { });
+        filter.doFilter(new MockHttpServletRequest("POST", "/auth/checkCaptcha"), new MockHttpServletResponse(), (req, res) -> { });
         verify(writer).save(argThat(row -> "CAPTCHA_FAILED".equals(row.getReasonCode()) && "FAILED".equals(row.getResult())));
     }
 
     @Test void genericExceptionIsRecordedWithoutExceptionTextAndRethrown() {
         var writer = mock(LoginLogWriter.class);
-        var filter = new com.peach.auth.rest.audit.LoginAuditFilter(writer, new LoginAuditProperties());
+        var filter = new LoginAuditFilter(writer, new LoginAuditProperties());
         assertThrows(IllegalArgumentException.class, () -> filter.doFilter(
-                new org.springframework.mock.web.MockHttpServletRequest("POST", "/auth/login"),
-                new org.springframework.mock.web.MockHttpServletResponse(), (req, res) -> { throw new IllegalArgumentException("private input"); }));
+                new MockHttpServletRequest("POST", "/auth/login"),
+                new MockHttpServletResponse(), (req, res) -> { throw new IllegalArgumentException("private input"); }));
         verify(writer).save(argThat(row -> "INTERNAL_ERROR".equals(row.getReasonCode())));
         assertNull(LoginAuditContext.finish());
     }
 
     @Test void accountDigestIsNotSerializedInResponses() throws Exception {
         LoginLogDO row = new LoginLogDO(); row.setAccountHash("internal-digest");
-        String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(row);
+        String json = new ObjectMapper().writeValueAsString(row);
         assertFalse(json.contains("accountHash")); assertFalse(json.contains("internal-digest"));
     }
 }

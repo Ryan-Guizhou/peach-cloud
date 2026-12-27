@@ -1,17 +1,18 @@
 package com.peach.redis.tool;
 
 import com.peach.redis.tool.autoconfigure.RedisToolProperties;
-import org.springframework.data.redis.connection.RedisClusterConnection;
-import org.springframework.data.redis.connection.ClusterTopology;
-import org.springframework.data.redis.connection.RedisClusterNode;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.redis.connection.ClusterTopology;
+import org.springframework.data.redis.connection.RedisClusterConnection;
+import org.springframework.data.redis.connection.RedisClusterNode;
 import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.DefaultTypedTuple;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.ListOperations;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.SetOperations;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.ZSetOperations;
 
@@ -21,8 +22,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -549,7 +550,7 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
         Set<ZSetOperations.TypedTuple<Object>> tuples = new HashSet<>();
         scores.forEach((value, score) -> {
             finite(score);
-            tuples.add(new org.springframework.data.redis.core.DefaultTypedTuple<>(Objects.requireNonNull(value), score));
+            tuples.add(new DefaultTypedTuple<>(Objects.requireNonNull(value), score));
         });
         return tuples.isEmpty() ? 0L : confirmed(redisTemplate.opsForZSet().add(key, tuples));
     }

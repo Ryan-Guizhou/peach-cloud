@@ -1,32 +1,32 @@
 package com.peach.auth.rest.internal;
 
-import com.peach.common.util.StringUtil;
-import com.peach.auth.LoginInfo;
-import com.peach.auth.service.support.LoginAuditContext;
-import com.peach.satoken.context.SecurityContextHolder;
-import lombok.RequiredArgsConstructor;
-
 import cn.dev33.satoken.stp.StpUtil;
+import com.peach.auth.LoginInfo;
 import com.peach.auth.common.RsaPasswordUtil;
+import com.peach.auth.dto.LoginDTO;
 import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.SwitchContextDTO;
+import com.peach.auth.group.LoginGroup;
 import com.peach.auth.service.IUserService;
+import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.captcha.constant.CaptchaEnum;
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.service.CaptchaService;
+import com.peach.common.constant.SaTokenConstant;
 import com.peach.common.response.Response;
-import com.peach.auth.dto.LoginDTO;
-import com.peach.auth.group.LoginGroup;
+import com.peach.common.util.StringUtil;
+import com.peach.satoken.context.SecurityContextHolder;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.validation.annotation.Validated;
 
 /**
  * 提供登录、登出和验证码入口；尚未开放的账号变更明确返回失败，不声明写入成功。
@@ -95,7 +95,7 @@ public class LoginController {
         if (actor == null) {
             var session = StpUtil.getTokenSession();
             LoginAuditContext.identity(String.valueOf(userId),
-                    session.getString(com.peach.common.constant.SaTokenConstant.TOKEN_SESSION_ORG_ID));
+                    session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
         }
         if (StringUtil.isNotBlank(userId)) {
             StpUtil.logout(userId);

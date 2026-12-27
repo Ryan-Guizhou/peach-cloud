@@ -1,18 +1,17 @@
 package com.peach.setting.rest.internal;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Size;
-import lombok.RequiredArgsConstructor;
-
+import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
-import com.peach.common.response.Response;
 import com.peach.setting.common.enums.IpWhitelistGroup;
 import com.peach.setting.dto.IpWhitelistDTO;
+import com.peach.setting.dto.IpWhitelistPolicyDTO;
 import com.peach.setting.qo.IpWhitelistQO;
 import com.peach.setting.service.IIpWhitelistService;
+import com.peach.setting.service.impl.IpWhitelistPolicyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,8 +21,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
@@ -41,7 +42,7 @@ import java.util.List;
 public class IpWhitelistController {
 
     private final IIpWhitelistService ipWhitelistService;
-    private final com.peach.setting.service.impl.IpWhitelistPolicyService policyService;
+    private final IpWhitelistPolicyService policyService;
 
     @GetMapping("/policy")
     public Response policy() {
@@ -51,7 +52,7 @@ public class IpWhitelistController {
     @PostMapping("/policy")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Change gateway IP policy'")
-    public Response configurePolicy(@Validated @RequestBody com.peach.setting.dto.IpWhitelistPolicyDTO command) {
+    public Response configurePolicy(@Validated @RequestBody IpWhitelistPolicyDTO command) {
         policyService.configure(command.getEnabled());
         return Response.success();
     }

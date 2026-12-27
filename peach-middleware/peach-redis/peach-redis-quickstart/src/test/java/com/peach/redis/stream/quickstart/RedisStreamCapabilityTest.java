@@ -1,11 +1,13 @@
 package com.peach.redis.stream.quickstart;
 
-import com.peach.redis.stream.quickstart.example.OrderStreamExample;
+import com.peach.redis.quickstart.PeachRedisQuickstartApplication;
 import com.peach.redis.stream.RedisStreamHandler;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.stream.quickstart.example.OrderStreamExample;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.connection.stream.StreamRecords;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
@@ -23,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:50
  */
-@SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = "quickstart.stream.demo.enabled=false")
+@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.stream.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class RedisStreamCapabilityTest {
 
@@ -59,7 +61,7 @@ class RedisStreamCapabilityTest {
         String stream = "order-status";
         String group = "order-status-secondary-test";
         stringRedisTemplate.opsForStream().add(
-                org.springframework.data.redis.connection.stream.StreamRecords.newRecord()
+                StreamRecords.newRecord()
                         .in(stream).ofObject("bootstrap"));
         assertThatCode(() -> streamHandler.streamBindingGroup(stream, group)).doesNotThrowAnyException();
         assertThatCode(() -> streamHandler.streamBindingGroup(stream, group)).doesNotThrowAnyException();

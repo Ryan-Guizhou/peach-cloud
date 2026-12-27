@@ -1,8 +1,11 @@
 package com.peach.scheduler.service.impl;
 
-import com.peach.scheduler.dao.SchedulerHandlerDao;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.scheduled.dto.HandlerRegistrationDTO;
 import com.peach.scheduled.entity.SchedulerHandlerDO;
+import com.peach.scheduler.dao.SchedulerHandlerDao;
+import com.peach.scheduler.dao.SchedulerJobDao;
+import com.peach.scheduler.dao.SchedulerJobVersionDao;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -28,8 +31,8 @@ class SchedulerHandlerIdTest {
         handler.setHandlerName("demoCleanupJob");
         request.getHandlers().add(handler);
 
-        new SchedulerHandlerServiceImpl(dao, mock(com.peach.scheduler.dao.SchedulerJobDao.class),
-                mock(com.peach.scheduler.dao.SchedulerJobVersionDao.class), new com.fasterxml.jackson.databind.ObjectMapper()).register(request);
+        new SchedulerHandlerServiceImpl(dao, mock(SchedulerJobDao.class),
+                mock(SchedulerJobVersionDao.class), new ObjectMapper()).register(request);
 
         ArgumentCaptor<SchedulerHandlerDO> captured = ArgumentCaptor.forClass(SchedulerHandlerDO.class);
         verify(dao).upsert(captured.capture());

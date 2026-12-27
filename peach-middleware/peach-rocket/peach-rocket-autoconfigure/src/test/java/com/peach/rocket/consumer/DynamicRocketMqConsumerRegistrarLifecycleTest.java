@@ -4,12 +4,14 @@ import com.peach.rocket.annotation.MqConsumer;
 import com.peach.rocket.autoconfigure.PeachRocketProperties;
 import com.peach.rocket.core.MqConsumeContext;
 import com.peach.rocket.core.MqMessageHandler;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.apache.rocketmq.spring.autoconfigure.RocketMQProperties;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.context.ApplicationContext;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -80,7 +82,7 @@ class DynamicRocketMqConsumerRegistrarLifecycleTest {
 
         assertThrows(IllegalArgumentException.class, registrar::start);
         assertFalse(registrar.isRunning());
-        org.mockito.Mockito.verifyNoInteractions(consumer);
+        Mockito.verifyNoInteractions(consumer);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

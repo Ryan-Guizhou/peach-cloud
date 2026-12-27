@@ -11,14 +11,15 @@ import com.peach.storage.spi.StorageProvider;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -99,7 +100,7 @@ class DefaultCloudStorageManagerServiceTest {
 
     private static ListObjectsResult listOf(String... objectKeys) {
         return ListObjectsResult.builder()
-                .items(java.util.Arrays.stream(objectKeys)
+                .items(Arrays.stream(objectKeys)
                         .map(key -> ObjectInfo.builder().objectKey(key).build())
                         .toList())
                 .truncated(false)

@@ -1,12 +1,13 @@
 package com.peach.redis.autoconfigure;
 
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.data.redis.connection.RedisClusterConfiguration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.RedisNode;
 import org.springframework.data.redis.connection.RedisSentinelConfiguration;
-import org.springframework.data.redis.connection.RedisClusterConfiguration;
 
 import java.util.Set;
 
@@ -71,7 +72,7 @@ class PeachRedisAutoConfigurationTest {
         assertThat(config.getUsername()).isEqualTo("cluster-user");
 
         properties.setDatabase(1);
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> PeachRedisAutoConfiguration.cluster(
+        Assertions.assertThatThrownBy(() -> PeachRedisAutoConfiguration.cluster(
                 properties, Set.of(new RedisNode("127.0.0.1", 7001))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("database 0");

@@ -1,5 +1,7 @@
 package com.peach.auth.launch;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.pagehelper.PageInterceptor;
 import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.dao.ResourceDao;
 import com.peach.auth.dto.FunctionDTO;
@@ -8,6 +10,7 @@ import com.peach.auth.qo.FunctionQO;
 import com.peach.auth.qo.ResourceQO;
 import com.peach.auth.service.impl.FunctionServiceImpl;
 import com.peach.auth.service.impl.ResouceServceImpl;
+import com.peach.auth.service.support.AdministratorProvisioner;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
@@ -16,14 +19,19 @@ import org.apache.ibatis.session.Configuration;
 import org.apache.ibatis.session.SqlSessionFactoryBuilder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.mockito.Mockito;
 import org.yaml.snakeyaml.Yaml;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.DriverManager;
 import java.util.Map;
+import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -42,12 +50,12 @@ class FunctionDefinitionDatabaseTest {
         var uri = URI.create("http://" + address + "/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId=" + namespace);
         var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(200);
-        var body = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+        var body = new ObjectMapper().readTree(response.body());
         Map<?, ?> root = new Yaml().load(body.path("data").asText());
         var hikari = (Map<?, ?>) ((Map<?, ?>) ((Map<?, ?>) root.get("spring")).get("datasource")).get("hikari");
         var config = new Configuration();
-        var pagination = new com.github.pagehelper.PageInterceptor();
-        var pageProperties = new java.util.Properties();
+        var pagination = new PageInterceptor();
+        var pageProperties = new Properties();
         pageProperties.setProperty("helperDialect", "mysql");
         pagination.setProperties(pageProperties);
         config.addInterceptor(pagination);
@@ -65,8 +73,8 @@ class FunctionDefinitionDatabaseTest {
                 user.setOrgId("smoke-org"); user.setUserId("smoke");
                 SecurityContextHolder.set(user);
                 try {
-                    var sequence = new java.util.concurrent.atomic.AtomicInteger();
-                    var provisioner = org.mockito.Mockito.mock(com.peach.auth.service.support.AdministratorProvisioner.class);
+                    var sequence = new AtomicInteger();
+                    var provisioner = Mockito.mock(AdministratorProvisioner.class);
                     var functions = new FunctionServiceImpl(provisioner, session.getMapper(FunctionDao.class), (type) -> "F" + String.format("%04d", sequence.incrementAndGet()));
                     var resources = new ResouceServceImpl(provisioner, session.getMapper(ResourceDao.class), session.getMapper(FunctionDao.class));
                     FunctionDTO parent = new FunctionDTO();

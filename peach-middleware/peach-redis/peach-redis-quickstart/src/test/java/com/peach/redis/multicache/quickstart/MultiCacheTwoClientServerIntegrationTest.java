@@ -14,6 +14,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 
+import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -196,7 +197,7 @@ class MultiCacheTwoClientServerIntegrationTest {
         try {
             MultiCacheConfig config = new MultiCacheConfig();
             config.setCachePrefix(prefix);
-            config.getRedis().setDefaultExpiration(java.time.Duration.ofMillis(350));
+            config.getRedis().setDefaultExpiration(Duration.ofMillis(350));
             config.getCaffeine().setExpireAfterWrite(60_000L);
             config.getCaffeine().setExpireAfterAccess(60_000L);
             Cache cache = new MultiCacheManager(template, config).getCache("products");
@@ -223,13 +224,13 @@ class MultiCacheTwoClientServerIntegrationTest {
         try {
             MultiCacheConfig config = new MultiCacheConfig();
             config.setCachePrefix(prefix);
-            config.getRedis().setDefaultExpiration(java.time.Duration.ofSeconds(30));
+            config.getRedis().setDefaultExpiration(Duration.ofSeconds(30));
             config.getCaffeine().setExpireAfterWrite(60_000L);
             config.getCaffeine().setExpireAfterAccess(60_000L);
             Cache cache = new MultiCacheManager(template, config).getCache("products");
 
             // An external producer uses a shorter TTL than this cache's configured base.
-            template.opsForValue().set(redisKey, "short-lived", java.time.Duration.ofMillis(500));
+            template.opsForValue().set(redisKey, "short-lived", Duration.ofMillis(500));
             Thread.sleep(220);
             assertThat(cache.get(key).get()).isEqualTo("short-lived");
             assertThat(((MultiCache) cache).getLocalCache().getIfPresent(key)).isEqualTo("short-lived");

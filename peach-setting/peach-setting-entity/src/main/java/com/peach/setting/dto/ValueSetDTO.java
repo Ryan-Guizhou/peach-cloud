@@ -1,12 +1,12 @@
 package com.peach.setting.dto;
 
-import java.io.Serial;
-
 import com.peach.setting.common.enums.ValueSetGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -41,7 +41,7 @@ public class ValueSetDTO implements Serializable {
     @Schema(description = "来源类型")
     private String sourceType;
 
-    @jakarta.validation.constraints.Size(max = 64, groups = {com.peach.setting.common.enums.ValueSetGroup.InsertGroup.class, com.peach.setting.common.enums.ValueSetGroup.UpdatetGroup.class}, message = "Source code is too long")
+    @Size(max = 64, groups = {ValueSetGroup.InsertGroup.class, ValueSetGroup.UpdatetGroup.class}, message = "Source code is too long")
     @Schema(description = "引用字典编码或受控动态来源")
     private String sourceCode;
 

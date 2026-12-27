@@ -12,6 +12,9 @@ import com.peach.redis.tool.quickstart.runner.RedisToolDemoRunner;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.DefaultApplicationArguments;
 
+import java.util.Map;
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
@@ -79,8 +82,8 @@ class RedisToolDemoLifecycleTest {
                                       RedisToolOperationsExample operations, SessionStringExample sessions) {
         UserProfileHashExample profiles = mock(UserProfileHashExample.class);
         UserTagSetExample tags = mock(UserTagSetExample.class);
-        when(profiles.getAll(anyString())).thenReturn(java.util.Map.of());
-        when(tags.listTags(anyString())).thenReturn(java.util.Set.of());
+        when(profiles.getAll(anyString())).thenReturn(Map.of());
+        when(tags.listTags(anyString())).thenReturn(Set.of());
         return new RedisToolDemoRunner(sessions, profiles, tags, operations, context, properties);
     }
 }

@@ -1,10 +1,10 @@
 package com.peach.setting.rest.internal;
 
-import jakarta.validation.Valid;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
 import com.peach.setting.qo.NoticePublicationQO;
+import com.peach.setting.qo.SettingOptionQO;
 import com.peach.setting.service.impl.NoticePublicationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
 /**
@@ -75,7 +77,7 @@ public class NoticePublicationController {
      * @return 候选分页响应
      */
     @PostMapping("/optionPage")
-    public Response optionPage(@Validated @RequestBody com.peach.setting.qo.SettingOptionQO query) {
+    public Response optionPage(@Validated @RequestBody SettingOptionQO query) {
         return Response.success(service.optionPage(query));
     }
 }

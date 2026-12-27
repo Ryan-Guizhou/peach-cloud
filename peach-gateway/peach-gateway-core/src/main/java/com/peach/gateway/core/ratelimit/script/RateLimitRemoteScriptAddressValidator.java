@@ -7,6 +7,7 @@ import java.net.IDN;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -218,7 +219,7 @@ public final class RateLimitRemoteScriptAddressValidator {
 
     private static boolean matchesIpv6(byte[] candidate, String literal) {
         try {
-            return java.util.Arrays.equals(candidate, InetAddress.getByName(literal).getAddress());
+            return Arrays.equals(candidate, InetAddress.getByName(literal).getAddress());
         } catch (UnknownHostException exception) {
             throw new IllegalStateException("Unable to parse a built-in cloud metadata address", exception);
         }

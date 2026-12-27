@@ -1,34 +1,38 @@
 package com.peach.scheduler.service.impl;
 
-import com.peach.common.unique.UniqueIdFacade;
-import com.peach.scheduler.service.ISchedulerJobService;
-import com.peach.scheduler.service.SchedulerJobLifecycleService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.scheduled.common.JobEvent;
 import com.peach.scheduled.common.JobState;
 import com.peach.scheduled.common.SyncStatus;
-import com.peach.scheduler.dao.SchedulerHandlerDao;
-import com.peach.scheduler.dao.SchedulerJobDao;
-import com.peach.scheduler.dao.SchedulerOperationLogDao;
-import com.peach.scheduler.dao.SchedulerJobVersionDao;
 import com.peach.scheduled.dto.SchedulerJobSaveDTO;
 import com.peach.scheduled.entity.SchedulerHandlerDO;
 import com.peach.scheduled.entity.SchedulerJobDO;
-import com.peach.scheduler.model.ScheduleType;
 import com.peach.scheduled.qo.SchedulerJobQO;
 import com.peach.scheduled.vo.SchedulerJobVO;
+import com.peach.scheduler.dao.SchedulerHandlerDao;
+import com.peach.scheduler.dao.SchedulerJobDao;
+import com.peach.scheduler.dao.SchedulerJobVersionDao;
+import com.peach.scheduler.dao.SchedulerOperationLogDao;
+import com.peach.scheduler.model.ConcurrencyPolicy;
+import com.peach.scheduler.model.MisfirePolicy;
+import com.peach.scheduler.model.ScheduleType;
+import com.peach.scheduler.service.ISchedulerJobService;
+import com.peach.scheduler.service.SchedulerJobLifecycleService;
+import org.quartz.CronExpression;
 import org.springframework.beans.BeanUtils;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.quartz.CronExpression;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 调度任务服务实现类。
@@ -173,7 +177,7 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
     }
 
     private List<SchedulerJobVO> toVOList(List<SchedulerJobDO> jobs) {
-        java.util.ArrayList<SchedulerJobVO> result = new java.util.ArrayList<SchedulerJobVO>(jobs.size());
+        ArrayList<SchedulerJobVO> result = new ArrayList<SchedulerJobVO>(jobs.size());
         for (SchedulerJobDO job : jobs) {
             result.add(toVO(job));
         }
@@ -229,8 +233,8 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
             throw new IllegalArgumentException("Invalid IANA time zone", ex);
         }
         validateExecutionPolicy(data);
-        com.peach.scheduler.model.MisfirePolicy.valueOf(data.getMisfirePolicy());
-        com.peach.scheduler.model.ConcurrencyPolicy.valueOf(data.getConcurrencyPolicy());
+        MisfirePolicy.valueOf(data.getMisfirePolicy());
+        ConcurrencyPolicy.valueOf(data.getConcurrencyPolicy());
         if (data.getStartAt() != null && !data.getStartAt().isBlank()) LocalDateTime.parse(data.getStartAt());
         validateParameters(data.getParametersJson(), objectMapper);
     }

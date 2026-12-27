@@ -1,12 +1,13 @@
 package com.peach.setting.dto;
 
-import java.io.Serial;
-
 import com.peach.setting.common.enums.NoticeGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.List;
 
@@ -33,17 +34,17 @@ public class NoticePublishDTO implements Serializable {
 
     @Schema(description = "受众类型：ALL_ORGS、ORGS、ROLES")
     @NotBlank(groups = NoticeGroup.PublishGroup.class, message = "Notice audience type is required")
-    @jakarta.validation.constraints.Pattern(regexp = "ALL_ORGS|ORGS|ROLES", groups = NoticeGroup.PublishGroup.class,
+    @Pattern(regexp = "ALL_ORGS|ORGS|ROLES", groups = NoticeGroup.PublishGroup.class,
             message = "Invalid notice audience type")
     private String targetType = "ALL_ORGS";
 
     @Schema(description = "目标机构，必须属于发布者授权范围")
-    @jakarta.validation.constraints.Size(max = 100, groups = NoticeGroup.PublishGroup.class,
+    @Size(max = 100, groups = NoticeGroup.PublishGroup.class,
             message = "Too many organizations")
     private List<@NotBlank(groups = NoticeGroup.PublishGroup.class, message = "Organization id is required") String> orgIds;
 
     @Schema(description = "目标角色编码，按目标机构解析")
-    @jakarta.validation.constraints.Size(max = 100, groups = NoticeGroup.PublishGroup.class,
+    @Size(max = 100, groups = NoticeGroup.PublishGroup.class,
             message = "Too many roles")
     private List<@NotBlank(groups = NoticeGroup.PublishGroup.class, message = "Role code is required") String> roleCodes;
 }

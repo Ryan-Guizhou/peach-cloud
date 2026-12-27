@@ -2,11 +2,14 @@ package com.peach.setting.qo;
 
 import com.peach.common.PeachEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 公告分发候选的受控分页查询，机构仍由服务端验证授权范围。
@@ -17,8 +20,8 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Schema(description = "公告分发候选分页条件")
-public class SettingOptionQO extends PeachEntity implements java.io.Serializable {
-    @java.io.Serial
+public class SettingOptionQO extends PeachEntity implements Serializable {
+    @Serial
     private static final long serialVersionUID = 4867262132419701051L;
 
     @Schema(description = "候选类型")

@@ -5,6 +5,8 @@ import com.peach.auth.dto.FunctionDTO;
 import com.peach.auth.qo.FunctionQO;
 import com.peach.auth.vo.FunctionVO;
 
+import java.util.List;
+
 /**
  * IFunction服务类。
  * <p>提供功能分页、查询以及基础增删改能力。</p>
@@ -19,7 +21,7 @@ public interface IFunctionService {
      * 查询完整功能树的定义节点，未取得功能查询权限时拒绝访问。
      * @return 按定义排序的完整节点
      */
-    java.util.List<FunctionVO> definitionTree();
+    List<FunctionVO> definitionTree();
 
     /**
      * 分页查询功能列表。

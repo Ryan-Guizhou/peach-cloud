@@ -1,9 +1,12 @@
 package com.peach.gateway.core;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.gateway.core.config.GatewayRedisProperties;
 import com.peach.gateway.core.dao.PeachSaTokenDao;
 import com.peach.gateway.core.filter.GatewayIpWhitelistGlobalFilter;
+import com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration;
@@ -32,9 +35,9 @@ class GatewayRateLimitRedisConfigurationTest {
             .withConfiguration(AutoConfigurations.of(
                     RedisAutoConfiguration.class,
                     RedisReactiveAutoConfiguration.class))
-            .withBean(com.fasterxml.jackson.databind.ObjectMapper.class, com.fasterxml.jackson.databind.ObjectMapper::new)
-            .withBean(com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver.class,
-                    () -> org.mockito.Mockito.mock(com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver.class))
+            .withBean(ObjectMapper.class, ObjectMapper::new)
+            .withBean(TrustedProxyClientIpResolver.class,
+                    () -> Mockito.mock(TrustedProxyClientIpResolver.class))
             .withUserConfiguration(
                     GatewayRateLimitRedisConfiguration.class,
                     GatewayIpWhitelistGlobalFilter.class)

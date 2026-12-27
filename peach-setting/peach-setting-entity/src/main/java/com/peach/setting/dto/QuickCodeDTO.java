@@ -1,11 +1,18 @@
 package com.peach.setting.dto;
 
 import com.peach.common.PeachGroup;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.io.Serial;
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.util.Set;
 
 /**
  * 管理员新增或更新业务参数的命令，不接受审计字段。
@@ -15,8 +22,8 @@ import lombok.Data;
  */
 @Data
 @Schema(description = "业务参数维护命令")
-public class QuickCodeDTO implements java.io.Serializable {
-    @java.io.Serial
+public class QuickCodeDTO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 813134612649802781L;
     @Schema(description = "主键")
     @NotBlank(groups = PeachGroup.UpdateGroup.class, message = "Parameter id is required")
@@ -46,16 +53,16 @@ public class QuickCodeDTO implements java.io.Serializable {
     @Size(max = 2000, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class}, message = "defaultValue is too long")
     private String defaultValue;
     @Schema(description = "最小值")
-    @jakarta.validation.constraints.Digits(integer = 20, fraction = 10,
+    @Digits(integer = 20, fraction = 10,
             groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class}, message = "Minimum exceeds supported precision")
-    private java.math.BigDecimal minValue;
+    private BigDecimal minValue;
     @Schema(description = "最大值")
-    @jakarta.validation.constraints.Digits(integer = 20, fraction = 10,
+    @Digits(integer = 20, fraction = 10,
             groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class}, message = "Maximum exceeds supported precision")
-    private java.math.BigDecimal maxValue;
+    private BigDecimal maxValue;
     @Schema(description = "明确清空的可空字段；未列出的空值表示不修改")
     @Size(max = 4, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class}, message = "Too many fields to clear")
-    private java.util.Set<@jakarta.validation.constraints.NotNull(groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class}, message = "Field to clear is required")
+    private Set<@NotNull(groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class}, message = "Field to clear is required")
             @Pattern(regexp = "value|defaultValue|minValue|maxValue",
             groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class}, message = "Unsupported field to clear") String> clearFields;
     @Schema(description = "公开读取")

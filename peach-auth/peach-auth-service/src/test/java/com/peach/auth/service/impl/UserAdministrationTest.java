@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,8 +65,8 @@ class UserAdministrationTest {
         verify(organizations).insert(membership.capture());
         assertThat(user.getValue().getUserId()).hasSize(32).isNotEqualTo("untrusted-id");
         assertThat(user.getValue().getDefaultOrgId()).isEqualTo("current-org");
-        assertThat(user.getValue().getPassword()).isEqualTo(java.util.Base64.getEncoder()
-                .encodeToString(input.getPassword().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        assertThat(user.getValue().getPassword()).isEqualTo(Base64.getEncoder()
+                .encodeToString(input.getPassword().getBytes(StandardCharsets.UTF_8)));
         assertThat(membership.getValue().getUserId()).isEqualTo(user.getValue().getUserId());
         assertThat(membership.getValue().getOrgId()).isEqualTo("current-org");
         assertThat(membership.getValue().getIsDefault()).isEqualTo(1);

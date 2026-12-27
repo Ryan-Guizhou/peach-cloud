@@ -1,8 +1,11 @@
 package com.peach.setting.dto;
 
-import lombok.Data;
-import jakarta.validation.constraints.NotNull;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import jakarta.validation.constraints.NotNull;
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 白名单启用命令，规则为空时启用会拒绝受保护访问。
@@ -12,8 +15,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
  */
 @Data
 @Schema(description = "白名单启用命令")
-public class IpWhitelistPolicyDTO implements java.io.Serializable {
-    @java.io.Serial
+public class IpWhitelistPolicyDTO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 693183671649802751L;
     @Schema(description = "是否启用白名单")
     @NotNull(message = "Enabled flag is required")

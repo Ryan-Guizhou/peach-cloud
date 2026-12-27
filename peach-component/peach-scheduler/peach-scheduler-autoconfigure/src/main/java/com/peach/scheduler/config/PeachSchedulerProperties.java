@@ -3,6 +3,9 @@ package com.peach.scheduler.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * Peach调度配置属性。
  * <p>该配置只描述业务应用接入 Scheduler Executor Runtime 所需的通用参数，不包含中央控制面的
@@ -68,10 +71,10 @@ public class PeachSchedulerProperties {
      */
     public static class Executor {
         /** 按 Handler 名配置的首次任务登记定义。 */
-        private final java.util.Map<String, JobRegistrationDefinition> jobs = new java.util.LinkedHashMap<>();
+        private final Map<String, JobRegistrationDefinition> jobs = new LinkedHashMap<>();
 
         /** @return 首次登记定义映射；管理端配置优先于后续心跳 */
-        public java.util.Map<String, JobRegistrationDefinition> getJobs() {
+        public Map<String, JobRegistrationDefinition> getJobs() {
             return jobs;
         }
 

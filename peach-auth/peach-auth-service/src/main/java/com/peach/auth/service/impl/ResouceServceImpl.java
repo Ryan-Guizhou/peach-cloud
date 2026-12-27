@@ -1,31 +1,31 @@
 package com.peach.auth.service.impl;
 
-import com.github.pagehelper.page.PageMethod;
-
-import lombok.RequiredArgsConstructor;
-
 import com.github.pagehelper.PageInfo;
-import com.peach.auth.dto.ResourceDTO;
+import com.github.pagehelper.page.PageMethod;
+import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.dao.ResourceDao;
+import com.peach.auth.dto.ResourceDTO;
+import com.peach.auth.entity.FunctionDO;
 import com.peach.auth.entity.ResourceDO;
 import com.peach.auth.qo.ResourceQO;
 import com.peach.auth.service.IResouceService;
+import com.peach.auth.service.support.AdminScope;
+import com.peach.auth.service.support.AdministratorProvisioner;
 import com.peach.auth.vo.ResourceVO;
 import com.peach.common.constant.PubCommonConst;
+import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
 import com.peach.common.util.ThrowUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
-import org.springframework.stereotype.Service;
-
-import java.util.Objects;
-import com.peach.auth.dao.FunctionDao;
-import com.peach.auth.entity.FunctionDO;
-import com.peach.common.exception.BusinessException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Objects;
 
 /**
  * ResouceServce实现类。
@@ -39,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ResouceServceImpl implements IResouceService {
 
-    private final com.peach.auth.service.support.AdministratorProvisioner administratorProvisioner;
+    private final AdministratorProvisioner administratorProvisioner;
 
     private final ResourceDao resourceDao;
     private final FunctionDao functionDao;
@@ -66,7 +66,7 @@ public class ResouceServceImpl implements IResouceService {
         if (StringUtil.isBlank(resourceDO.getResourceId())) {
             resourceDO.setResourceId(UniqueIdFacade.generateUuid());
         }
-        resourceDO.fillCreateTime(com.peach.auth.service.support.AdminScope.actor().getUserId());
+        resourceDO.fillCreateTime(AdminScope.actor().getUserId());
         resourceDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         lockFunction(resourceDO);
 
@@ -104,7 +104,7 @@ public class ResouceServceImpl implements IResouceService {
                 () -> new BusinessException("Code and type of a granted resource cannot be changed until grants are removed"));
 
         change.setIsDelete(existing.getIsDelete());
-        change.fillModifyTime(com.peach.auth.service.support.AdminScope.actor().getUserId());
+        change.fillModifyTime(AdminScope.actor().getUserId());
 
         try {
             resourceDao.updateById(change);

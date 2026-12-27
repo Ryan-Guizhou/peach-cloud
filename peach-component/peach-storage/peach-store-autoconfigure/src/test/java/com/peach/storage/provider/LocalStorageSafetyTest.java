@@ -5,6 +5,7 @@ import com.peach.content.UploadContent;
 import com.peach.enums.StorageType;
 import com.peach.exception.StorageException;
 import com.peach.request.UploadObjectRequest;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -75,7 +76,7 @@ class LocalStorageSafetyTest {
             try {
                 Files.createSymbolicLink(link, external);
             } catch (UnsupportedOperationException | IOException | SecurityException ex) {
-                org.junit.jupiter.api.Assumptions.assumeTrue(false, "Filesystem does not allow symlinks");
+                Assumptions.assumeTrue(false, "Filesystem does not allow symlinks");
             }
             assertThrows(StorageException.class, () -> provider.upload(UploadObjectRequest.builder()
                     .objectKey("link/secret.txt")

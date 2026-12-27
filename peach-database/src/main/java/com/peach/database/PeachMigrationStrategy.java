@@ -1,16 +1,18 @@
 package com.peach.database;
 
+import com.zaxxer.hikari.HikariDataSource;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
 import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.HashSet;
-import java.util.Set;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.Set;
 
 /**
  * 串行校验与迁移共享 MySQL；连接持有命名锁到整个启动迁移完成，防止并发首次接管竞态。
@@ -22,7 +24,7 @@ public final class PeachMigrationStrategy implements FlywayMigrationStrategy {
     /** 失败向上传播并阻止应用启动；不记录连接凭据，也不尝试 clean/repair。 */
     @Override
     public void migrate(Flyway flyway) {
-        if (flyway.getConfiguration().getDataSource() instanceof com.zaxxer.hikari.HikariDataSource pool
+        if (flyway.getConfiguration().getDataSource() instanceof HikariDataSource pool
                 && pool.getMaximumPoolSize() > 0 && pool.getMaximumPoolSize() < 3) {
             throw new FlywayException("Peach startup migration requires a Hikari maximum pool size of at least 3");
         }

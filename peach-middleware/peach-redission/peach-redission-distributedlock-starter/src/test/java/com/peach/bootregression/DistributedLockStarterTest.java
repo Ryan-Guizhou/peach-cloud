@@ -6,11 +6,12 @@ import com.peach.redission.distrbutedlock.manage.DistrbutedLockerManager;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.util.ClassUtils;
@@ -65,7 +66,7 @@ class DistributedLockStarterTest {
                         .hasSingleBean(DistrbutedLockAspect.class);
                 redisson.verify(() -> Redisson.create(any(Config.class)));
             });
-            org.mockito.Mockito.verify(client).shutdown();
+            Mockito.verify(client).shutdown();
         }
     }
 

@@ -4,20 +4,21 @@ import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.dao.ResourceDao;
 import com.peach.auth.dao.RoleDao;
 import com.peach.auth.dao.RoleWorkspaceDao;
-import com.peach.auth.dto.RoleWorkspaceDTO;
 import com.peach.auth.dto.RoleFunctionAuthDTO;
 import com.peach.auth.dto.RoleResourceAuthDTO;
+import com.peach.auth.dto.RoleWorkspaceDTO;
 import com.peach.auth.dto.UserRoleAuthDTO;
-import com.peach.auth.entity.RoleDO;
 import com.peach.auth.entity.AuthFunctionDO;
 import com.peach.auth.entity.AuthPartyDO;
 import com.peach.auth.entity.AuthResourceDO;
 import com.peach.auth.entity.FunctionDO;
+import com.peach.auth.entity.RoleDO;
 import com.peach.auth.qo.FunctionQO;
 import com.peach.auth.qo.ResourceQO;
 import com.peach.auth.service.support.AdminScope;
 import com.peach.auth.service.support.AuthLogSupport;
 import com.peach.auth.service.support.LoginPermissionCacheRefresher;
+import com.peach.auth.service.support.PermissionRefreshSupport;
 import com.peach.auth.service.support.UserSensitiveFieldSupport;
 import com.peach.auth.vo.AuthResourceVO;
 import com.peach.auth.vo.FunctionVO;
@@ -41,6 +42,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashSet;
@@ -117,7 +119,7 @@ public class RoleWorkspaceService {
         scope.setIsDelete(0);
         // 对当前机构角色按固定顺序加锁，旧角色的移除也与角色成员维护串行。
         List<RoleVO> allRoles = roleDao.select(scope).stream()
-                .sorted(java.util.Comparator.comparing(RoleVO::getRoleCode))
+                .sorted(Comparator.comparing(RoleVO::getRoleCode))
                 .map(row -> locked(row.getRoleId())).toList();
         List<RoleVO> selected = allRoles.stream().filter(row -> codes.contains(row.getRoleCode())).toList();
         ThrowUtil.throwIf(selected.size() != codes.size(),
@@ -459,6 +461,6 @@ public class RoleWorkspaceService {
      * @param refresh 本次授权变更对应的缓存刷新操作
      */
     private static void afterCommit(Runnable refresh) {
-        com.peach.auth.service.support.PermissionRefreshSupport.afterCommit(refresh);
+        PermissionRefreshSupport.afterCommit(refresh);
     }
 }

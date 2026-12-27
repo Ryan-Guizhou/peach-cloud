@@ -1,7 +1,9 @@
 package com.peach.setting.service.support;
 
-import com.peach.common.exception.BusinessException;
+import com.peach.common.PeachEntity;
 import com.peach.common.audit.AuditContext;
+import com.peach.common.exception.BusinessException;
+import org.springframework.dao.DuplicateKeyException;
 
 /**
  * 平台公共配置作用域及管理端身份检查。
@@ -35,7 +37,7 @@ public final class PlatformSettings {
      * 限定新增查询入口的分页资源，拒绝缺失、负数或超大单页。
      * @param query 查询条件
      */
-    public static void requirePage(com.peach.common.PeachEntity query) {
+    public static void requirePage(PeachEntity query) {
         if (query == null || query.getPageNum() == null || query.getPageSize() == null
                 || query.getPageNum() < 1 || query.getPageSize() < 1 || query.getPageSize() > 100) {
             throw new BusinessException("Invalid option page");
@@ -49,7 +51,7 @@ public final class PlatformSettings {
     public static void persist(Runnable write) {
         try {
             write.run();
-        } catch (org.springframework.dao.DuplicateKeyException exception) {
+        } catch (DuplicateKeyException exception) {
             throw new BusinessException("Setting code already exists");
         }
     }

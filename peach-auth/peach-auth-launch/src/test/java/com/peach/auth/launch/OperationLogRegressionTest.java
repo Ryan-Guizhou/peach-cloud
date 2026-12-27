@@ -1,18 +1,25 @@
 package com.peach.auth.launch;
 
+import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.core.*;
 import com.peach.log.interceptor.UserOperLogInterceptor;
 import com.peach.log.vo.UserOperLogVO;
-import com.peach.common.response.Response;
+import com.peach.satoken.context.SecurityContextHolder;
+import com.peach.satoken.context.UserContext;
 import org.aopalliance.intercept.MethodInvocation;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.*;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
 import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * 操作日志必填映射、异常记录与失败批次保留回归。
@@ -23,16 +30,16 @@ import static org.mockito.ArgumentMatchers.*;
 class OperationLogRegressionTest {
 
     @BeforeEach void context() {
-        var actor = new com.peach.satoken.context.UserContext();
+        var actor = new UserContext();
         actor.setOrgId("org"); actor.setUserCode("fixture-user");
-        com.peach.satoken.context.SecurityContextHolder.set(actor);
-        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(new org.springframework.mock.web.MockHttpServletRequest("POST", "/fixture")));
+        SecurityContextHolder.set(actor);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest("POST", "/fixture")));
     }
 
     @AfterEach void clear() {
         UserOperLogQueue.getInstance().getAllUserOperLog();
-        com.peach.satoken.context.SecurityContextHolder.clear();
-        org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        SecurityContextHolder.clear();
+        RequestContextHolder.resetRequestAttributes();
     }
 
     @UserOperLog public Response fixture() { return Response.success(); }

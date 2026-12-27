@@ -3,11 +3,13 @@ package com.peach.satoken.autoconfigure;
 import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.same.SaSameUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.satoken.config.PeachSaTokenProperties;
-import com.peach.satoken.filter.UserContextFilter;
 import com.peach.satoken.config.UserContextProperties;
+import com.peach.satoken.filter.UserContextFilter;
 import com.peach.satoken.security.SatokenEndpointMatcher;
 import com.peach.satoken.support.UserContextSupport;
+import com.peach.satoken.web.PlatformResponseLocalizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -18,7 +20,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.core.Ordered;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -42,11 +43,11 @@ public class PeachSaTokenWebAutoConfiguration {
 
     /** 注册当前发布版本的业务响应语言适配。 */
     @Bean
-    @ConditionalOnMissingBean(com.peach.satoken.web.PlatformResponseLocalizer.class)
+    @ConditionalOnMissingBean(PlatformResponseLocalizer.class)
     @ConditionalOnBean(StringRedisTemplate.class)
-    public com.peach.satoken.web.PlatformResponseLocalizer platformResponseLocalizer(StringRedisTemplate redis,
-            com.fasterxml.jackson.databind.ObjectMapper objectMapper) {
-        return new com.peach.satoken.web.PlatformResponseLocalizer(redis, objectMapper);
+    public PlatformResponseLocalizer platformResponseLocalizer(StringRedisTemplate redis,
+            ObjectMapper objectMapper) {
+        return new PlatformResponseLocalizer(redis, objectMapper);
     }
 
     /**

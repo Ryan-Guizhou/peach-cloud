@@ -9,10 +9,12 @@ import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.*;
 import org.junit.jupiter.api.*;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * 角色工作区的机构隔离、默认菜单和事务后缓存刷新回归。

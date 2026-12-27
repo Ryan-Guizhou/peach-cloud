@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +55,7 @@ class EmailCapabilityTest {
 
     @Test
     void sendAutoShouldSkipDuplicateIdempotencyKey() {
-        java.util.List<SendResult> results = idempotentSendExample.sendTwice("qs:email:test:idem:" + UUID.randomUUID());
+        List<SendResult> results = idempotentSendExample.sendTwice("qs:email:test:idem:" + UUID.randomUUID());
         assertThat(results).allMatch(SendResult::isSuccess);
         assertThat(mockConfig.getMockEmailTransport().getSendCount()).isEqualTo(1);
     }

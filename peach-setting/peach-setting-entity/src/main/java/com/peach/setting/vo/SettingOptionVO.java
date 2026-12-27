@@ -1,8 +1,11 @@
 package com.peach.setting.vo;
 
-import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 受控值集候选项。
@@ -13,8 +16,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Data
 @Schema(description = "受控候选项")
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class SettingOptionVO implements java.io.Serializable {
-    @java.io.Serial
+public class SettingOptionVO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 293183671649802751L;
     @Schema(description = "候选编码")
     private String value;

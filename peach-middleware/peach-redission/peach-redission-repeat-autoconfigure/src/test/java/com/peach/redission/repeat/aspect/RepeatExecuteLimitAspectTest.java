@@ -1,9 +1,9 @@
 package com.peach.redission.repeat.aspect;
 
+import com.peach.redission.common.LocalCacheLock;
 import com.peach.redission.common.LockInfoHandle;
 import com.peach.redission.common.LockInfoHandleFactory;
 import com.peach.redission.common.LockInfoType;
-import com.peach.redission.common.LocalCacheLock;
 import com.peach.redission.common.RedissionDataHandle;
 import com.peach.redission.distrbutedlock.locker.DistributedLocker;
 import com.peach.redission.distrbutedlock.locker.LockType;
@@ -11,9 +11,10 @@ import com.peach.redission.distrbutedlock.manage.DistrbutedLockerFactory;
 import com.peach.redission.repeat.annoation.RepeatLimit;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
-import java.lang.reflect.Method;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -89,8 +90,8 @@ class RepeatExecuteLimitAspectTest {
 
         ProceedingJoinPoint inherited = pointcut(AnnotatedExample.class.getMethod("inherited"));
         ProceedingJoinPoint overridden = pointcut(AnnotatedExample.class.getMethod("overridden"));
-        org.assertj.core.api.Assertions.assertThat(aspect.aroundAnnotated(inherited)).isEqualTo("ok");
-        org.assertj.core.api.Assertions.assertThat(aspect.aroundAnnotated(overridden)).isEqualTo("ok");
+        Assertions.assertThat(aspect.aroundAnnotated(inherited)).isEqualTo("ok");
+        Assertions.assertThat(aspect.aroundAnnotated(overridden)).isEqualTo("ok");
         verify(inherited, times(1)).proceed();
         verify(overridden, times(1)).proceed();
         verify(locker).unlock("class:key");

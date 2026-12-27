@@ -1,9 +1,6 @@
 package com.peach.log.util;
 
 import com.peach.common.util.StringUtil;
-
-import org.springframework.lang.Nullable;
-
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.expression.EvaluationContext;
 import org.springframework.expression.EvaluationException;
@@ -11,7 +8,9 @@ import org.springframework.expression.Expression;
 import org.springframework.expression.ExpressionParser;
 import org.springframework.expression.spel.standard.SpelExpressionParser;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
+import org.springframework.lang.Nullable;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -50,8 +49,8 @@ public class SpelParse {
         context.setTypeLocator(typeName -> {
             throw new EvaluationException("Log expressions must not access types");
         });
-        context.setConstructorResolvers(java.util.List.of());
-        context.setMethodResolvers(java.util.List.of());
+        context.setConstructorResolvers(List.of());
+        context.setMethodResolvers(List.of());
     }
 
     /**

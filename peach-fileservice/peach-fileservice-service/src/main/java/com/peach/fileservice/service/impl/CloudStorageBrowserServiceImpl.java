@@ -1,7 +1,5 @@
 package com.peach.fileservice.service.impl;
 
-import lombok.RequiredArgsConstructor;
-
 import com.peach.common.audit.AuditContext;
 import com.peach.common.util.DateUtil;
 import com.peach.common.util.StringUtil;
@@ -9,6 +7,7 @@ import com.peach.config.StorageProperties;
 import com.peach.content.UploadContent;
 import com.peach.fileservice.dao.CloudStorageInstanceDao;
 import com.peach.fileservice.dto.CloudStorageListDTO;
+import com.peach.fileservice.entity.CloudStorageInstanceDO;
 import com.peach.fileservice.service.ICloudStorageBrowserService;
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import com.peach.fileservice.vo.CloudStorageObjectNodeVO;
@@ -22,6 +21,7 @@ import com.peach.request.UploadObjectRequest;
 import com.peach.response.ListObjectsResult;
 import com.peach.response.ObjectInfo;
 import com.peach.response.UploadResult;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -196,8 +196,13 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return index < 0 ? path : path.substring(index + 1);
     }
 
-    private com.peach.fileservice.entity.CloudStorageInstanceDO toInstanceDO(CloudStorageInstanceVO instanceVO) {
-        com.peach.fileservice.entity.CloudStorageInstanceDO instanceDO = new com.peach.fileservice.entity.CloudStorageInstanceDO();
+    /**
+     * 把实例视图还原为持久化对象，仅复制存储配置字段供底层模板使用。
+     * @param instanceVO 实例视图
+     * @return 实例持久化对象
+     */
+    private CloudStorageInstanceDO toInstanceDO(CloudStorageInstanceVO instanceVO) {
+        CloudStorageInstanceDO instanceDO = new CloudStorageInstanceDO();
         instanceDO.setInstanceId(instanceVO.getInstanceId());
         instanceDO.setInstanceName(instanceVO.getInstanceName());
         instanceDO.setStoreType(instanceVO.getStoreType());

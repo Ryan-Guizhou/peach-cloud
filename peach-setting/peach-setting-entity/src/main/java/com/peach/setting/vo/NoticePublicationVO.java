@@ -1,10 +1,13 @@
 package com.peach.setting.vo;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.peach.setting.entity.NoticePublicationDO;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import com.fasterxml.jackson.annotation.JsonInclude;
-import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 公告卡片与统计视图。
@@ -16,8 +19,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "公告发布与统计视图")
 @EqualsAndHashCode(callSuper = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class NoticePublicationVO extends NoticePublicationDO implements java.io.Serializable {
-    @java.io.Serial
+public class NoticePublicationVO extends NoticePublicationDO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 93183671649802751L;
     @Schema(description = "当前语言标题")
     private String title;

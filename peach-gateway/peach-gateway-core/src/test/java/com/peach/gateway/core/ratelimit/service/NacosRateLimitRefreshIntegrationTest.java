@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -151,7 +152,7 @@ class NacosRateLimitRefreshIntegrationTest {
         BlockingQueue<String> pushedConfigs = new LinkedBlockingQueue<>();
         Listener listener = new Listener() {
             @Override
-            public java.util.concurrent.Executor getExecutor() {
+            public Executor getExecutor() {
                 return null;
             }
 

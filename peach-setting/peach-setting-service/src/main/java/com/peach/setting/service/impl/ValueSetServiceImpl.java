@@ -1,14 +1,10 @@
 package com.peach.setting.service.impl;
 
-import com.github.pagehelper.page.PageMethod;
-
-import lombok.RequiredArgsConstructor;
-import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
-
 import com.github.pagehelper.PageInfo;
-import com.peach.common.unique.UniqueIdFacade;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
+import com.peach.common.exception.BusinessException;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
 import com.peach.setting.dao.ValueSetDao;
 import com.peach.setting.dao.ValueSetItemDao;
@@ -18,15 +14,21 @@ import com.peach.setting.entity.ValueSetDO;
 import com.peach.setting.entity.ValueSetItemDO;
 import com.peach.setting.qo.ValueSetItemQO;
 import com.peach.setting.qo.ValueSetQO;
+import com.peach.setting.service.IQuickCodeService;
 import com.peach.setting.service.IValueSetService;
+import com.peach.setting.service.support.PlatformSettings;
+import com.peach.setting.service.support.SettingVersionCache;
 import com.peach.setting.vo.ValueSetItemVO;
 import com.peach.setting.vo.ValueSetVO;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 值集服务实现。
@@ -45,7 +47,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     private final SettingVersionCache settingVersionCache;
 
     private final ValueSetItemDao valueSetItemDao;
-    private final com.peach.setting.service.IQuickCodeService quickCodes;
+    private final IQuickCodeService quickCodes;
 
     @Override
     public PageResult<ValueSetVO> pageList(ValueSetQO qo) {
@@ -61,7 +63,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void save(ValueSetDTO data) {
         ValueSetDO valueSetDO = new ValueSetDO();
         BeanUtils.copyProperties(data, valueSetDO);
@@ -81,14 +83,14 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(ValueSetDTO data) {
         ValueSetDO valueSetDO = new ValueSetDO();
         BeanUtils.copyProperties(data, valueSetDO);
         valueSetDO.setModifyTime(DateUtil.nowTime());
         var existing = valueSetDao.selectById(valueSetDO.getId());
         if (existing == null) {
-            throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+            throw new BusinessException("Platform setting was not found");
         }
         PlatformSettings.requireScope(existing.getOrgId());
         valueSetDO.setOrgId(PlatformSettings.SCOPE);
@@ -105,7 +107,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(List<String> ids) {
         for (String id : ids) {
             ValueSetVO valueSet = valueSetDao.selectById(id);
@@ -116,7 +118,7 @@ public class ValueSetServiceImpl implements IValueSetService {
         for (String id : ids) {
             var existing = valueSetDao.selectById(id);
             if (existing == null) {
-                throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+                throw new BusinessException("Platform setting was not found");
             }
             PlatformSettings.requireScope(existing.getOrgId());
         }
@@ -161,7 +163,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveItem(ValueSetItemDTO data) {
         requireCustomSource(data.getValueSetCode());
         ValueSetItemDO valueSetItemDO = new ValueSetItemDO();
@@ -181,14 +183,14 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateItem(ValueSetItemDTO data) {
         ValueSetItemDO valueSetItemDO = new ValueSetItemDO();
         BeanUtils.copyProperties(data, valueSetItemDO);
         valueSetItemDO.setModifyTime(DateUtil.nowTime());
         var existing = valueSetItemDao.selectById(valueSetItemDO.getId());
         if (existing == null) {
-            throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+            throw new BusinessException("Platform setting was not found");
         }
         PlatformSettings.requireScope(existing.getOrgId());
         valueSetItemDO.setOrgId(PlatformSettings.SCOPE);
@@ -200,12 +202,12 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteItem(List<String> ids) {
         for (String id : ids) {
             var existing = valueSetItemDao.selectById(id);
             if (existing == null) {
-                throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+                throw new BusinessException("Platform setting was not found");
             }
             PlatformSettings.requireScope(existing.getOrgId());
         }
@@ -230,7 +232,7 @@ public class ValueSetServiceImpl implements IValueSetService {
         var definitions = valueSetDao.select(condition);
         if (definitions.size() != 1 || !"CUSTOM".equals(definitions.getFirst().getSourceType())
                 || "AUTH_LOGIN_CONFIG".equals(code)) {
-            throw new com.peach.common.exception.BusinessException("Only custom value sets accept static items");
+            throw new BusinessException("Only custom value sets accept static items");
         }
     }
 
@@ -239,15 +241,15 @@ public class ValueSetServiceImpl implements IValueSetService {
      * @param value 待验证的完整配置定义
      */
     private void validateDefinition(ValueSetDO value) {
-        if (value.getSourceType() == null || !java.util.Set.of("CUSTOM", "DICT", "DYNAMIC").contains(value.getSourceType())) {
-            throw new com.peach.common.exception.BusinessException("Invalid value set source type");
+        if (value.getSourceType() == null || !Set.of("CUSTOM", "DICT", "DYNAMIC").contains(value.getSourceType())) {
+            throw new BusinessException("Invalid value set source type");
         }
         if ("DICT".equals(value.getSourceType()) && (value.getSourceCode() == null || value.getSourceCode().isBlank())) {
-            throw new com.peach.common.exception.BusinessException("Dictionary source is required");
+            throw new BusinessException("Dictionary source is required");
         }
         if ("DYNAMIC".equals(value.getSourceType()) && (value.getSourceCode() == null
-                || !java.util.Set.of("ORGANIZATION", "ROLE", "USER").contains(value.getSourceCode()))) {
-            throw new com.peach.common.exception.BusinessException("Unsupported dynamic value source");
+                || !Set.of("ORGANIZATION", "ROLE", "USER").contains(value.getSourceCode()))) {
+            throw new BusinessException("Unsupported dynamic value source");
         }
     }
 

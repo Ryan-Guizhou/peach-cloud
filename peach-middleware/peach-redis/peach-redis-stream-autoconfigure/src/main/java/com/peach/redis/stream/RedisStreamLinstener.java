@@ -5,6 +5,8 @@ import org.springframework.data.redis.connection.stream.ObjectRecord;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.stream.StreamListener;
 
+import java.util.Objects;
+
 /**
  * Redis Stream 消费者：group 模式业务处理成功后才 ACK，失败保留 Pending。
  *
@@ -27,7 +29,7 @@ public class RedisStreamLinstener implements StreamListener<String, ObjectRecord
     /** 消费组模式由容器提供连接模板和组名，用于显式确认消息。 */
     public RedisStreamLinstener(MessageConsumer messageConsumer, StringRedisTemplate stringRedisTemplate,
                                String consumerGroup) {
-        this.messageConsumer = java.util.Objects.requireNonNull(messageConsumer, "messageConsumer");
+        this.messageConsumer = Objects.requireNonNull(messageConsumer, "messageConsumer");
         this.stringRedisTemplate = stringRedisTemplate;
         this.consumerGroup = consumerGroup;
     }

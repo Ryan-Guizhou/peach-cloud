@@ -1,13 +1,17 @@
 package com.peach.setting.entity;
 
 import com.peach.common.PeachDO;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import io.swagger.v3.oas.annotations.media.Schema;
+import java.io.Serial;
+import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * 保存全平台业务参数定义、类型约束与公开读取边界。
@@ -20,8 +24,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "平台业务参数")
 @Table(name = "PEACH_QUICK_CODE")
 @EqualsAndHashCode(callSuper = true)
-public class QuickCodeDO extends PeachDO implements java.io.Serializable {
-    @java.io.Serial
+public class QuickCodeDO extends PeachDO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 633183471649802751L;
     @Id
     @Column(name = "ID")
@@ -47,10 +51,10 @@ public class QuickCodeDO extends PeachDO implements java.io.Serializable {
     private String defaultValue;
     @Column(name = "MIN_VALUE")
     @Schema(description = "最小值")
-    private java.math.BigDecimal minValue;
+    private BigDecimal minValue;
     @Column(name = "MAX_VALUE")
     @Schema(description = "最大值")
-    private java.math.BigDecimal maxValue;
+    private BigDecimal maxValue;
     @Column(name = "PUBLIC_FLAG")
     @Schema(description = "公开读取")
     private Integer publicFlag;

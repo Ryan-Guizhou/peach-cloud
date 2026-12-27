@@ -1,5 +1,6 @@
 package com.peach.gateway.core.ratelimit.service;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
@@ -21,7 +22,7 @@ class RateLimitMetricsTest {
         StaticListableBeanFactory beanFactory = new StaticListableBeanFactory();
         beanFactory.addBean("meterRegistry", registry);
         RateLimitMetrics metrics = new RateLimitMetrics(beanFactory.getBeanProvider(
-                io.micrometer.core.instrument.MeterRegistry.class));
+                MeterRegistry.class));
 
         metrics.updateScriptReady(true);
         metrics.recordScriptReload(true);

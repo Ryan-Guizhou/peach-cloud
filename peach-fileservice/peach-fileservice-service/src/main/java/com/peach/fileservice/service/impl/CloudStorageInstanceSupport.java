@@ -1,25 +1,26 @@
 package com.peach.fileservice.service.impl;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONException;
 import com.alibaba.fastjson.TypeReference;
+import com.peach.common.audit.AuditContext;
 import com.peach.common.util.StringUtil;
 import com.peach.common.util.encrypt.EncryptConst;
 import com.peach.common.util.encrypt.EncryptFactory;
 import com.peach.common.util.encrypt.EncryptService;
 import com.peach.config.StorageProperties;
 import com.peach.enums.StorageType;
-import com.peach.common.audit.AuditContext;
 import com.peach.fileservice.config.FileDomainProperties;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Path;
-import lombok.RequiredArgsConstructor;
 import com.peach.fileservice.entity.CloudStorageInstanceDO;
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.Map;
 
 /**
@@ -248,7 +249,7 @@ public class CloudStorageInstanceSupport {
             if (extra != null) {
                 return extra;
             }
-        } catch (com.alibaba.fastjson.JSONException exception) {
+        } catch (JSONException exception) {
             throw new IllegalArgumentException("validation.request.format");
         }
         throw new IllegalArgumentException("validation.request.format");

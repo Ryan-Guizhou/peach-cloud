@@ -5,6 +5,8 @@ import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -27,7 +29,7 @@ class AuthMapperBootstrapTest {
         }
         assertThat(configuration.getMappedStatementNames()).contains("com.peach.auth.dao.UserOrgDao.selectByUserId");
         var loginSql = configuration.getMappedStatement("com.peach.auth.dao.UserOrgDao.selectByUserId")
-                .getBoundSql(java.util.Map.of("userId", "test-user")).getSql();
+                .getBoundSql(Map.of("userId", "test-user")).getSql();
         assertThat(loginSql).contains("PEACH_USER_ORG", "PEACH_ORGANIZATION");
     }
 }

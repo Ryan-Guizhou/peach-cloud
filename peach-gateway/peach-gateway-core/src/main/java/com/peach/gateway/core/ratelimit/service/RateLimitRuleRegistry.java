@@ -19,8 +19,10 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 /**
  * 限流规则注册表。配置刷新采用不可变快照原子替换。
@@ -83,7 +85,7 @@ public class RateLimitRuleRegistry {
         if (configured == null) {
             configured = List.of();
         }
-        if (configured.stream().anyMatch(java.util.Objects::isNull)) {
+        if (configured.stream().anyMatch(Objects::isNull)) {
             throw new IllegalArgumentException("Rate limit rules must not contain null entries");
         }
         List<GatewayRateLimitProperties.RuleProperties> enabledRules = configured.stream()
@@ -243,7 +245,7 @@ public class RateLimitRuleRegistry {
         return configured.stream()
                 .filter(value -> value != null && !value.isBlank())
                 .map(value -> value.trim().toUpperCase(Locale.ROOT))
-                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private Set<String> normalizeIpValues(List<String> configured) {
@@ -259,7 +261,7 @@ public class RateLimitRuleRegistry {
                     }
                     return normalized;
                 })
-                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private Set<String> normalizeValues(List<String> configured) {
@@ -269,6 +271,6 @@ public class RateLimitRuleRegistry {
         return configured.stream()
                 .filter(value -> value != null && !value.isBlank())
                 .map(String::trim)
-                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+                .collect(Collectors.toUnmodifiableSet());
     }
 }

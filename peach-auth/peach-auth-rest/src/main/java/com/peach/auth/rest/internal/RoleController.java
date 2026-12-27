@@ -1,21 +1,19 @@
 package com.peach.auth.rest.internal;
 
-import jakarta.validation.Valid;
-import com.peach.common.PeachGroup;
-
-import lombok.RequiredArgsConstructor;
-
 import com.github.pagehelper.PageInfo;
-import com.peach.log.annoation.UserOperLog;
 import com.peach.auth.dto.RoleDTO;
 import com.peach.auth.dto.RoleWorkspaceDTO;
-import com.peach.log.enums.UserLogEnum;
 import com.peach.auth.qo.RoleQO;
 import com.peach.auth.service.IRoleService;
+import com.peach.auth.service.impl.RoleWorkspaceService;
 import com.peach.auth.vo.RoleVO;
+import com.peach.common.PeachGroup;
 import com.peach.common.response.Response;
+import com.peach.log.annoation.UserOperLog;
+import com.peach.log.enums.UserLogEnum;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
 /**
@@ -44,7 +43,7 @@ import jakarta.validation.constraints.NotBlank;
 public class RoleController {
 
     private final IRoleService roleService;
-    private final com.peach.auth.service.impl.RoleWorkspaceService workspace;
+    private final RoleWorkspaceService workspace;
 
     @GetMapping("/workspace")
     @Operation(summary = "查询角色功能和资源完整快照")

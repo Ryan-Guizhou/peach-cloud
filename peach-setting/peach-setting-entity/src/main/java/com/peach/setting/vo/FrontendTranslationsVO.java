@@ -1,8 +1,11 @@
 package com.peach.setting.vo;
 
-import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
 
@@ -15,8 +18,8 @@ import java.util.Map;
 @Data
 @Schema(description = "前端公共语言资源")
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class FrontendTranslationsVO implements java.io.Serializable {
-    @java.io.Serial
+public class FrontendTranslationsVO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 493183671649802751L;
     @Schema(description = "发布版本")
     private long revision;

@@ -1,8 +1,11 @@
 package com.peach.setting.vo;
 
-import lombok.Data;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 公告阅读明细及待触达记录。
@@ -13,8 +16,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Data
 @Schema(description = "公告接收与阅读明细")
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public class NoticeRecipientVO implements java.io.Serializable {
-    @java.io.Serial
+public class NoticeRecipientVO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 193183671649802751L;
     @Schema(description = "发布ID")
     private String publicationId;

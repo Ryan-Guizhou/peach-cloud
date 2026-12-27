@@ -7,6 +7,7 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAccessor;
 import java.util.Date;
@@ -105,7 +106,7 @@ public final class ExecutableSqlRenderer {
             return quote(date.toLocalDate().toString());
         }
         if (value instanceof Date date) {
-            LocalDateTime dateTime = LocalDateTime.ofInstant(date.toInstant(), java.time.ZoneId.systemDefault());
+            LocalDateTime dateTime = LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault());
             return quote(DATE_TIME.format(dateTime));
         }
         if (value instanceof LocalDateTime dateTime) {

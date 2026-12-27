@@ -1,21 +1,20 @@
 package com.peach.setting.rest.internal;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Size;
-import lombok.RequiredArgsConstructor;
-
+import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
-import com.peach.common.response.Response;
 import com.peach.setting.common.enums.ValueSetGroup;
 import com.peach.setting.common.enums.ValueSetItemGroup;
 import com.peach.setting.dto.ValueSetDTO;
 import com.peach.setting.dto.ValueSetItemDTO;
 import com.peach.setting.qo.ValueSetItemQO;
 import com.peach.setting.qo.ValueSetQO;
+import com.peach.setting.qo.ValueSetResolveQO;
 import com.peach.setting.service.IValueSetService;
+import com.peach.setting.service.impl.ValueSetResolver;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,8 +25,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
@@ -44,11 +45,11 @@ import java.util.List;
 @Tag(name = "值集管理接口", description = "值集管理接口")
 @RequiredArgsConstructor
 public class ValueSetController {
-    private final com.peach.setting.service.impl.ValueSetResolver resolver;
+    private final ValueSetResolver resolver;
 
     /** 按值集定义解析分页候选。 */
     @PostMapping("/resolve")
-    public Response resolve(@Validated @RequestBody com.peach.setting.qo.ValueSetResolveQO query) {
+    public Response resolve(@Validated @RequestBody ValueSetResolveQO query) {
         return Response.success(resolver.resolve(query));
     }
 

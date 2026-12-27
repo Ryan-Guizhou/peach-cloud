@@ -1,17 +1,16 @@
 package com.peach.monitor.service.impl;
 
-import lombok.RequiredArgsConstructor;
-
-import org.springframework.cloud.client.discovery.DiscoveryClient;
 import com.peach.monitor.entity.monitor.MonitorSnapshotDTO;
 import com.peach.monitor.service.IMonitorRuntimeService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.core.env.Environment;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.stereotype.Service;
 
-import javax.sql.DataSource;
+import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 import java.lang.management.MemoryUsage;
@@ -24,12 +23,14 @@ import java.net.Socket;
 import java.net.URI;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import javax.sql.DataSource;
 
 /**
  * 监控Runtime服务实现类。
@@ -161,7 +162,7 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
                     info.put("status", "partial");
                 }
             }
-        } catch (java.sql.SQLException | RuntimeException unavailable) {
+        } catch (SQLException | RuntimeException unavailable) {
             info.put("status", "down");
         }
         return info;
@@ -237,7 +238,7 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
                 info.put("address", uri.getHost() + ":" + port);
                 info.put("status", "up");
                 break;
-            } catch (java.io.IOException | IllegalArgumentException unavailable) {
+            } catch (IOException | IllegalArgumentException unavailable) {
                 info.put("status", "down");
             }
         }

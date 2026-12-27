@@ -1,16 +1,16 @@
 package com.peach.message.websocket;
 
-import lombok.RequiredArgsConstructor;
-
 import com.alibaba.fastjson.JSON;
 import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dto.WebSocketMessageDTO;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * WebSocket Redis订阅处理器。
@@ -48,7 +48,7 @@ public class RedisWebSocketSubscriber implements MessageListener {
         List<String> userIds = pushMessage.getUserIds();
         if (userIds != null && !userIds.isEmpty()) {
             for (String userId : userIds) {
-                if (pushMessage.getPayload() instanceof java.util.Map<?, ?> payload && payload.get("orgId") instanceof String orgId) {
+                if (pushMessage.getPayload() instanceof Map<?, ?> payload && payload.get("orgId") instanceof String orgId) {
                     sessionManager.pushToUserInOrg(userId, orgId, jsonMsg);
                 } else {
                     sessionManager.pushToUser(userId, jsonMsg);

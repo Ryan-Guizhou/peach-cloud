@@ -1,5 +1,7 @@
 package com.peach.auth.launch;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.github.pagehelper.PageInterceptor;
 import com.peach.auth.dao.*;
 import com.peach.auth.dto.*;
 import com.peach.auth.entity.*;
@@ -12,13 +14,14 @@ import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.core.*;
 import com.peach.log.dao.UserOperLogDao;
+import com.peach.log.entity.UserOperLogDO;
 import com.peach.log.interceptor.UserOperLogInterceptor;
 import com.peach.satoken.context.*;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
+import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.mapping.Environment;
 import org.apache.ibatis.session.*;
 import org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory;
-import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.aop.framework.ProxyFactory;
@@ -26,13 +29,16 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.*;
 import org.yaml.snakeyaml.Yaml;
+
 import java.net.URI;
 import java.net.http.*;
 import java.util.*;
+import java.util.stream.Collectors;
+
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * 真实MySQL回归路由筛选与更新、角色授权与成员隔离、校准预览及AOP操作日志落库。
@@ -62,12 +68,12 @@ class AdminWorkspaceDatabaseTest {
         String namespace = System.getenv().getOrDefault("NACOS_NAMESPACE", "dba0fbb1-fe66-464e-afce-33ba45c43b2b");
         var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://"+address+"/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId="+namespace)).GET().build(),HttpResponse.BodyHandlers.ofString());
         assertEquals(200,response.statusCode());
-        var body = new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+        var body = new ObjectMapper().readTree(response.body());
         Map<?,?> data = new Yaml().load(body.path("data").asText());
         var db = (Map<?,?>)((Map<?,?>)((Map<?,?>)data.get("spring")).get("datasource")).get("hikari");
         var source = new UnpooledDataSource("com.mysql.cj.jdbc.Driver",db.get("jdbc-url").toString(),db.get("username").toString(),db.get("password").toString());
         Configuration config = new Configuration(new Environment("test",new JdbcTransactionFactory(),source));
-        var pagination = new com.github.pagehelper.PageInterceptor(); var props = new Properties(); props.setProperty("helperDialect","mysql"); pagination.setProperties(props); config.addInterceptor(pagination);
+        var pagination = new PageInterceptor(); var props = new Properties(); props.setProperty("helperDialect","mysql"); pagination.setProperties(props); config.addInterceptor(pagination);
         var resolver = new PathMatchingResourcePatternResolver();
         for (String pattern : List.of("classpath*:com/peach/auth/dao/*.xml","classpath*:com/peach/userservice/dao/*.xml")) for (var resource : resolver.getResources(pattern)) {
             try (var stream = resource.getInputStream()) { new XMLMapperBuilder(stream,config,resource.toString(),config.getSqlFragments()).parse(); }
@@ -81,7 +87,7 @@ class AdminWorkspaceDatabaseTest {
                 var functionDao = session.getMapper(FunctionDao.class); var resourceDao = session.getMapper(ResourceDao.class); var roleDao = session.getMapper(RoleDao.class);
                 FunctionDO function = new FunctionDO(); function.setFuncId(uuid()); function.setFuncCode("FIXTURE"); function.setFuncName("Fixture"); function.setIsDelete(0); function.setIsDisable(0); functionDao.insert(function);
                 ResourceDO resource = new ResourceDO(); resource.setResourceId(uuid()); resource.setFuncCode("FIXTURE"); resource.setResourceCode("fixture:read"); resource.setResourceName("Fixture read"); resource.setResourceType("BUTTON"); resource.setIsDelete(0); resourceDao.insert(resource);
-                var routes = new RouterServiceImpl(session.getMapper(RouterDao.class),functionDao, (type) -> "FIXTURE_ROUTE", mock(com.peach.auth.service.support.NavigationVersion.class));
+                var routes = new RouterServiceImpl(session.getMapper(RouterDao.class),functionDao, (type) -> "FIXTURE_ROUTE", mock(NavigationVersion.class));
                 RouterDTO route = new RouterDTO(); route.setRouterCode("FIXTURE_ROUTE"); route.setRouterName("Before"); route.setRouterUrl("/fixture/route"); route.setFilePath("system/role"); route.setModuleCode("fixture"); route.setFuncCode("FIXTURE"); routes.add(route);
                 RouterQO query = new RouterQO(); query.setRouterUrl("fixture/route"); query.setModuleCode("fixture"); query.setRouterCode("FIXTURE");
                 var found = routes.pageList(query); assertEquals(1,found.getTotal()); route.setRouterId(found.getList().getFirst().getRouterId());
@@ -122,8 +128,8 @@ class AdminWorkspaceDatabaseTest {
                 for(var record:records) { assertEquals(org,record.getOrgId()); assertNull(record.getResponseData()); assertFalse(record.getOptContent().contains("private")); UserOperLogQueue.getInstance().addOperLogQueue(record); }
                 var logger=new UserOperLogServiceImpl(session.getMapper(UserOperLogDao.class),factory); new UserOperLogTask(logger).handleUserOperLog(); logger.batchInsert(records);
                 try (SqlSession read=factory.openSession()) {
-                    var dao=read.getMapper(UserOperLogDao.class); var filter=new com.peach.log.entity.UserOperLogDO(); filter.setOrgId(org);
-                    assertEquals(2,dao.count(filter)); assertEquals(Set.of("Y","N"),records.stream().map(r -> dao.selectById(r.getId()).getIsSuccess()).collect(java.util.stream.Collectors.toSet()));
+                    var dao=read.getMapper(UserOperLogDao.class); var filter=new UserOperLogDO(); filter.setOrgId(org);
+                    assertEquals(2,dao.count(filter)); assertEquals(Set.of("Y","N"),records.stream().map(r -> dao.selectById(r.getId()).getIsSuccess()).collect(Collectors.toSet()));
                 } finally {
                     try(var connection=source.getConnection();var delete=connection.prepareStatement("DELETE FROM USER_OPER_LOG WHERE ORG_ID=?")) { delete.setString(1,org);delete.executeUpdate(); }
                 }

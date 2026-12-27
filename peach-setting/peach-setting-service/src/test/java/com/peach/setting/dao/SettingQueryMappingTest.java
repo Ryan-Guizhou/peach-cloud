@@ -1,7 +1,9 @@
 package com.peach.setting.dao;
 
 import com.peach.setting.entity.IpWhitelistDO;
+import com.peach.setting.entity.SiteMessageDO;
 import com.peach.setting.qo.IpWhitelistQO;
+import com.peach.setting.qo.NoticeQO;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.BeforeAll;
@@ -14,8 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 直接解析真实 Mapper 和查询对象，验证动态 SQL 属性契约。
@@ -77,7 +79,7 @@ class SettingQueryMappingTest {
 
     /** 验证公告分页不会丢弃业务筛选或发布机构条件。 */
     @Test void shouldRetainNoticeFiltersAndOrganizationScope() {
-        var query = new com.peach.setting.qo.NoticeQO();
+        var query = new NoticeQO();
         query.setOrgId("publisher");
         query.setId("notice");
         query.setNoticeCode("NOTICE_FIXTURE");
@@ -123,7 +125,7 @@ class SettingQueryMappingTest {
 
     /** 验证站内信更新和撤回均携带可信机构条件。 */
     @Test void siteMessageMutationsRequireOrganizationScope() {
-        var entity = new com.peach.setting.entity.SiteMessageDO();
+        var entity = new SiteMessageDO();
         entity.setId("message");
         entity.setOrgId("org");
         entity.setReadFlag(1);

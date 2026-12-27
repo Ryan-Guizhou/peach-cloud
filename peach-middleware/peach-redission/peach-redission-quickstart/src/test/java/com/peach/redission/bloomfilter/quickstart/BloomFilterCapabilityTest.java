@@ -1,17 +1,18 @@
 package com.peach.redission.bloomfilter.quickstart;
 
 import com.peach.redis.bloom.autoconfigure.BloomFilterProperties;
+import com.peach.redis.bloom.core.BloomStatus;
 import com.peach.redis.bloom.core.SegmentedBloomFilterService;
 import com.peach.redis.bloom.spi.BloomScalePolicy;
 import com.peach.redis.bloom.spi.CodecProvider;
 import com.peach.redis.bloom.spi.KeyNamingStrategy;
-import org.redisson.api.RedissonClient;
-import com.peach.redis.bloom.core.BloomStatus;
 import com.peach.redission.bloomfilter.quickstart.example.SkuBatchExample;
 import com.peach.redission.bloomfilter.quickstart.example.SkuMembershipExample;
 import com.peach.redission.bloomfilter.quickstart.example.SkuStatusClearExample;
+import com.peach.redisson.quickstart.PeachRedissonQuickstartApplication;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -32,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 18:00
  */
-@SpringBootTest(classes = com.peach.redisson.quickstart.PeachRedissonQuickstartApplication.class, properties = "quickstart.bloomfilter.demo.enabled=false")
+@SpringBootTest(classes = PeachRedissonQuickstartApplication.class, properties = "quickstart.bloomfilter.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class BloomFilterCapabilityTest {
 

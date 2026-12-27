@@ -1,26 +1,26 @@
 package com.peach.scheduler.service.impl;
 
-import java.time.ZoneId;
-
-
-import com.peach.scheduler.service.ISchedulerExecutionService;
-import com.peach.scheduler.service.SchedulerExecutionLifecycleService;
-import com.peach.scheduler.service.SchedulerTriggerService;
 import com.peach.scheduled.common.ExecutionEvent;
 import com.peach.scheduled.common.ExecutionState;
+import com.peach.scheduled.entity.SchedulerExecutionDO;
+import com.peach.scheduled.entity.SchedulerJobDO;
+import com.peach.scheduled.qo.SchedulerExecutionQO;
+import com.peach.scheduled.vo.SchedulerExecutionVO;
 import com.peach.scheduler.dao.SchedulerExecutionDao;
 import com.peach.scheduler.dao.SchedulerJobDao;
 import com.peach.scheduler.dao.SchedulerOperationLogDao;
-import com.peach.scheduled.entity.SchedulerExecutionDO;
-import com.peach.scheduled.entity.SchedulerJobDO;
 import com.peach.scheduler.model.ExecutionResultStatus;
-import com.peach.scheduled.qo.SchedulerExecutionQO;
-import com.peach.scheduled.vo.SchedulerExecutionVO;
-import org.springframework.beans.BeanUtils;
+import com.peach.scheduler.service.ISchedulerExecutionService;
+import com.peach.scheduler.service.SchedulerExecutionLifecycleService;
+import com.peach.scheduler.service.SchedulerTriggerService;
 import com.peach.scheduler.transport.JobExecutionResultEvent;
-import java.time.LocalDateTime;
-import java.util.List;
+import org.springframework.beans.BeanUtils;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 调度执行服务实现类。
@@ -208,7 +208,7 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
     }
 
     private List<SchedulerExecutionVO> toVOList(List<SchedulerExecutionDO> executions) {
-        java.util.ArrayList<SchedulerExecutionVO> result = new java.util.ArrayList<SchedulerExecutionVO>(executions.size());
+        ArrayList<SchedulerExecutionVO> result = new ArrayList<SchedulerExecutionVO>(executions.size());
         for (SchedulerExecutionDO execution : executions) {
             result.add(toVO(execution));
         }

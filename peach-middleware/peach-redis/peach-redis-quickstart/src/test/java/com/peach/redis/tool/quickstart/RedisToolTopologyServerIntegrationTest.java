@@ -1,10 +1,11 @@
 package com.peach.redis.tool.quickstart;
 
+import com.peach.redis.quickstart.PeachRedisQuickstartApplication;
 import com.peach.redis.tool.RedisDao;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.util.UUID;
@@ -19,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @CreateTime 2026/11/10
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_TOPOLOGY_IT", matches = "true")
-@SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = {
+@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = {
         "peach.redis.mode=${REDIS_TOPOLOGY_MODE}",
         "peach.redis.host=${REDIS_TOPOLOGY_HOSTS}",
         "peach.redis.sentinelMaster=${REDIS_TOPOLOGY_SENTINEL_MASTER:master}",
@@ -31,14 +32,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class RedisToolTopologyServerIntegrationTest {
 
-    @Autowired
-    private RedisDao dao;
+    private final RedisDao dao;
 
-    @Autowired
-    private StringRedisTemplate strings;
+    private final StringRedisTemplate strings;
 
-    @Autowired
-    private org.springframework.data.redis.connection.RedisConnectionFactory connectionFactory;
+    private final RedisConnectionFactory connectionFactory;
+
+    /**
+     * 构造器注入集群拓扑验证所需的 DAO 与连接资源。
+     * @param dao Redis DAO
+     * @param strings 字符串模板
+     * @param connectionFactory Redis 连接工厂
+     */
+    RedisToolTopologyServerIntegrationTest(RedisDao dao, StringRedisTemplate strings,
+            RedisConnectionFactory connectionFactory) {
+        this.dao = dao;
+        this.strings = strings;
+        this.connectionFactory = connectionFactory;
+    }
 
     @Test
     void allOperationsAndCleanupModesShouldWorkAcrossSlots() throws Exception {

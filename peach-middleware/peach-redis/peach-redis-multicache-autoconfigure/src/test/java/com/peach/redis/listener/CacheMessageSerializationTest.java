@@ -6,6 +6,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,7 +48,7 @@ class CacheMessageSerializationTest {
         CacheMessage message = new CacheMessage("products", sensitive, 100);
         byte[] json = CacheMessageCodec.serialize(message);
 
-        assertThat(new String(json, java.nio.charset.StandardCharsets.UTF_8))
+        assertThat(new String(json, StandardCharsets.UTF_8))
                 .doesNotContain(sensitive);
         CacheMessage restored = CacheMessageCodec.deserialize(json);
         assertThat(restored.cacheName()).isEqualTo("products");

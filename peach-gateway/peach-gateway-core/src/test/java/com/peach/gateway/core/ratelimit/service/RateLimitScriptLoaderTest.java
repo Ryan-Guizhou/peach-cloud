@@ -3,6 +3,7 @@ package com.peach.gateway.core.ratelimit.service;
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.script.RateLimitScriptRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.cloud.context.environment.EnvironmentChangeEvent;
 import org.springframework.cloud.context.scope.refresh.RefreshScopeRefreshedEvent;
@@ -48,7 +49,7 @@ class RateLimitScriptLoaderTest {
             context.publishEvent(new RefreshScopeRefreshedEvent("rate-limit-script-loader-test"));
 
             verify(repository).reload();
-            verify(metrics, org.mockito.Mockito.times(2)).updateScriptReady(true);
+            verify(metrics, Mockito.times(2)).updateScriptReady(true);
         verify(metrics).recordScriptReload(true);
         }
     }
@@ -73,7 +74,7 @@ class RateLimitScriptLoaderTest {
             context.publishEvent(new RefreshScopeRefreshedEvent("rate-limit-superseded-test"));
 
             verify(repository).reload();
-            verify(metrics, org.mockito.Mockito.times(2)).updateScriptReady(false);
+            verify(metrics, Mockito.times(2)).updateScriptReady(false);
             verify(metrics, never()).recordScriptReload(true);
             verify(metrics, never()).recordScriptReload(false);
         }
@@ -158,7 +159,7 @@ class RateLimitScriptLoaderTest {
             context.publishEvent(new RefreshScopeRefreshedEvent("rate-limit-script-failure-test"));
 
             verify(repository).reload();
-            verify(metrics, org.mockito.Mockito.times(2)).updateScriptReady(true);
+            verify(metrics, Mockito.times(2)).updateScriptReady(true);
             verify(metrics).recordScriptReload(false);
         }
     }

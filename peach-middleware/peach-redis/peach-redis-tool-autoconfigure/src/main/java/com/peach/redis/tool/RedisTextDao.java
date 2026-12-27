@@ -7,6 +7,7 @@ import org.springframework.data.redis.core.script.RedisScript;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -50,7 +51,7 @@ public class RedisTextDao {
     /** 原子检查哈希是否存在并更新字段，不重建已失效的缓存。 */
     public boolean putHashFieldIfPresent(String key, String field, String value) {
         Long updated = execute(UPDATE_EXISTING_HASH, List.of(key), field, value);
-        return java.util.Objects.requireNonNull(updated, "Redis hash update was not confirmed") == 1L;
+        return Objects.requireNonNull(updated, "Redis hash update was not confirmed") == 1L;
     }
 
     /** 读取单个文本字段，不存在时返回 null。 */
@@ -76,7 +77,7 @@ public class RedisTextDao {
 
     private void replace(RedisScript<Long> script, String key, String[] arguments) {
         for (String argument : arguments) {
-            java.util.Objects.requireNonNull(argument, "Redis text argument is required");
+            Objects.requireNonNull(argument, "Redis text argument is required");
         }
         Long written = execute(script, List.of(key), arguments);
         if (written == null || written != arguments.length) {

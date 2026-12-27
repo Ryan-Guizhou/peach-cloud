@@ -1,13 +1,13 @@
 package com.peach.message.qo;
 
-import java.io.Serial;
-
 import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 站内消息。
@@ -41,7 +41,7 @@ public class SiteMessageQO extends PageQuery implements Serializable {
     private String messageType;
 
     @Schema(description = "消息类型列表")
-    private java.util.List<String> messageTypeList;
+    private List<String> messageTypeList;
 
     @Schema(description = "来源类型")
     private String sourceType;

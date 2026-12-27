@@ -1,13 +1,16 @@
 package com.peach.setting.entity;
 
 import com.peach.common.PeachDO;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import io.swagger.v3.oas.annotations.media.Schema;
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 公告不可变发布内容及可撤回状态。
@@ -20,8 +23,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "公告发布版本")
 @EqualsAndHashCode(callSuper = true)
 @Table(name = "PEACH_NOTICE_PUBLICATION")
-public class NoticePublicationDO extends PeachDO implements java.io.Serializable {
-    @java.io.Serial
+public class NoticePublicationDO extends PeachDO implements Serializable {
+    @Serial
     private static final long serialVersionUID = 83183671649802751L;
     @Id
     @Column(name = "ID")

@@ -2,6 +2,9 @@ package com.peach.redis.listener;
 
 import com.peach.redis.manager.MultiCacheManager;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import java.nio.charset.StandardCharsets;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -21,10 +24,10 @@ class CacheResubscriptionTest {
         MultiCacheManager manager = mock(MultiCacheManager.class);
         CacheMessageListener listener = new CacheMessageListener(manager);
 
-        listener.onChannelSubscribed("cache:invalidations".getBytes(java.nio.charset.StandardCharsets.UTF_8), 1);
-        listener.onChannelSubscribed("cache:invalidations".getBytes(java.nio.charset.StandardCharsets.UTF_8), 1);
+        listener.onChannelSubscribed("cache:invalidations".getBytes(StandardCharsets.UTF_8), 1);
+        listener.onChannelSubscribed("cache:invalidations".getBytes(StandardCharsets.UTF_8), 1);
 
         verify(manager, times(2)).clearAllLocal();
-        org.mockito.Mockito.verifyNoMoreInteractions(manager);
+        Mockito.verifyNoMoreInteractions(manager);
     }
 }

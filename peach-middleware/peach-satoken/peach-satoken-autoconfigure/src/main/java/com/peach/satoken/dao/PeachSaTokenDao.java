@@ -13,20 +13,19 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
 import com.peach.common.util.DateUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.connection.RedisClusterConnection;
 import org.springframework.data.redis.connection.ClusterTopology;
+import org.springframework.data.redis.connection.RedisClusterConnection;
 import org.springframework.data.redis.connection.RedisClusterNode;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.jedis.JedisConnectionFactory;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.Cursor;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import jakarta.annotation.PostConstruct;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -35,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -106,7 +106,7 @@ public class PeachSaTokenDao implements SaTokenDao {
      * @param searchMaxMatches 管理端搜索允许累积的最大唯一键数量，必须大于零
      */
     public PeachSaTokenDao(RedisConnectionFactory redisConnectionFactory, int searchMaxMatches) {
-        this.redisConnectionFactory = java.util.Objects.requireNonNull(redisConnectionFactory, "redisConnectionFactory");
+        this.redisConnectionFactory = Objects.requireNonNull(redisConnectionFactory, "redisConnectionFactory");
         if (searchMaxMatches < 1) {
             throw new IllegalArgumentException("Sa-Token searchMaxMatches must be positive");
         }

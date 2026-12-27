@@ -1,6 +1,7 @@
 package com.peach.redission.delayqueue.quickstart;
 
 import com.peach.redission.delayqueue.autoconfigure.DelayQueueProperties;
+import com.peach.redission.delayqueue.core.ConsumerTask;
 import com.peach.redission.delayqueue.core.RedisDelayQueue;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RBlockingQueue;
@@ -59,7 +60,7 @@ class DelayQueueLifecycleLockTest {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Thread starter = Thread.ofVirtual().start(() -> {
             try {
-                queue.start("slow-topic", new com.peach.redission.delayqueue.core.ConsumerTask() {
+                queue.start("slow-topic", new ConsumerTask() {
                     @Override
                     public String topic() {
                         return "slow-topic";
@@ -92,7 +93,7 @@ class DelayQueueLifecycleLockTest {
         starter.join(TimeUnit.SECONDS.toMillis(3));
         assertThat(starter.isAlive()).isFalse();
         assertThat(failure.get()).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> queue.start("slow-topic", mock(com.peach.redission.delayqueue.core.ConsumerTask.class)))
+        assertThatThrownBy(() -> queue.start("slow-topic", mock(ConsumerTask.class)))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

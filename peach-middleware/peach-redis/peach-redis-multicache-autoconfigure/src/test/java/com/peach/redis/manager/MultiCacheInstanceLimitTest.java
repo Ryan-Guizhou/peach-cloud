@@ -1,10 +1,11 @@
 package com.peach.redis.manager;
 
-import com.peach.redis.tool.RedisDao;
 import com.peach.redis.config.MultiCacheConfig;
+import com.peach.redis.tool.RedisDao;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.RedisTemplate;
 
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -58,7 +59,7 @@ class MultiCacheInstanceLimitTest {
     @SuppressWarnings("unchecked")
     void shouldPreserveConfiguredNamesBeforeLazyInstantiation() {
         MultiCacheConfig config = new MultiCacheConfig();
-        config.setCacheNames(java.util.Set.of("known"));
+        config.setCacheNames(Set.of("known"));
         MultiCacheManager manager = new MultiCacheManager(mock(RedisTemplate.class), config, mock(RedisDao.class));
         assertThat(manager.getCacheNames()).containsExactly("known");
     }

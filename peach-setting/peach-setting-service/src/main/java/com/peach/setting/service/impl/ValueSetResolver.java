@@ -1,22 +1,24 @@
 package com.peach.setting.service.impl;
 
-import com.github.pagehelper.page.PageMethod;
 import com.github.pagehelper.PageInfo;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
 import com.peach.common.audit.AuditContext;
 import com.peach.common.exception.BusinessException;
-import com.peach.setting.dao.ValueSetDao;
 import com.peach.setting.dao.NoticePublicationDao;
+import com.peach.setting.dao.ValueSetDao;
 import com.peach.setting.entity.ValueSetDO;
 import com.peach.setting.qo.ValueSetResolveQO;
-import com.peach.setting.vo.SettingOptionVO;
-import com.peach.setting.vo.ValueSetVO;
 import com.peach.setting.service.IDictService;
 import com.peach.setting.service.IValueSetService;
+import com.peach.setting.service.support.PlatformSettings;
 import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.vo.SettingOptionVO;
+import com.peach.setting.vo.ValueSetVO;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,7 +56,7 @@ public class ValueSetResolver {
      * @return 当前页候选及完整候选总数
      */
     public PageResult<SettingOptionVO> resolve(ValueSetResolveQO query) {
-        com.peach.setting.service.support.PlatformSettings.requirePage(query);
+        PlatformSettings.requirePage(query);
         String code = query.getValueSetCode();
         OptionCatalog definition = cache.read("valueSetOptions", code, OptionCatalog.class, () -> loadCatalog(code));
         if ("DYNAMIC".equals(definition.getSourceType())) {

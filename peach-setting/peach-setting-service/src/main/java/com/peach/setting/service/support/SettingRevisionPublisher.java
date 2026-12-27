@@ -1,25 +1,28 @@
 package com.peach.setting.service.support;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONException;
 import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.IpNetwork;
 import com.peach.common.util.language.TranslationSnapshot;
-import com.peach.setting.dao.MultiMessageDao;
-import com.peach.setting.dao.LanguageDao;
-import com.peach.setting.qo.LanguageQO;
-import java.util.LinkedHashMap;
-import com.peach.setting.dao.SettingRevisionDao;
-import com.peach.setting.dao.IpWhitelistDao;
-import com.peach.setting.dao.QuickCodeDao;
-import com.peach.message.dto.WebSocketMessageDTO;
 import com.peach.message.common.enums.MessageEnum;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import com.peach.message.dto.WebSocketMessageDTO;
 import com.peach.redis.tool.RedisTextDao;
+import com.peach.setting.dao.IpWhitelistDao;
+import com.peach.setting.dao.LanguageDao;
+import com.peach.setting.dao.MultiMessageDao;
+import com.peach.setting.dao.QuickCodeDao;
+import com.peach.setting.dao.SettingRevisionDao;
+import com.peach.setting.qo.LanguageQO;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -81,7 +84,7 @@ public class SettingRevisionPublisher {
             throw new IllegalStateException("Settings changed during publication; retry publication");
         }
         String translationJson = JSON.toJSONString(translations);
-        if (translationJson.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 2_000_000) {
+        if (translationJson.getBytes(StandardCharsets.UTF_8).length > 2_000_000) {
             throw new IllegalStateException("Translation bundle exceeds publication limit");
         }
         Long ipPublished = redis.execute(PUBLISH, List.of(IpWhitelistPolicy.REDIS_KEY), String.valueOf(version), JSON.toJSONString(policy));
@@ -107,7 +110,7 @@ public class SettingRevisionPublisher {
         try {
             var snapshot = JSON.parseObject(json);
             return snapshot != null && snapshot.getLongValue("revision") == version;
-        } catch (com.alibaba.fastjson.JSONException exception) {
+        } catch (JSONException exception) {
             return false;
         }
     }

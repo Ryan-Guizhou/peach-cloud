@@ -7,6 +7,7 @@ import com.peach.gateway.core.ratelimit.model.RateLimitDecision;
 import com.peach.gateway.core.ratelimit.model.RateLimitScope;
 import com.peach.gateway.core.ratelimit.script.RateLimitScriptRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -60,7 +61,7 @@ class RateLimitEnforcementServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.REJECTED);
         assertThat(result.rule().id()).isEqualTo("ip");
-        verify(executor, org.mockito.Mockito.times(2)).execute(any(), anyString(), anyString());
+        verify(executor, Mockito.times(2)).execute(any(), anyString(), anyString());
     }
 
     @Test
@@ -220,7 +221,7 @@ class RateLimitEnforcementServiceTest {
 
         assertThat(result).isNotNull();
         assertThat(result.status()).isEqualTo(RateLimitCheckResult.Status.ALLOWED);
-        verify(executor, org.mockito.Mockito.times(2)).execute(any(), anyString(), anyString());
+        verify(executor, Mockito.times(2)).execute(any(), anyString(), anyString());
     }
 
     @Test

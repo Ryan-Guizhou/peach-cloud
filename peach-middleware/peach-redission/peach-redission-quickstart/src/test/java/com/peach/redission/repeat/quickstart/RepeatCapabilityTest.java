@@ -1,6 +1,7 @@
 package com.peach.redission.repeat.quickstart;
 
 import com.peach.redission.repeat.quickstart.example.OrderSubmitRepeatExample;
+import com.peach.redisson.quickstart.PeachRedissonQuickstartApplication;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 18:00
  */
-@SpringBootTest(classes = com.peach.redisson.quickstart.PeachRedissonQuickstartApplication.class, properties = "quickstart.repeat.demo.enabled=false")
+@SpringBootTest(classes = PeachRedissonQuickstartApplication.class, properties = "quickstart.repeat.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class RepeatCapabilityTest {
 

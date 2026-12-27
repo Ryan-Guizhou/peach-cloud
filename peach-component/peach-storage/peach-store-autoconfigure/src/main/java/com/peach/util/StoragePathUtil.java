@@ -1,8 +1,9 @@
 package com.peach.util;
 
-import com.peach.exception.StorageException;
 import com.peach.enums.StorageResultCode;
+import com.peach.exception.StorageException;
 
+import java.io.File;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
@@ -170,7 +171,7 @@ public final class StoragePathUtil {
         Path normalizedRoot = rootPath.toAbsolutePath().normalize();
 
         // 2. 将对象 Key 中的 / 替换为当前系统文件分隔符，并与根目录拼接
-        String localPath = normalizeObjectKey(objectKey).replace("/", java.io.File.separator);
+        String localPath = normalizeObjectKey(objectKey).replace("/", File.separator);
         Path resolved = normalizedRoot.resolve(localPath).normalize();
 
         // 3. 安全检查：确保最终路径仍然在根目录下（防止 ../../ 等攻击）

@@ -2,12 +2,15 @@ package com.peach.auth.launch;
 
 import com.peach.auth.dao.*;
 import com.peach.auth.service.assembler.LoginPermissionAssembler;
+import com.peach.auth.service.assembler.NavigationCatalog;
 import com.peach.auth.vo.*;
 import org.junit.jupiter.api.Test;
+
 import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * 菜单分组仅补齐已授权叶子的目录祖先，不暴露其他叶子。
@@ -20,7 +23,7 @@ class LoginMenuHierarchyTest {
     @Test void snapshotIncludesOnlyAuthorisedLeavesAndTheirAncestors() {
         var functions = mock(AuthFunctionDao.class); var resources = mock(AuthResourceDao.class);
         var menus = mock(MenuDao.class); var routers = mock(RouterDao.class);
-        var assembler = new LoginPermissionAssembler(functions, resources, new com.peach.auth.service.assembler.NavigationCatalog(menus, routers));
+        var assembler = new LoginPermissionAssembler(functions, resources, new NavigationCatalog(menus, routers));
         var role = new RoleVO(); role.setRoleCode("auditor");
         var context = new UserOrgVO(); context.setOrgId("org");
         var grant = new AuthFunctionVO(); grant.setFuncCode("SYS_LOGIN_LOG");

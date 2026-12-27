@@ -1,5 +1,6 @@
 package com.peach.redis.tool.quickstart;
 
+import com.peach.redis.quickstart.PeachRedisQuickstartApplication;
 import com.peach.redis.tool.RedisDao;
 import com.peach.redis.tool.RedisDaoImpl;
 import org.junit.jupiter.api.Test;
@@ -8,8 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.UUID;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @CreateTime 2026/11/10
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
-@SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = {
+@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = {
         "quickstart.redis-tool.demo.enabled=false",
         "peach.redis.mode=standalone",
         "peach.redis.host=${REDIS_TOOL_IT_HOST:127.0.0.1:6379}",

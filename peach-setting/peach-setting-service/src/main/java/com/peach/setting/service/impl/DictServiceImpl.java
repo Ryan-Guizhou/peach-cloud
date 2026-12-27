@@ -1,14 +1,10 @@
 package com.peach.setting.service.impl;
 
-import com.github.pagehelper.page.PageMethod;
-
-import lombok.RequiredArgsConstructor;
-import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
-
 import com.github.pagehelper.PageInfo;
-import com.peach.common.unique.UniqueIdFacade;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
+import com.peach.common.exception.BusinessException;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
 import com.peach.setting.dao.DictItemDao;
 import com.peach.setting.dao.DictTypeDao;
@@ -19,14 +15,19 @@ import com.peach.setting.entity.DictTypeDO;
 import com.peach.setting.qo.DictItemQO;
 import com.peach.setting.qo.DictTypeQO;
 import com.peach.setting.service.IDictService;
+import com.peach.setting.service.support.PlatformSettings;
+import com.peach.setting.service.support.SettingVersionCache;
 import com.peach.setting.vo.DictItemVO;
 import com.peach.setting.vo.DictTypeVO;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 字典服务实现。
@@ -60,7 +61,7 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveType(DictTypeDTO data) {
         DictTypeDO dictTypeDO = new DictTypeDO();
         BeanUtils.copyProperties(data, dictTypeDO);
@@ -76,26 +77,26 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateType(DictTypeDTO data) {
         DictTypeDO dictTypeDO = new DictTypeDO();
         BeanUtils.copyProperties(data, dictTypeDO);
         dictTypeDO.setModifyTime(DateUtil.nowTime());
         var existing = dictTypeDao.selectById(dictTypeDO.getId());
         if (existing == null) {
-            throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+            throw new BusinessException("Platform setting was not found");
         }
         PlatformSettings.requireScope(existing.getOrgId());
         dictTypeDO.setOrgId(PlatformSettings.SCOPE);
         if (data.getDictCode() != null && !data.getDictCode().equals(existing.getDictCode())) {
-            throw new com.peach.common.exception.BusinessException("Dictionary code cannot be changed");
+            throw new BusinessException("Dictionary code cannot be changed");
         }
         PlatformSettings.persist(() -> dictTypeDao.updateById(dictTypeDO));
         settingVersionCache.changed();
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteType(List<String> ids) {
         for (String id : ids) {
             DictTypeVO type = dictTypeDao.selectById(id);
@@ -107,7 +108,7 @@ public class DictServiceImpl implements IDictService {
         for (String id : ids) {
             var existing = dictTypeDao.selectById(id);
             if (existing == null) {
-                throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+                throw new BusinessException("Platform setting was not found");
             }
             PlatformSettings.requireScope(existing.getOrgId());
         }
@@ -135,12 +136,12 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveItem(DictItemDTO data) {
         DictTypeDO condition = new DictTypeDO();
         condition.setDictCode(data.getDictCode());
         if (dictTypeDao.select(condition).isEmpty()) {
-            throw new com.peach.common.exception.BusinessException("Dictionary was not found");
+            throw new BusinessException("Dictionary was not found");
         }
         DictItemDO dictItemDO = new DictItemDO();
         BeanUtils.copyProperties(data, dictItemDO);
@@ -156,32 +157,32 @@ public class DictServiceImpl implements IDictService {
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateItem(DictItemDTO data) {
         DictItemDO dictItemDO = new DictItemDO();
         BeanUtils.copyProperties(data, dictItemDO);
         dictItemDO.setModifyTime(DateUtil.nowTime());
         var existing = dictItemDao.selectById(dictItemDO.getId());
         if (existing == null) {
-            throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+            throw new BusinessException("Platform setting was not found");
         }
         PlatformSettings.requireScope(existing.getOrgId());
         dictItemDO.setOrgId(PlatformSettings.SCOPE);
         if ((data.getItemCode() != null && !data.getItemCode().equals(existing.getItemCode()))
                 || (data.getDictCode() != null && !data.getDictCode().equals(existing.getDictCode()))) {
-            throw new com.peach.common.exception.BusinessException("Dictionary item identity cannot be changed");
+            throw new BusinessException("Dictionary item identity cannot be changed");
         }
         PlatformSettings.persist(() -> dictItemDao.updateById(dictItemDO));
         settingVersionCache.changed();
     }
 
     @Override
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void deleteItem(List<String> ids) {
         for (String id : ids) {
             var existing = dictItemDao.selectById(id);
             if (existing == null) {
-                throw new com.peach.common.exception.BusinessException("Platform setting was not found");
+                throw new BusinessException("Platform setting was not found");
             }
             PlatformSettings.requireScope(existing.getOrgId());
         }
@@ -204,9 +205,9 @@ public class DictServiceImpl implements IDictService {
      * @param code 待验证的稳定业务编码
      */
     private void protectBuiltIn(String code) {
-        if (java.util.Set.of("BOOLEAN_FLAG", "NOTICE_TYPE", "PUBLISH_STATUS", "MESSAGE_TYPE", "FILE_STATUS",
+        if (Set.of("BOOLEAN_FLAG", "NOTICE_TYPE", "PUBLISH_STATUS", "MESSAGE_TYPE", "FILE_STATUS",
                 "AUTH_STATUS", "SETTING_STATUS", "PARAM_TYPE", "SET_SOURCE", "TEXT_SCOPE", "TEXT_TYPE").contains(code)) {
-            throw new com.peach.common.exception.BusinessException("Built-in dictionary codes cannot be removed");
+            throw new BusinessException("Built-in dictionary codes cannot be removed");
         }
     }
 

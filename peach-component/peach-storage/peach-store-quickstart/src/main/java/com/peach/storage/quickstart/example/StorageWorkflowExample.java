@@ -2,6 +2,7 @@ package com.peach.storage.quickstart.example;
 
 import com.peach.content.UploadContent;
 import com.peach.enums.StorageCapability;
+import com.peach.request.DeleteObjectRequest;
 import com.peach.request.MoveObjectRequest;
 import com.peach.request.UploadObjectRequest;
 import com.peach.response.InitiateMultipartUploadResult;
@@ -99,7 +100,7 @@ public class StorageWorkflowExample {
         for (String key : keys) {
             try {
                 if (storage.exists(provider, key)) {
-                    storage.delete(provider, com.peach.request.DeleteObjectRequest.builder().objectKey(key).build());
+                    storage.delete(provider, DeleteObjectRequest.builder().objectKey(key).build());
                 }
             } catch (RuntimeException ex) {
                 failures.add(ex);

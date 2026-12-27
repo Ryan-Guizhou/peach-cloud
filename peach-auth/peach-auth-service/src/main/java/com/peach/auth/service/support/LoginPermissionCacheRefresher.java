@@ -1,7 +1,6 @@
 package com.peach.auth.service.support;
 
 import com.peach.auth.dao.AuthPartyDao;
-import com.peach.common.constant.SaTokenConstant;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
 import com.peach.auth.entity.AuthPartyDO;
@@ -13,14 +12,16 @@ import com.peach.auth.vo.LoginPermissionSnapshotVO;
 import com.peach.auth.vo.RoleVO;
 import com.peach.auth.vo.UserOrgVO;
 import com.peach.auth.vo.UserVO;
+import com.peach.common.constant.SaTokenConstant;
 import com.peach.common.util.StringUtil;
+import com.peach.redis.tool.RedisTextDao;
 import com.peach.satoken.constant.SatokenConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.peach.redis.tool.RedisTextDao;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -143,7 +144,7 @@ public class LoginPermissionCacheRefresher {
                 userId, currentUserOrg.getOrgId());
     }
 
-    private Set<String> resources(java.util.Collection<String> codes) {
+    private Set<String> resources(Collection<String> codes) {
         return codes == null ? Set.of() : new LinkedHashSet<>(codes);
     }
 

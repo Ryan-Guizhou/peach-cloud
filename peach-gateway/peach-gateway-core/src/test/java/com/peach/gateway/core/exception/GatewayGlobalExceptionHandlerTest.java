@@ -2,6 +2,7 @@ package com.peach.gateway.core.exception;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.common.response.Response;
+import io.netty.handler.timeout.ReadTimeoutException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -27,7 +28,7 @@ class GatewayGlobalExceptionHandlerTest {
     void upstreamFailuresShouldUseUnavailableMessageWithExistingResponseContract() throws Exception {
         for (Throwable failure : new Throwable[]{new TimeoutException(),
                 new IllegalStateException(new ConnectException()),
-                io.netty.handler.timeout.ReadTimeoutException.INSTANCE}) {
+                ReadTimeoutException.INSTANCE}) {
             var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/test"));
             handler.handle(exchange, failure).block();
             var body = mapper.readTree(exchange.getResponse().getBodyAsString().block());

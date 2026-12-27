@@ -3,12 +3,10 @@ package com.peach.redission.distrbutedlock.aspect;
 import com.peach.redission.common.LockInfoHandle;
 import com.peach.redission.common.LockInfoHandleFactory;
 import com.peach.redission.common.LockInfoType;
-import com.peach.redission.distrbutedlock.manage.DistrbutedLockerFactory;
+import com.peach.redission.distrbutedlock.annoation.DistrbutedLock;
 import com.peach.redission.distrbutedlock.locker.DistributedLocker;
 import com.peach.redission.distrbutedlock.locker.LockType;
-import com.peach.redission.distrbutedlock.annoation.DistrbutedLock;
-
-
+import com.peach.redission.distrbutedlock.manage.DistrbutedLockerFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.aspectj.lang.JoinPoint;
@@ -17,14 +15,15 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.aop.support.AopUtils;
-import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.beans.BeansException;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.util.ClassUtils;
 import org.springframework.util.ReflectionUtils;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
@@ -198,7 +197,7 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
         if (handleMethod == null) {
             throw new IllegalStateException(
                     "Method not found: " + methodName + " in class " + target.getClass().getName()
-                            + " with parameters: " + java.util.Arrays.toString(currentMethod.getParameterTypes()));
+                            + " with parameters: " + Arrays.toString(currentMethod.getParameterTypes()));
         }
         return ReflectionUtils.invokeMethod(handleMethod, target, joinPoint.getArgs());
     }
@@ -307,7 +306,7 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
             }
 
             // 确保是静态方法
-            if (!java.lang.reflect.Modifier.isStatic(handleMethod.getModifiers())) {
+            if (!Modifier.isStatic(handleMethod.getModifiers())) {
                 throw new IllegalArgumentException(
                         "Method " + methodName + " in class " + className + " is not static");
             }

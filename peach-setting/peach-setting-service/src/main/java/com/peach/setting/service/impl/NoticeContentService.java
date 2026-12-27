@@ -4,10 +4,11 @@ import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.setting.dao.MultiMessageDao;
 import com.peach.setting.dto.NoticeDTO;
-import com.peach.setting.entity.NoticeDO;
 import com.peach.setting.entity.MultiMessageDO;
+import com.peach.setting.entity.NoticeDO;
 import com.peach.setting.service.support.PlatformSettings;
 import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.vo.NoticeVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,7 +25,7 @@ public class NoticeContentService {
     private final SettingVersionCache cache;
 
     /** 为管理端编辑补齐草稿翻译，发布快照不经过此入口。 */
-    public void populate(com.peach.setting.vo.NoticeVO value) {
+    public void populate(NoticeVO value) {
         if (value.getTitleMessageKey() != null) {
             for (var entry : dao.selectByMessageKey(value.getTitleMessageKey())) {
                 if ("zh_CN".equals(entry.getLocale())) {

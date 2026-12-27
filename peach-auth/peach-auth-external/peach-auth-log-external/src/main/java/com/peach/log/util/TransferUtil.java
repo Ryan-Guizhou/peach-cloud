@@ -14,6 +14,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 采集可信身份与操作白名单，不执行请求对象SpEL，不保存完整请求、响应或异常消息。
@@ -73,7 +74,7 @@ public final class TransferUtil {
                     if (fields.contains(name) && value.matches("[A-Za-z0-9_-]{1,128}")) {
                         targets.add(name + "=" + value);
                     }
-                } else if (!(argument instanceof java.util.Map<?, ?>)) {
+                } else if (!(argument instanceof Map<?, ?>)) {
                     BeanWrapperImpl bean = new BeanWrapperImpl(argument);
                     for (String field : fields) {
                         if (!bean.isReadableProperty(field)) {

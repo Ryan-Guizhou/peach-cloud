@@ -1,7 +1,9 @@
 package com.peach.rocket.consumer;
 
-import java.time.Duration;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -49,9 +51,9 @@ class MqConsumerAdmissionTest {
 
     @Test
     void shouldNotAcceptInvalidCapacityOrNegativeWait() {
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+        Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new MqConsumerAdmission(0, Duration.ZERO));
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+        Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new MqConsumerAdmission(1, Duration.ofMillis(-1)));
     }
 }

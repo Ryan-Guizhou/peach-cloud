@@ -1,15 +1,14 @@
 package com.peach.message.websocket;
 
-import lombok.RequiredArgsConstructor;
-
 import cn.dev33.satoken.exception.SaTokenException;
-import cn.dev33.satoken.stp.StpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.peach.message.common.MessageConst;
 import com.peach.message.common.enums.MessageEnum;
+import com.peach.message.config.MessageUserContextWebFilter;
 import com.peach.message.dto.WebSocketMessageDTO;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -23,6 +22,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import java.io.Serial;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.Set;
@@ -53,7 +53,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
 
     private final WebSocketSessionManager sessionManager;
 
-    private final com.peach.message.config.MessageUserContextWebFilter contextLoader;
+    private final MessageUserContextWebFilter contextLoader;
 
     private final MessageIpPolicy ipPolicy;
 
@@ -259,7 +259,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
      * @CreateTime 2026/12/13 01:25
      */
     private static class ConnectionRecheckException extends RuntimeException {
-        @java.io.Serial
+        @Serial
         private static final long serialVersionUID = 793183671649802751L;
     }
 }

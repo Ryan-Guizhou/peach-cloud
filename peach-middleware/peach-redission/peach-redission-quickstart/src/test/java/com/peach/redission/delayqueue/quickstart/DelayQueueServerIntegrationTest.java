@@ -1,7 +1,7 @@
 package com.peach.redission.delayqueue.quickstart;
 
-import com.peach.redission.delayqueue.core.ConsumerTask;
 import com.peach.redission.delayqueue.autoconfigure.DelayQueueProperties;
+import com.peach.redission.delayqueue.core.ConsumerTask;
 import com.peach.redission.delayqueue.core.RedisDelayQueue;
 import com.peach.virtualthread.registry.VirtualExecutorRegistry;
 import org.junit.jupiter.api.AfterAll;
@@ -9,24 +9,26 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.redisson.Redisson;
+import org.redisson.api.RBlockingQueue;
 import org.redisson.api.RScript;
 import org.redisson.api.RedissonClient;
 import org.redisson.client.codec.StringCodec;
 import org.redisson.config.Config;
 
-import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -200,7 +202,7 @@ class DelayQueueServerIntegrationTest {
                 assertThat(first.offer(topic, "job-" + i, "payload-" + i, Duration.ZERO)).isTrue();
                 assertThat(first.offer(topic, "job-" + i, "duplicate", Duration.ZERO)).isFalse();
             }
-            java.util.Set<String> processed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+            Set<String> processed = ConcurrentHashMap.newKeySet();
             AtomicInteger invocations = new AtomicInteger();
             ConsumerTask consumer = new ConsumerTask() {
                 @Override
@@ -379,7 +381,7 @@ class DelayQueueServerIntegrationTest {
         }
 
         String legacyTopic = newTopic();
-        org.redisson.api.RBlockingQueue<String> legacy = redisson.getBlockingQueue(legacyTopic);
+        RBlockingQueue<String> legacy = redisson.getBlockingQueue(legacyTopic);
         legacy.add("unmigrated-message");
         try {
             RedisDelayQueue.LegacyQueueBacklog backlog = queue.legacyBacklog(legacyTopic);
