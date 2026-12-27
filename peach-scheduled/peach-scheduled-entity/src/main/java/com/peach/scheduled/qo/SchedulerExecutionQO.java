@@ -2,13 +2,13 @@ package com.peach.scheduled.qo;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-import jakarta.validation.constraints.AssertTrue;
-import java.time.format.DateTimeParseException;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.NotNull;
 
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 
 /**
  * 调度执行实例列表查询条件。
@@ -38,12 +38,12 @@ public class SchedulerExecutionQO {
 
     /** 解析计划时间下界。 @return 本地时间 */
     public LocalDateTime getScheduledFromValue() {
-        return scheduledFrom == null || scheduledFrom.isBlank() ? null : java.time.LocalDateTime.parse(scheduledFrom);
+        return scheduledFrom == null || scheduledFrom.isBlank() ? null : LocalDateTime.parse(scheduledFrom);
     }
 
     /** 解析计划时间上界。 @return 本地时间 */
     public LocalDateTime getScheduledToValue() {
-        return scheduledTo == null || scheduledTo.isBlank() ? null : java.time.LocalDateTime.parse(scheduledTo);
+        return scheduledTo == null || scheduledTo.isBlank() ? null : LocalDateTime.parse(scheduledTo);
     }
 
     /** 解析和查询使用相同的时间格式，允许只传一个边界。 */
@@ -58,24 +58,20 @@ public class SchedulerExecutionQO {
         }
     }
 
-    /** 页码，从 1 开始。 */
     @Schema(description = "页码，从 1 开始")
     @NotNull(message = "validation.page.number")
     @Min(value = 1, message = "validation.page.number")
     private Integer pageNum = 1;
 
-    /** 每页数量。 */
     @Schema(description = "每页数量")
     @NotNull(message = "validation.page.size")
     @Min(value = 1, message = "validation.page.size")
     @Max(value = 100, message = "validation.page.size")
     private Integer pageSize = 20;
 
-    /** 任务编码。 */
     @Schema(description = "任务编码")
     private String jobCode;
 
-    /** 执行实例状态。 */
     @Schema(description = "执行实例状态")
     private String state;
 
