@@ -1,10 +1,5 @@
 package com.peach.common.exception;
 
-import com.peach.common.util.StringUtil;
-import com.peach.common.util.language.MultiLanguage;
-
-import java.util.Optional;
-
 /**
  * 请求参数不合法时抛出。
  *
@@ -33,10 +28,7 @@ public class IllegalParamExceprion extends RuntimeException {
 
 
     @Override
-    public String toString(){
-        return Optional.ofNullable(language)
-                .filter(StringUtil::isNotBlank)
-                .map(lang -> MultiLanguage.getExceptionMultiLanguage(msg, lang))
-                .orElse(msg);
+    public String toString() {
+        return msg;
     }
 }

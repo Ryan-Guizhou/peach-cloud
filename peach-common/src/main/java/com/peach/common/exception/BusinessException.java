@@ -1,12 +1,8 @@
 package com.peach.common.exception;
 
 import com.peach.common.response.StatusEnum;
-import com.peach.common.util.StringUtil;
-import com.peach.common.util.language.MultiLanguage;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-
-import java.util.Optional;
 
 /**
  * 业务失败时抛出的运行时异常，携带状态码、消息和语言。
@@ -96,12 +92,7 @@ public class BusinessException extends RuntimeException {
     }
 
     @Override
-    public String toString(){
-        return Optional.ofNullable(language)
-                .filter(StringUtil::isNotBlank)
-                .map(lang -> MultiLanguage.getExceptionMultiLanguage(msg, lang))
-                .orElse(msg);
+    public String toString() {
+        return msg;
     }
-
-
 }

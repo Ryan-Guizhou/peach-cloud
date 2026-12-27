@@ -1,10 +1,6 @@
 package com.peach.common.exception;
 
 import com.peach.common.response.StatusEnum;
-import com.peach.common.util.StringUtil;
-import com.peach.common.util.language.MultiLanguage;
-
-import java.util.Optional;
 
 /**
  * 携带消息和语言的运行时异常。
@@ -46,10 +42,7 @@ public class CommonException extends RuntimeException {
 
 
     @Override
-    public String toString(){
-        return Optional.ofNullable(language)
-                .filter(StringUtil::isNotBlank)
-                .map(lang -> MultiLanguage.getExceptionMultiLanguage(msg, lang))
-                .orElse(msg);
+    public String toString() {
+        return msg;
     }
 }
