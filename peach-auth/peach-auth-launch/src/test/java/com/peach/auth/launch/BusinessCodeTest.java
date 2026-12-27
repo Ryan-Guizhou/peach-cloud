@@ -5,18 +5,27 @@ import com.peach.auth.dto.*;
 import com.peach.auth.entity.*;
 import com.peach.auth.qo.MenuQO;
 import com.peach.auth.service.impl.*;
+import com.peach.auth.service.support.AdministratorProvisioner;
+import com.peach.auth.service.support.NavigationVersion;
 import com.peach.auth.vo.*;
 import com.peach.code.CodeGenerator;
+import com.peach.code.CodeGeneratorException;
 import com.peach.common.PeachGroup;
 import com.peach.common.exception.BusinessException;
 import com.peach.satoken.context.SecurityContextHolder;
 import com.peach.satoken.context.UserContext;
-import jakarta.validation.Validation;
+import org.apache.ibatis.builder.xml.XMLMapperBuilder;
+import org.apache.ibatis.mapping.ParameterMapping;
+import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.*;
 import org.mockito.*;
+
+import jakarta.validation.Validation;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 /**
  * 四类业务编码生成、不可变性和菜单访问边界回归。
@@ -26,12 +35,13 @@ import static org.mockito.ArgumentMatchers.*;
  */
 class BusinessCodeTest {
 
-    @Mock private com.peach.auth.service.support.AdministratorProvisioner provisioner;
+    @Mock private AdministratorProvisioner provisioner;
     @Mock MenuDao menus;
     @Mock FunctionDao functions;
     @Mock RoleDao roles;
     @Mock RoleWorkspaceDao workspace;
     @Mock CodeGenerator generator;
+    @Mock NavigationVersion navigationVersion;
     @InjectMocks MenuServiceImpl menuService;
     @InjectMocks FunctionServiceImpl functionService;
     @InjectMocks RoleServiceImpl roleService;
@@ -116,33 +126,33 @@ class BusinessCodeTest {
     }
 
     @Test void exhaustedSequencesDoNotInsertBusinessRows() {
-        when(generator.next("MENU")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
-        when(generator.next("FUNCTION")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
-        when(generator.next("ROLE")).thenThrow(new com.peach.code.CodeGeneratorException("Exhausted"));
-        assertThrows(com.peach.code.CodeGeneratorException.class, () -> menuService.add(new MenuDTO()));
-        assertThrows(com.peach.code.CodeGeneratorException.class, () -> functionService.add(new FunctionDTO()));
-        assertThrows(com.peach.code.CodeGeneratorException.class, () -> roleService.add(new RoleDTO()));
+        when(generator.next("MENU")).thenThrow(new CodeGeneratorException("Exhausted"));
+        when(generator.next("FUNCTION")).thenThrow(new CodeGeneratorException("Exhausted"));
+        when(generator.next("ROLE")).thenThrow(new CodeGeneratorException("Exhausted"));
+        assertThrows(CodeGeneratorException.class, () -> menuService.add(new MenuDTO()));
+        assertThrows(CodeGeneratorException.class, () -> functionService.add(new FunctionDTO()));
+        assertThrows(CodeGeneratorException.class, () -> roleService.add(new RoleDTO()));
         verify(menus, never()).insert(any()); verify(functions, never()).insert(any()); verify(roles, never()).insert(any());
     }
 
     @Test void menuMapperKeepsOnlyClientFilters() throws Exception {
-        var configuration = new org.apache.ibatis.session.Configuration();
+        var configuration = new Configuration();
         String resource = "com/peach/auth/dao/MenuDao.xml";
         try (var stream = getClass().getClassLoader().getResourceAsStream(resource)) {
-            new org.apache.ibatis.builder.xml.XMLMapperBuilder(stream, configuration, resource, configuration.getSqlFragments()).parse();
+            new XMLMapperBuilder(stream, configuration, resource, configuration.getSqlFragments()).parse();
         }
         var query = new MenuQO(); query.setMenuCode("MENU_A");
         var sql = configuration.getMappedStatement(MenuDao.class.getName()+".selectByQO").getBoundSql(query);
-        var properties = sql.getParameterMappings().stream().map(org.apache.ibatis.mapping.ParameterMapping::getProperty).toList();
+        var properties = sql.getParameterMappings().stream().map(ParameterMapping::getProperty).toList();
         assertTrue(properties.contains("menuCode"));
-        assertEquals(java.util.List.of("menuCode"), properties);
+        assertEquals(List.of("menuCode"), properties);
         var inserted = configuration.getMappedStatement(MenuDao.class.getName()+".insert").getBoundSql(new MenuDO());
         assertEquals(
-                java.util.List.of("menuId", "menuName", "menuCode", "isLeaf", "menuUrl", "menuParam", "parentMenuId",
+                List.of("menuId", "menuName", "menuCode", "isLeaf", "menuUrl", "menuParam", "parentMenuId",
                         "menuLevel", "sortNo", "collapseIcon", "expandIcon", "menuSeq", "openMode", "subcount",
                         "funcCode", "isDelete", "isDisable", "isShow", "sfBlank", "menuIcon", "createdTime",
                         "creatorId", "modifyTime", "modifierId"),
-                inserted.getParameterMappings().stream().map(org.apache.ibatis.mapping.ParameterMapping::getProperty).toList());
+                inserted.getParameterMappings().stream().map(ParameterMapping::getProperty).toList());
     }
 
     @Test void invalidFunctionParentDoesNotConsumeASequence() {
