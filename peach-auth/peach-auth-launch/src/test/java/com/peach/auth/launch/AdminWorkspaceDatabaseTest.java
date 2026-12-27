@@ -81,7 +81,7 @@ class AdminWorkspaceDatabaseTest {
                 var functionDao = session.getMapper(FunctionDao.class); var resourceDao = session.getMapper(ResourceDao.class); var roleDao = session.getMapper(RoleDao.class);
                 FunctionDO function = new FunctionDO(); function.setFuncId(uuid()); function.setFuncCode("FIXTURE"); function.setFuncName("Fixture"); function.setIsDelete(0); function.setIsDisable(0); functionDao.insert(function);
                 ResourceDO resource = new ResourceDO(); resource.setResourceId(uuid()); resource.setFuncCode("FIXTURE"); resource.setResourceCode("fixture:read"); resource.setResourceName("Fixture read"); resource.setResourceType("BUTTON"); resource.setIsDelete(0); resourceDao.insert(resource);
-                var routes = new RouterServiceImpl(session.getMapper(RouterDao.class),functionDao, (type) -> "FIXTURE_ROUTE");
+                var routes = new RouterServiceImpl(session.getMapper(RouterDao.class),functionDao, (type) -> "FIXTURE_ROUTE", mock(com.peach.auth.service.support.NavigationVersion.class));
                 RouterDTO route = new RouterDTO(); route.setRouterCode("FIXTURE_ROUTE"); route.setRouterName("Before"); route.setRouterUrl("/fixture/route"); route.setFilePath("system/role"); route.setModuleCode("fixture"); route.setFuncCode("FIXTURE"); routes.add(route);
                 RouterQO query = new RouterQO(); query.setRouterUrl("fixture/route"); query.setModuleCode("fixture"); query.setRouterCode("FIXTURE");
                 var found = routes.pageList(query); assertEquals(1,found.getTotal()); route.setRouterId(found.getList().getFirst().getRouterId());

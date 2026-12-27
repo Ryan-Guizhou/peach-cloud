@@ -2,14 +2,10 @@ package com.peach.auth.service.assembler;
 
 import com.peach.auth.dao.AuthFunctionDao;
 import com.peach.auth.dao.AuthResourceDao;
-import com.peach.auth.dao.MenuDao;
-import com.peach.auth.dao.RouterDao;
 import com.peach.auth.vo.AuthFunctionVO;
 import com.peach.auth.vo.AuthResourceVO;
 import com.peach.auth.vo.LoginPermissionSnapshotVO;
-import com.peach.auth.vo.MenuVO;
 import com.peach.auth.vo.RoleVO;
-import com.peach.auth.vo.RouterVO;
 import com.peach.auth.vo.UserOrgVO;
 import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
@@ -37,8 +33,7 @@ public class LoginPermissionAssembler {
 
     private final AuthFunctionDao authFunctionDao;
     private final AuthResourceDao authResourceDao;
-    private final MenuDao menuDao;
-    private final RouterDao routerDao;
+    private final NavigationCatalog navigation;
 
     public LoginPermissionSnapshotVO assemble(UserOrgVO currentUserOrg,
                                               List<RoleVO> roleList) {
@@ -54,12 +49,11 @@ public class LoginPermissionAssembler {
         String orgId = currentUserOrg.getOrgId();
         Set<String> funcCodes = loadAuthorizedFunctionCodes(orgId, roleCodes);
         List<AuthResourceVO> resources = loadAuthorizedResources(orgId, roleCodes);
-        List<MenuVO> menus = loadMenus(funcCodes);
-        List<RouterVO> routers = loadRouters(funcCodes);
+        var definitions = navigation.load(funcCodes);
 
         snapshot.setResourceList(resources);
-        snapshot.setMenuList(menus);
-        snapshot.setRouterList(routers);
+        snapshot.setMenuList(definitions.getMenus());
+        snapshot.setRouterList(definitions.getRouters());
         snapshot.setPermissionList(buildPermissionList(resources));
         snapshot.setApiResourceCodes(extractResourceCodes(resources, "API"));
         snapshot.setButtonResourceCodes(extractResourceCodes(resources, "BUTTON"));
@@ -111,76 +105,6 @@ public class LoginPermissionAssembler {
             resourceMap.put(key, resource);
         }
         return new ArrayList<>(resourceMap.values());
-    }
-
-    private List<MenuVO> loadMenus(Set<String> funcCodes) {
-        if (funcCodes.isEmpty()) {
-            return List.of();
-        }
-        List<MenuVO> menus = menuDao.selectByFuncCodes(funcCodes);
-        if (CollectionUtils.isEmpty(menus)) {
-            return List.of();
-        }
-        Map<String, MenuVO> result = new LinkedHashMap<>();
-
-        for (MenuVO menu : menus) {
-            if (menu != null && StringUtil.isNotBlank(menu.getMenuId())) {
-                result.put(menu.getMenuId(), menu);
-            }
-        }
-
-        Map<String, MenuVO> catalogs = new LinkedHashMap<>();
-        List<MenuVO> available = menuDao.selectCatalogs();
-
-        if (available != null) {
-            for (MenuVO catalog : available) {
-                catalogs.put(catalog.getMenuId(), catalog);
-            }
-        }
-
-        for (MenuVO menu : menus) {
-            if (menu == null) {
-                continue;
-            }
-
-            String parent = menu.getParentMenuId();
-            Set<String> visited = new LinkedHashSet<>();
-
-            while (StringUtil.isNotBlank(parent) && visited.add(parent)) {
-                MenuVO catalog = catalogs.get(parent);
-
-                if (catalog == null) {
-                    break;
-                }
-
-                result.putIfAbsent(parent, catalog);
-                parent = catalog.getParentMenuId();
-            }
-        }
-        return new ArrayList<>(result.values());
-    }
-
-    private List<RouterVO> loadRouters(Set<String> funcCodes) {
-        Map<String, RouterVO> routerMap = new LinkedHashMap<>();
-        List<RouterVO> publicRouters = routerDao.selectPublicRouters();
-        if (!CollectionUtils.isEmpty(publicRouters)) {
-            for (RouterVO router : publicRouters) {
-                if (router != null && StringUtil.isNotBlank(router.getRouterId())) {
-                    routerMap.put(router.getRouterId(), router);
-                }
-            }
-        }
-        if (!funcCodes.isEmpty()) {
-            List<RouterVO> authorizedRouters = routerDao.selectByFuncCodes(funcCodes);
-            if (!CollectionUtils.isEmpty(authorizedRouters)) {
-                for (RouterVO router : authorizedRouters) {
-                    if (router != null && StringUtil.isNotBlank(router.getRouterId())) {
-                        routerMap.put(router.getRouterId(), router);
-                    }
-                }
-            }
-        }
-        return new ArrayList<>(routerMap.values());
     }
 
     private List<String> buildPermissionList(List<AuthResourceVO> resourceList) {

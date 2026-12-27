@@ -2,6 +2,9 @@ package com.peach.auth.service.impl;
 
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
+import com.peach.auth.service.support.NavigationVersion;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.dao.RouterDao;
 import com.peach.auth.dto.RouterDTO;
@@ -39,6 +42,7 @@ public class RouterServiceImpl implements IRouterService {
     private final RouterDao routerDao;
     private final FunctionDao functionDao;
     private final CodeGenerator codeGenerator;
+    private final NavigationVersion navigationVersion;
 
     @Override
     public PageInfo<RouterVO> pageList(RouterQO query) {
@@ -55,6 +59,7 @@ public class RouterServiceImpl implements IRouterService {
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void add(RouterDTO input) {
         RouterDO row = new RouterDO();
         BeanUtils.copyProperties(input, row);
@@ -69,12 +74,14 @@ public class RouterServiceImpl implements IRouterService {
 
         try {
             routerDao.insert(row);
+            navigationVersion.changed();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Route code or URL already exists");
         }
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void update(RouterDTO input) {
         RouterVO row = selectById(input.getRouterId());
         ThrowUtil.throwIf(input.getRouterCode() != null && !input.getRouterCode().equals(row.getRouterCode()),
@@ -91,15 +98,18 @@ public class RouterServiceImpl implements IRouterService {
 
         try {
             routerDao.updateById(row);
+            navigationVersion.changed();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Route code or URL already exists");
         }
     }
 
     @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delById(String id) {
         selectById(id);
         routerDao.delById(id);
+        navigationVersion.changed();
     }
 
     @Override

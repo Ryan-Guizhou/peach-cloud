@@ -20,7 +20,7 @@ class LoginMenuHierarchyTest {
     @Test void snapshotIncludesOnlyAuthorisedLeavesAndTheirAncestors() {
         var functions = mock(AuthFunctionDao.class); var resources = mock(AuthResourceDao.class);
         var menus = mock(MenuDao.class); var routers = mock(RouterDao.class);
-        var assembler = new LoginPermissionAssembler(functions, resources, menus, routers);
+        var assembler = new LoginPermissionAssembler(functions, resources, new com.peach.auth.service.assembler.NavigationCatalog(menus, routers));
         var role = new RoleVO(); role.setRoleCode("auditor");
         var context = new UserOrgVO(); context.setOrgId("org");
         var grant = new AuthFunctionVO(); grant.setFuncCode("SYS_LOGIN_LOG");
