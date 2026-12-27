@@ -4,7 +4,7 @@ import com.peach.auth.service.LoginLockService;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisTextDao;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 
@@ -102,7 +102,7 @@ public class LoginLockServiceImpl implements LoginLockService {
     private static final DefaultRedisScript<List> RECORD_FAILURE_SCRIPT =
             new DefaultRedisScript<>(RECORD_FAILURE_LUA, List.class);
 
-    private final StringRedisTemplate stringRedisTemplate;
+    private final RedisTextDao redis;
 
     @Override
     public LoginLockStatusVO checkLock(String account) {
@@ -110,7 +110,7 @@ public class LoginLockServiceImpl implements LoginLockService {
         if (StringUtil.isBlank(account)) {
             return status;
         }
-        List<?> result = stringRedisTemplate.execute(
+        List<?> result = redis.execute(
                 CHECK_LOCK_SCRIPT,
                 List.of(buildKey(account)),
                 String.valueOf(System.currentTimeMillis()));
@@ -124,7 +124,7 @@ public class LoginLockServiceImpl implements LoginLockService {
         if (StringUtil.isBlank(account)) {
             return status;
         }
-        List<?> result = stringRedisTemplate.execute(
+        List<?> result = redis.execute(
                 RECORD_FAILURE_SCRIPT,
                 List.of(buildKey(account)),
                 String.valueOf(System.currentTimeMillis()),
@@ -138,7 +138,7 @@ public class LoginLockServiceImpl implements LoginLockService {
     @Override
     public void clearOnSuccess(String account) {
         if (StringUtil.isNotBlank(account)) {
-            stringRedisTemplate.delete(buildKey(account));
+            redis.delete(buildKey(account));
         }
     }
 

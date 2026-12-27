@@ -446,8 +446,8 @@ public class UserServiceImpl implements IUserService {
         scopedUser(id);
         ThrowUtil.throwIf(id.equals(AdminScope.actor().getUserId()),
                 () -> new BusinessException("Cannot delete the current account"));
+        loginPermissionCacheRefresher.clearAfterCommit(id, () -> StpUtil.logout(id));
         userDao.delById(id);
-        com.peach.auth.service.support.PermissionRefreshSupport.afterCommit(() -> StpUtil.logout(id));
     }
 
     @Override
@@ -470,11 +470,13 @@ public class UserServiceImpl implements IUserService {
         }
         UserSensitiveFieldSupport.encryptUserFields(userDO);
         userDO.fillModifyTime(AdminScope.actor().getUserId());
-        userDao.updateById(userDO);
         if (userDTO.getPassword() != null || (userDTO.getStatus() != null
                 && !"ENABLE".equals(userDTO.getStatus()) && !"1".equals(userDTO.getStatus()))) {
-            com.peach.auth.service.support.PermissionRefreshSupport.afterCommit(() -> StpUtil.logout(existing.getUserId()));
+            loginPermissionCacheRefresher.clearAfterCommit(existing.getUserId(), () -> StpUtil.logout(existing.getUserId()));
+        } else if (userDTO.getUserName() != null) {
+            loginPermissionCacheRefresher.renameAfterCommit(existing.getUserId(), userDTO.getUserName());
         }
+        userDao.updateById(userDO);
     }
 
     /**

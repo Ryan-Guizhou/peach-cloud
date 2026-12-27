@@ -17,7 +17,7 @@ import com.peach.common.util.StringUtil;
 import com.peach.satoken.constant.SatokenConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisTextDao;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -39,7 +39,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class LoginPermissionCacheRefresher {
 
-    private final StringRedisTemplate stringRedisTemplate;
+    private final RedisTextDao redis;
 
     private final UserDao userDao;
 
@@ -93,8 +93,13 @@ public class LoginPermissionCacheRefresher {
         UserVO userVO = users.get(0);
         UserSensitiveFieldSupport.decryptUserFields(userVO);
         UserOrgVO currentUserOrg = resolveUserOrg(userVO.getUserId(), orgId);
-        if (currentUserOrg == null) {
-            stringRedisTemplate.delete(SaTokenConstant.userApiResourceCacheKey(userVO.getUserId(), orgId));
+        if (currentUserOrg == null || !("ENABLE".equals(userVO.getStatus()) || "1".equals(userVO.getStatus()))) {
+            String userId = userVO.getUserId();
+            redis.delete(SaTokenConstant.userApiResourceCacheKey(userId, orgId));
+            if (orgId.equals(redis.hashField(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId,
+                    SatokenConstant.USER_PROFILE_FIELD_ORG_ID))) {
+                clearSharedKeys(userId);
+            }
             return;
         }
         RoleQO roleQO = new RoleQO();
@@ -103,6 +108,13 @@ public class LoginPermissionCacheRefresher {
         List<RoleVO> roleList = roleService.selectByUserCode(roleQO);
         LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
                 currentUserOrg, roleList);
+        String activeOrg = redis.hashField(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userVO.getUserId(),
+                SatokenConstant.USER_PROFILE_FIELD_ORG_ID);
+        if (activeOrg != null && !orgId.equals(activeOrg)) {
+            redis.replaceSet(SaTokenConstant.userApiResourceCacheKey(userVO.getUserId(), orgId),
+                    resources(snapshot.getApiResourceCodes()));
+            return;
+        }
         writeCache(userVO, currentUserOrg, snapshot);
     }
 
@@ -114,11 +126,6 @@ public class LoginPermissionCacheRefresher {
                 userId, currentUserOrg.getOrgId());
         String legacyApiKey = SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId;
         String buttonKey = "peach:security:user:button-resources:" + userId;
-        stringRedisTemplate.delete(profileKey);
-        stringRedisTemplate.delete(apiKey);
-        stringRedisTemplate.delete(legacyApiKey);
-        stringRedisTemplate.delete(buttonKey);
-
         Map<String, String> profile = new LinkedHashMap<>();
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_ID, userId);
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_CODE, userVO.getUserCode());
@@ -127,25 +134,44 @@ public class LoginPermissionCacheRefresher {
         profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_CODE, currentUserOrg.getOrgCode());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_NAME, currentUserOrg.getOrgName());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_CONTEXT_VERSION, "1");
-        stringRedisTemplate.opsForHash().putAll(profileKey, profile);
-
-        Set<String> apiResources = snapshot.getApiResourceCodes() == null
-                ? new LinkedHashSet<>()
-                : new LinkedHashSet<>(snapshot.getApiResourceCodes());
-        Set<String> buttonResources = snapshot.getButtonResourceCodes() == null
-                ? new LinkedHashSet<>()
-                : new LinkedHashSet<>(snapshot.getButtonResourceCodes());
-        if (!apiResources.isEmpty()) {
-            String[] resourceValues = apiResources.toArray(new String[0]);
-            stringRedisTemplate.opsForSet().add(apiKey, resourceValues);
-            // 双写旧版 Key，保证 Gateway 滚动升级期间的旧实例仍可读取权限缓存。
-            stringRedisTemplate.opsForSet().add(legacyApiKey, resourceValues);
-        }
-        if (!buttonResources.isEmpty()) {
-            stringRedisTemplate.opsForSet().add(buttonKey, buttonResources.toArray(new String[0]));
-        }
+        Set<String> apiResources = resources(snapshot.getApiResourceCodes());
+        redis.replaceSet(apiKey, apiResources);
+        redis.replaceSet(legacyApiKey, apiResources);
+        redis.replaceSet(buttonKey, resources(snapshot.getButtonResourceCodes()));
+        redis.replaceHash(profileKey, profile);
         log.debug("Refreshed login permission cache, userId={}, orgId={}",
                 userId, currentUserOrg.getOrgId());
+    }
+
+    private Set<String> resources(java.util.Collection<String> codes) {
+        return codes == null ? Set.of() : new LinkedHashSet<>(codes);
+    }
+
+    /** 停用、删除或更换密码时，在写入前捕获机构，提交后清理所有登录读模型。 */
+    public void clearAfterCommit(String userId, Runnable logout) {
+        List<UserOrgVO> memberships = userOrgDao.selectByUserId(userId);
+        PermissionRefreshSupport.afterCommit(() -> {
+            try {
+                logout.run();
+            } finally {
+                for (UserOrgVO membership : memberships) {
+                    redis.delete(SaTokenConstant.userApiResourceCacheKey(userId, membership.getOrgId()));
+                }
+                clearSharedKeys(userId);
+            }
+        });
+    }
+
+    private void clearSharedKeys(String userId) {
+        redis.delete(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId);
+        redis.delete(SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId);
+        redis.delete("peach:security:user:button-resources:" + userId);
+    }
+
+    /** 管理端改名后只更新现有登录资料，不为离线用户组装残缺资料。 */
+    public void renameAfterCommit(String userId, String userName) {
+        PermissionRefreshSupport.afterCommit(() -> redis.putHashFieldIfPresent(
+                SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, SatokenConstant.USER_PROFILE_FIELD_USER_NAME, userName));
     }
 
     private UserOrgVO resolveUserOrg(String userId, String orgId) {
