@@ -32,6 +32,9 @@ class GatewayRateLimitRedisConfigurationTest {
             .withConfiguration(AutoConfigurations.of(
                     RedisAutoConfiguration.class,
                     RedisReactiveAutoConfiguration.class))
+            .withBean(com.fasterxml.jackson.databind.ObjectMapper.class, com.fasterxml.jackson.databind.ObjectMapper::new)
+            .withBean(com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver.class,
+                    () -> org.mockito.Mockito.mock(com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver.class))
             .withUserConfiguration(
                     GatewayRateLimitRedisConfiguration.class,
                     GatewayIpWhitelistGlobalFilter.class)
@@ -64,7 +67,9 @@ class GatewayRateLimitRedisConfigurationTest {
             assertThat(context.getBean(StringRedisTemplate.class).getConnectionFactory()).isSameAs(lettuceFactory);
 
             GatewayIpWhitelistGlobalFilter whitelistFilter = context.getBean(GatewayIpWhitelistGlobalFilter.class);
-            assertThat(redisTemplate(whitelistFilter)).isSameAs(reactiveTemplate);
+            Object operations = context.getBean(com.peach.gateway.core.GatewayRedisOperations.class);
+            assertThat(field(whitelistFilter, "redis")).isSameAs(operations);
+            assertThat(field(operations, "template")).isSameAs(reactiveTemplate);
             assertThat(new PeachSaTokenDao(lettuceFactory)).isNotNull();
         });
     }
@@ -90,9 +95,9 @@ class GatewayRateLimitRedisConfigurationTest {
         assertThat(properties.isSslEnabled()).isTrue();
     }
 
-    private static Object redisTemplate(GatewayIpWhitelistGlobalFilter filter) {
+    private static Object field(Object filter, String name) {
         try {
-            Field field = GatewayIpWhitelistGlobalFilter.class.getDeclaredField("redisTemplate");
+            Field field = filter.getClass().getDeclaredField(name);
             field.setAccessible(true);
             return field.get(filter);
         } catch (ReflectiveOperationException exception) {

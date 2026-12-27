@@ -37,6 +37,13 @@ public class GatewayRateLimitRedisConfiguration {
     /** 网关唯一的 Lettuce 连接工厂 Bean 名称。 */
     public static final String REACTIVE_CONNECTION_FACTORY_BEAN_NAME = "gatewayRateLimitReactiveRedisConnectionFactory";
 
+    /** 网关过滤器共用非阻塞访问入口，不引入同步 Jedis 客户端。 */
+    @Bean
+    public GatewayRedisOperations gatewayRedisOperations(
+            @Qualifier(REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME) ReactiveStringRedisTemplate template) {
+        return new GatewayRedisOperations(template);
+    }
+
     @Bean(name = REACTIVE_CONNECTION_FACTORY_BEAN_NAME, destroyMethod = "destroy")
     @ConditionalOnMissingBean(name = REACTIVE_CONNECTION_FACTORY_BEAN_NAME)
     public LettuceConnectionFactory gatewayRateLimitReactiveRedisConnectionFactory(GatewayRedisProperties redisProperties) {

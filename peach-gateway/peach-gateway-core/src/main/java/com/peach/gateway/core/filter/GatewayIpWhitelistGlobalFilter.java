@@ -4,16 +4,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.IpNetwork;
 import com.peach.common.util.language.TranslationSnapshot;
-import com.peach.gateway.core.GatewayRateLimitRedisConfiguration;
+import com.peach.gateway.core.GatewayRedisOperations;
 import com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver;
 import com.peach.gateway.core.support.GatewayFilterSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
-import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -29,20 +27,19 @@ import java.util.List;
 @Slf4j
 @Component
 public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
-    private final ReactiveStringRedisTemplate redis;
+    private final GatewayRedisOperations redis;
     private final TrustedProxyClientIpResolver resolver;
     private final ObjectMapper mapper;
     private volatile Snapshot cached;
 
     /**
      * 复用响应式Redis与可信代理解析，不在请求中创建客户端。
-     * @param provider 网关Redis模板
+     * @param provider 网关响应式 Redis 访问组件
      * @param resolver 可信代理解析器
      * @param mapper JSON映射器
      */
     public GatewayIpWhitelistGlobalFilter(
-            @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
-            ObjectProvider<ReactiveStringRedisTemplate> provider,
+            ObjectProvider<GatewayRedisOperations> provider,
             TrustedProxyClientIpResolver resolver, ObjectMapper mapper) {
         this.redis = provider.getIfAvailable();
         this.resolver = resolver;
@@ -56,7 +53,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
         }
         String client = resolver.resolve(exchange);
         // 故障处理仅包住策略读取，不能捕获下游异常后再次执行过滤链。
-        return redis.opsForValue().get(IpWhitelistPolicy.REDIS_KEY)
+        return redis.get(IpWhitelistPolicy.REDIS_KEY)
                 .map(this::decode)
                 .map(snapshot -> (!snapshot.enabled() || allowed(snapshot, client)) ? Decision.ALLOWED : Decision.DENIED)
                 .defaultIfEmpty(Decision.UNAVAILABLE)
@@ -124,7 +121,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
         String fallback = english ? (denied ? "IP access is denied" : "IP policy is unavailable")
                 : (denied ? "当前IP不在允许范围内" : "入口策略暂不可用，请稍后重试");
         Mono<String> message = redis == null ? Mono.just(fallback)
-                : redis.opsForValue().get(TranslationSnapshot.REDIS_KEY)
+                : redis.get(TranslationSnapshot.REDIS_KEY)
                     .map(json -> translated(json, requested, key, fallback))
                     .defaultIfEmpty(fallback).onErrorReturn(fallback);
         return GatewayFilterSupport.writeLocalizedError(exchange, status, message);

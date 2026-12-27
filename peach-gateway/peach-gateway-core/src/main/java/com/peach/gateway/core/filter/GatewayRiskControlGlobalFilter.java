@@ -1,6 +1,6 @@
 package com.peach.gateway.core.filter;
 
-import com.peach.gateway.core.GatewayRateLimitRedisConfiguration;
+import com.peach.gateway.core.GatewayRedisOperations;
 import com.peach.gateway.core.config.GatewayRiskControlProperties;
 import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import com.peach.gateway.core.constant.GatewayConstant;
@@ -8,11 +8,9 @@ import com.peach.gateway.core.security.GatewaySecurityEndpointMatcher;
 import com.peach.gateway.core.support.GatewayFilterSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
-import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -37,17 +35,16 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
 
     private final GatewayRiskControlProperties riskControlProperties;
 
-    private final ReactiveStringRedisTemplate redisTemplate;
+    private final GatewayRedisOperations redis;
 
     private final GatewaySecurityEndpointMatcher endpointMatcher = new GatewaySecurityEndpointMatcher();
 
     public GatewayRiskControlGlobalFilter(GatewaySaTokenProperties saTokenProperties,
                                           GatewayRiskControlProperties riskControlProperties,
-                                          @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
-                                          ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider) {
+                                          ObjectProvider<GatewayRedisOperations> redisProvider) {
         this.saTokenProperties = saTokenProperties;
         this.riskControlProperties = riskControlProperties;
-        this.redisTemplate = redisTemplateProvider.getIfAvailable();
+        this.redis = redisProvider.getIfAvailable();
     }
 
     @Override
@@ -106,11 +103,10 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
      * @return 命中结果
      */
     private Mono<Boolean> isRedisBlockedIp(String client) {
-        if (redisTemplate == null || isBlank(client) || "unknown".equals(client) || isBlank(GatewayConstant.RISK_CONTROL_BLOCKED_IP_KEY)) {
+        if (redis == null || isBlank(client) || "unknown".equals(client) || isBlank(GatewayConstant.RISK_CONTROL_BLOCKED_IP_KEY)) {
             return Mono.just(false);
         }
-        return redisTemplate.opsForSet()
-                .isMember(GatewayConstant.RISK_CONTROL_BLOCKED_IP_KEY, client)
+        return redis.isMember(GatewayConstant.RISK_CONTROL_BLOCKED_IP_KEY, client)
                 .defaultIfEmpty(false)
                 .onErrorResume(e -> {
                     log.warn("Gateway risk-control Redis blocklist check failed, reason={}",

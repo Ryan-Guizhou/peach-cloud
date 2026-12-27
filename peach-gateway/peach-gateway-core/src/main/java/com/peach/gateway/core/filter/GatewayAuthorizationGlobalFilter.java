@@ -9,7 +9,7 @@ import cn.dev33.satoken.exception.NotSafeException;
 import cn.dev33.satoken.reactor.context.SaReactorSyncHolder;
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.common.constant.SaTokenConstant;
-import com.peach.gateway.core.GatewayRateLimitRedisConfiguration;
+import com.peach.gateway.core.GatewayRedisOperations;
 import com.peach.gateway.core.config.GatewaySaTokenProperties;
 import com.peach.gateway.core.constant.GatewayConstant;
 import com.peach.gateway.core.security.GatewaySecurityEndpointMatcher;
@@ -18,11 +18,9 @@ import com.peach.gateway.core.security.GatewayTokenContextResolver;
 import com.peach.gateway.core.support.GatewayFilterSupport;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
-import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -50,7 +48,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
     private final GatewaySaTokenProperties properties;
 
-    private final ReactiveStringRedisTemplate redisTemplate;
+    private final GatewayRedisOperations redis;
 
     private final GatewayTokenContextResolver tokenContextResolver;
 
@@ -61,15 +59,14 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
     /**
      * 注入认证配置及可信上下文解析器，Redis缺失时由请求认证链拒绝判定。
      * @param properties 网关认证配置
-     * @param redisTemplateProvider 网关Redis模板提供器
+     * @param redisProvider 网关响应式 Redis 访问组件提供器
      * @param tokenContextResolver 可信凭证上下文解析器
      */
     public GatewayAuthorizationGlobalFilter(GatewaySaTokenProperties properties,
-                                            @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
-                                            ObjectProvider<ReactiveStringRedisTemplate> redisTemplateProvider,
+                                            ObjectProvider<GatewayRedisOperations> redisProvider,
                                             GatewayTokenContextResolver tokenContextResolver) {
         this.properties = properties;
-        this.redisTemplate = redisTemplateProvider.getIfAvailable();
+        this.redis = redisProvider.getIfAvailable();
         this.tokenContextResolver = tokenContextResolver;
     }
 
@@ -126,7 +123,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
         if (!properties.isApiPermissionEnabled()) {
             return Mono.just(true);
         }
-        if (redisTemplate == null) {
+        if (redis == null) {
             return Mono.just(false);
         }
         String resourceCode = buildApiResourceCode(method, path);
@@ -156,13 +153,11 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
     private Mono<Boolean> checkApiPermissionForContext(String loginId, GatewayTokenContext context,
                                                         String resourceCode, String method, String path) {
         String key = SaTokenConstant.userApiResourceCacheKey(loginId, context.orgId());
-        return redisTemplate.opsForSet()
-                .isMember(key, resourceCode)
+        return redis.isMember(key, resourceCode)
                 .defaultIfEmpty(false)
                 .flatMap(exactMatched -> Boolean.TRUE.equals(exactMatched)
                         ? Mono.just(true)
-                        : redisTemplate.opsForSet()
-                        .members(key)
+                        : redis.members(key)
                         .any(candidate -> apiResourceMatches(candidate, method, path))
                         .defaultIfEmpty(false));
     }

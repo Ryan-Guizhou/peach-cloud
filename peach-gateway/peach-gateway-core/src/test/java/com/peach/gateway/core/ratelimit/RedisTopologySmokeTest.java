@@ -52,7 +52,7 @@ class RedisTopologySmokeTest {
             RateLimitScriptRepository scripts = new RateLimitScriptRepository(
                     registry, new DefaultResourceLoader());
             scripts.reload().block(Duration.ofSeconds(15));
-            RedisRateLimitExecutor executor = new RedisRateLimitExecutor(template, scripts);
+            RedisRateLimitExecutor executor = new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(template), scripts);
             String namespace = "integration:topology:" + UUID.randomUUID();
 
             for (RateLimitAlgorithm algorithm : RateLimitAlgorithm.values()) {

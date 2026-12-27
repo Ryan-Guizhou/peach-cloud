@@ -1,12 +1,10 @@
 package com.peach.gateway.core.ratelimit.service;
 
-import com.peach.gateway.core.GatewayRateLimitRedisConfiguration;
+import com.peach.gateway.core.GatewayRedisOperations;
 import com.peach.gateway.core.ratelimit.model.RateLimitAlgorithm;
 import com.peach.gateway.core.ratelimit.model.RateLimitDecision;
 import com.peach.gateway.core.ratelimit.model.RateLimitRule;
 import com.peach.gateway.core.ratelimit.script.RateLimitScriptRepository;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -28,17 +26,16 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class RedisRateLimitExecutor {
 
-    private final ReactiveStringRedisTemplate redisTemplate;
+    private final GatewayRedisOperations redis;
 
     private final RateLimitScriptRepository scriptRepository;
 
     private final ConcurrentHashMap<RateLimitAlgorithm, CachedScript> scriptCache = new ConcurrentHashMap<>();
 
     public RedisRateLimitExecutor(
-            @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
-            ReactiveStringRedisTemplate redisTemplate,
+            GatewayRedisOperations redis,
             RateLimitScriptRepository scriptRepository) {
-        this.redisTemplate = redisTemplate;
+        this.redis = redis;
         this.scriptRepository = scriptRepository;
     }
 
@@ -56,7 +53,7 @@ public class RedisRateLimitExecutor {
      */
     public Mono<RateLimitDecision> execute(RateLimitRule rule, String key, String scriptSource) {
         DefaultRedisScript<List> script = resolveScript(rule.algorithm(), scriptSource);
-        return redisTemplate.execute(script, List.of(key), arguments(rule))
+        return redis.execute(script, List.of(key), arguments(rule))
                 .next()
                 .map(this::toDecision)
                 .switchIfEmpty(Mono.error(new IllegalStateException("Rate limit Lua script returned no result")));

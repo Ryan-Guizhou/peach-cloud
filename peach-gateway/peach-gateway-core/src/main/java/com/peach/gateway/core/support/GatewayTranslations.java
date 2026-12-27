@@ -3,11 +3,9 @@ package com.peach.gateway.core.support;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.common.util.language.TranslationSnapshot;
-import com.peach.gateway.core.GatewayRateLimitRedisConfiguration;
+import com.peach.gateway.core.GatewayRedisOperations;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
@@ -24,7 +22,7 @@ public class GatewayTranslations {
 
     public static final String ATTRIBUTE = GatewayTranslations.class.getName();
     private final ObjectMapper mapper;
-    private final ReactiveStringRedisTemplate redis;
+    private final GatewayRedisOperations redis;
 
     /**
      * 复用网关非阻塞连接，未配置时仍可返回原有安全提示。
@@ -32,8 +30,7 @@ public class GatewayTranslations {
      * @param provider 网关连接模板
      */
     public GatewayTranslations(ObjectMapper mapper,
-            @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME)
-            ObjectProvider<ReactiveStringRedisTemplate> provider) {
+            ObjectProvider<GatewayRedisOperations> provider) {
         this.mapper = mapper;
         this.redis = provider.getIfAvailable();
     }
@@ -50,7 +47,7 @@ public class GatewayTranslations {
             return Mono.just(message);
         }
         String requested = exchange.getRequest().getHeaders().getFirst("Accept-Language");
-        return redis.opsForValue().get(TranslationSnapshot.REDIS_KEY)
+        return redis.get(TranslationSnapshot.REDIS_KEY)
                 .map(json -> {
                     try {
                         TranslationSnapshot snapshot = mapper.readValue(json, TranslationSnapshot.class);

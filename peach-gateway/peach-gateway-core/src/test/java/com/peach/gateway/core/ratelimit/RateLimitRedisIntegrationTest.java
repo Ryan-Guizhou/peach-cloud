@@ -78,8 +78,8 @@ class RateLimitRedisIntegrationTest {
         secondFactory = connectionFactory();
         firstTemplate = new ReactiveStringRedisTemplate(firstFactory);
         secondTemplate = new ReactiveStringRedisTemplate(secondFactory);
-        firstExecutor = new RedisRateLimitExecutor(firstTemplate, scriptRepository);
-        secondExecutor = new RedisRateLimitExecutor(secondTemplate, scriptRepository);
+        firstExecutor = new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(firstTemplate), scriptRepository);
+        secondExecutor = new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(secondTemplate), scriptRepository);
     }
 
     @AfterAll
@@ -195,7 +195,7 @@ class RateLimitRedisIntegrationTest {
                 return "return redis.call('PEACH_UNKNOWN_RATE_LIMIT_COMMAND')";
             }
         };
-        RedisRateLimitExecutor brokenExecutor = new RedisRateLimitExecutor(firstTemplate, brokenRepository);
+        RedisRateLimitExecutor brokenExecutor = new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(firstTemplate), brokenRepository);
 
         assertThatThrownBy(() -> brokenExecutor.execute(
                 rule(RateLimitAlgorithm.TOKEN_BUCKET, 1, 1), "integration:lua-error")
@@ -217,7 +217,7 @@ class RateLimitRedisIntegrationTest {
             ReactiveStringRedisTemplate unavailableTemplate =
                     new ReactiveStringRedisTemplate(unavailableFactory);
             RedisRateLimitExecutor unavailableExecutor =
-                    new RedisRateLimitExecutor(unavailableTemplate, scriptRepository);
+                    new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(unavailableTemplate), scriptRepository);
 
             assertThatThrownBy(() -> unavailableExecutor.execute(
                     rule(RateLimitAlgorithm.TOKEN_BUCKET, 1, 1), "integration:redis-unavailable")
@@ -255,7 +255,7 @@ class RateLimitRedisIntegrationTest {
                 registry,
                 new RateLimitRuleMatcher(),
                 new RateLimitKeyFactory(),
-                new RedisRateLimitExecutor(redisTemplate, repository),
+                new RedisRateLimitExecutor(new com.peach.gateway.core.GatewayRedisOperations(redisTemplate), repository),
                 new TrustedProxyClientIpResolver(registry),
                 mock(RateLimitMetrics.class),
                 repository);
