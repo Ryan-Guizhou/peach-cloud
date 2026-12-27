@@ -5,6 +5,7 @@ import { installBundle, languages, locale, revision, setLocale, t, type Translat
 let pending: Promise<void> | undefined
 let refreshAgain = false
 let versionCheck: Promise<void> | undefined
+let checkAgain = false
 
 export function useLocale() {
   async function refresh() {
@@ -20,13 +21,20 @@ export function useLocale() {
     })().finally(() => { pending = undefined })
     return pending
   }
-  async function checkVersion() {
-    if (pending) return pending
-    if (versionCheck) return versionCheck
+  async function checkVersion(afterChange = false) {
+    if (versionCheck) {
+      if (afterChange) checkAgain = true
+      return versionCheck
+    }
+    if (pending && !afterChange) return pending
     versionCheck = (async () => {
-      const { data } = await http.get<ApiResponse<number>>('/setting/runtime/version')
-      const current = unwrapApiResponse(data, 'Translation revision unavailable', { requireData: true })
-      if (current !== revision.value) await refresh()
+      if (pending) await pending
+      do {
+        checkAgain = false
+        const { data } = await http.get<ApiResponse<number>>('/setting/runtime/version')
+        const current = unwrapApiResponse(data, 'Translation revision unavailable', { requireData: true })
+        if (current !== revision.value) await refresh()
+      } while (checkAgain)
     })().finally(() => { versionCheck = undefined })
     return versionCheck
   }

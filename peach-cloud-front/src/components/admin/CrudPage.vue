@@ -246,7 +246,7 @@ async function saveRecord() {
       payload[props.rowKey] = editingId.value
     }
     await postRecord(url, payload)
-    window.dispatchEvent(new Event('peach:settings-changed'))
+    if (url.startsWith('/setting/')) window.dispatchEvent(new Event('peach:settings-changed'))
     message.success(t('common.saveSuccess'))
     modalOpen.value = false
     if (creating) {
@@ -279,7 +279,7 @@ async function removeRecord(record: DataRecord) {
   deleting.value = true
   try {
     await deleteById(props.endpoint.delById, props.endpoint.idField ?? props.rowKey, id, props.endpoint.deleteMode)
-    window.dispatchEvent(new Event('peach:settings-changed'))
+    if (props.endpoint.delById.startsWith('/setting/')) window.dispatchEvent(new Event('peach:settings-changed'))
     message.success(t('common.deleteSuccess'))
     if (rows.value.length === 1 && Number(query.pageNum) > 1) query.pageNum = Number(query.pageNum) - 1
     await loadData()

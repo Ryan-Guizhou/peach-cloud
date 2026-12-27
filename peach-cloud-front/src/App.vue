@@ -29,26 +29,30 @@ async function refreshLanguage() {
     if (!disposed) languageError.value = 'ui.shell.unable.to.load.translations'
   }
 }
-async function checkLanguageVersion() {
+async function checkLanguageVersion(event?: Event) {
   if (disposed || document.visibilityState !== 'visible') return
   if (!ready.value) return
-  try { await checkVersion(); if (!disposed) languageError.value = '' }
+  try { await checkVersion(event?.type === 'peach:settings-changed'); if (!disposed) languageError.value = '' }
   catch {
     if (!disposed) languageError.value = 'ui.shell.language.version.check.failed'
   }
 }
+function syncSettings(event: Event) {
+  if (ready.value) void checkLanguageVersion(event)
+  else void refreshLanguage()
+}
 onMounted(() => {
   void refreshLanguage()
-  window.addEventListener('peach:settings-changed', refreshLanguage)
-  window.addEventListener('online', refreshLanguage)
+  window.addEventListener('peach:settings-changed', syncSettings)
+  window.addEventListener('online', syncSettings)
   document.addEventListener('visibilitychange', checkLanguageVersion)
   versionTimer = setInterval(() => { void checkLanguageVersion() }, 2000)
 })
 onBeforeUnmount(() => {
   disposed = true
   if (versionTimer) clearInterval(versionTimer)
-  window.removeEventListener('peach:settings-changed', refreshLanguage)
-  window.removeEventListener('online', refreshLanguage)
+  window.removeEventListener('peach:settings-changed', syncSettings)
+  window.removeEventListener('online', syncSettings)
   document.removeEventListener('visibilitychange', checkLanguageVersion)
 })
 </script>
