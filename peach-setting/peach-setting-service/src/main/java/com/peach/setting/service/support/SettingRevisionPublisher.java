@@ -15,7 +15,7 @@ import com.peach.message.dto.WebSocketMessageDTO;
 import com.peach.message.common.enums.MessageEnum;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisTextDao;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
@@ -44,7 +44,7 @@ public class SettingRevisionPublisher {
     private final QuickCodeDao quickCodeDao;
     private final MultiMessageDao messageDao;
     private final LanguageDao languageDao;
-    private final StringRedisTemplate redis;
+    private final RedisTextDao redis;
 
     /** 独立事务避免提交回调的数据库写入悬挂在已提交事务上。 */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -94,13 +94,13 @@ public class SettingRevisionPublisher {
         event.setType("SETTINGS_CHANGED");
         event.setPayload(Map.of("revision", version));
         event.setTimestamp(System.currentTimeMillis());
-        redis.convertAndSend("peach:message:websocket:push", JSON.toJSONString(event));
+        redis.publish("peach:message:websocket:push", JSON.toJSONString(event));
         revisionDao.markPublished(version);
     }
 
     /** 只在Redis中确有相同发布版本时跳过重建，不把键存在当作版本正确。 */
     private boolean isCurrent(String key, long version) {
-        String json = redis.opsForValue().get(key);
+        String json = redis.get(key);
         if (json == null) {
             return false;
         }

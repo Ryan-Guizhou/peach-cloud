@@ -1,5 +1,6 @@
 package com.peach.setting.service.impl;
 
+import com.peach.redis.tool.RedisTextDao;
 import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.entity.QuickCodeDO;
 import com.peach.setting.service.support.PlatformSettings;
@@ -20,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class IpWhitelistPolicyService {
     private final QuickCodeDao dao;
     private final SettingVersionCache cache;
-    private final org.springframework.data.redis.core.StringRedisTemplate redis;
+    private final RedisTextDao redis;
 
     /**
      * 读取实际已发布开关，不把数据库待发布值显示为已生效。
@@ -28,7 +29,7 @@ public class IpWhitelistPolicyService {
      */
     public boolean enabled() {
         PlatformSettings.requireActor();
-        String json = redis.opsForValue().get(com.peach.common.security.IpWhitelistPolicy.REDIS_KEY);
+        String json = redis.get(com.peach.common.security.IpWhitelistPolicy.REDIS_KEY);
         if (json == null) {
             throw new IllegalStateException("IP policy has not been published");
         }

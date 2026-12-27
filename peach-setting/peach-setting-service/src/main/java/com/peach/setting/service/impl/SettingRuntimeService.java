@@ -5,7 +5,7 @@ import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.setting.vo.FrontendTranslationsVO;
 import com.peach.setting.service.support.SettingVersionCache;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisTextDao;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,14 +17,14 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class SettingRuntimeService {
-    private final StringRedisTemplate redis;
+    private final RedisTextDao redis;
     private final SettingVersionCache cache;
     /**
      * 从当前Redis发布快照提取前端资源，快照缺失时明确失败。
      * @return 仅包含前端资源和版本信息的公共视图
      */
     public FrontendTranslationsVO frontend() {
-        String json = redis.opsForValue().get(TranslationSnapshot.REDIS_KEY);
+        String json = redis.get(TranslationSnapshot.REDIS_KEY);
         if (json == null) {
             throw new IllegalStateException("Translations have not been published");
         }

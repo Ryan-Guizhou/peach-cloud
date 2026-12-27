@@ -7,7 +7,7 @@ import com.peach.setting.dao.NoticePublicationDao;
 import com.peach.setting.vo.NoticeRecipientVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisTextDao;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +23,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class NoticeDispatchService {
     private final NoticePublicationDao dao;
-    private final StringRedisTemplate redis;
+    private final RedisTextDao redis;
 
     /** 有界发送待发布或撤回事件，失败保留重试状态。 */
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW,
@@ -52,6 +52,6 @@ public class NoticeDispatchService {
         event.setUserIds(List.of(userId));
         event.setPayload(Map.of("publicationId", publicationId, "orgId", orgId));
         event.setTimestamp(System.currentTimeMillis());
-        redis.convertAndSend("peach:message:websocket:push", JSON.toJSONString(event));
+        redis.publish("peach:message:websocket:push", JSON.toJSONString(event));
     }
 }
