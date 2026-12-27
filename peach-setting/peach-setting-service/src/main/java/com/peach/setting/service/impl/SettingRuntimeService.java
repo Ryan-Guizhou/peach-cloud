@@ -1,6 +1,7 @@
 package com.peach.setting.service.impl;
 
 import com.alibaba.fastjson.JSON;
+import com.peach.common.util.language.PublishedJsonCache;
 import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.setting.vo.FrontendTranslationsVO;
 import com.peach.setting.service.support.SettingVersionCache;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 public class SettingRuntimeService {
     private final RedisTextDao redis;
     private final SettingVersionCache cache;
+    private final PublishedJsonCache<TranslationSnapshot> snapshots = new PublishedJsonCache<>();
     /**
      * 从当前Redis发布快照提取前端资源，快照缺失时明确失败。
      * @return 仅包含前端资源和版本信息的公共视图
@@ -28,7 +30,10 @@ public class SettingRuntimeService {
         if (json == null) {
             throw new IllegalStateException("Translations have not been published");
         }
-        TranslationSnapshot snapshot = JSON.parseObject(json, TranslationSnapshot.class);
+        TranslationSnapshot snapshot = snapshots.resolve(json, value -> JSON.parseObject(value, TranslationSnapshot.class));
+        if (snapshot == null) {
+            throw new IllegalStateException("Published translation snapshot is invalid");
+        }
         FrontendTranslationsVO view = new FrontendTranslationsVO();
         view.setRevision(snapshot.getRevision());
         view.setDefaultLocale(snapshot.getDefaultLocale());

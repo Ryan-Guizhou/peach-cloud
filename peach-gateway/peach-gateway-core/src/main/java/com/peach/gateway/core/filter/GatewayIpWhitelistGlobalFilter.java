@@ -3,6 +3,7 @@ package com.peach.gateway.core.filter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.IpNetwork;
+import com.peach.common.util.language.PublishedJsonCache;
 import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.gateway.core.GatewayRedisOperations;
 import com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver;
@@ -35,6 +36,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
     private final TrustedProxyClientIpResolver resolver;
     private final ObjectMapper mapper;
     private volatile Snapshot cached;
+    private final PublishedJsonCache<TranslationSnapshot> translations = new PublishedJsonCache<>();
 
     /**
      * 复用响应式Redis与可信代理解析，不在请求中创建客户端。
@@ -142,11 +144,28 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
      */
     private String translated(String json, String locale, String key, String fallback) {
         try {
-            TranslationSnapshot snapshot = mapper.readValue(json, TranslationSnapshot.class);
+            TranslationSnapshot snapshot = translations.resolve(json, this::parseTranslations);
+            if (snapshot == null) {
+                return fallback;
+            }
             var defaults = snapshot.getBackend().getOrDefault(snapshot.getDefaultLocale(), Map.of());
             return snapshot.getBackend().getOrDefault(snapshot.resolveLocale(locale), defaults).getOrDefault(key, defaults.getOrDefault(key, fallback));
-        } catch (IOException | RuntimeException exception) {
+        } catch (RuntimeException exception) {
             return fallback;
+        }
+    }
+
+    /**
+     * 解析当前发布的语言快照。
+     *
+     * @param json Redis 中的快照原文
+     * @return 翻译快照
+     */
+    private TranslationSnapshot parseTranslations(String json) {
+        try {
+            return mapper.readValue(json, TranslationSnapshot.class);
+        } catch (IOException exception) {
+            throw new IllegalStateException("Published translation snapshot is invalid", exception);
         }
     }
 

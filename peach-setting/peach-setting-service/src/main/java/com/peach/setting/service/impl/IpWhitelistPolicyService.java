@@ -2,6 +2,7 @@ package com.peach.setting.service.impl;
 
 import com.alibaba.fastjson.JSON;
 import com.peach.common.security.IpWhitelistPolicy;
+import com.peach.common.util.language.PublishedJsonCache;
 import com.peach.redis.tool.RedisTextDao;
 import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.entity.QuickCodeDO;
@@ -24,6 +25,7 @@ public class IpWhitelistPolicyService {
     private final QuickCodeDao dao;
     private final SettingVersionCache cache;
     private final RedisTextDao redis;
+    private final PublishedJsonCache<IpWhitelistPolicy> policies = new PublishedJsonCache<>();
 
     /**
      * 读取实际已发布开关，不把数据库待发布值显示为已生效。
@@ -35,7 +37,7 @@ public class IpWhitelistPolicyService {
         if (json == null) {
             throw new IllegalStateException("IP policy has not been published");
         }
-        var policy = JSON.parseObject(json, IpWhitelistPolicy.class);
+        var policy = policies.resolve(json, value -> JSON.parseObject(value, IpWhitelistPolicy.class));
         if (policy == null || policy.getRevision() < 1) {
             throw new IllegalStateException("Published IP policy is invalid");
         }

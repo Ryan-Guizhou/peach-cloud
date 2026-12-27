@@ -2,6 +2,7 @@ package com.peach.gateway.core.support;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.peach.common.util.language.PublishedJsonCache;
 import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.gateway.core.GatewayRedisOperations;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +24,7 @@ public class GatewayTranslations {
     public static final String ATTRIBUTE = GatewayTranslations.class.getName();
     private final ObjectMapper mapper;
     private final GatewayRedisOperations redis;
+    private final PublishedJsonCache<TranslationSnapshot> snapshots = new PublishedJsonCache<>();
 
     /**
      * 复用网关非阻塞连接，未配置时仍可返回原有安全提示。
@@ -50,14 +52,31 @@ public class GatewayTranslations {
         return redis.get(TranslationSnapshot.REDIS_KEY)
                 .map(json -> {
                     try {
-                        TranslationSnapshot snapshot = mapper.readValue(json, TranslationSnapshot.class);
+                        TranslationSnapshot snapshot = snapshots.resolve(json, this::parse);
+                        if (snapshot == null) {
+                            return message;
+                        }
                         return snapshot.translate(snapshot.resolveLocale(requested), code, message);
-                    } catch (JsonProcessingException exception) {
+                    } catch (RuntimeException exception) {
                         log.warn("Cannot read gateway translation snapshot, reason={}", exception.getClass().getSimpleName());
                         return message;
                     }
                 })
                 .defaultIfEmpty(message)
                 .onErrorReturn(message);
+    }
+
+    /**
+     * 解析当前发布的语言快照。
+     *
+     * @param json Redis 中的快照原文
+     * @return 翻译快照
+     */
+    private TranslationSnapshot parse(String json) {
+        try {
+            return mapper.readValue(json, TranslationSnapshot.class);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Published translation snapshot is invalid", exception);
+        }
     }
 }

@@ -27,12 +27,25 @@ public class SettingVersionCache {
     public static final String CATALOG = "peach-setting-catalog";
     private static final String ENABLED = "#root.target.cacheAllowed()";
 
+    /** 进程内复用数据库版本的窗口，单位纳秒。 */
+    private static final long VERSION_REUSE_NANOS = 100_000_000L;
+
     private final SettingRevisionDao revisionDao;
     private final SettingRevisionPublisher publisher;
+    private volatile long cachedVersion = -1L;
+    private volatile long cachedAtNanos;
 
-    /** 查询当前版本，不能以本地旧版本降级。 */
+    /** 查询当前版本，不能以本地旧版本降级。短窗口内复用刚读到的版本，写路径立即丢弃。 */
     public long version() {
-        return revisionDao.selectVersion();
+        long now = System.nanoTime();
+        long local = cachedVersion;
+        if (local >= 0L && now - cachedAtNanos < VERSION_REUSE_NANOS) {
+            return local;
+        }
+        long current = revisionDao.selectVersion();
+        cachedVersion = current;
+        cachedAtNanos = now;
+        return current;
     }
 
     /** 缓存单条公共配置。显式指定键，避免把回源函数或查询原文放入缓存键。 */
@@ -59,7 +72,11 @@ public class SettingVersionCache {
     /** 必须由业务事务调用，提交失败时版本一并回滚。 */
     public void changed() {
         revisionDao.increaseVersion();
-        TransactionUtils.runAfterCommit(publisher::publish);
+        cachedVersion = -1L;
+        TransactionUtils.runAfterCommit(() -> {
+            cachedVersion = -1L;
+            publisher.publish();
+        });
     }
 
     /**

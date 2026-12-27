@@ -3,6 +3,7 @@ package com.peach.satoken.web;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.common.response.Response;
+import com.peach.common.util.language.PublishedJsonCache;
 import com.peach.common.util.language.TranslationSnapshot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,8 +30,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 public class PlatformResponseLocalizer implements ResponseBodyAdvice<Object> {
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
-    private volatile String cachedJson;
-    private volatile TranslationSnapshot cached;
+    private final PublishedJsonCache<TranslationSnapshot> snapshots = new PublishedJsonCache<>();
 
     @Override
     public boolean supports(MethodParameter method, Class<? extends HttpMessageConverter<?>> converter) {
@@ -49,21 +49,31 @@ public class PlatformResponseLocalizer implements ResponseBodyAdvice<Object> {
             if (json == null) {
                 return body;
             }
-            TranslationSnapshot snapshot;
-            synchronized (this) {
-                if (!json.equals(cachedJson)) {
-                    cached = objectMapper.readValue(json, TranslationSnapshot.class);
-                    cachedJson = json;
-                }
-                snapshot = cached;
+            TranslationSnapshot snapshot = snapshots.resolve(json, this::parse);
+            if (snapshot == null) {
+                return body;
             }
             String locale = snapshot.resolveLocale(requested);
             result.setMsg(snapshot.translate(locale, result.getCode(), result.getMsg()));
             response.getHeaders().set("Content-Language", locale.replace('_', '-'));
-        } catch (JsonProcessingException | RuntimeException exception) {
+        } catch (RuntimeException exception) {
             // 已有安全响应仍可返回；不使用缓存中的旧翻译冒充当前版本。
             log.warn("Published response translation is unavailable, reason={}", exception.getClass().getSimpleName());
         }
         return body;
+    }
+
+    /**
+     * 解析当前发布的语言快照。
+     *
+     * @param json Redis 中的快照原文
+     * @return 翻译快照
+     */
+    private TranslationSnapshot parse(String json) {
+        try {
+            return objectMapper.readValue(json, TranslationSnapshot.class);
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Published translation snapshot is invalid", exception);
+        }
     }
 }
