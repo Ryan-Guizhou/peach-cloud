@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
@@ -44,12 +45,17 @@ public class NavigationCatalog {
 
     /** 功能集合来源于当前机构授权查询；定义变化后由新版本隔离旧请求。 */
     @Cacheable(cacheNames = "peach-auth-navigation", key = "@navigationVersion.key(#p0)",
-            condition = "!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()")
+            condition = "!#root.target.inTransaction()")
     public Definitions load(Set<String> funcCodes) {
         Definitions result = new Definitions();
         result.setMenus(loadMenus(funcCodes));
         result.setRouters(loadRouters(funcCodes));
         return result;
+    }
+
+    /** 写事务内直接查库，避免把未提交的定义放进共享缓存。 */
+    public boolean inTransaction() {
+        return TransactionSynchronizationManager.isActualTransactionActive();
     }
 
     private List<MenuVO> loadMenus(Set<String> funcCodes) {

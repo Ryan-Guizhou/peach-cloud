@@ -7,3 +7,4 @@ peach:
     redis:
       expires:
         peach-auth-navigation: 10m
+        peach-i18n-text: 10m
