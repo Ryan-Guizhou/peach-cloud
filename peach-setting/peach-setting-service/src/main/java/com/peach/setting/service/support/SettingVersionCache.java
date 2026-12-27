@@ -1,16 +1,16 @@
 package com.peach.setting.service.support;
 
-import com.alibaba.fastjson.JSON;
 import com.peach.common.exception.BusinessException;
 import com.peach.setting.dao.SettingRevisionDao;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.function.Supplier;
@@ -24,39 +24,36 @@ import java.util.function.Supplier;
 @Component
 @RequiredArgsConstructor
 public class SettingVersionCache {
+    public static final String CATALOG = "peach-setting-catalog";
+    private static final String ENABLED = "#root.target.cacheAllowed()";
+
     private final SettingRevisionDao revisionDao;
     private final SettingRevisionPublisher publisher;
-    private final StringRedisTemplate redis;
 
     /** 查询当前版本，不能以本地旧版本降级。 */
     public long version() {
         return revisionDao.selectVersion();
     }
 
-    /** 缓存单条公共配置；空结果不缓存。 */
+    /** 缓存单条公共配置。显式指定键，避免把回源函数或查询原文放入缓存键。 */
+    @Cacheable(cacheNames = CATALOG, cacheResolver = "settingCacheResolver", condition = ENABLED,
+            key = "#root.target.key(#p0, 'object', #p2, #p1)", unless = "#result == null")
     public <T> T read(String namespace, String identity, Class<T> type, Supplier<T> loader) {
-        String key = key(namespace, "object", type, identity);
-        String cached = redis.opsForValue().get(key);
-        if (cached != null) {
-            return JSON.parseObject(cached, type);
-        }
-        T result = loader.get();
-        if (result != null) {
-            redis.opsForValue().set(key, JSON.toJSONString(result), Duration.ofMinutes(10));
-        }
-        return result;
+        return loader.get();
     }
 
-    /** 缓存静态集合；动态权限查询不得调用此方法。 */
+    /** 保持跨节点反序列化的集合类型稳定，不缓存缺失或空列表。 */
+    @Cacheable(cacheNames = CATALOG, cacheResolver = "settingCacheResolver", condition = ENABLED,
+            key = "#root.target.key(#p0, 'list', #p2, #p1)", unless = "#result == null || #result.isEmpty()")
     public <T> List<T> readList(String namespace, String identity, Class<T> type, Supplier<List<T>> loader) {
-        String key = key(namespace, "list", type, identity);
-        String cached = redis.opsForValue().get(key);
-        if (cached != null) {
-            return JSON.parseArray(cached, type);
-        }
         List<T> result = loader.get();
-        redis.opsForValue().set(key, JSON.toJSONString(result), Duration.ofMinutes(10));
-        return result;
+        return result == null ? null : new ArrayList<>(result);
+    }
+
+    /** 写事务直接查询数据库，防止未提交的数据被共享。 */
+    public boolean cacheAllowed() {
+        return !TransactionSynchronizationManager.isActualTransactionActive()
+                || TransactionSynchronizationManager.isCurrentTransactionReadOnly();
     }
 
     /** 必须由业务事务调用，提交失败时版本一并回滚。 */
@@ -73,11 +70,11 @@ public class SettingVersionCache {
      * @param identity 查询标识
      * @return 当前版本的缓存键
      */
-    private String key(String namespace, String shape, Class<?> type, String identity) {
+    public String key(String namespace, String shape, Class<?> type, String identity) {
         try {
             String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(identity.getBytes(StandardCharsets.UTF_8)));
-            return "peach:setting:catalog:" + version() + ":" + namespace + ":" + shape + ":" + type.getName() + ":" + digest;
+            return version() + ":" + namespace + ":" + shape + ":" + type.getName() + ":" + digest;
         } catch (NoSuchAlgorithmException exception) {
             throw new BusinessException("Setting cache digest is unavailable");
         }

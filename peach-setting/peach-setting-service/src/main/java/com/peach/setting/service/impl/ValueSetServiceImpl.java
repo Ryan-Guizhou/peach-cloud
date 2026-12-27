@@ -135,18 +135,24 @@ public class ValueSetServiceImpl implements IValueSetService {
     @Override
     public List<ValueSetItemVO> itemListByValueSetCode(String valueSetCode) {
         if ("AUTH_LOGIN_CONFIG".equals(valueSetCode)) {
-            return java.util.List.of("SYSTEM_NAME", "SYSTEM_DESCRIPTION", "ENCRYPTION_ALGORITHM", "CAPTCHA_ENABLED", "CAPTCHA_TYPE")
-                    .stream().map(code -> {
-                        ValueSetItemVO item = new ValueSetItemVO();
-                        item.setValueSetCode(valueSetCode);
-                        item.setItemCode(code);
-                        item.setItemValue(quickCodes.resolve("AUTH_LOGIN." + code, true));
-                        item.setStatus(1);
-                        return item;
-                    }).toList();
+            return settingVersionCache.readList("publicLoginConfig", valueSetCode, ValueSetItemVO.class,
+                    this::loadLoginOptions);
         }
         return settingVersionCache.readList("valueSetItemDao", valueSetCode, ValueSetItemVO.class,
                 () -> valueSetItemDao.selectByValueSetCode(valueSetCode));
+    }
+
+    /** 仅汇总登录页允许公开的参数，任一参数不可用时不缓存部分结果。 */
+    private List<ValueSetItemVO> loadLoginOptions() {
+        return List.of("SYSTEM_NAME", "SYSTEM_DESCRIPTION", "ENCRYPTION_ALGORITHM", "CAPTCHA_ENABLED", "CAPTCHA_TYPE")
+                .stream().map(code -> {
+                    ValueSetItemVO item = new ValueSetItemVO();
+                    item.setValueSetCode("AUTH_LOGIN_CONFIG");
+                    item.setItemCode(code);
+                    item.setItemValue(quickCodes.resolve("AUTH_LOGIN." + code, true));
+                    item.setStatus(1);
+                    return item;
+                }).toList();
     }
 
     @Override

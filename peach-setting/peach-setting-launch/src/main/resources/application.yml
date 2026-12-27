@@ -1,3 +1,9 @@
 spring:
   profiles:
     active: @project.profile@
+
+peach:
+  multicache:
+    redis:
+      expires:
+        peach-setting-catalog: 10m

@@ -13,8 +13,11 @@ import com.peach.setting.vo.SettingOptionVO;
 import com.peach.setting.vo.ValueSetVO;
 import com.peach.setting.service.IDictService;
 import com.peach.setting.service.IValueSetService;
+import com.peach.setting.service.support.SettingVersionCache;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,6 +33,20 @@ public class ValueSetResolver {
     private final NoticePublicationDao options;
     private final IDictService dictionaries;
     private final IValueSetService values;
+    private final SettingVersionCache cache;
+
+    /**
+     * 平台级值集快照。动态来源仅保存查询类型，不保存任何用户候选。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/26
+     */
+    @Data
+    public static class OptionCatalog {
+        private String sourceType;
+        private String sourceCode;
+        private List<SettingOptionVO> options;
+    }
 
     /**
      * 按值集定义解析受控候选，动态来源必须校验当前用户与机构范围。
@@ -38,13 +55,8 @@ public class ValueSetResolver {
      */
     public PageResult<SettingOptionVO> resolve(ValueSetResolveQO query) {
         com.peach.setting.service.support.PlatformSettings.requirePage(query);
-        ValueSetDO condition = new ValueSetDO();
-        condition.setValueSetCode(query.getValueSetCode());
-        var definitions = dao.select(condition);
-        if (definitions.size() != 1 || !Integer.valueOf(1).equals(definitions.getFirst().getStatus())) {
-            throw new BusinessException("Value set is unavailable");
-        }
-        ValueSetVO definition = definitions.getFirst();
+        String code = query.getValueSetCode();
+        OptionCatalog definition = cache.read("valueSetOptions", code, OptionCatalog.class, () -> loadCatalog(code));
         if ("DYNAMIC".equals(definition.getSourceType())) {
             String userId = AuditContext.currentUserId().orElseThrow(() -> new BusinessException("Login context is missing"));
             String orgId = AuditContext.requireOrgId();
@@ -65,6 +77,29 @@ public class ValueSetResolver {
                         }
                     });
             return new PageResult<>(result.getList(), result.getTotal());
+        }
+        List<SettingOptionVO> result = definition.getOptions();
+        if (query.getKeyword() != null && !query.getKeyword().isBlank()) {
+            result = result.stream().filter(item -> item.getValue().contains(query.getKeyword())
+                    || (item.getLabel() != null && item.getLabel().contains(query.getKeyword()))).toList();
+        }
+        return page(result, query);
+    }
+
+    /** 仅缓存启用的定义和平台静态选项，检索词和页码不参与缓存。 */
+    private OptionCatalog loadCatalog(String code) {
+        ValueSetDO condition = new ValueSetDO();
+        condition.setValueSetCode(code);
+        var definitions = dao.select(condition);
+        if (definitions.size() != 1 || !Integer.valueOf(1).equals(definitions.getFirst().getStatus())) {
+            throw new BusinessException("Value set is unavailable");
+        }
+        ValueSetVO definition = definitions.getFirst();
+        OptionCatalog catalog = new OptionCatalog();
+        catalog.setSourceType(definition.getSourceType());
+        catalog.setSourceCode(definition.getSourceCode());
+        if ("DYNAMIC".equals(definition.getSourceType())) {
+            return catalog;
         }
         List<SettingOptionVO> result;
         if ("DICT".equals(definition.getSourceType())) {
@@ -91,11 +126,8 @@ public class ValueSetResolver {
         } else {
             throw new BusinessException("Unsupported value set source");
         }
-        if (query.getKeyword() != null && !query.getKeyword().isBlank()) {
-            result = result.stream().filter(item -> item.getValue().contains(query.getKeyword())
-                    || (item.getLabel() != null && item.getLabel().contains(query.getKeyword()))).toList();
-        }
-        return page(result, query);
+        catalog.setOptions(new ArrayList<>(result));
+        return catalog;
     }
 
     /**
