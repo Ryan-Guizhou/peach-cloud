@@ -16,7 +16,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
+
+import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * 使用已发布版本统一执行 IPv4、IPv6 及 CIDR 白名单。
@@ -85,7 +89,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
                     policy.getNetworks().stream().map(IpNetwork::parse).toList());
             cached = next;
             return next;
-        } catch (java.io.IOException exception) {
+        } catch (IOException exception) {
             throw new IllegalStateException("Invalid IP policy", exception);
         }
     }
@@ -115,11 +119,12 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
      */
     private Mono<Void> reject(ServerWebExchange exchange, HttpStatus status) {
         String requested = exchange.getRequest().getHeaders().getFirst("Accept-Language");
-        boolean english = requested != null && requested.toLowerCase(java.util.Locale.ROOT).startsWith("en");
+        boolean english = requested != null && requested.toLowerCase(Locale.ROOT).startsWith("en");
         boolean denied = status == HttpStatus.FORBIDDEN;
         String key = denied ? "gateway.ip.denied" : "gateway.ip.unavailable";
+        // 兜底与已发布默认语言保持同一文案，避免快照不可用时切换语言出现口径差异。
         String fallback = english ? (denied ? "IP access is denied" : "IP policy is unavailable")
-                : (denied ? "当前IP不在允许范围内" : "入口策略暂不可用，请稍后重试");
+                : (denied ? "当前地址不在允许范围内" : "入口策略暂不可用，请稍后重试");
         Mono<String> message = redis == null ? Mono.just(fallback)
                 : redis.get(TranslationSnapshot.REDIS_KEY)
                     .map(json -> translated(json, requested, key, fallback))
@@ -138,9 +143,9 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
     private String translated(String json, String locale, String key, String fallback) {
         try {
             TranslationSnapshot snapshot = mapper.readValue(json, TranslationSnapshot.class);
-            var defaults = snapshot.getBackend().getOrDefault(snapshot.getDefaultLocale(), java.util.Map.of());
+            var defaults = snapshot.getBackend().getOrDefault(snapshot.getDefaultLocale(), Map.of());
             return snapshot.getBackend().getOrDefault(snapshot.resolveLocale(locale), defaults).getOrDefault(key, defaults.getOrDefault(key, fallback));
-        } catch (java.io.IOException | RuntimeException exception) {
+        } catch (IOException | RuntimeException exception) {
             return fallback;
         }
     }

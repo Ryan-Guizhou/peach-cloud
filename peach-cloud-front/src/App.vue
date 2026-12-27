@@ -11,6 +11,12 @@ import { useLocale } from './composables/useLocale'
 const theme = useAppearance()
 const { locale, refresh, checkVersion } = useLocale()
 const route = useRoute()
+// 语言包未就绪时没有已发布资源，只按当前界面语言给出内置兜底。
+const shellFallback = (key: string) => {
+  const english = locale.value.startsWith('en')
+  if (key === 'ui.shell.unable.to.load.translations') return english ? 'Unable to load translations' : '语言资源加载失败'
+  return english ? 'Retry' : '重试'
+}
 watchEffect(() => {
   const authTitles: Record<string, string> = {
     login: 'ui.shell.sign.in', register: 'ui.shell.register', 'forgot-password': 'ui.shell.recover.password',
@@ -58,8 +64,12 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <a-config-provider :theme="theme" :locale="locale.startsWith('en') ? enUS : zhCN">
-    <a-alert v-if="!ready && languageError" type="warning" :message="locale.startsWith('en') ? 'Unable to load translations' : '语言资源加载失败'" show-icon>
-      <template #action><a-button @click="refreshLanguage">{{ locale.startsWith('en') ? 'Retry' : '重试' }}</a-button></template>
+    <!-- 语言包尚未加载时只能使用页面内置兜底，加载后优先使用已发布文案。 -->
+    <a-alert v-if="!ready && languageError" type="warning"
+      :message="t('ui.shell.unable.to.load.translations', shellFallback('ui.shell.unable.to.load.translations'))" show-icon>
+      <template #action>
+        <a-button @click="refreshLanguage">{{ t('shell.retry', shellFallback('shell.retry')) }}</a-button>
+      </template>
     </a-alert>
     <a-alert v-else-if="languageError" type="warning" :message="tr(languageError)" show-icon>
       <template #action><a-button size="small" @click="refreshLanguage">{{ tr('shell.retry') }}</a-button></template>

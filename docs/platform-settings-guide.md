@@ -78,6 +78,8 @@ Servlet业务服务通过PlatformResponseLocalizer在响应输出前应用已发
 
 语言包限制10000条启用资源、UTF-8编码后2MB；超限拒绝发布并保留待发布状态。语言维护先锁定基线语言行，合并未提交字段，校验状态和默认标记均为0或1，再在事务内证明简体中文启用且恰有一个启用默认语言；不合法修改在提交前回滚。默认语言不能被直接删除或停用。新增语言必须使用language_COUNTRY编码。
 
+异常与校验文案统一登记为后端资源：异常使用`EXCEPTION`，校验使用`VALIDATION`，二者`USAGE_SCOPE`固定为`BACKEND`，只进入后端快照。源码外发提示必须命中已登记条目，否则`TranslationSnapshot`会原样返回原文。以英文或中文原文作为`MESSAGE_KEY`是既有约定，新增提示沿用同一风格；需要插入字段名时使用`{0}`占位，例如`validation.parameter.required`。`@Valid`约束必须显式声明`message`，未声明的注解会直接输出Hibernate默认英文提示。通用长度与必填分别使用`validation.field.length`与`validation.field.required`，数值边界使用`validation.field.range`。`V7__platform_translations.sql`随Flyway执行，新库无需再单独运行`sql/migrations/v1_platform_translations.sql`；后者仅用于受控离线迁移。
+
 ## 5. 公告生命周期与受众
 
 ```mermaid

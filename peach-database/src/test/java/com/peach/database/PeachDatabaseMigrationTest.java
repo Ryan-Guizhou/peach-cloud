@@ -1,27 +1,39 @@
 package com.peach.database;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.peach.code.CodeGeneratorException;
+import com.peach.code.autoconfigure.CodeProperties;
+import com.peach.code.autoconfigure.PeachCodeGenerator;
+import com.zaxxer.hikari.HikariDataSource;
 import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.DockerClientFactory;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.MySQLContainer;
 import org.yaml.snakeyaml.Yaml;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import static org.junit.jupiter.api.Assertions.*;
+import javax.sql.DataSource;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * MySQL 空库、接管、重复启动、并发迁移及失败保护集成验证。
@@ -45,7 +57,7 @@ class PeachDatabaseMigrationTest {
             String namespace=System.getenv().getOrDefault("NACOS_NAMESPACE","dba0fbb1-fe66-464e-afce-33ba45c43b2b");
             var response=HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://"+address+"/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId="+namespace)).GET().build(),HttpResponse.BodyHandlers.ofString());
             assertEquals(200,response.statusCode());
-            var body=new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.body());
+            var body=new ObjectMapper().readTree(response.body());
             Map<?,?> config=new Yaml().load(body.path("data").asText());
             var db=(Map<?,?>)((Map<?,?>)((Map<?,?>)config.get("spring")).get("datasource")).get("hikari");
             url=db.get("jdbc-url").toString();username=db.get("username").toString();password=db.get("password").toString();
@@ -114,11 +126,11 @@ class PeachDatabaseMigrationTest {
         }
         assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE WHERE RESOURCE_CODE='POST:/api/auth/router/pageList'",Integer.class));
         assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_MENU m LEFT JOIN PEACH_FUNCTION f ON f.FUNC_CODE=m.FUNC_CODE WHERE m.FUNC_CODE IS NOT NULL AND f.FUNC_ID IS NULL",Integer.class));
-        var generator=new com.peach.code.autoconfigure.PeachCodeGenerator(jdbc,new com.peach.code.autoconfigure.CodeProperties(),new org.springframework.jdbc.datasource.DataSourceTransactionManager(source));
+        var generator=new PeachCodeGenerator(jdbc,new CodeProperties(),new DataSourceTransactionManager(source));
         for (String type : List.of("MENU", "FUNCTION", "ROUTER", "ROLE")) {
             assertTrue(generator.next(type).matches(Map.of("MENU", "M", "FUNCTION", "F", "ROUTER", "RT", "ROLE", "RL").get(type) + "[0-9]{4}"));
         }
-        jdbc.update("UPDATE PEACH_CODE_RULE SET CURRENT_VALUE=9999 WHERE CODE_TYPE='MENU'");assertThrows(com.peach.code.CodeGeneratorException.class,()->generator.next("MENU"));
+        jdbc.update("UPDATE PEACH_CODE_RULE SET CURRENT_VALUE=9999 WHERE CODE_TYPE='MENU'");assertThrows(CodeGeneratorException.class,()->generator.next("MENU"));
         jdbc.update("UPDATE PEACH_ROLE SET ROLE_NAME='Custom name'");migrate(source);assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE WHERE ROLE_NAME='Custom name'",Integer.class));
     }
     @Test void refusesNonEmptyUnversionedSchemas() {
@@ -146,12 +158,37 @@ class PeachDatabaseMigrationTest {
         assertThrows(Exception.class,()->new PeachMigrationStrategy().migrate(failure));assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROLE",Integer.class)>0);
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY WHERE SUCCESS=0",Integer.class));
     }
+    /**
+     * 两个进程同时启动时每个版本只应用一次，命名锁保证不重复执行。
+     */
     @Test void concurrentStartsApplyEachVersionOnce() throws Exception {
-        var source=source();try(var executor=Executors.newFixedThreadPool(2)) {var a=executor.submit(()->migrate(source));var b=executor.submit(()->migrate(source));a.get(90,TimeUnit.SECONDS);b.get(90,TimeUnit.SECONDS);}
-        assertEquals(6,new JdbcTemplate(source).queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));flyway(source).validate();
+        var source = source();
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var a = executor.submit(() -> migrate(source));
+            var b = executor.submit(() -> migrate(source));
+            a.get(90, TimeUnit.SECONDS);
+            b.get(90, TimeUnit.SECONDS);
+        }
+        assertEquals(7, new JdbcTemplate(source).queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY", Integer.class));
+        flyway(source).validate();
     }
+
+    /**
+     * Boot 启动时自动执行首版迁移，连接池过小时拒绝迁移而不是冒险并行初始化。
+     */
     @Test void bootRunsInitialVersionAndRejectsInsufficientPool() {
-        var source=source();new org.springframework.boot.test.context.runner.ApplicationContextRunner().withConfiguration(org.springframework.boot.autoconfigure.AutoConfigurations.of(PeachDatabaseAutoConfiguration.class,org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration.class)).withBean(javax.sql.DataSource.class,()->source).run(context->assertNull(context.getStartupFailure()));
-        try(var pool=new com.zaxxer.hikari.HikariDataSource()) {pool.setJdbcUrl(source.getUrl());pool.setUsername(username);pool.setPassword(password);pool.setMaximumPoolSize(1);assertThrows(Exception.class,()->new PeachMigrationStrategy().migrate(PeachDatabaseAutoConfiguration.configure(Flyway.configure().dataSource(pool)).load()));}
+        var source = source();
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(PeachDatabaseAutoConfiguration.class, FlywayAutoConfiguration.class))
+                .withBean(DataSource.class, () -> source)
+                .run(context -> assertNull(context.getStartupFailure()));
+        try (var pool = new HikariDataSource()) {
+            pool.setJdbcUrl(source.getUrl());
+            pool.setUsername(username);
+            pool.setPassword(password);
+            pool.setMaximumPoolSize(1);
+            assertThrows(Exception.class, () -> new PeachMigrationStrategy()
+                    .migrate(PeachDatabaseAutoConfiguration.configure(Flyway.configure().dataSource(pool)).load()));
+        }
     }
 }
