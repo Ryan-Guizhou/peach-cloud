@@ -24,7 +24,7 @@ public interface SettingEnum {
     String getValue();
 
     /**
-     * Biz类型枚举。
+     * 业务分类枚举。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -57,7 +57,7 @@ public interface SettingEnum {
     }
 
     /**
-     * 值集Source类型枚举。
+     * 值集来源类型枚举。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -116,7 +116,7 @@ public interface SettingEnum {
     }
 
     /**
-     * 发布Status枚举。
+     * 发布状态枚举。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -191,7 +191,7 @@ public interface SettingEnum {
     }
 
     /**
-     * 消息Source类型枚举。
+     * 消息来源类型枚举。
      *
      * @Author Mr Shu
      * @Version 1.0.0
