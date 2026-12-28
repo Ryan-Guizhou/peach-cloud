@@ -34,18 +34,18 @@ import java.util.Set;
 
 /**
  * 存储Provider支持类。
- * <p>为存储服务提供者（StorageProvider）的 SPI 实现提供通用能力封装，
+ * 为存储服务提供者（StorageProvider）的 SPI 实现提供通用能力封装，
  * 包括对象 Key 处理、列表结果构建、拷贝/移动等复合操作的模板方法。
  * 旨在减少各存储实现（如 OSS、S3、本地文件等）中的重复代码。
- * </p>
- * <p><b>核心功能：</b>
- * <ul>
- * <li>对象 Key 规范化与业务前缀剥离</li>
- * <li>Endpoint 标准化（自动补全协议和 Host 提取）</li>
- * <li>递归拷贝与移动的复杂逻辑封装</li>
- * <li>列表结果构建和基础能力集声明</li>
- * </ul>
- * </p>
+ *
+ * 核心功能：
+ *
+ * - 对象 Key 规范化与业务前缀剥离
+ * - Endpoint 标准化（自动补全协议和 Host 提取）
+ * - 递归拷贝与移动的复杂逻辑封装
+ * - 列表结果构建和基础能力集声明
+ *
+ *
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -56,6 +56,7 @@ public final class StorageProviderSupport {
     /** SDK 退化递归操作的最大可物化键数量，超限显式失败并建议调用方分批处理。 */
     private static final int MAX_RECURSIVE_OBJECTS = 10000;
 
+    /** 列举对象时每页请求的条数。 */
     private static final int LIST_PAGE_SIZE = 1000;
 
     private StorageProviderSupport() {

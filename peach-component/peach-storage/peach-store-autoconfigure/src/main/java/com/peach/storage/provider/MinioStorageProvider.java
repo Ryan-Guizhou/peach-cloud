@@ -61,8 +61,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Minio存储提供者。
- * <p>该实现基于 MinIO 原生 Java SDK，对外保留 `MINIO` 类型，同时补齐可直接通过
- * MinIO/S3 兼容协议实现的前端直传、分片上传、分页列表和预签名上传能力。</p>
+ * 该实现基于 MinIO 原生 Java SDK，对外保留 `MINIO` 类型，同时补齐可直接通过
+ * MinIO/S3 兼容协议实现的前端直传、分片上传、分页列表和预签名上传能力。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -70,6 +70,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class MinioStorageProvider implements StorageProvider {
 
+    /** 未知总长度的流上传分片大小。 */
     private static final long UNKNOWN_LENGTH_PART_SIZE = 10L * 1024L * 1024L;
 
     private final StorageProperties.StorageProvider config;
@@ -82,6 +83,11 @@ public class MinioStorageProvider implements StorageProvider {
 
     private final boolean publicRead;
 
+    /**
+     * 初始化 MinIO 存储适配器。
+     *
+     * @param config 运行配置
+     */
     public MinioStorageProvider(StorageProperties.StorageProvider config) {
         this.config = config;
         this.client = createClient(config);
@@ -619,8 +625,8 @@ public class MinioStorageProvider implements StorageProvider {
 
     /**
      * AdvancedMinioAsync客户端。
-     * <p>继承 {@link MinioAsyncClient}，提供简化的分片上传 API，
-     * 隐藏底层 SDK 的复杂参数和返回值处理。</p>
+     * 继承 {@link MinioAsyncClient}，提供简化的分片上传 API，
+     * 隐藏底层 SDK 的复杂参数和返回值处理。
      *
      * @Author Mr Shu
      * @Version 1.0.0

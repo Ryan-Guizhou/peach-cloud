@@ -30,6 +30,14 @@ public class DeleteResult {
      */
     private final boolean deleted;
 
+    /**
+     * 记录对象删除响应。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKey 对象键
+     * @param deleted 删除结果
+     */
     public DeleteResult(String providerName, String bucketName, String objectKey, boolean deleted) {
         this.providerName = providerName;
         this.bucketName = bucketName;

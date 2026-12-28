@@ -10,14 +10,14 @@ import java.io.Serializable;
 
 /**
  * 分片上传初始化结果。
- * <p>用于封装分片上传初始化阶段的返回结果，包含秒传检测结果、
+ * 用于封装分片上传初始化阶段的返回结果，包含秒传检测结果、
  * 文件业务ID、上传会话信息（sessionId、uploadId）、存储提供方与
  * Bucket/对象Key等底层存储元数据以及会话过期时间，
- * 为客户端后续分片上传提供完整的会话上下文。</p>
+ * 为客户端后续分片上传提供完整的会话上下文。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Data
 @Schema(description = "分片上传初始化结果")

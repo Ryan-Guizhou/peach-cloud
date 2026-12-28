@@ -10,8 +10,8 @@ import java.util.List;
 /**
  * 可重复打开的本地路径上传内容。
  *
- * <p>每次读取都会创建独立输入流。调用方应关闭返回的流；上传完成后调用
- * {@link #close()} 可兜底关闭所有已打开流，避免重试时覆盖流引用并泄漏文件句柄。</p>
+ * 每次读取都会创建独立输入流。调用方应关闭返回的流；上传完成后调用
+ * {@link #close()} 可兜底关闭所有已打开流，避免重试时覆盖流引用并泄漏文件句柄。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -28,6 +28,12 @@ public class PathContent implements UploadContent {
 
     private boolean closed;
 
+    /**
+     * 保存待上传的文件路径。
+     *
+     * @param path 路径
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public PathContent(Path path) {
         if (path == null || !Files.exists(path) || !Files.isRegularFile(path)) {
             throw new IllegalArgumentException("Path must be an existing file: " + path);

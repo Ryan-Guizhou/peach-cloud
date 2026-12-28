@@ -33,6 +33,9 @@ class StorageProviderRegistryTest {
         assertThrows(RuntimeException.class, StorageProviderRegistryTest::createDuplicateProviders);
     }
 
+    /**
+     * 创建重名的存储提供者。
+     */
     private static void createDuplicateProviders() {
         new StorageProviderRegistry(Arrays.asList(
                 new TestProvider("primary"),
@@ -40,6 +43,9 @@ class StorageProviderRegistryTest {
         ));
     }
 
+    /**
+     * 验证销毁注册表时关闭底层实例。
+     */
     @Test
     void shouldCloseProvidersOnDestroy() throws Exception {
         TestProvider provider = new TestProvider("primary");

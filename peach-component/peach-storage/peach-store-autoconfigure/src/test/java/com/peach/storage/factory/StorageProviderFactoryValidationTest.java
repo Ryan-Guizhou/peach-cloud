@@ -17,6 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StorageProviderFactoryValidationTest {
 
+    /**
+     * 验证兼容 S3 的提供者要求区域配置。
+     */
     @Test
     void shouldRequireRegionForS3CompatibleProviders() {
         StorageProperties.StorageProvider provider = new StorageProperties.StorageProvider();
@@ -38,6 +41,9 @@ class StorageProviderFactoryValidationTest {
         new CephStorageProviderFactory().validate(name, provider);
     }
 
+    /**
+     * 验证 OSS 需要配置端点。
+     */
     @Test
     void shouldRequireEndpointForOssFactory() {
         StorageProperties.StorageProvider provider = new StorageProperties.StorageProvider();
@@ -53,6 +59,9 @@ class StorageProviderFactoryValidationTest {
         new OssStorageProviderFactory().validate(name, provider);
     }
 
+    /**
+     * 验证 MinIO 可省略区域。
+     */
     @Test
     void shouldAllowMinioWithoutRegion() {
         StorageProperties.StorageProvider provider = new StorageProperties.StorageProvider();

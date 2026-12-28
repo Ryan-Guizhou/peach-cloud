@@ -35,8 +35,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceService {
 
+    /** 可用于文件操作的实例状态。 */
     private static final Integer ENABLED = 1;
 
+    /** 已停用的实例状态。 */
     private static final Integer DISABLED = 0;
 
     private final CloudStorageInstanceDao cloudStorageInstanceDao;
@@ -54,9 +56,10 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         CloudStorageInstanceDO instanceDO = buildForSave(data, null);
         instanceDO.setInstanceId(UniqueIdFacade.nextId());
         instanceDO.setBuiltIn(0);
+        instanceDO.setOrgId(requireOrgId());
         instanceDO.fillCreateTime();
         cloudStorageInstanceDao.insert(instanceDO);
-        StorageInstanceCache.evictAfterCommit(storageInstanceCache, requireOrgId(), instanceDO.getInstanceId());
+        cloudStorageInstanceDao.advanceCatalog(requireOrgId());
         return selectById(instanceDO.getInstanceId());
     }
 
@@ -64,7 +67,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public CloudStorageInstanceVO update(CloudStorageInstanceSaveDTO data) {
         validateSaveRequest(data, true);
-        CloudStorageInstanceVO stored = cloudStorageInstanceDao.selectById(data.getInstanceId());
+        CloudStorageInstanceVO stored = cloudStorageInstanceDao.selectOwned(requireOrgId(), data.getInstanceId());
         if (stored == null || !requireOrgId().equals(stored.getOrgId())) {
             throw new IllegalArgumentException("cloud storage instance not found");
         }
@@ -79,17 +82,30 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         CloudStorageInstanceDO instanceDO = buildForSave(data, stored);
         instanceDO.setInstanceId(data.getInstanceId());
         instanceDO.fillModifyTime(cloudStorageInstanceSupport.currentOperator());
-        cloudStorageInstanceDao.updateById(instanceDO);
-        StorageInstanceCache.evictAfterCommit(storageInstanceCache, requireOrgId(), data.getInstanceId());
+        instanceDO.setOrgId(requireOrgId());
+        if (cloudStorageInstanceDao.updateOwned(instanceDO) != 1) {
+            throw new IllegalArgumentException("cloud storage instance not found");
+        }
+        cloudStorageInstanceDao.advanceCatalog(requireOrgId());
         return selectById(data.getInstanceId());
     }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void delete(String instanceId) {
-        requireById(instanceId);
-        cloudStorageInstanceDao.delById(instanceId);
-        StorageInstanceCache.evictAfterCommit(storageInstanceCache, requireOrgId(), instanceId);
+        String orgId = requireOrgId();
+        String locked = cloudStorageInstanceDao.lockOwned(orgId, instanceId);
+        if (StringUtil.isBlank(locked)) {
+            throw new IllegalArgumentException("cloud storage instance not found");
+        }
+        CloudStorageInstanceDO target = new CloudStorageInstanceDO();
+        target.setOrgId(orgId);
+        target.setInstanceId(locked);
+        cloudStorageInstanceDao.del(target);
+        if (cloudStorageInstanceDao.selectOwned(orgId, locked) != null) {
+            throw new IllegalStateException("Storage instance deletion failed");
+        }
+        cloudStorageInstanceDao.advanceCatalog(requireOrgId());
     }
 
     @Override
@@ -131,20 +147,39 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         CloudStorageInstanceQO query = new CloudStorageInstanceQO();
         query.setEnabled(ENABLED);
         fillCurrentOrg(query);
-        return storageInstanceCache.readEnabled(requireOrgId(),
-                () -> sanitize(cloudStorageInstanceDao.selectByQO(query)));
+        return storageInstanceCache.readEnabled(query.getOrgId(), cloudStorageInstanceDao.catalogVersion(query.getOrgId()),
+                () -> sanitize(cloudStorageInstanceDao.selectByQO(query))).stream()
+                .map(StorageInstanceCache::copy).toList();
     }
 
+    /**
+     * 更新存储实例启用状态。
+     *
+     * @param instanceId 实例标识
+     * @param status 当前状态
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void updateStatus(String instanceId, Integer status) {
         requireById(instanceId);
         CloudStorageInstanceDO update = new CloudStorageInstanceDO();
         update.setInstanceId(instanceId);
         update.setEnabled(status);
         update.fillModifyTime(cloudStorageInstanceSupport.currentOperator());
-        cloudStorageInstanceDao.updateById(update);
-        StorageInstanceCache.evictAfterCommit(storageInstanceCache, requireOrgId(), instanceId);
+        update.setOrgId(requireOrgId());
+        if (cloudStorageInstanceDao.updateOwned(update) != 1) {
+            throw new IllegalArgumentException("cloud storage instance not found");
+        }
+        cloudStorageInstanceDao.advanceCatalog(requireOrgId());
     }
 
+    /**
+     * 将提交参数合并为待保存的实例。
+     *
+     * @param data 业务数据
+     * @param stored 已保存记录
+     * @return 待保存的实例
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private CloudStorageInstanceDO buildForSave(CloudStorageInstanceSaveDTO data, CloudStorageInstanceVO stored) {
         CloudStorageInstanceDO instanceDO = new CloudStorageInstanceDO();
         instanceDO.setInstanceName(data.getInstanceName());
@@ -164,7 +199,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setDomain(data.getDomain());
         instanceDO.setPathStyleAccess(data.getPathStyleAccess() == null ? 0 : data.getPathStyleAccess());
         instanceDO.setPublicRead(data.getPublicRead() == null ? 0 : data.getPublicRead());
-        instanceDO.setExtraJson(data.getExtraJson());
+        instanceDO.setExtraJson(StringUtil.isBlank(data.getExtraJson()) ? null : data.getExtraJson());
         instanceDO.setEnabled(data.getEnabled() == null ? ENABLED : data.getEnabled());
         instanceDO.setRemark(data.getRemark());
         if (instanceDO.getSecretKey() != null && instanceDO.getSecretKey().length() > 512) {
@@ -173,25 +208,47 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         return instanceDO;
     }
 
+    /**
+     * 查询实例并拒绝未知标识。
+     *
+     * @param instanceId 实例标识
+     * @return 目标实例
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private CloudStorageInstanceVO requireById(String instanceId) {
         String orgId = requireOrgId();
-        CloudStorageInstanceVO instanceVO = storageInstanceCache.read(orgId, instanceId, () -> {
-            CloudStorageInstanceVO loaded = cloudStorageInstanceDao.selectById(instanceId);
-            return loaded == null ? null : sanitize(loaded);
-        });
+        CloudStorageInstanceVO instanceVO = storageInstanceCache.read(orgId, instanceId,
+                cloudStorageInstanceDao.catalogVersion(orgId), () -> {
+                    CloudStorageInstanceVO loaded = cloudStorageInstanceDao.selectOwned(orgId, instanceId);
+                    return loaded == null ? null : sanitize(loaded);
+                });
         if (instanceVO == null || !orgId.equals(instanceVO.getOrgId())) {
             throw new IllegalArgumentException("cloud storage instance not found");
         }
-        return instanceVO;
+        return StorageInstanceCache.copy(instanceVO);
     }
 
+    /**
+     * 移除实例信息中的敏感值。
+     *
+     * @param instance 存储实例
+     * @return 脱敏后的实例
+     */
     private CloudStorageInstanceVO sanitize(CloudStorageInstanceVO instance) {
         instance.setSecretKeyMasked(StringUtil.isBlank(instance.getSecretKey()) ? null : "******");
         instance.setSecretKey(null);
         instance.setAccessKey(null);
+        instance.setExtraJson(null);
         return instance;
     }
 
+    /**
+     * 检查实例保存请求的必需字段。
+     *
+     * @param data 业务数据
+     * @param update 更新标记
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void validateSaveRequest(CloudStorageInstanceSaveDTO data, boolean update) {
         if (data == null) {
             throw new IllegalArgumentException("request data is empty");
@@ -216,6 +273,12 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         }
     }
 
+    /**
+     * 清理存储实例对外展示的信息。
+     *
+     * @param records 记录集合
+     * @return 脱敏后的实例列表
+     */
     private List<CloudStorageInstanceVO> sanitize(List<CloudStorageInstanceVO> records) {
         List<CloudStorageInstanceVO> result = new ArrayList<CloudStorageInstanceVO>();
         for (CloudStorageInstanceVO instanceVo : records) {

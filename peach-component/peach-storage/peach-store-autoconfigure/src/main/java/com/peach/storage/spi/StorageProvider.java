@@ -48,7 +48,7 @@ import java.util.List;
 import java.util.Set;
 /**
  * 存储提供者。
- * <p>该接口定义统一的对象存储访问能力，并提供部分通用默认实现。</p>
+ * 该接口定义统一的对象存储访问能力，并提供部分通用默认实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -328,11 +328,7 @@ public interface StorageProvider extends AutoCloseable {
         return Set.of();
     }
 
-    /**
-     * 关闭 provider 持有的底层资源。
-     *
-     * @throws Exception 关闭资源失败时抛出
-     */
+    // 关闭 provider 持有的底层资源。
     @Override
     default void close() throws Exception {
     }
@@ -594,6 +590,12 @@ public interface StorageProvider extends AutoCloseable {
     }
 
 
+    /**
+     * 确定列举对象时使用的目录分隔符。
+     *
+     * @param request 请求参数
+     * @return 列举目录时的分隔符
+     */
     default String resolveDelimiter(ListObjectsRequest request) {
         if (StringUtils.isNotBlank(request.getDelimiter())) {
             return request.getDelimiter();
@@ -601,6 +603,13 @@ public interface StorageProvider extends AutoCloseable {
         return request.isRecursive() ? null : "/";
     }
 
+    /**
+     * 将供应商调用异常转换为存储层异常。
+     *
+     * @param message 消息内容
+     * @param ex 原始异常
+     * @return 转换后的存储异常
+     */
     default StorageException toStorageException(String message, Exception ex) {
         String text = ex.getMessage();
         if (text != null) {
@@ -617,6 +626,13 @@ public interface StorageProvider extends AutoCloseable {
         return new StorageException(StorageResultCode.STORAGE_ERROR, message, ex);
     }
 
+    /**
+     * 在常规列举不可用时构建回退列表。
+     *
+     * @param config 运行配置
+     * @param client 客户端实例
+     * @return 回退列举结果
+     */
     default ListObjectsResult fallbackList(StorageProperties.StorageProvider config, AmazonS3 client) {
         try {
             ObjectListing listing = client.listObjects(config.getBucketName(), config.getPrefix());

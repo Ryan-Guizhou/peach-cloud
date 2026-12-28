@@ -30,6 +30,13 @@ public class PresignedUrlRequest extends StorageObjectRequest {
         return expireSeconds;
     }
 
+    /**
+     * 分步收集 PresignedUrlRequest 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder extends StorageObjectRequest.Builder<Builder> {
 
         private long expireSeconds = 3600L;

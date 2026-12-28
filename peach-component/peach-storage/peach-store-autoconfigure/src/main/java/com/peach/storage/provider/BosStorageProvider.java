@@ -52,8 +52,8 @@ import java.util.Optional;
 import java.util.Set;
 /**
  * Bos存储提供者。
- * <p>该实现使用百度云官方 {@code bce-java-sdk}，不经过通用 S3 协议适配。
- * 配置中必须提供 endpoint、accessKey、secretKey 和 bucketName。</p>
+ * 该实现使用百度云官方 {@code bce-java-sdk}，不经过通用 S3 协议适配。
+ * 配置中必须提供 endpoint、accessKey、secretKey 和 bucketName。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -66,6 +66,11 @@ public class BosStorageProvider implements StorageProvider {
     private final String domain;
     private final boolean publicRead;
 
+    /**
+     * 初始化百度对象存储适配器。
+     *
+     * @param config 运行配置
+     */
     public BosStorageProvider(StorageProperties.StorageProvider config) {
         this.config = config;
         this.client = createClient(config);
@@ -316,6 +321,12 @@ public class BosStorageProvider implements StorageProvider {
         client.shutdown();
     }
 
+    /**
+     * 按连接配置创建 BOS 客户端。
+     *
+     * @param config 运行配置
+     * @return 存储客户端
+     */
     private BosClient createClient(StorageProperties.StorageProvider config) {
         BosClientConfiguration clientConfiguration = new BosClientConfiguration();
         clientConfiguration.setCredentials(new DefaultBceCredentials(config.getAccessKey(), config.getSecretKey()));
@@ -324,6 +335,12 @@ public class BosStorageProvider implements StorageProvider {
         return new BosClient(clientConfiguration);
     }
 
+    /**
+     * 整理 BOS 对象元信息。
+     *
+     * @param request 请求参数
+     * @return 上传对象元信息
+     */
     private ObjectMetadata buildMetadata(UploadObjectRequest request) throws IOException {
         ObjectMetadata metadata = new ObjectMetadata();
         long length = request.getContent().length();
@@ -339,6 +356,12 @@ public class BosStorageProvider implements StorageProvider {
         return metadata;
     }
 
+    /**
+     * 转换 BOS 请求中的元信息。
+     *
+     * @param request 请求参数
+     * @return 存储元信息
+     */
     private ObjectMetadata buildMetadata(InitiateMultipartUploadRequest request) {
         ObjectMetadata metadata = new ObjectMetadata();
         Optional.ofNullable(request.getContentType())
@@ -349,6 +372,12 @@ public class BosStorageProvider implements StorageProvider {
         return metadata;
     }
 
+    /**
+     * 将分片凭据转换为 BOS 合并清单。
+     *
+     * @param parts 分片清单
+     * @return 合并所需分片标签
+     */
     private List<PartETag> buildPartETags(List<Part> parts) {
         return Optional.ofNullable(parts)
                 .orElse(List.of())

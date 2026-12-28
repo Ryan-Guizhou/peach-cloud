@@ -5,7 +5,7 @@ import com.peach.exception.StorageException;
 
 /**
  * StorageTransferRequest相关类。
- * <p>用于拷贝、移动这类同时依赖源路径和目标路径的操作。</p>
+ * 用于拷贝、移动这类同时依赖源路径和目标路径的操作。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -43,6 +43,11 @@ public class StorageTransferRequest {
      */
     private final boolean overwrite;
 
+    /**
+     * 保存传输的源和目标位置。
+     *
+     * @param builder 构造参数
+     */
     protected StorageTransferRequest(Builder<?> builder) {
         this.sourceBucketName = builder.sourceBucketName;
         this.sourceObjectKey = builder.sourceObjectKey;
@@ -80,6 +85,13 @@ public class StorageTransferRequest {
         return new Builder<>();
     }
 
+    /**
+     * 分步收集 StorageTransferRequest 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder<T extends Builder<T>> {
 
         private String sourceBucketName;
@@ -119,6 +131,11 @@ public class StorageTransferRequest {
             return self();
         }
 
+        /**
+         * 检查传输的源与目标是否有效。
+         *
+         * @throws StorageException 存储访问失败
+         */
         protected void validate() {
             if (sourceObjectKey == null || sourceObjectKey.isBlank()) {
                 throw new StorageException(StorageResultCode.BAD_REQUEST, "Source object key must not be blank");
@@ -132,6 +149,13 @@ public class StorageTransferRequest {
             }
         }
 
+        /**
+         * 判断传输两端是否位于同一桶。
+         *
+         * @param sourceBucketName 源桶名
+         * @param targetBucketName 目标桶名
+         * @return 是否使用同一存储桶
+         */
         private boolean sameBucket(String sourceBucketName, String targetBucketName) {
             String source = sourceBucketName == null ? null : sourceBucketName.trim();
             String target = targetBucketName == null ? null : targetBucketName.trim();

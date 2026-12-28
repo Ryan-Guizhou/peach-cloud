@@ -60,8 +60,8 @@ import java.util.Set;
 
 /**
  * Oss存储提供者。
- * <p>该实现使用阿里云官方 {@code aliyun-sdk-oss}，不通过通用 S3 协议适配。
- * 配置中必须提供 endpoint、accessKey、secretKey 和 bucketName。</p>
+ * 该实现使用阿里云官方 {@code aliyun-sdk-oss}，不通过通用 S3 协议适配。
+ * 配置中必须提供 endpoint、accessKey、secretKey 和 bucketName。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -77,6 +77,11 @@ public class OssStorageProvider implements StorageProvider {
 
     private final boolean publicRead;
 
+    /**
+     * 初始化阿里云存储适配器。
+     *
+     * @param config 运行配置
+     */
     public OssStorageProvider(StorageProperties.StorageProvider config) {
         this.config = config;
         this.client = new OSSClientBuilder().build(config.getEndpoint(), config.getAccessKey(), config.getSecretKey());

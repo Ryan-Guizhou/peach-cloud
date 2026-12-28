@@ -31,6 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StorageTemplateTest {
 
+    /**
+     * 验证按名称路由元信息与列表请求。
+     */
     @Test
     void shouldRouteHeadAndListToNamedProvider() {
         TrackingProvider primary = new TrackingProvider("primary");
@@ -49,6 +52,9 @@ class StorageTemplateTest {
         assertEquals("docs/a.txt", archive.lastHeadObjectKey);
     }
 
+    /**
+     * 验证拒绝不存在的存储实例。
+     */
     @Test
     void shouldRejectUnknownProvider() {
         TrackingProvider primary = new TrackingProvider("primary");

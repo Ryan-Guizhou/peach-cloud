@@ -21,7 +21,7 @@ import java.util.List;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 @Service
 @RequiredArgsConstructor
@@ -101,12 +101,25 @@ public class BrowserUploadExample {
                 .uploadId(session.getUploadId()).build());
     }
 
+    /**
+     * 校验存储实现支持直传所需能力。
+     *
+     * @param provider 服务提供者
+     * @param capability 所需能力
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void requireCapability(String provider, StorageCapability capability) {
         if (!storage.provider(provider).supports(capability)) {
             throw new IllegalArgumentException("Configured provider does not support the requested upload capability");
         }
     }
 
+    /**
+     * 检查浏览器上传的目标键。
+     *
+     * @param key 业务键
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void requireKey(String key) {
         if (key == null || !key.startsWith("quickstart/") || key.contains("..")) {
             throw new IllegalArgumentException("Quickstart upload key must stay under quickstart/");

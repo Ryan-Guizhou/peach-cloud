@@ -11,8 +11,8 @@ import java.util.List;
 /**
  * 可重复打开的本地文件上传内容。
  *
- * <p>每次读取返回独立文件流；上传完成后调用 {@link #close()} 会兜底关闭
- * 所有读取期间创建的流，避免重试覆盖上一条流引用。</p>
+ * 每次读取返回独立文件流；上传完成后调用 {@link #close()} 会兜底关闭
+ * 所有读取期间创建的流，避免重试覆盖上一条流引用。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,6 +29,11 @@ public class FileContent implements UploadContent {
 
     private boolean closed;
 
+    /**
+     * 记录上传源文件和读取所需信息。
+     *
+     * @param file 源文件
+     */
     public FileContent(File file) throws FileNotFoundException {
         if (file == null || !file.exists() || !file.isFile()) {
             throw new FileNotFoundException("File not found: " + file);

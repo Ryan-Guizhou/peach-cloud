@@ -22,6 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class PeachStorageAutoConfigurationTest {
 
+    /**
+     * 验证存储默认组件可自动装配。
+     */
     @Test
     void shouldAutoConfigureStorageBeans() throws Exception {
         Path root = Files.createTempDirectory("peach-storage-test");
@@ -40,6 +43,9 @@ class PeachStorageAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证缺少默认实例时启动失败。
+     */
     @Test
     void shouldFailFastWhenPrimaryMissing() {
         new ApplicationContextRunner()
@@ -56,6 +62,9 @@ class PeachStorageAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证本地存储缺少根目录时启动失败。
+     */
     @Test
     void shouldFailFastWhenLocalProviderMissingRootPath() {
         new ApplicationContextRunner()

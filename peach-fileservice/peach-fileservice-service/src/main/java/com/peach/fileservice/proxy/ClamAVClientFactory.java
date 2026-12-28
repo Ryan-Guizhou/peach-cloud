@@ -6,12 +6,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * ClamAVClient工厂。
- * <p>负责创建 ClamAV 病毒扫描客户端实例。
- * 通过配置注入 ClamAV 服务连接参数，提供统一的客户端创建入口。</p>
+ * 负责创建 ClamAV 病毒扫描客户端实例。
+ * 通过配置注入 ClamAV 服务连接参数，提供统一的客户端创建入口。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Component
 public class ClamAVClientFactory {

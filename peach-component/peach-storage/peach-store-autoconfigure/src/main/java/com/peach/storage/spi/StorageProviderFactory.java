@@ -5,7 +5,7 @@ import com.peach.enums.StorageType;
 
 /**
  * 存储Provider工厂。
- * <p>负责 provider 类型绑定、配置校验和实例创建。</p>
+ * 负责 provider 类型绑定、配置校验和实例创建。
  *
  * @Author Mr Shu
  * @Version 1.0.0

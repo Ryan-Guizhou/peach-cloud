@@ -15,15 +15,15 @@ import java.io.Serializable;
 
 /**
  * 文件物理对象实体。
- * <p>映射表 {@code PEACH_FILE_OBJECT}，表示文件在对象存储中的物理实体。
+ * 映射表 {@code PEACH_FILE_OBJECT}，表示文件在对象存储中的物理实体。
  * 记录文件的 SHA-256/MD5 摘要、大小、存储提供方与桶信息、对象Key、
  * 原始文件名、MIME类型、扩展名等元数据，并通过引用计数（refCount）
  * 支持多对一的文件去重与秒传场景。同时维护存储状态、上传时间、
- * 最后访问时间以及逻辑删除标记，用于文件生命周期管理。</p>
+ * 最后访问时间以及逻辑删除标记，用于文件生命周期管理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Data
 @Entity

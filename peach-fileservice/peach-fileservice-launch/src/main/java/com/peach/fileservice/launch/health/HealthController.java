@@ -17,7 +17,7 @@ import java.util.Map;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2025-11-25 17:47
+ * @CreateTime 2025/11/25 17:47
  */
 @Slf4j
 @RestController
@@ -25,6 +25,11 @@ import java.util.Map;
 @Tag(name = "HealthController", description = "健康检查")
 public class HealthController {
 
+    /**
+     * 响应文件服务健康探测。
+     *
+     * @return 健康探测响应
+     */
     @GetMapping("/health")
     @Operation(summary = "文件服务监控健康检查")
     public Response health() {

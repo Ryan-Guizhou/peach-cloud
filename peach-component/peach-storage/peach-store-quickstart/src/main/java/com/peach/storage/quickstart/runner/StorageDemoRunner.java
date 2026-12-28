@@ -28,11 +28,17 @@ import java.nio.charset.StandardCharsets;
 @ConditionalOnProperty(prefix = "quickstart.store.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class StorageDemoRunner implements ApplicationRunner {
 
+    /** 读写往返测试的对象键。 */
     static final String PUT_GET_KEY = "quickstart/demo/put-get.txt";
+    /** 元信息查询测试的对象键。 */
     static final String HEAD_KEY = "quickstart/demo/head.txt";
+    /** 删除测试独占的对象键。 */
     static final String DELETE_KEY = "quickstart/demo/delete.txt";
+    /** 读写一致性断言使用的原始内容。 */
     static final String PUT_GET_PAYLOAD = "peach-store-put-get";
+    /** 查询元信息前写入的内容。 */
     static final String HEAD_PAYLOAD = "peach-store-head";
+    /** 验证删除前写入的内容。 */
     static final String DELETE_PAYLOAD = "peach-store-delete";
 
     private final UploadDownloadExample uploadDownloadExample;
@@ -44,6 +50,18 @@ public class StorageDemoRunner implements ApplicationRunner {
     private final String provider;
     private final String objectKey;
 
+    /**
+     * 装配存储演示场景。
+     *
+     * @param uploadDownloadExample 读写示例
+     * @param headObjectExample 元信息示例
+     * @param deleteObjectExample 删除示例
+     * @param workflows 工作流示例
+     * @param management 管理示例
+     * @param scenario 演示场景
+     * @param provider 服务提供者
+     * @param objectKey 对象键
+     */
     public StorageDemoRunner(UploadDownloadExample uploadDownloadExample, HeadObjectExample headObjectExample,
                              DeleteObjectExample deleteObjectExample, StorageWorkflowExample workflows,
                              StorageManagementExample management,
@@ -79,6 +97,11 @@ public class StorageDemoRunner implements ApplicationRunner {
         log.info("Storage scenario completed, scenario={}", scenario);
     }
 
+    /**
+     * 演示写入后读取同一对象。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runPutThenGet() {
         log.info("=== StorageTemplate upload/download demo ===");
         String downloaded = uploadDownloadExample.putThenGet(PUT_GET_KEY, PUT_GET_PAYLOAD);
@@ -88,6 +111,11 @@ public class StorageDemoRunner implements ApplicationRunner {
         log.info("putThenGet demo ok, objectKey={}", PUT_GET_KEY);
     }
 
+    /**
+     * 演示读取已上传对象的元信息。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runHead() {
         log.info("=== StorageTemplate head demo ===");
         ObjectInfo info = headObjectExample.uploadThenHead(HEAD_KEY, HEAD_PAYLOAD);
@@ -98,6 +126,11 @@ public class StorageDemoRunner implements ApplicationRunner {
         log.info("head demo ok, objectKey={}, size={}", HEAD_KEY, info.getSize());
     }
 
+    /**
+     * 演示删除并确认对象消失。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runDelete() {
         log.info("=== StorageTemplate delete demo ===");
         DeleteResult deleted = deleteObjectExample.uploadThenDelete(DELETE_KEY, DELETE_PAYLOAD);

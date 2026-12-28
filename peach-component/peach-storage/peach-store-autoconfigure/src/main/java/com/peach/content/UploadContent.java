@@ -10,8 +10,8 @@ import java.nio.file.Path;
 
 /**
  * 上传内容。
- * <p>该接口屏蔽上传数据来源，provider 只关心 {@link #read()} 返回的输入流和
- * {@link #length()} 返回的内容长度。调用方使用完成后应关闭该对象，以释放文件或流资源。</p>
+ * 该接口屏蔽上传数据来源，provider 只关心 {@link #read()} 返回的输入流和
+ * {@link #length()} 返回的内容长度。调用方使用完成后应关闭该对象，以释放文件或流资源。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -37,11 +37,7 @@ public interface UploadContent extends AutoCloseable {
         return -1L;
     }
 
-    /**
-     * 关闭上传内容持有的资源。
-     *
-     * @throws IOException 关闭资源失败时抛出
-     */
+    // 关闭上传内容持有的资源。
     @Override
     default void close() throws IOException {
         // Default implementation has no resources to close.

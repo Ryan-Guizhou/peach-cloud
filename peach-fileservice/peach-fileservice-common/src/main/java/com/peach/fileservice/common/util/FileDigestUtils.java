@@ -9,7 +9,7 @@ import java.security.MessageDigest;
 
 /**
  * 文件Digest工具类。
- * <p>只处理输入流和摘要，不负责文件落盘、对象存储或日志输出。</p>
+ * 只处理输入流和摘要，不负责文件落盘、对象存储或日志输出。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -60,6 +60,12 @@ public final class FileDigestUtils {
         }
     }
 
+    /**
+     * 将文件摘要编码为十六进制文本。
+     *
+     * @param bytes 原始字节
+     * @return 十六进制摘要
+     */
     private static String toHex(byte[] bytes) {
         StringBuilder builder = new StringBuilder(bytes.length * 2);
         for (byte value : bytes) {

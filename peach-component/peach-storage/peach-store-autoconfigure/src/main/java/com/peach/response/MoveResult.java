@@ -39,6 +39,16 @@ public class MoveResult {
      */
     private final boolean moved;
 
+    /**
+     * 保存对象移动结果。
+     *
+     * @param providerName 存储实例名称
+     * @param sourceBucketName 源桶名
+     * @param sourceObjectKey 源对象键
+     * @param targetBucketName 目标桶名
+     * @param targetObjectKey 目标对象键
+     * @param moved 移动结果
+     */
     public MoveResult(String providerName, String sourceBucketName, String sourceObjectKey,
                       String targetBucketName, String targetObjectKey, boolean moved) {
         this.providerName = providerName;

@@ -39,6 +39,16 @@ public class CompleteMultipartUploadResult {
      */
     private final String location;
 
+    /**
+     * 保存合并分片后的对象信息。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKey 对象键
+     * @param uploadId 上传会话标识
+     * @param eTag 实体标签
+     * @param location 资源位置
+     */
     public CompleteMultipartUploadResult(String providerName, String bucketName, String objectKey,
                                          String uploadId, String eTag, String location) {
         this.providerName = providerName;

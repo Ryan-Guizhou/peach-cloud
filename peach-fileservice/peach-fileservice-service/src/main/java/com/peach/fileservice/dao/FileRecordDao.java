@@ -11,12 +11,12 @@ import java.util.List;
 
 /**
  * 文件记录数据访问。
- * <p>提供文件记录的数据库操作，包括查询、逻辑删除、恢复、清理等功能。
- * 支持文件的完整生命周期管理。</p>
+ * 提供文件记录的数据库操作，包括查询、逻辑删除、恢复、清理等功能。
+ * 支持文件的完整生命周期管理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @MybatisDao
 public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
@@ -40,7 +40,7 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
     /**
      * 统计指定文件对象的活跃引用数量
      *
-     * <p>用于判断文件对象是否仍被使用，决定是否物理删除存储对象。</p>
+     * 用于判断文件对象是否仍被使用，决定是否物理删除存储对象。
      *
      * @param orgId 机构ID
      * @param objectId 文件对象ID
@@ -51,8 +51,8 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
     /**
      * 逻辑删除文件记录
      *
-     * <p>将文件标记为已删除状态，设置过期删除时间，
-     * 在保留期内可通过恢复操作还原。</p>
+     * 将文件标记为已删除状态，设置过期删除时间，
+     * 在保留期内可通过恢复操作还原。
      *
      * @param fileId 文件ID
      * @param fileStatus 文件状态（设置为 DELETED）
@@ -61,9 +61,9 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
      * @param isDelete 删除标记（1-已删除）
      * @param modifyTime 修改时间
      * @param modifier 修改人
+     * @return 状态变更的记录数，零表示没有匹配原状态的记录
      */
-    void logicalDelete(@Param("fileId") String fileId, @Param("fileStatus") String fileStatus,
-
+    int logicalDelete(@Param("fileId") String fileId, @Param("fileStatus") String fileStatus,
                        @Param("deleteTime") String deleteTime, @Param("expireDeleteTime") String expireDeleteTime,
                        @Param("isDelete") Integer isDelete, @Param("modifyTime") String modifyTime,
                        @Param("modifier") String modifier);
@@ -71,23 +71,23 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
     /**
      * 根据文件ID恢复已删除的文件
      *
-     * <p>将逻辑删除的文件恢复为正常状态，仅在保留期内有效。</p>
+     * 将逻辑删除的文件恢复为正常状态，仅在保留期内有效。
      *
      * @param fileId 文件ID
      * @param fileStatus 文件状态（恢复为 ACTIVE）
      * @param isDelete 删除标记（0-未删除）
      * @param modifyTime 修改时间
      * @param modifier 修改人
+     * @return 状态变更的记录数，零表示没有匹配原状态的记录
      */
-    void restoreByFileId(@Param("fileId") String fileId, @Param("fileStatus") String fileStatus,
-
+    int restoreByFileId(@Param("fileId") String fileId, @Param("fileStatus") String fileStatus,
                          @Param("isDelete") Integer isDelete, @Param("modifyTime") String modifyTime,
                          @Param("modifier") String modifier);
 
     /**
      * 查询过期的已删除文件记录
      *
-     * <p>用于定时任务物理删除超过保留期的文件记录，释放存储空间。</p>
+     * 用于定时任务物理删除超过保留期的文件记录，释放存储空间。
      *
      * @param nowTime 当前时间，用于判断是否超过过期删除时间
      * @return 过期的已删除文件记录列表

@@ -5,7 +5,7 @@ import java.util.Objects;
 
 /**
  * 存储Validation支持类。
- * <p>用于复用各类 provider 在启动阶段的配置完整性校验与依赖存在性校验。</p>
+ * 用于复用各类 provider 在启动阶段的配置完整性校验与依赖存在性校验。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -13,7 +13,8 @@ import java.util.Objects;
  */
 public final class StorageValidationSupport {
 
-    private static final String UNKNOWN_PROVIDER_LABEL = "unkonw";
+    /** 配置未指定存储类型时的诊断标签。 */
+    private static final String UNKNOWN_PROVIDER_LABEL = "unknown";
 
 
     private StorageValidationSupport() {
@@ -25,6 +26,13 @@ public final class StorageValidationSupport {
                 Objects.isNull(config.getType()) ? UNKNOWN_PROVIDER_LABEL : config.getType().name());
     }
 
+    /**
+     * 检查对象存储连接所需的配置。
+     *
+     * @param name 配置名称
+     * @param config 运行配置
+     * @param regionRequired 区域是否必填
+     */
     public static void requireObjectStorageConfig(String name, StorageProperties.StorageProvider config,
                                                   boolean regionRequired) {
         String type = Objects.isNull(config.getType()) ? UNKNOWN_PROVIDER_LABEL : config.getType().name();
@@ -37,13 +45,20 @@ public final class StorageValidationSupport {
         }
     }
 
+    /**
+     * 检查 SFTP 连接参数。
+     *
+     * @param name 配置名称
+     * @param config 运行配置
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     public static void requireSftpConfig(String name, StorageProperties.StorageProvider config) {
         String type = Objects.isNull(config.getType()) ? UNKNOWN_PROVIDER_LABEL : config.getType().name();
         requireText(name, config.getEndpoint(), "endpoint", type);
         requireText(name, config.getAccessKey(), "access-key", type);
         requireText(name, config.getRootPath(), "root-path", type);
         boolean hasPassword = hasText(config.getSecretKey());
-        boolean hasPrivateKey = Objects.isNull(config.getExtraProperties())
+        boolean hasPrivateKey = Objects.nonNull(config.getExtraProperties())
                 && hasText(config.getExtraProperties().get("privateKeyPath"));
         if (!hasPassword && !hasPrivateKey) {
             throw new IllegalStateException("Missing '" + "secret-key"

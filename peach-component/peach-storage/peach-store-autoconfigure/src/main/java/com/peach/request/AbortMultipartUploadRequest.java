@@ -22,24 +22,21 @@ public class AbortMultipartUploadRequest extends StorageObjectRequest {
         this.uploadId = builder.uploadId;
     }
 
-    /**
-     * 创建中止分片上传请求构造器。
-     *
-     * @return 构造器
-     */
     public static Builder builder() {
         return new Builder();
     }
 
-    /**
-     * 获取分片上传会话标识。
-     *
-     * @return 分片上传会话标识
-     */
     public String getUploadId() {
         return uploadId;
     }
 
+    /**
+     * 分步收集 AbortMultipartUploadRequest 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder extends StorageObjectRequest.Builder<Builder> {
 
         private String uploadId;

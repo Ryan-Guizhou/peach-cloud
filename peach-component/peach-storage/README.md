@@ -8,7 +8,7 @@ artifactId：`peach-storage`
 
 ## 模块定位
 
-`peach-storage` 提供统一存储入口，通过 `StorageTemplate` 屏蔽 LOCAL、NAS、SFTP、OSS、OBS、S3、MinIO、COS、BOS、Ceph 等 provider 差异。业务模块通过 `peach-store-starter` 接入，不直接调用厂商 SDK。
+`peach-storage` 提供统一存储入口，通过 `StorageTemplate` 屏蔽 LOCAL、OSS、OBS、S3、MinIO、COS、BOS、Ceph 等 provider 差异。业务模块通过 `peach-store-starter` 接入，不直接调用厂商 SDK。
 
 ## 子模块
 
@@ -99,7 +99,7 @@ storageTemplate.download("archive", downloadRequest);
 
 - `objectKey` 是业务对象 key，统一使用 `/`，不要传本地绝对路径、URL 或包含 `..` 的越界路径。
 - `copy`、`move`、`batchDelete` 不承诺分布式事务，调用方需要处理部分成功和补偿。
-- LOCAL/NAS/SFTP 的预签名 URL 是降级 URL，不等同于对象存储访问控制凭证。
+- LOCAL 的预签名 URL 是降级 URL。NAS 和 SFTP 仅有类型定义，当前模块未提供对应的独立 Provider 工厂。
 - 对象存储 provider 的前端直传、分片上传能力以 `StorageCapability` 和具体实现为准。
 - 密钥、签名 URL、前端直传 token 不允许完整写入日志。
 

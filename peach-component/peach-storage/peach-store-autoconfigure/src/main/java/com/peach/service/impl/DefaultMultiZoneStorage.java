@@ -36,8 +36,8 @@ import java.io.InputStream;
 
 /**
  * DefaultMultiZoneStorage相关类。
- * <p>该类只做业务入口委托，不直接引用任何云厂商 SDK 类型。所有云厂商差异均下沉到
- * {@link StorageProvider} 实现中。</p>
+ * 该类只做业务入口委托，不直接引用任何云厂商 SDK 类型。所有云厂商差异均下沉到
+ * {@link StorageProvider} 实现中。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -224,11 +224,6 @@ public class DefaultMultiZoneStorage implements MultiZoneStorage {
         return storageTemplate.abortMultipartUpload(providerName, request);
     }
 
-    /**
-     * 获取当前多存储服务使用的存储配置。
-     *
-     * @return 存储配置
-     */
     public StorageProperties getStorageProperties() {
         return storageProperties;
     }

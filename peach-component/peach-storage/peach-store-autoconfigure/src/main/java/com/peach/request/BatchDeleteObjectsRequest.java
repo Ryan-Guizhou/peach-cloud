@@ -8,7 +8,7 @@ import java.util.List;
 
 /**
  * BatchDeleteObjectsRequest相关类。
- * <p>当前用于删除同一 bucket 下的多个对象 key。</p>
+ * 当前用于删除同一 bucket 下的多个对象 key。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -31,17 +31,17 @@ public class BatchDeleteObjectsRequest {
      */
     private final boolean quiet;
 
+    /**
+     * 保存本批次待删除的对象。
+     *
+     * @param builder 构造参数
+     */
     private BatchDeleteObjectsRequest(Builder builder) {
         this.bucketName = builder.bucketName;
         this.objectKeys = List.copyOf(builder.objectKeys);
         this.quiet = builder.quiet;
     }
 
-    /**
-     * 获取目标 bucket 名称。
-     *
-     * @return bucket 名称
-     */
     public String getBucketName() { return bucketName; }
 
     /**
@@ -58,13 +58,15 @@ public class BatchDeleteObjectsRequest {
      */
     public boolean isQuiet() { return quiet; }
 
-    /**
-     * 创建批量删除请求构造器。
-     *
-     * @return 构造器
-     */
     public static Builder builder() { return new Builder(); }
 
+    /**
+     * 分步收集 BatchDeleteObjectsRequest 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder {
         private String bucketName;
         private List<String> objectKeys = new ArrayList<>();
@@ -80,6 +82,11 @@ public class BatchDeleteObjectsRequest {
             return new BatchDeleteObjectsRequest(this);
         }
 
+        /**
+         * 检查批量删除的目标集合。
+         *
+         * @throws StorageException 存储访问失败
+         */
         private void validate() {
             if (objectKeys == null || objectKeys.isEmpty()) {
                 throw new StorageException(StorageResultCode.BAD_REQUEST, "Object keys must not be empty");

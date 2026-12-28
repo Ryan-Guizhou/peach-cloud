@@ -143,8 +143,16 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return cloudStorageInstanceSupport.toProviderConfig(toInstanceDO(instanceVO));
     }
 
+    /**
+     * 要求目标实例存在且启用。
+     *
+     * @param instanceId 实例标识
+     * @return 已启用的实例
+     * @throws IllegalArgumentException 输入不满足操作要求
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private CloudStorageInstanceVO requireEnabledInstance(String instanceId) {
-        CloudStorageInstanceVO instanceVO = cloudStorageInstanceDao.selectById(instanceId);
+        CloudStorageInstanceVO instanceVO = cloudStorageInstanceDao.selectOwned(AuditContext.requireOrgId(), instanceId);
         if (instanceVO == null || !AuditContext.requireOrgId().equals(instanceVO.getOrgId())) {
             throw new IllegalArgumentException("cloud storage instance not found");
         }
@@ -154,6 +162,13 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return instanceVO;
     }
 
+    /**
+     * 将存储对象转换为浏览节点。
+     *
+     * @param item 当前条目
+     * @param directory 目录路径
+     * @return 对象节点
+     */
     private CloudStorageObjectNodeVO toNode(ObjectInfo item, Boolean directory) {
         CloudStorageObjectNodeVO nodeVO = new CloudStorageObjectNodeVO();
         nodeVO.setDirectory(directory);
@@ -168,6 +183,12 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return nodeVO;
     }
 
+    /**
+     * 构造目录展示节点。
+     *
+     * @param commonPrefix 共有前缀
+     * @return 目录节点
+     */
     private CloudStorageObjectNodeVO toDirectoryNode(String commonPrefix) {
         CloudStorageObjectNodeVO nodeVO = new CloudStorageObjectNodeVO();
         nodeVO.setDirectory(Boolean.TRUE);
@@ -178,6 +199,14 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return nodeVO;
     }
 
+    /**
+     * 根据当前目录生成上传对象键。
+     *
+     * @param targetPath 目标路径
+     * @param originalFilename 原始文件名
+     * @return 上传目标键
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private String buildTargetObjectKey(String targetPath, String originalFilename) {
         if (StringUtil.isBlank(originalFilename)) {
             throw new IllegalArgumentException("original file name is empty");
@@ -188,6 +217,12 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
         return targetPath + "/" + originalFilename;
     }
 
+    /**
+     * 从对象路径提取展示名称。
+     *
+     * @param path 路径
+     * @return 路径末级名称
+     */
     private String extractName(String path) {
         if (StringUtil.isBlank(path)) {
             return path;

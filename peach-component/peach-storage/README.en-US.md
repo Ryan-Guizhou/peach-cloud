@@ -4,7 +4,7 @@ English | [中文](README.md)
 
 ## Purpose
 
-`peach-storage` is a unified storage starter. It exposes `StorageTemplate` to hide differences between local files, NAS/SFTP, OSS, OBS, S3, MinIO, COS, BOS, Ceph, and other providers. It supports upload, download, delete, list, copy, move, presigned URLs, frontend direct upload, and multipart upload.
+`peach-storage` is a unified storage starter. It exposes `StorageTemplate` to hide differences between local files, OSS, OBS, S3, MinIO, COS, BOS, Ceph, and other providers. It supports upload, download, delete, list, copy, move, presigned URLs, frontend direct upload, and multipart upload.
 
 ## Submodules
 
@@ -83,7 +83,7 @@ Adding a provider requires at least:
 
 - `objectKey` is a business object key, not a local absolute path, and must not contain `..`.
 - `copy`, `move`, and `batchDelete` do not guarantee transaction semantics and may partially succeed.
-- LOCAL/NAS/SFTP presigned URLs are degraded URLs, not object-storage access-control credentials.
+- LOCAL presigned URLs use a fallback URL. NAS and SFTP have type definitions but no dedicated provider factories in this module.
 - Secrets, signed URLs, and frontend upload tokens must not be logged in full.
 - Large-file capabilities depend on the selected provider.
 

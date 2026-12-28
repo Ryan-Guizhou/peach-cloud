@@ -57,8 +57,8 @@ import java.util.Set;
 
 /**
  * Ceph存储提供者。
- * <p>该实现默认通过 S3 兼容协议访问 Ceph RGW，复用 AWS S3 SDK。
- * 配置中必须提供 endpoint、region、accessKey、secretKey 和 bucketName。</p>
+ * 该实现默认通过 S3 兼容协议访问 Ceph RGW，复用 AWS S3 SDK。
+ * 配置中必须提供 endpoint、region、accessKey、secretKey 和 bucketName。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -74,6 +74,11 @@ public class CephStorageProvider implements StorageProvider {
 
     private final boolean publicRead;
 
+    /**
+     * 初始化 Ceph 存储适配器。
+     *
+     * @param config 运行配置
+     */
     public CephStorageProvider(StorageProperties.StorageProvider config) {
         this.config = config;
         this.client = createClient(config);
@@ -357,6 +362,12 @@ public class CephStorageProvider implements StorageProvider {
                 .build();
     }
 
+    /**
+     * 整理 Ceph 对象元信息。
+     *
+     * @param request 请求参数
+     * @return 上传对象元信息
+     */
     private ObjectMetadata buildMetadata(UploadObjectRequest request) throws IOException {
         ObjectMetadata metadata = new ObjectMetadata();
         long length = request.getContent().length();
@@ -372,6 +383,12 @@ public class CephStorageProvider implements StorageProvider {
         return metadata;
     }
 
+    /**
+     * 转换 Ceph 请求中的元信息。
+     *
+     * @param request 请求参数
+     * @return 存储元信息
+     */
     private ObjectMetadata buildMetadata(InitiateMultipartUploadRequest request) {
         ObjectMetadata metadata = new ObjectMetadata();
         if (request.getContentType() != null && !request.getContentType().isBlank()) {
@@ -383,6 +400,12 @@ public class CephStorageProvider implements StorageProvider {
         return metadata;
     }
 
+    /**
+     * 将分片凭据转换为 Ceph 合并清单。
+     *
+     * @param parts 分片清单
+     * @return 合并所需分片标签
+     */
     private List<PartETag> buildPartETags(List<Part> parts) {
         List<PartETag> partETags = new ArrayList<>();
         for (Part part : parts) {

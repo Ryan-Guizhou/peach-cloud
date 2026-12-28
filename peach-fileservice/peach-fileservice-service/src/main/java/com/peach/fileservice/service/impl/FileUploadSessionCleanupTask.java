@@ -11,12 +11,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * 文件上传会话Cleanup任务。
- * <p>定期清理超时未完成的分片上传会话，释放临时资源，避免存储泄漏。
- * 清理频率通过 {@link FileDomainProperties#getUploadSessionCleanupCron()} 配置。</p>
+ * 定期清理超时未完成的分片上传会话，释放临时资源，避免存储泄漏。
+ * 清理频率通过 {@link FileDomainProperties#getUploadSessionCleanupCron()} 配置。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Slf4j
 @Component

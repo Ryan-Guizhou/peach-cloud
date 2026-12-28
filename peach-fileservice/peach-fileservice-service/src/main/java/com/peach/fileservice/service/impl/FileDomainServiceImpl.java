@@ -76,36 +76,38 @@ import java.util.Locale;
 
 /**
  * 文件Domain服务实现类。
- * <p>实现文件上传、下载、分片上传、文件管理等核心业务功能。
- * 主要特性包括：</p>
- * <ul>
- * <li><b>秒传检测</b>：基于 SHA-256 和文件大小检测文件是否已存在，实现秒传</li>
- * <li><b>分片上传</b>：支持大文件分片上传，提供预签名URL直传</li>
- * <li><b>逻辑删除</b>：文件删除采用逻辑删除，支持在保留期内恢复</li>
- * <li><b>定时清理</b>：定期物理删除过期文件和清理未完成会话</li>
- * <li><b>多存储支持</b>：支持多种云存储服务（MinIO、OSS、COS、OBS等）</li>
- * <li><b>对象复用</b>：相同内容的文件共享存储对象，节省存储空间</li>
- * </ul>
- * <p>核心业务流程：</p>
- * <ol>
- * <li>上传前校验（秒传检测）</li>
- * <li>文件上传（简单上传或分片上传）</li>
- * <li>创建文件记录和文件对象</li>
- * <li>文件下载（生成预签名URL）</li>
- * <li>文件管理（查询、删除、恢复）</li>
- * <li>定时清理（过期文件和会话）</li>
- * </ol>
+ * 实现文件上传、下载、分片上传、文件管理等核心业务功能。
+ * 主要特性包括：
+ *
+ * - 秒传检测：基于 SHA-256 和文件大小检测文件是否已存在，实现秒传
+ * - 分片上传：支持大文件分片上传，提供预签名URL直传
+ * - 逻辑删除：文件删除采用逻辑删除，支持在保留期内恢复
+ * - 定时清理：定期物理删除过期文件和清理未完成会话
+ * - 多存储支持：支持多种云存储服务（MinIO、OSS、COS、OBS等）
+ * - 对象复用：相同内容的文件共享存储对象，节省存储空间
+ *
+ * 核心业务流程：
+ *
+ * - 上传前校验（秒传检测）
+ * - 文件上传（简单上传或分片上传）
+ * - 创建文件记录和文件对象
+ * - 文件下载（生成预签名URL）
+ * - 文件管理（查询、删除、恢复）
+ * - 定时清理（过期文件和会话）
+ *
+ *
+ * @see IFileDomainService
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
- * @see IFileDomainService
+ * @CreateTime 2026/6/19 00:00
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileDomainServiceImpl implements IFileDomainService {
 
+    /** 文件时间字段的格式化规则。 */
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(DateUtil.TIME_PATTERN);
 
     private final FileObjectDao fileObjectDao;
@@ -416,7 +418,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     @Override
     public PageResult<FileRecordVO> pageList(FileQueryQO qo) {
-        fillCurrentOrg(qo);
+        qo.setOrgId(requireOrgId());
         PageInfo<FileRecordVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> fileRecordDao.selectByQO(qo));
         return new PageResult<>(pageInfo.getList(), pageInfo.getTotal());
@@ -432,8 +434,10 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
         String now = DateUtil.nowTime();
         String expireTime = format(LocalDateTime.now(ZoneId.systemDefault()).plusDays(fileDomainProperties.getRetentionDays()));
-        fileRecordDao.logicalDelete(fileId, FileDomainConstant.FileStatus.DELETED, now, expireTime,
-                FileDomainConstant.LogicDelete.YES, now, currentOperator());
+        if (fileRecordDao.logicalDelete(fileId, FileDomainConstant.FileStatus.DELETED, now, expireTime,
+                FileDomainConstant.LogicDelete.YES, now, currentOperator()) == 0) {
+            return;
+        }
         fileObjectDao.decreaseRefCount(recordVO.getObjectId(), 1, now, currentOperator());
         if (fileRecordDao.countActiveByObjectId(recordVO.getOrgId(), recordVO.getObjectId()) <= 0) {
             fileObjectDao.updateStorageStatus(recordVO.getObjectId(), FileDomainConstant.StorageStatus.DELETE_PENDING,
@@ -454,8 +458,10 @@ public class FileDomainServiceImpl implements IFileDomainService {
             throw new IllegalArgumentException("file restore expired");
         }
         String now = DateUtil.nowTime();
-        fileRecordDao.restoreByFileId(fileId, FileDomainConstant.FileStatus.ACTIVE,
-                FileDomainConstant.LogicDelete.NO, now, currentOperator());
+        if (fileRecordDao.restoreByFileId(fileId, FileDomainConstant.FileStatus.ACTIVE,
+                FileDomainConstant.LogicDelete.NO, now, currentOperator()) == 0) {
+            return;
+        }
         fileObjectDao.increaseRefCount(recordVO.getObjectId(), 1, now, currentOperator());
         fileObjectDao.updateStorageStatus(recordVO.getObjectId(), FileDomainConstant.StorageStatus.ACTIVE,
                 FileDomainConstant.LogicDelete.NO, now, currentOperator());
@@ -499,6 +505,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /**
+     * 复用已有存储对象创建文件记录。
+     *
+     * @param data 业务数据
+     * @param objectVO 存储对象信息
+     * @return 复用上传结果
+     */
     private FileUploadVO createRecordFromExistingObject(FileUploadCheckDTO data, FileObjectVO objectVO) {
         FileRecordDO recordDO = buildFileRecord(data, objectVO.getObjectId(), data.getFileSize());
         fileRecordDao.insert(recordDO);
@@ -512,6 +525,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return result;
     }
 
+    /**
+     * 根据上传会话登记文件记录。
+     *
+     * @param sessionVO 上传会话信息
+     * @param objectVO 存储对象信息
+     * @return 会话上传结果
+     */
     private FileUploadVO createRecordFromExistingSession(FileUploadSessionVO sessionVO, FileObjectVO objectVO) {
         FileRecordDO recordDO = buildFileRecord(sessionVO, objectVO.getObjectId(), sessionVO.getFileSize());
         recordDO.setFileId(sessionVO.getFileId());
@@ -526,6 +546,15 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return result;
     }
 
+    /**
+     * 构造底层存储对象数据。
+     *
+     * @param data 业务数据
+     * @param objectId 底层对象标识
+     * @param uploadResult 上传结果
+     * @param originFileName 原始名称
+     * @return 存储对象记录
+     */
     private FileObjectDO buildFileObject(FileUploadCheckDTO data, String objectId, UploadResult uploadResult,
                                          String originFileName) {
         FileObjectDO objectDO = new FileObjectDO();
@@ -548,6 +577,14 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return objectDO;
     }
 
+    /**
+     * 组装业务文件记录。
+     *
+     * @param data 业务数据
+     * @param objectId 底层对象标识
+     * @param fileSize 文件字节数
+     * @return 业务文件记录
+     */
     private FileRecordDO buildFileRecord(FileUploadCheckDTO data, String objectId, Long fileSize) {
         FileRecordDO recordDO = new FileRecordDO();
         recordDO.setFileId(UniqueIdFacade.nextId());
@@ -567,6 +604,14 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return recordDO;
     }
 
+    /**
+     * 根据上传信息填充文件记录。
+     *
+     * @param sessionVO 上传会话信息
+     * @param objectId 底层对象标识
+     * @param fileSize 文件字节数
+     * @return 待保存的文件记录
+     */
     private FileRecordDO buildFileRecord(FileUploadSessionVO sessionVO, String objectId, Long fileSize) {
         FileRecordDO recordDO = new FileRecordDO();
         recordDO.setFileId(UniqueIdFacade.nextId());
@@ -587,6 +632,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return recordDO;
     }
 
+    /**
+     * 校验文件检查参数。
+     *
+     * @param data 业务数据
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void validateCheckData(FileUploadCheckDTO data) {
         if (data == null) {
             throw new IllegalArgumentException("request data is empty");
@@ -626,6 +677,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /**
+     * 读取并核验当前机构的文件记录。
+     *
+     * @param fileId 文件标识
+     * @return 当前机构的记录
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private FileRecordVO requireRecord(String fileId) {
         FileRecordVO recordVO = selectByFileId(fileId);
         if (recordVO == null) {
@@ -634,6 +692,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return recordVO;
     }
 
+    /**
+     * 要求文件存在且可正常访问。
+     *
+     * @param fileId 文件标识
+     * @return 可访问的文件记录
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private FileRecordVO requireActiveRecord(String fileId) {
         FileRecordVO recordVO = requireRecord(fileId);
         if (FileDomainConstant.LogicDelete.YES.equals(recordVO.getIsDelete())
@@ -643,6 +708,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return recordVO;
     }
 
+    /**
+     * 读取并核验分片上传会话。
+     *
+     * @param sessionId 会话标识
+     * @return 目标会话
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private FileUploadSessionVO requireSession(String sessionId) {
         FileUploadSessionVO sessionVO = fileUploadSessionDao.selectById(sessionId);
         if (sessionVO == null || !requireOrgId().equals(sessionVO.getOrgId())
@@ -652,12 +724,24 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return sessionVO;
     }
 
+    /**
+     * 获取可继续上传的会话。
+     *
+     * @param sessionId 会话标识
+     * @return 有效上传会话
+     */
     private FileUploadSessionVO requireActiveSession(String sessionId) {
         FileUploadSessionVO sessionVO = requireSession(sessionId);
         ensureActiveSession(sessionVO);
         return sessionVO;
     }
 
+    /**
+     * 检查会话状态和有效期。
+     *
+     * @param sessionVO 上传会话信息
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void ensureActiveSession(FileUploadSessionVO sessionVO) {
         if (FileDomainConstant.SessionStatus.COMPLETED.equals(sessionVO.getSessionStatus())
                 || FileDomainConstant.LogicDelete.YES.equals(sessionVO.getIsDelete())
@@ -671,6 +755,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /**
+     * 向存储实例写入上传对象。
+     *
+     * @param providerName 存储实例名称
+     * @param request 请求参数
+     * @return 存储写入结果
+     */
     private UploadResult uploadObject(String providerName, UploadObjectRequest request) {
         if (StringUtil.isBlank(providerName)) {
             return multiZoneStorage.upload(request);
@@ -678,6 +769,14 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return multiZoneStorage.upload(providerName, request);
     }
 
+    /**
+     * 向存储端申请分片会话。
+     *
+     * @param providerName 存储实例名称
+     * @param objectKey 对象键
+     * @param contentType 媒体类型
+     * @return 会话初始化结果
+     */
     private InitiateMultipartUploadResult initiateMultipart(String providerName, String objectKey, String contentType) {
         InitiateMultipartUploadRequest request = InitiateMultipartUploadRequest.builder()
                 .objectKey(objectKey)
@@ -689,6 +788,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return multiZoneStorage.initiateMultipartUpload(providerName, request);
     }
 
+    /**
+     * 准备待提交的分片信息。
+     *
+     * @param sessionVO 上传会话信息
+     * @param partNumber 分片序号
+     * @return 分片上传结果
+     */
     private UploadPartResult preparePart(FileUploadSessionVO sessionVO, Integer partNumber) {
         UploadPartRequest request = UploadPartRequest.builder()
                 .bucketName(sessionVO.getBucketName())
@@ -703,6 +809,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return multiZoneStorage.prepareUploadPart(sessionVO.getStorageProvider(), request);
     }
 
+    /**
+     * 提交分片清单并完成合并。
+     *
+     * @param sessionVO 上传会话信息
+     * @param parts 分片清单
+     * @return 合并结果
+     */
     private CompleteMultipartUploadResult completeMultipart(FileUploadSessionVO sessionVO, List<FileMultipartCompletePartDTO> parts) {
         CompleteMultipartUploadRequest.Builder builder = CompleteMultipartUploadRequest.builder()
                 .bucketName(sessionVO.getBucketName())
@@ -718,6 +831,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return multiZoneStorage.completeMultipartUpload(sessionVO.getStorageProvider(), request);
     }
 
+    /**
+     * 比对文件内容与预期摘要。
+     *
+     * @param data 业务数据
+     * @param bytes 原始字节
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void verifyDigest(FileUploadCheckDTO data, byte[] bytes) {
         String sha256 = digest(FileDomainConstant.DIGEST_SHA256_ALGORITHM, bytes);
         if (!data.getSha256().equalsIgnoreCase(sha256)) {
@@ -731,6 +851,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /**
+     * 检查存储端上传结果与预期摘要。
+     *
+     * @param sessionVO 上传会话信息
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void verifyUploadedObjectDigest(FileUploadSessionVO sessionVO) {
         DownloadObjectRequest request = DownloadObjectRequest.builder()
                 .bucketName(sessionVO.getBucketName())
@@ -761,6 +887,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /**
+     * 从指定实例清理物理对象。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKey 对象键
+     */
     private void deletePhysicalObject(String providerName, String bucketName, String objectKey) {
         DeleteObjectRequest request = DeleteObjectRequest.builder()
                 .bucketName(bucketName)
@@ -773,6 +906,11 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /**
+     * 更新对象最近访问时间。
+     *
+     * @param objectId 底层对象标识
+     */
     private void touchObject(String objectId) {
         FileObjectDO update = new FileObjectDO();
         update.setObjectId(objectId);
@@ -782,6 +920,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
         fileObjectDao.updateById(update);
     }
 
+    /**
+     * 确定处理请求的存储提供者。
+     *
+     * @param providerName 存储实例名称
+     * @return 选用的存储实例
+     */
     private String resolveProvider(String providerName) {
         if (StringUtil.isNotBlank(providerName)) {
             return providerName;
@@ -792,6 +936,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return null;
     }
 
+    /**
+     * 解析文件媒体类型及默认值。
+     *
+     * @param preferred 优先选项
+     * @param fallback 回退值
+     * @return 有效媒体类型
+     */
     private String resolveContentType(String preferred, String fallback) {
         if (StringUtil.isNotBlank(preferred)) {
             return preferred;
@@ -802,6 +953,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return FileDomainConstant.DEFAULT_CONTENT_TYPE;
     }
 
+    /**
+     * 按业务范围和日期生成对象键。
+     *
+     * @param bizType 业务类型
+     * @param fileName 文件名称
+     * @return 文件对象键
+     */
     private String buildObjectKey(String bizType, String fileName) {
         String ext = extractExtension(fileName);
         String datePart = LocalDate.now(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(FileDomainConstant.OBJECT_KEY_DATE_PATTERN));
@@ -821,6 +979,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return source.replaceAll(FileDomainConstant.BIZ_TYPE_ALLOWED_PATTERN, "_");
     }
 
+    /**
+     * 提取原始文件名后缀。
+     *
+     * @param fileName 文件名称
+     * @return 文件后缀
+     */
     private String extractExtension(String fileName) {
         if (StringUtil.isBlank(fileName) || !fileName.contains(".")) {
             return null;
@@ -828,6 +992,13 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return fileName.substring(fileName.lastIndexOf('.') + 1);
     }
 
+    /**
+     * 读取文件内容供后续校验。
+     *
+     * @param file 源文件
+     * @return 文件字节
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private byte[] readFileBytes(MultipartFile file) {
         try {
             return file.getInputStream().readAllBytes();
@@ -836,6 +1007,14 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /**
+     * 按指定算法计算文件指纹。
+     *
+     * @param algorithm 算法名称
+     * @param bytes 原始字节
+     * @return 文件摘要
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private String digest(String algorithm, byte[] bytes) {
         try {
             MessageDigest messageDigest = MessageDigest.getInstance(algorithm);
@@ -846,6 +1025,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
+    /**
+     * 将摘要字节转为十六进制文本。
+     *
+     * @param bytes 原始字节
+     * @return 十六进制表示
+     */
     private String toHex(byte[] bytes) {
         StringBuilder builder = new StringBuilder(bytes.length * 2);
         for (byte value : bytes) {
@@ -854,16 +1039,17 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return builder.toString();
     }
 
+    /**
+     * 取得文件操作的审计身份。
+     *
+     * @return 操作者标识
+     */
     private String currentOperator() {
         UserContext context = SecurityContextHolder.get();
         if (context == null || StringUtil.isBlank(context.getUserId())) {
             return FileDomainConstant.SYSTEM_OPERATOR;
         }
         return context.getUserId();
-    }
-
-    private void fillCurrentOrg(FileQueryQO qo) {
-        qo.setOrgId(requireOrgId());
     }
     private String requireOrgId() {
         return AuditContext.requireOrgId();
@@ -873,6 +1059,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
         return localDateTime.format(DATE_TIME_FORMATTER);
     }
 
+    /**
+     * 将时间格式化为文件记录使用的文本。
+     *
+     * @param instant 时间点
+     * @return 格式化时间
+     */
     private String format(Instant instant) {
         if (instant == null) {
             return null;

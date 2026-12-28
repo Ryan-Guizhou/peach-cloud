@@ -11,11 +11,18 @@ import org.springframework.web.multipart.MultipartFile;
  */
 final class UploadPolicy {
 
+    /** 上传策略允许的最大文件字节数。 */
     private static final long MAX_BYTES = 20L * 1024 * 1024;
 
     private UploadPolicy() {
     }
 
+    /**
+     * 检查上传内容是否符合文件策略。
+     *
+     * @param file 源文件
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     static void check(MultipartFile file) {
         if (file == null || file.isEmpty() || file.getSize() > MAX_BYTES) {
             throw new IllegalArgumentException("validation.file.size");
@@ -23,6 +30,12 @@ final class UploadPolicy {
         checkName(file.getOriginalFilename());
     }
 
+    /**
+     * 检查上传文件名是否可接受。
+     *
+     * @param name 配置名称
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     static void checkName(String name) {
         if (name != null && (name.length() > 255 || name.contains("/") || name.indexOf(92) >= 0
                 || name.equals(".") || name.equals("..") || name.chars().anyMatch(Character::isISOControl))) {

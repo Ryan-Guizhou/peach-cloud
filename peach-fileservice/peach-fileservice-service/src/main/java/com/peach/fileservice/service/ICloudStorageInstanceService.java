@@ -8,18 +8,17 @@ import java.util.List;
 
 /**
  * ICloud存储实例服务类。
- * <p>
+ *
  * 负责管理系统中的云存储实例信息，包括：
  * 云存储实例新增、修改、删除、启停用、连接测试以及实例查询等功能。
- * </p>
- * <p>
+ *
+ *
  * 云存储实例主要用于维护不同类型存储服务的连接配置，
  * 例如对象存储（OSS、OBS、COS、S3）、文件存储（NAS）等。
- * </p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/7/9
+ * @CreateTime 2026/7/9 00:00
  */
 public interface ICloudStorageInstanceService {
 

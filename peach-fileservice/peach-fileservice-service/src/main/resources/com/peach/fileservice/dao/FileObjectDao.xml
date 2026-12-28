@@ -2,99 +2,281 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.fileservice.dao.FileObjectDao">
     <sql id="allColumn">
-        OBJECT_ID,                                        HASH_SHA256,                                      ORG_ID,
-        HASH_MD5,                                            FILE_SIZE,                                        STORAGE_PROVIDER,                                 BUCKET_NAME,
-        OBJECT_KEY,                                       ORIGIN_FILE_NAME,                                 CONTENT_TYPE,                                     EXTENSION,
-        STORAGE_STATUS,                                   REF_COUNT,                                        UPLOAD_TIME,                                      LAST_ACCESS_TIME,
-        IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,
-        MODIFIER_ID
+        OBJECT_ID,                                        HASH_SHA256,                                      ORG_ID,                                           HASH_MD5,
+        FILE_SIZE,                                        STORAGE_PROVIDER,                                 BUCKET_NAME,                                      OBJECT_KEY,
+        ORIGIN_FILE_NAME,                                 CONTENT_TYPE,                                     EXTENSION,                                        STORAGE_STATUS,
+        REF_COUNT,                                        UPLOAD_TIME,                                      LAST_ACCESS_TIME,                                 IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID,                                       MODIFY_TIME,                                      MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
-        OBJECT_ID as objectId,                            HASH_SHA256 as hashSha256,                        ORG_ID as orgId,
-        HASH_MD5 as hashMd5,                                    FILE_SIZE as fileSize,                            STORAGE_PROVIDER as storageProvider,              BUCKET_NAME as bucketName,
-        OBJECT_KEY as objectKey,                          ORIGIN_FILE_NAME as originFileName,               CONTENT_TYPE as contentType,                      EXTENSION as extension,
-        STORAGE_STATUS as storageStatus,                  REF_COUNT as refCount,                            UPLOAD_TIME as uploadTime,                        LAST_ACCESS_TIME as lastAccessTime,
-        IS_DELETE as isDelete,                            CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,
-        MODIFIER_ID as modifierId
+        OBJECT_ID as objectId,                            HASH_SHA256 as hashSha256,                        ORG_ID as orgId,                                  HASH_MD5 as hashMd5,
+        FILE_SIZE as fileSize,                            STORAGE_PROVIDER as storageProvider,              BUCKET_NAME as bucketName,                        OBJECT_KEY as objectKey,
+        ORIGIN_FILE_NAME as originFileName,               CONTENT_TYPE as contentType,                      EXTENSION as extension,                           STORAGE_STATUS as storageStatus,
+        REF_COUNT as refCount,                            UPLOAD_TIME as uploadTime,                        LAST_ACCESS_TIME as lastAccessTime,               IS_DELETE as isDelete,
+        CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
-        #{objectId,jdbcType=VARCHAR},                     #{hashSha256,jdbcType=VARCHAR},                   #{orgId,jdbcType=VARCHAR},
-        #{hashMd5,jdbcType=VARCHAR},                         #{fileSize,jdbcType=BIGINT},                      #{storageProvider,jdbcType=VARCHAR},              #{bucketName,jdbcType=VARCHAR},
-        #{objectKey,jdbcType=VARCHAR},                    #{originFileName,jdbcType=VARCHAR},               #{contentType,jdbcType=VARCHAR},                  #{extension,jdbcType=VARCHAR},
-        #{storageStatus,jdbcType=VARCHAR},                #{refCount,jdbcType=INTEGER},                     #{uploadTime,jdbcType=VARCHAR},                   #{lastAccessTime,jdbcType=VARCHAR},
-        #{isDelete,jdbcType=INTEGER},                     #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},
-        #{modifierId,jdbcType=VARCHAR}
+        #{objectId,jdbcType=VARCHAR},                     #{hashSha256,jdbcType=VARCHAR},                   #{orgId,jdbcType=VARCHAR},                        #{hashMd5,jdbcType=VARCHAR},
+        #{fileSize,jdbcType=BIGINT},                      #{storageProvider,jdbcType=VARCHAR},              #{bucketName,jdbcType=VARCHAR},                   #{objectKey,jdbcType=VARCHAR},
+        #{originFileName,jdbcType=VARCHAR},               #{contentType,jdbcType=VARCHAR},                  #{extension,jdbcType=VARCHAR},                    #{storageStatus,jdbcType=VARCHAR},
+        #{refCount,jdbcType=INTEGER},                     #{uploadTime,jdbcType=VARCHAR},                   #{lastAccessTime,jdbcType=VARCHAR},               #{isDelete,jdbcType=INTEGER},
+        #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},                    #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
-        #{item.objectId,jdbcType=VARCHAR},                #{item.hashSha256,jdbcType=VARCHAR},              #{item.orgId,jdbcType=VARCHAR},
-        #{item.hashMd5,jdbcType=VARCHAR},                    #{item.fileSize,jdbcType=BIGINT},                 #{item.storageProvider,jdbcType=VARCHAR},         #{item.bucketName,jdbcType=VARCHAR},
-        #{item.objectKey,jdbcType=VARCHAR},               #{item.originFileName,jdbcType=VARCHAR},          #{item.contentType,jdbcType=VARCHAR},             #{item.extension,jdbcType=VARCHAR},
-        #{item.storageStatus,jdbcType=VARCHAR},           #{item.refCount,jdbcType=INTEGER},                #{item.uploadTime,jdbcType=VARCHAR},              #{item.lastAccessTime,jdbcType=VARCHAR},
-        #{item.isDelete,jdbcType=INTEGER},                #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},
-        #{item.modifierId,jdbcType=VARCHAR}
+        #{item.objectId,jdbcType=VARCHAR},                #{item.hashSha256,jdbcType=VARCHAR},              #{item.orgId,jdbcType=VARCHAR},                   #{item.hashMd5,jdbcType=VARCHAR},
+        #{item.fileSize,jdbcType=BIGINT},                 #{item.storageProvider,jdbcType=VARCHAR},         #{item.bucketName,jdbcType=VARCHAR},              #{item.objectKey,jdbcType=VARCHAR},
+        #{item.originFileName,jdbcType=VARCHAR},          #{item.contentType,jdbcType=VARCHAR},             #{item.extension,jdbcType=VARCHAR},               #{item.storageStatus,jdbcType=VARCHAR},
+        #{item.refCount,jdbcType=INTEGER},                #{item.uploadTime,jdbcType=VARCHAR},              #{item.lastAccessTime,jdbcType=VARCHAR},          #{item.isDelete,jdbcType=INTEGER},
+        #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},               #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="hashSha256 != null and hashSha256 != ''">
+            <if test="hashSha256 != null">
                 HASH_SHA256 = #{hashSha256,jdbcType=VARCHAR},
             </if>
-            <if test="hashMd5 != null and hashMd5 != ''">
+            <if test="hashMd5 != null">
                 HASH_MD5 = #{hashMd5,jdbcType=VARCHAR},
             </if>
             <if test="fileSize != null">
                 FILE_SIZE = #{fileSize,jdbcType=BIGINT},
             </if>
-            <if test="storageProvider != null and storageProvider != ''">
+            <if test="storageProvider != null">
                 STORAGE_PROVIDER = #{storageProvider,jdbcType=VARCHAR},
             </if>
-            <if test="bucketName != null and bucketName != ''">
+            <if test="bucketName != null">
                 BUCKET_NAME = #{bucketName,jdbcType=VARCHAR},
             </if>
-            <if test="objectKey != null and objectKey != ''">
+            <if test="objectKey != null">
                 OBJECT_KEY = #{objectKey,jdbcType=VARCHAR},
             </if>
-            <if test="originFileName != null and originFileName != ''">
+            <if test="originFileName != null">
                 ORIGIN_FILE_NAME = #{originFileName,jdbcType=VARCHAR},
             </if>
-            <if test="contentType != null and contentType != ''">
+            <if test="contentType != null">
                 CONTENT_TYPE = #{contentType,jdbcType=VARCHAR},
             </if>
-            <if test="extension != null and extension != ''">
+            <if test="extension != null">
                 EXTENSION = #{extension,jdbcType=VARCHAR},
             </if>
-            <if test="storageStatus != null and storageStatus != ''">
+            <if test="storageStatus != null">
                 STORAGE_STATUS = #{storageStatus,jdbcType=VARCHAR},
             </if>
             <if test="refCount != null">
                 REF_COUNT = #{refCount,jdbcType=INTEGER},
             </if>
-            <if test="uploadTime != null and uploadTime != ''">
+            <if test="uploadTime != null">
                 UPLOAD_TIME = #{uploadTime,jdbcType=VARCHAR},
             </if>
-            <if test="lastAccessTime != null and lastAccessTime != ''">
+            <if test="lastAccessTime != null">
                 LAST_ACCESS_TIME = #{lastAccessTime,jdbcType=VARCHAR},
             </if>
             <if test="isDelete != null">
                 IS_DELETE = #{isDelete,jdbcType=INTEGER},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="itemAllColumnSet">
+        <trim suffixOverrides=",">
+            <if test="item.orgId != null">
+                ORG_ID = #{item.orgId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.hashSha256 != null">
+                HASH_SHA256 = #{item.hashSha256,jdbcType=VARCHAR},
+            </if>
+            <if test="item.hashMd5 != null">
+                HASH_MD5 = #{item.hashMd5,jdbcType=VARCHAR},
+            </if>
+            <if test="item.fileSize != null">
+                FILE_SIZE = #{item.fileSize,jdbcType=BIGINT},
+            </if>
+            <if test="item.storageProvider != null">
+                STORAGE_PROVIDER = #{item.storageProvider,jdbcType=VARCHAR},
+            </if>
+            <if test="item.bucketName != null">
+                BUCKET_NAME = #{item.bucketName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.objectKey != null">
+                OBJECT_KEY = #{item.objectKey,jdbcType=VARCHAR},
+            </if>
+            <if test="item.originFileName != null">
+                ORIGIN_FILE_NAME = #{item.originFileName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.contentType != null">
+                CONTENT_TYPE = #{item.contentType,jdbcType=VARCHAR},
+            </if>
+            <if test="item.extension != null">
+                EXTENSION = #{item.extension,jdbcType=VARCHAR},
+            </if>
+            <if test="item.storageStatus != null">
+                STORAGE_STATUS = #{item.storageStatus,jdbcType=VARCHAR},
+            </if>
+            <if test="item.refCount != null">
+                REF_COUNT = #{item.refCount,jdbcType=INTEGER},
+            </if>
+            <if test="item.uploadTime != null">
+                UPLOAD_TIME = #{item.uploadTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.lastAccessTime != null">
+                LAST_ACCESS_TIME = #{item.lastAccessTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.isDelete != null">
+                IS_DELETE = #{item.isDelete,jdbcType=INTEGER},
+            </if>
+            <if test="item.createdTime != null">
+                CREATED_TIME = #{item.createdTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.creatorId != null">
+                CREATOR_ID = #{item.creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifyTime != null">
+                MODIFY_TIME = #{item.modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifierId != null">
+                MODIFIER_ID = #{item.modifierId,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="updateSelectiveColumn">
+        <trim suffixOverrides=",">
+            <if test="orgId != null">
+                ORG_ID,
+            </if>
+            <if test="hashSha256 != null">
+                HASH_SHA256,
+            </if>
+            <if test="hashMd5 != null">
+                HASH_MD5,
+            </if>
+            <if test="fileSize != null">
+                FILE_SIZE,
+            </if>
+            <if test="storageProvider != null">
+                STORAGE_PROVIDER,
+            </if>
+            <if test="bucketName != null">
+                BUCKET_NAME,
+            </if>
+            <if test="objectKey != null">
+                OBJECT_KEY,
+            </if>
+            <if test="originFileName != null">
+                ORIGIN_FILE_NAME,
+            </if>
+            <if test="contentType != null">
+                CONTENT_TYPE,
+            </if>
+            <if test="extension != null">
+                EXTENSION,
+            </if>
+            <if test="storageStatus != null">
+                STORAGE_STATUS,
+            </if>
+            <if test="refCount != null">
+                REF_COUNT,
+            </if>
+            <if test="uploadTime != null">
+                UPLOAD_TIME,
+            </if>
+            <if test="lastAccessTime != null">
+                LAST_ACCESS_TIME,
+            </if>
+            <if test="isDelete != null">
+                IS_DELETE,
+            </if>
+            <if test="createdTime != null">
+                CREATED_TIME,
+            </if>
+            <if test="creatorId != null">
+                CREATOR_ID,
+            </if>
+            <if test="modifyTime != null">
+                MODIFY_TIME,
+            </if>
+            <if test="modifierId != null">
+                MODIFIER_ID,
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="updateSelectiveValue">
+        <trim suffixOverrides=",">
+            <if test="orgId != null">
+                #{orgId,jdbcType=VARCHAR},
+            </if>
+            <if test="hashSha256 != null">
+                #{hashSha256,jdbcType=VARCHAR},
+            </if>
+            <if test="hashMd5 != null">
+                #{hashMd5,jdbcType=VARCHAR},
+            </if>
+            <if test="fileSize != null">
+                #{fileSize,jdbcType=BIGINT},
+            </if>
+            <if test="storageProvider != null">
+                #{storageProvider,jdbcType=VARCHAR},
+            </if>
+            <if test="bucketName != null">
+                #{bucketName,jdbcType=VARCHAR},
+            </if>
+            <if test="objectKey != null">
+                #{objectKey,jdbcType=VARCHAR},
+            </if>
+            <if test="originFileName != null">
+                #{originFileName,jdbcType=VARCHAR},
+            </if>
+            <if test="contentType != null">
+                #{contentType,jdbcType=VARCHAR},
+            </if>
+            <if test="extension != null">
+                #{extension,jdbcType=VARCHAR},
+            </if>
+            <if test="storageStatus != null">
+                #{storageStatus,jdbcType=VARCHAR},
+            </if>
+            <if test="refCount != null">
+                #{refCount,jdbcType=INTEGER},
+            </if>
+            <if test="uploadTime != null">
+                #{uploadTime,jdbcType=VARCHAR},
+            </if>
+            <if test="lastAccessTime != null">
+                #{lastAccessTime,jdbcType=VARCHAR},
+            </if>
+            <if test="isDelete != null">
+                #{isDelete,jdbcType=INTEGER},
+            </if>
+            <if test="createdTime != null">
+                #{createdTime,jdbcType=VARCHAR},
+            </if>
+            <if test="creatorId != null">
+                #{creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="modifyTime != null">
+                #{modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="modifierId != null">
+                #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
     </sql>
@@ -183,6 +365,7 @@
         UPDATE PEACH_FILE_OBJECT SET
             <include refid="allColumnSet" />
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </update>
@@ -190,51 +373,58 @@
     <update id="updateById" parameterType="com.peach.fileservice.entity.FileObjectDO">
         UPDATE PEACH_FILE_OBJECT SET
         <include refid="allColumnSet" />
-        WHERE OBJECT_ID = #{objectId,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID = #{objectId,jdbcType=VARCHAR}
     </update>
 
-    <delete id="delById" parameterType="string">
-        DELETE FROM PEACH_FILE_OBJECT
-        WHERE OBJECT_ID = #{value,jdbcType=VARCHAR}
-    </delete>
+    <update id="delById" parameterType="string">
+        UPDATE PEACH_FILE_OBJECT SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID = #{value,jdbcType=VARCHAR}
+    </update>
 
-    <delete id="delByIds" parameterType="java.util.List">
-        DELETE FROM PEACH_FILE_OBJECT
-        WHERE OBJECT_ID IN
+    <update id="delByIds" parameterType="java.util.List">
+        UPDATE PEACH_FILE_OBJECT SET IS_DELETE = 1
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
-    </delete>
+    </update>
 
-    <delete id="del" parameterType="com.peach.fileservice.entity.FileObjectDO">
-        DELETE FROM PEACH_FILE_OBJECT
+    <update id="del" parameterType="com.peach.fileservice.entity.FileObjectDO">
+        UPDATE PEACH_FILE_OBJECT SET IS_DELETE = 1
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
-    </delete>
+    </update>
 
     <select id="selectById" parameterType="string" resultType="com.peach.fileservice.vo.FileObjectVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_FILE_OBJECT
-        WHERE OBJECT_ID = #{value,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID = #{value,jdbcType=VARCHAR}
     </select>
 
-    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.fileservice.entity.FileObjectDO">
+    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.fileservice.vo.FileObjectVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_FILE_OBJECT
-        WHERE OBJECT_ID IN
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID IN
         <foreach collection="list" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
     </select>
 
-    <select id="select" parameterType="com.peach.fileservice.entity.FileObjectDO" resultType="com.peach.fileservice.entity.FileObjectDO">
+    <select id="select" parameterType="com.peach.fileservice.entity.FileObjectDO" resultType="com.peach.fileservice.vo.FileObjectVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_FILE_OBJECT
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -243,6 +433,7 @@
         SELECT COUNT(1)
         FROM PEACH_FILE_OBJECT
         <where>
+            COALESCE(IS_DELETE, 0) = 0
             <include refid="allColumnCond" />
         </where>
     </select>
@@ -263,8 +454,9 @@
         UPDATE PEACH_FILE_OBJECT
         SET REF_COUNT = COALESCE(REF_COUNT, 0) + #{count,jdbcType=INTEGER},
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
-            MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
-        WHERE OBJECT_ID = #{objectId,jdbcType=VARCHAR}
+            MODIFIER_ID = #{modifier,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID = #{objectId,jdbcType=VARCHAR}
     </update>
 
     <update id="decreaseRefCount">
@@ -274,8 +466,9 @@
                             ELSE COALESCE(REF_COUNT, 0) - #{count,jdbcType=INTEGER}
                         END,
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
-            MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
-        WHERE OBJECT_ID = #{objectId,jdbcType=VARCHAR}
+            MODIFIER_ID = #{modifier,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID = #{objectId,jdbcType=VARCHAR}
     </update>
 
     <update id="updateStorageStatus">
@@ -283,15 +476,17 @@
         SET STORAGE_STATUS = #{storageStatus,jdbcType=VARCHAR},
             IS_DELETE = #{isDelete,jdbcType=INTEGER},
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
-            MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
-        WHERE OBJECT_ID = #{objectId,jdbcType=VARCHAR}
+            MODIFIER_ID = #{modifier,jdbcType=VARCHAR}
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID = #{objectId,jdbcType=VARCHAR}
     </update>
 
     <select id="selectByObjectIds" resultType="com.peach.fileservice.vo.FileObjectVO">
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_FILE_OBJECT
-        WHERE OBJECT_ID IN
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND OBJECT_ID IN
         <foreach collection="objectIds" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>

@@ -28,44 +28,16 @@ public class CloudStorageInstanceQO extends PageQuery implements Serializable {
     @Schema(description = "机构ID")
     private String orgId;
 
-    /**
-     * 存储实例名称。
-     *
-     * <p>
-     * 支持模糊查询，用于根据实例名称筛选存储配置。
-     * </p>
-     */
-    @Schema(description = "存储实例名称")
+    @Schema(description = "按存储实例名称模糊筛选")
     private String instanceName;
 
     @Schema(description = "实例名称、存储类型或存储桶关键字")
     @Size(max = 256, message = "validation.keyword.length")
     private String keyword;
 
-    /**
-     * 存储类型。
-     *
-     * <p>
-     * 用于按照存储类型进行过滤，
-     * 例如：
-     * OSS、OBS、COS、S3、NAS 等。
-     * </p>
-     */
-    @Schema(description = "存储类型")
+    @Schema(description = "按存储提供方类型筛选")
     private String storeType;
 
-    /**
-     * 启用状态。
-     *
-     * <p>
-     * 用于筛选存储实例是否启用：
-     * </p>
-     *
-     * <ul>
-     *     <li>1：启用</li>
-     *     <li>0：禁用</li>
-     * </ul>
-     */
-    @Schema(description = "启用状态，1启用，0禁用")
+    @Schema(description = "启用状态，1 表示启用，0 表示禁用")
     private Integer enabled;
 }

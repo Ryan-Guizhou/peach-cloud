@@ -26,13 +26,16 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 class StorageManagementExampleTest {
 
     private final StorageTemplate storage = mock(StorageTemplate.class);
     private final StorageProvider provider = mock(StorageProvider.class);
 
+    /**
+     * 验证执行前拒绝不支持的批量删除。
+     */
     @Test
     void shouldRejectUnsupportedBatchDeleteBeforeDeleting() {
         when(storage.provider("local")).thenReturn(provider);
@@ -42,6 +45,9 @@ class StorageManagementExampleTest {
         verify(storage, never()).batchDelete(eq("local"), any(BatchDeleteObjectsRequest.class));
     }
 
+    /**
+     * 验证部分删除失败不会被误报为成功。
+     */
     @Test
     void shouldExposePartialBatchDeleteAsFailure() {
         when(storage.provider("local")).thenReturn(provider);
@@ -54,6 +60,9 @@ class StorageManagementExampleTest {
                 .deleteBatch("local", keys)).withMessageContaining("partially completed");
     }
 
+    /**
+     * 验证拒绝写入示例前缀之外的对象。
+     */
     @Test
     void shouldRejectUploadOutsideQuickstartPrefix() {
         assertThatIllegalArgumentException().isThrownBy(() -> new BrowserUploadExample(storage)

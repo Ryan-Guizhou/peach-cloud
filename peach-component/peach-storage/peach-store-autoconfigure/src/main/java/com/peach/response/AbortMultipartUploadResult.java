@@ -34,6 +34,15 @@ public class AbortMultipartUploadResult {
      */
     private final boolean aborted;
 
+    /**
+     * 记录中止分片上传的结果。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKey 对象键
+     * @param uploadId 上传会话标识
+     * @param aborted 是否已中止
+     */
     public AbortMultipartUploadResult(String providerName, String bucketName, String objectKey,
                                       String uploadId, boolean aborted) {
         this.providerName = providerName;

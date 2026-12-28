@@ -42,6 +42,11 @@ public class ListObjectsRequest {
      */
     private final boolean recursive;
 
+    /**
+     * 初始化对象列举范围和分页参数。
+     *
+     * @param builder 构造参数
+     */
     private ListObjectsRequest(Builder builder) {
         this.bucketName = builder.bucketName;
         this.prefix = builder.prefix;
@@ -79,6 +84,13 @@ public class ListObjectsRequest {
         return recursive;
     }
 
+    /**
+     * 分步收集 ListObjectsRequest 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder {
 
         private String bucketName;
@@ -113,6 +125,12 @@ public class ListObjectsRequest {
             return this;
         }
 
+        /**
+         * 指定列举对象时是否进入子目录。
+         *
+         * @param recursive 是否递归
+         * @return 当前构造器
+         */
         public Builder recursive(boolean recursive) {
             this.recursive = recursive;
             if (recursive && (this.delimiter == null || this.delimiter.isBlank())) {
@@ -121,6 +139,12 @@ public class ListObjectsRequest {
             return this;
         }
 
+        /**
+         * 根据当前参数创建对象列举请求。
+         *
+         * @return 列举请求
+         * @throws StorageException 存储访问失败
+         */
         public ListObjectsRequest build() {
             if (maxKeys <= 0) {
                 throw new StorageException(StorageResultCode.BAD_REQUEST, "Max keys must be greater than 0");

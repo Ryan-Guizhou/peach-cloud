@@ -26,6 +26,6 @@ public class CloudStorageInstanceVO extends CloudStorageInstanceDO implements Se
     @Serial
     private static final long serialVersionUID = 327197220037134973L;
 
-    @Schema(description = "Masked secret key")
+    @Schema(description = "已脱敏的存储密钥")
     private String secretKeyMasked;
 }

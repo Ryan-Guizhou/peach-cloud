@@ -25,26 +25,21 @@ public class CompleteMultipartUploadRequest extends StorageObjectRequest {
      */
     private final List<Part> parts;
 
+    /**
+     * 组装需要合并的分片清单。
+     *
+     * @param builder 构造参数
+     */
     private CompleteMultipartUploadRequest(Builder builder) {
         super(builder);
         this.uploadId = builder.uploadId;
         this.parts = List.copyOf(builder.parts);
     }
 
-    /**
-     * 创建完成分片上传请求构造器。
-     *
-     * @return 构造器
-     */
     public static Builder builder() {
         return new Builder();
     }
 
-    /**
-     * 获取分片上传会话标识。
-     *
-     * @return 分片上传会话标识
-     */
     public String getUploadId() {
         return uploadId;
     }
@@ -133,20 +128,10 @@ public class CompleteMultipartUploadRequest extends StorageObjectRequest {
             this.eTag = eTag;
         }
 
-        /**
-         * 获取分片序号。
-         *
-         * @return 分片序号，从 1 开始
-         */
         public int getPartNumber() {
             return partNumber;
         }
 
-        /**
-         * 获取分片上传完成后返回的 ETag。
-         *
-         * @return 分片 ETag
-         */
         public String getETag() {
             return eTag;
         }

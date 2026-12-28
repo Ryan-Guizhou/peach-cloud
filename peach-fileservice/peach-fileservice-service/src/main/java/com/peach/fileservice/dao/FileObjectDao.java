@@ -10,12 +10,12 @@ import java.util.List;
 
 /**
  * 文件Object数据访问。
- * <p>提供文件对象（存储实体）的数据库操作，包括秒传检测、引用计数管理、
- * 存储状态更新等功能。文件对象与文件记录是一对多关系。</p>
+ * 提供文件对象（存储实体）的数据库操作，包括秒传检测、引用计数管理、
+ * 存储状态更新等功能。文件对象与文件记录是一对多关系。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @MybatisDao
 public interface FileObjectDao extends PeachDao<FileObjectDO, FileObjectVO> {

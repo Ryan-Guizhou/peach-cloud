@@ -51,8 +51,8 @@ import java.util.Optional;
 import java.util.Set;
 /**
  * Cos存储提供者。
- * <p>该实现使用腾讯云官方 {@code cos_api}，不经过通用 S3 协议适配。
- * 配置中必须提供 endpoint、region、accessKey、secretKey 和 bucketName。</p>
+ * 该实现使用腾讯云官方 {@code cos_api}，不经过通用 S3 协议适配。
+ * 配置中必须提供 endpoint、region、accessKey、secretKey 和 bucketName。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -65,6 +65,11 @@ public class CosStorageProvider implements StorageProvider {
     private final String domain;
     private final boolean publicRead;
 
+    /**
+     * 初始化腾讯云存储适配器。
+     *
+     * @param config 运行配置
+     */
     public CosStorageProvider(StorageProperties.StorageProvider config) {
         this.config = config;
         this.client = createClient(config);

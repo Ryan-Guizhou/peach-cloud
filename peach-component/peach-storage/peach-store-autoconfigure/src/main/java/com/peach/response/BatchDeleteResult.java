@@ -31,6 +31,14 @@ public class BatchDeleteResult {
      */
     private final int deletedCount;
 
+    /**
+     * 汇总本批次对象删除结果。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKeys 对象键集合
+     * @param deletedCount 删除数量
+     */
     public BatchDeleteResult(String providerName, String bucketName, List<String> objectKeys, int deletedCount) {
         this.providerName = providerName;
         this.bucketName = bucketName;

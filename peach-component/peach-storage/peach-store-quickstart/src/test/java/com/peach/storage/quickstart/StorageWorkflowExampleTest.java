@@ -20,10 +20,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 class StorageWorkflowExampleTest {
 
+    /**
+     * 验证准备分片失败时中止会话。
+     */
     @Test
     void shouldAbortMultipartSessionWhenPartPreparationFails() {
         BrowserUploadExample browser = mock(BrowserUploadExample.class);
@@ -39,6 +42,9 @@ class StorageWorkflowExampleTest {
         verify(browser).abort(session);
     }
 
+    /**
+     * 验证中止失败时仍保留最初异常。
+     */
     @Test
     void shouldPreserveOriginalFailureWhenAbortingAlsoFails() {
         BrowserUploadExample browser = mock(BrowserUploadExample.class);

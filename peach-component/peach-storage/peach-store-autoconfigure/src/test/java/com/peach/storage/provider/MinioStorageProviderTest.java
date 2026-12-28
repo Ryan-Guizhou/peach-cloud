@@ -19,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MinioStorageProviderTest {
 
+    /**
+     * 验证 MinIO 声明支持的扩展操作。
+     */
     @Test
     void shouldExposeMinioAdvancedCapabilities() {
         MinioStorageProvider provider = new MinioStorageProvider(minioConfig());
@@ -30,6 +33,11 @@ class MinioStorageProviderTest {
         assertTrue(capabilities.contains(StorageCapability.FRONTEND_UPLOAD_TOKEN));
     }
 
+    /**
+     * 构造 MinIO 客户端测试配置。
+     *
+     * @return 测试客户端配置
+     */
     private StorageProperties.StorageProvider minioConfig() {
         StorageProperties.StorageProvider provider = new StorageProperties.StorageProvider();
         provider.setName("minio");

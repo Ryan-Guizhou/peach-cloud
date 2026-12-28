@@ -26,12 +26,22 @@ import org.springframework.web.servlet.NoHandlerFoundException;
 
 /**
  * 文件服务统一异常处理。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/9 19:00
  */
 @Slf4j
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(basePackages = "com.peach.fileservice.rest")
 public class GlobalExceptionHandler {
 
+    /**
+     * 将业务异常转换为文件服务响应。
+     *
+     * @param exception 原始异常
+     * @return 业务错误响应
+     */
     @ExceptionHandler(BusinessException.class)
     public Response handleBusinessException(BusinessException exception) {
         String code = StringUtil.isNotBlank(exception.getCode())
@@ -41,6 +51,12 @@ public class GlobalExceptionHandler {
         return Response.businessResponse(code, message);
     }
 
+    /**
+     * 处理获取互斥锁失败的请求。
+     *
+     * @param exception 原始异常
+     * @return 锁冲突响应
+     */
     @ExceptionHandler(LockException.class)
     public Response handleLockException(LockException exception) {
         String message = resolveMessage(exception.getMessage(), "请求过于频繁，请稍后再试");
@@ -48,6 +64,12 @@ public class GlobalExceptionHandler {
         return Response.businessResponse(StatusEnum.TOO_MANY_REQUESTS.getCode(), message);
     }
 
+    /**
+     * 将绑定失败转换为参数提示。
+     *
+     * @param exception 原始异常
+     * @return 字段绑定错误响应
+     */
     @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
     public Response handleBindException(Exception exception) {
         BindingResult bindingResult = exception instanceof MethodArgumentNotValidException methodArgumentNotValidException
@@ -58,6 +80,12 @@ public class GlobalExceptionHandler {
         return Response.paramError(message);
     }
 
+    /**
+     * 提取约束违反信息并返回参数错误。
+     *
+     * @param exception 原始异常
+     * @return 约束错误响应
+     */
     @ExceptionHandler(ConstraintViolationException.class)
     public Response handleConstraintViolationException(ConstraintViolationException exception) {
         String message = exception.getConstraintViolations().stream()
@@ -69,6 +97,12 @@ public class GlobalExceptionHandler {
         return Response.paramError(message);
     }
 
+    /**
+     * 处理请求参数类型不匹配。
+     *
+     * @param exception 原始异常
+     * @return 参数类型错误响应
+     */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public Response handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException exception) {
         String message = StringUtil.isNotBlank(exception.getName())
@@ -77,6 +111,12 @@ public class GlobalExceptionHandler {
         return Response.paramError(message);
     }
 
+    /**
+     * 处理缺失必需请求参数的情况。
+     *
+     * @param exception 原始异常
+     * @return 缺参响应
+     */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public Response handleMissingServletRequestParameterException(MissingServletRequestParameterException exception) {
         String message = exception.getParameterName() + " 参数不能为空";
@@ -84,6 +124,12 @@ public class GlobalExceptionHandler {
         return Response.paramError(message);
     }
 
+    /**
+     * 处理请求体解析失败。
+     *
+     * @param exception 原始异常
+     * @return 请求体错误响应
+     */
     @ExceptionHandler({HttpMessageNotReadableException.class, MaxUploadSizeExceededException.class})
     public Response handleRequestBody(Exception exception) {
         log.warn("Request body rejected, errorType={}", exception.getClass().getSimpleName());
@@ -91,6 +137,12 @@ public class GlobalExceptionHandler {
                 ? "validation.request.size" : "validation.request.format");
     }
 
+    /**
+     * 转换非法文件参数异常。
+     *
+     * @param exception 原始异常
+     * @return 参数错误响应
+     */
     @ExceptionHandler(IllegalArgumentException.class)
     public Response handleIllegalArgumentException(IllegalArgumentException exception) {
         String message = resolveMessage(exception.getMessage(), "参数错误");
@@ -116,6 +168,12 @@ public class GlobalExceptionHandler {
         return Response.fail(StatusEnum.NOT_FOUND).setMsg("请求地址不存在");
     }
 
+    /**
+     * 为未分类异常返回统一错误。
+     *
+     * @param exception 原始异常
+     * @return 通用错误响应
+     */
     @ExceptionHandler(Exception.class)
     public Response handleException(Exception exception) {
         if (isHandlerMethodValidationException(exception)) {
@@ -130,6 +188,12 @@ public class GlobalExceptionHandler {
         return Response.fail("系统异常，请稍后重试");
     }
 
+    /**
+     * 从绑定错误中提取提示。
+     *
+     * @param bindingResult 参数绑定结果
+     * @return 绑定错误提示
+     */
     private String resolveBindingMessage(BindingResult bindingResult) {
         FieldError fieldError = bindingResult.getFieldError();
         if (fieldError != null && fieldError.isBindingFailure()) {
@@ -145,6 +209,14 @@ public class GlobalExceptionHandler {
                 .orElse("参数错误");
     }
 
+    /**
+     * 解析面向调用方的错误文案。
+     *
+     * @param primary 首选值
+     * @param fallback 回退值
+     * @param defaultMessage 默认提示
+     * @return 对外错误信息
+     */
     private String resolveMessage(String primary, String fallback, String defaultMessage) {
         if (StringUtil.isNotBlank(primary)) {
             return primary;
@@ -164,6 +236,12 @@ public class GlobalExceptionHandler {
                 .equals(exception.getClass().getName());
     }
 
+    /**
+     * 判断失败是否源于数据冲突。
+     *
+     * @param exception 原始异常
+     * @return 是否存在数据冲突
+     */
     private boolean isDataConflictException(Exception exception) {
         String className = exception.getClass().getName();
         return "org.springframework.dao.DuplicateKeyException".equals(className)

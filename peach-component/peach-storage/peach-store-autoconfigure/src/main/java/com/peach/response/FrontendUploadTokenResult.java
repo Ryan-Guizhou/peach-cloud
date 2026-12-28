@@ -51,6 +51,11 @@ public class FrontendUploadTokenResult {
      */
     private final Instant expiresAt;
 
+    /**
+     * 保存直传授权结果及其使用条件。
+     *
+     * @param builder 构造参数
+     */
     private FrontendUploadTokenResult(Builder builder) {
         this.providerName = builder.providerName;
         this.bucketName = builder.bucketName;
@@ -100,6 +105,10 @@ public class FrontendUploadTokenResult {
 
     /**
      * 前端直传令牌构建器。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
      */
     public static final class Builder {
         private String providerName;

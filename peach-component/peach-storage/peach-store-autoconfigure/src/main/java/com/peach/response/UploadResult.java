@@ -40,6 +40,16 @@ public class UploadResult {
      */
     private final String etag;
 
+    /**
+     * 保存写入后返回的对象信息。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKey 对象键
+     * @param size 内容大小
+     * @param url 访问地址
+     * @param etag 对象标签
+     */
     public UploadResult(String providerName, String bucketName, String objectKey, long size, String url, String etag) {
         this.providerName = providerName;
         this.bucketName = bucketName;

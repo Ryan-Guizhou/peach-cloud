@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * StorageLogSanitizer相关类。
- * <p>用于输出 provider 配置摘要时隐藏 endpoint、domain、rootPath 等敏感信息。</p>
+ * 用于输出 provider 配置摘要时隐藏 endpoint、domain、rootPath 等敏感信息。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -20,6 +20,12 @@ public final class StorageLogSanitizer {
     private StorageLogSanitizer() {
     }
 
+    /**
+     * 生成不包含连接凭证的实例摘要。
+     *
+     * @param provider 服务提供者
+     * @return 实例诊断摘要
+     */
     public static String providerSummary(StorageProperties.StorageProvider provider) {
         if (provider == null) {
             return "StorageProviderConfig{null}";
@@ -39,6 +45,12 @@ public final class StorageLogSanitizer {
                 + '}';
     }
 
+    /**
+     * 提取可记录的存储提供者名称。
+     *
+     * @param providers 可用提供者
+     * @return 提供者名称文本
+     */
     public static String providerNames(Map<String, ?> providers) {
         if (providers == null || providers.isEmpty()) {
             return "[]";
@@ -46,6 +58,12 @@ public final class StorageLogSanitizer {
         return new ArrayList<String>(providers.keySet()).toString();
     }
 
+    /**
+     * 整理提供者名称供诊断使用。
+     *
+     * @param providerNames 实例名称集合
+     * @return 名称列表文本
+     */
     public static String providerNames(Iterable<String> providerNames) {
         if (providerNames == null) {
             return "[]";
@@ -61,6 +79,12 @@ public final class StorageLogSanitizer {
         return value == null ? null : value.trim();
     }
 
+    /**
+     * 提取映射键名以避免输出配置值。
+     *
+     * @param map 属性映射
+     * @return 可展示的键名
+     */
     private static String mapKeys(Map<String, String> map) {
         if (map == null || map.isEmpty()) {
             return "[]";

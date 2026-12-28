@@ -15,18 +15,27 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 /**
  * 生成个人头像预览。限制输入体积和解码尺寸，不返回本机文件路径。
  *
- * @Author Peach
+ * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/26
+ * @CreateTime 2026/12/26 00:00
  */
 final class AvatarPreview {
 
+    /** 允许生成头像预览的源文件字节上限。 */
     private static final int MAX_BYTES = 5 * 1024 * 1024;
+    /** 头像预览图边长（像素）。 */
     private static final int EDGE = 192;
 
     private AvatarPreview() {
     }
 
+    /**
+     * 编码头像预览内容。
+     *
+     * @param input 输入内容
+     * @return 预览图编码
+     * @throws IOException 读写失败
+     */
     static String encode(InputStream input) throws IOException {
         byte[] bytes = input.readNBytes(MAX_BYTES + 1);
         if (bytes.length > MAX_BYTES) {

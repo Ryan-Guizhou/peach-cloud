@@ -2,8 +2,8 @@ package com.peach.enums;
 
 /**
  * 存储Content类型枚举。
- * <p>枚举覆盖业务中最常见的文本、图片、音视频、压缩包、Office 文档和二进制流场景。
- * 未覆盖的类型仍可以通过 {@code UploadObjectRequest.Builder#contentType(String)} 直接传入 MIME。</p>
+ * 枚举覆盖业务中最常见的文本、图片、音视频、压缩包、Office 文档和二进制流场景。
+ * 未覆盖的类型仍可以通过 {@code UploadObjectRequest.Builder#contentType(String)} 直接传入 MIME。
  *
  * @Author Mr Shu
  * @Version 1.0.0

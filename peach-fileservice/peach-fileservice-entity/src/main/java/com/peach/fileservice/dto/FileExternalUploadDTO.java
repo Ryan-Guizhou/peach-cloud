@@ -11,7 +11,7 @@ import java.io.Serializable;
 
 /**
  * 外部文件上传参数。
- * <p>外部调用方不需要提交摘要；摘要由文件服务根据 multipart 内容计算。</p>
+ * 外部调用方不需要提交摘要；摘要由文件服务根据 multipart 内容计算。
  *
  * @Author Mr Shu
  * @Version 1.0.0

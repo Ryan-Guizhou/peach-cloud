@@ -12,15 +12,15 @@ import com.peach.response.UploadResult;
 
 /**
  * 云存储Manager服务类。
- * <p>该服务主要用于存储管理场景，例如连接测试、存储浏览、
- * 文件上传以及目录维护等操作。</p>
- * <p>调用方需要传入临时的 {@link StorageProperties.StorageProvider}
- * 存储配置，服务会根据当前操作动态创建对应的存储实现实例。</p>
- * <p>该接口主要面向管理端场景，不建议用于高频业务文件读写场景。</p>
+ * 该服务主要用于存储管理场景，例如连接测试、存储浏览、
+ * 文件上传以及目录维护等操作。
+ * 调用方需要传入临时的 {@link StorageProperties.StorageProvider}
+ * 存储配置，服务会根据当前操作动态创建对应的存储实现实例。
+ * 该接口主要面向管理端场景，不建议用于高频业务文件读写场景。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 public interface CloudStorageManagerService {
 

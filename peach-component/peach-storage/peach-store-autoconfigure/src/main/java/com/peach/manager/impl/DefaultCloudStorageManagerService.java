@@ -29,28 +29,29 @@ import java.util.stream.Stream;
 
 /**
  * 默认云存储Manager服务类。
- * <p>
+ *
  * 该类是云存储操作的核心实现，提供了统一的存储访问接口，支持：
- * <ul>
- * <li><b>多存储类型支持</b>：本地文件系统（LOCAL）、网络附加存储（NAS）、以及各类云存储（OSS、COS、S3等）</li>
- * <li><b>目录模拟机制</b>：通过占位符文件（.peach-dir）在云存储中模拟空目录</li>
- * <li><b>路径规范化</b>：统一使用正斜杠（/）作为路径分隔符，兼容不同操作系统</li>
- * <li><b>分页查询</b>：支持递归和非递归两种列表模式，并支持基于令牌的分页</li>
- * <li><b>资源管理</b>：通过 try-with-resources 确保存储提供者资源的正确释放</li>
- * </ul>
+ *
+ * - 多存储类型支持：本地文件系统（LOCAL）、网络附加存储（NAS）、以及各类云存储（OSS、COS、S3等）
+ * - 目录模拟机制：通过占位符文件（.peach-dir）在云存储中模拟空目录
+ * - 路径规范化：统一使用正斜杠（/）作为路径分隔符，兼容不同操作系统
+ * - 分页查询：支持递归和非递归两种列表模式，并支持基于令牌的分页
+ * - 资源管理：通过 try-with-resources 确保存储提供者资源的正确释放
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 public class DefaultCloudStorageManagerService implements CloudStorageManagerService {
 
 
+    /** 空目录占位对象名称。 */
     public static final String DIRECTORY_PLACEHOLDER_FILE = ".peach-dir";
 
+    /** 删除目录时每批处理的对象数。 */
     private static final int DIRECTORY_DELETE_BATCH_SIZE = 1000;
 
-private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
+    private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
 
 
     public DefaultCloudStorageManagerService(RuntimeStorageProviderFactory runtimeStorageProviderFactory) {
@@ -58,26 +59,13 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
     }
 
 
-    /**
-     * 测试存储连接是否正常
-     * <p>
-     * 通过检查存储桶是否存在来验证连接的有效性
-     *
-     * @param providerConfig 存储提供者配置
-     * @return true-连接正常；false-连接异常
-     */
+    // 测试存储连接是否正常
+    // 通过检查存储桶是否存在来验证连接的有效性
     @Override
     public boolean testConnection(StorageProperties.StorageProvider providerConfig) {
         return bucketExists(providerConfig);
     }
 
-    /**
-     * 检查存储桶是否存在
-     *
-     * @param providerConfig 存储提供者配置
-     * @return true-存储桶存在；false-不存在
-     * @throws RuntimeException 检查过程中发生异常时抛出
-     */
     @Override
     public boolean bucketExists(StorageProperties.StorageProvider providerConfig) {
         try (StorageProvider storageProvider = runtimeStorageProviderFactory.create(providerConfig)) {
@@ -87,14 +75,6 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
         }
     }
 
-    /**
-     * 检查指定对象是否存在
-     *
-     * @param providerConfig 存储提供者配置
-     * @param objectKey      对象键（相对于存储桶的完整路径）
-     * @return true-对象存在；false-不存在
-     * @throws RuntimeException 检查过程中发生异常时抛出
-     */
     @Override
     public boolean objectExists(StorageProperties.StorageProvider providerConfig, String objectKey) {
         try (StorageProvider storageProvider = runtimeStorageProviderFactory.create(providerConfig)) {
@@ -104,20 +84,10 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
         }
     }
 
-    /**
-     * 列出存储对象列表
-     * <p>
-     * 根据存储类型采用不同的处理策略：
-     * <ul>
-     *   <li><b>本地存储（LOCAL/NAS）</b>：直接操作文件系统，利用 Files API 进行目录遍历</li>
-     *   <li><b>云存储</b>：调用 StorageProvider.list() 方法，并对返回结果进行占位符过滤</li>
-     * </ul>
-     *
-     * @param providerConfig 存储提供者配置
-     * @param request        列表查询请求（包含前缀、递归标志、分页参数等）
-     * @return 列表查询结果（包含对象列表、公共前缀列表、分页信息等）
-     * @throws RuntimeException 查询过程中发生异常时抛出
-     */
+    // 列出存储对象列表
+    // 根据存储类型采用不同的处理策略：
+    // 本地存储（LOCAL/NAS）：直接操作文件系统，利用 Files API 进行目录遍历
+    // 云存储：调用 StorageProvider.list() 方法，并对返回结果进行占位符过滤
     @Override
     public ListObjectsResult list(StorageProperties.StorageProvider providerConfig, ListObjectsRequest request) {
         try (StorageProvider storageProvider = runtimeStorageProviderFactory.create(providerConfig)) {
@@ -133,16 +103,8 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
         }
     }
 
-    /**
-     * 获取对象元数据信息
-     * <p>
-     * 返回对象的详细信息，包括：大小、内容类型、最后修改时间、ETag等
-     *
-     * @param providerConfig 存储提供者配置
-     * @param request        下载请求（包含对象键）
-     * @return 对象元信息
-     * @throws RuntimeException 获取过程中发生异常时抛出
-     */
+    // 获取对象元数据信息
+    // 返回对象的详细信息，包括：大小、内容类型、最后修改时间、ETag等
     @Override
     public ObjectInfo stat(StorageProperties.StorageProvider providerConfig, DownloadObjectRequest request) {
         try (StorageProvider storageProvider = runtimeStorageProviderFactory.create(providerConfig)) {
@@ -152,16 +114,8 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
         }
     }
 
-    /**
-     * 上传文件/对象到存储
-     * <p>
-     * 支持多种上传方式：字节数组、输入流、文件等（由 UploadContent 封装）
-     *
-     * @param providerConfig 存储提供者配置
-     * @param request        上传请求（包含内容、对象键、元数据等）
-     * @return 上传结果（包含ETag、版本ID等）
-     * @throws RuntimeException 上传过程中发生异常时抛出
-     */
+    // 上传文件/对象到存储
+    // 支持多种上传方式：字节数组、输入流、文件等（由 UploadContent 封装）
     @Override
     public UploadResult upload(StorageProperties.StorageProvider providerConfig, UploadObjectRequest request) {
         try (StorageProvider storageProvider = runtimeStorageProviderFactory.create(providerConfig)) {
@@ -171,20 +125,11 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
         }
     }
 
-    /**
-     * 创建逻辑目录
-     * <p>
-     * 实现策略：
-     * <ul>
-     *   <li><b>本地存储</b>：使用 Files.createDirectories() 创建物理目录</li>
-     *   <li><b>云存储</b>：在目标路径下创建 .peach-dir 占位符文件</li>
-     * </ul>
-     * 注意：云存储中的目录不是实际存在的实体，因此通过占位符文件来标识目录的存在
-     *
-     * @param providerConfig 存储提供者配置
-     * @param path           目录路径（相对于存储桶根目录）
-     * @throws RuntimeException 创建过程中发生异常时抛出
-     */
+    // 创建逻辑目录
+    // 实现策略：
+    // 本地存储：使用 Files.createDirectories() 创建物理目录
+    // 云存储：在目标路径下创建 .peach-dir 占位符文件
+    // 注意：云存储中的目录不是实际存在的实体，因此通过占位符文件来标识目录的存在
     @Override
     public void createDirectory(StorageProperties.StorageProvider providerConfig, String path) {
         String relativePath = normalizeRelativePath(path);
@@ -203,14 +148,6 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
         upload(providerConfig, request);
     }
 
-    /**
-     * 删除单个对象/文件
-     *
-     * @param providerConfig 存储提供者配置
-     * @param request        删除请求（包含对象键）
-     * @return 删除结果
-     * @throws RuntimeException 删除过程中发生异常时抛出
-     */
     @Override
     public DeleteResult deleteObject(StorageProperties.StorageProvider providerConfig, DeleteObjectRequest request) {
         try (StorageProvider storageProvider = runtimeStorageProviderFactory.create(providerConfig)) {
@@ -220,19 +157,10 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
         }
     }
 
-    /**
-     * 删除逻辑目录（递归删除）
-     * <p>
-     * 实现策略：
-     * <ul>
-     *   <li><b>本地存储</b>：递归遍历目录树，按逆序删除所有文件和子目录</li>
-     *   <li><b>云存储</b>：逐页有界批量删除子对象，并清理目录占位符文件</li>
-     * </ul>
-     *
-     * @param providerConfig 存储提供者配置
-     * @param path           目录路径（相对于存储桶根目录）
-     * @throws RuntimeException 删除过程中发生异常时抛出
-     */
+    // 删除逻辑目录（递归删除）
+    // 实现策略：
+    // 本地存储：递归遍历目录树，按逆序删除所有文件和子目录
+    // 云存储：逐页有界批量删除子对象，并清理目录占位符文件
     @Override
     public void deleteDirectory(StorageProperties.StorageProvider providerConfig, String path) {
         String relativePath = normalizeRelativePath(path);
@@ -679,6 +607,13 @@ private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;
         return StoragePathUtil.normalizeObjectKey(path);
     }
 
+    /**
+     * 根据续传位置定位对象列表起点。
+     *
+     * @param allObjects 全部对象
+     * @param continuationToken 续传令牌
+     * @return 页面起点下标
+     */
     private static int findPageStartIndex(List<ObjectInfo> allObjects, String continuationToken) {
         if (continuationToken == null || continuationToken.isBlank()) {
             return 0;

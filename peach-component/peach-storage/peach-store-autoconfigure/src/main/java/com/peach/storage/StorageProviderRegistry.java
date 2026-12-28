@@ -15,8 +15,8 @@ import java.util.Optional;
 
 /**
  * StorageProviderRegistry相关类。
- * <p>注册中心负责按实例名称和存储类型查找 provider。名称查找用于业务指定具体实例，
- * 类型查找用于只配置了单个同类型实例的简单场景。</p>
+ * 注册中心负责按实例名称和存储类型查找 provider。名称查找用于业务指定具体实例，
+ * 类型查找用于只配置了单个同类型实例的简单场景。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -151,11 +151,7 @@ public class StorageProviderRegistry implements DisposableBean {
         return providersByName.isEmpty();
     }
 
-    /**
-     * 关闭全部 provider 持有的底层资源。
-     *
-     * @throws Exception 关闭过程中出现的第一个异常
-     */
+    // 关闭全部 provider 持有的底层资源。
     @Override
     public void destroy() throws Exception {
         Exception first = null;

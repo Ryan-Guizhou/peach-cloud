@@ -2,12 +2,12 @@ package com.peach.fileservice;
 
 /**
  * 存储桶信息。
- * <p>封装存储桶的基本信息，包括桶名称和对象键前缀。
- * 用于云存储服务的桶配置管理。</p>
+ * 封装存储桶的基本信息，包括桶名称和对象键前缀。
+ * 用于云存储服务的桶配置管理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 public class BucketInfo {
 
@@ -32,11 +32,6 @@ public class BucketInfo {
         this.prefix = prefix;
     }
 
-    /**
-     * 获取存储桶名称
-     *
-     * @return 存储桶名称
-     */
     public String getBucketName() {
         return bucketName;
     }

@@ -20,7 +20,6 @@ import org.springframework.web.multipart.MultipartFile;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/2/1 15:00
- * @Description 文件服务Feign客户端
  */
 @FeignClient(
         contextId = ServiceContextConstant.FILE_SERVICE_CONTEXT,

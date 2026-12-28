@@ -16,6 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class StorageRequestValidationTest {
 
+    /**
+     * 验证拒绝空白对象键。
+     */
     @Test
     void shouldRejectBlankObjectKey() {
         assertThrows(StorageException.class, () -> buildDownloadWithBlankKey());
@@ -47,6 +50,9 @@ class StorageRequestValidationTest {
         HeadObjectRequest.builder().objectKey("").build();
     }
 
+    /**
+     * 构造缺少对象键的上传请求。
+     */
     private static void buildUploadWithNullKey() {
         UploadObjectRequest.builder()
                 .objectKey(null)
@@ -54,12 +60,18 @@ class StorageRequestValidationTest {
                 .build();
     }
 
+    /**
+     * 构造缺少内容的上传请求。
+     */
     private static void buildUploadWithoutContent() {
         UploadObjectRequest.builder()
                 .objectKey("docs/a.txt")
                 .build();
     }
 
+    /**
+     * 构造有效期为零的签名请求。
+     */
     private static void buildPresignedWithZeroExpire() {
         PresignedUrlRequest.builder()
                 .objectKey("docs/a.txt")

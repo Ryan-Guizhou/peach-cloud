@@ -7,8 +7,7 @@
         ACCESS_KEY,                                       SECRET_KEY,                                       ROOT_PATH,                                        DOMAIN,
         PATH_STYLE_ACCESS,                                PUBLIC_READ,                                      EXTRA_JSON,                                       ENABLED,
         BUILT_IN,                                         REMARK,                                           CREATED_TIME,                                     CREATOR_ID,
-        MODIFY_TIME,
-        MODIFIER_ID
+        MODIFY_TIME,                                      MODIFIER_ID
     </sql>
 
     <sql id="allColumnAlias">
@@ -17,8 +16,7 @@
         ACCESS_KEY as accessKey,                          SECRET_KEY as secretKey,                          ROOT_PATH as rootPath,                            DOMAIN as domain,
         PATH_STYLE_ACCESS as pathStyleAccess,             PUBLIC_READ as publicRead,                        EXTRA_JSON as extraJson,                          ENABLED as enabled,
         BUILT_IN as builtIn,                              REMARK as remark,                                 CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,
-        MODIFY_TIME as modifyTime,
-        MODIFIER_ID as modifierId
+        MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
 
     <sql id="allColumnValue">
@@ -27,8 +25,7 @@
         #{accessKey,jdbcType=VARCHAR},                    #{secretKey,jdbcType=VARCHAR},                    #{rootPath,jdbcType=VARCHAR},                     #{domain,jdbcType=VARCHAR},
         #{pathStyleAccess,jdbcType=INTEGER},              #{publicRead,jdbcType=INTEGER},                   #{extraJson,jdbcType=VARCHAR},                    #{enabled,jdbcType=INTEGER},
         #{builtIn,jdbcType=INTEGER},                      #{remark,jdbcType=VARCHAR},                       #{createdTime,jdbcType=VARCHAR},                  #{creatorId,jdbcType=VARCHAR},
-        #{modifyTime,jdbcType=VARCHAR},
-        #{modifierId,jdbcType=VARCHAR}
+        #{modifyTime,jdbcType=VARCHAR},                   #{modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="itemAllColumnValue">
@@ -37,43 +34,42 @@
         #{item.accessKey,jdbcType=VARCHAR},               #{item.secretKey,jdbcType=VARCHAR},               #{item.rootPath,jdbcType=VARCHAR},                #{item.domain,jdbcType=VARCHAR},
         #{item.pathStyleAccess,jdbcType=INTEGER},         #{item.publicRead,jdbcType=INTEGER},              #{item.extraJson,jdbcType=VARCHAR},               #{item.enabled,jdbcType=INTEGER},
         #{item.builtIn,jdbcType=INTEGER},                 #{item.remark,jdbcType=VARCHAR},                  #{item.createdTime,jdbcType=VARCHAR},             #{item.creatorId,jdbcType=VARCHAR},
-        #{item.modifyTime,jdbcType=VARCHAR},
-        #{item.modifierId,jdbcType=VARCHAR}
+        #{item.modifyTime,jdbcType=VARCHAR},              #{item.modifierId,jdbcType=VARCHAR}
     </sql>
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="instanceName != null and instanceName != ''">
+            <if test="instanceName != null">
                 INSTANCE_NAME = #{instanceName,jdbcType=VARCHAR},
             </if>
-            <if test="storeType != null and storeType != ''">
+            <if test="storeType != null">
                 STORE_TYPE = #{storeType,jdbcType=VARCHAR},
             </if>
-            <if test="endpoint != null and endpoint != ''">
+            <if test="endpoint != null">
                 ENDPOINT = #{endpoint,jdbcType=VARCHAR},
             </if>
-            <if test="region != null and region != ''">
+            <if test="region != null">
                 REGION = #{region,jdbcType=VARCHAR},
             </if>
-            <if test="bucketName != null and bucketName != ''">
+            <if test="bucketName != null">
                 BUCKET_NAME = #{bucketName,jdbcType=VARCHAR},
             </if>
-            <if test="prefix != null and prefix != ''">
+            <if test="prefix != null">
                 PREFIX = #{prefix,jdbcType=VARCHAR},
             </if>
-            <if test="accessKey != null and accessKey != ''">
+            <if test="accessKey != null">
                 ACCESS_KEY = #{accessKey,jdbcType=VARCHAR},
             </if>
-            <if test="secretKey != null and secretKey != ''">
+            <if test="secretKey != null">
                 SECRET_KEY = #{secretKey,jdbcType=VARCHAR},
             </if>
-            <if test="rootPath != null and rootPath != ''">
+            <if test="rootPath != null">
                 ROOT_PATH = #{rootPath,jdbcType=VARCHAR},
             </if>
-            <if test="domain != null and domain != ''">
+            <if test="domain != null">
                 DOMAIN = #{domain,jdbcType=VARCHAR},
             </if>
             <if test="pathStyleAccess != null">
@@ -91,19 +87,19 @@
             <if test="builtIn != null">
                 BUILT_IN = #{builtIn,jdbcType=INTEGER},
             </if>
-            <if test="remark != null and remark != ''">
+            <if test="remark != null">
                 REMARK = #{remark,jdbcType=VARCHAR},
             </if>
-            <if test="createdTime != null and createdTime != ''">
+            <if test="createdTime != null">
                 CREATED_TIME = #{createdTime,jdbcType=VARCHAR},
             </if>
-            <if test="creatorId != null and creatorId != ''">
+            <if test="creatorId != null">
                 CREATOR_ID = #{creatorId,jdbcType=VARCHAR},
             </if>
-            <if test="modifyTime != null and modifyTime != ''">
+            <if test="modifyTime != null">
                 MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             </if>
-            <if test="modifierId != null and modifierId != ''">
+            <if test="modifierId != null">
                 MODIFIER_ID = #{modifierId,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -248,4 +244,28 @@
         WHERE ENABLED = 1
         ORDER BY CREATED_TIME DESC
     </select>
+    <select id="selectOwned" resultType="com.peach.fileservice.vo.CloudStorageInstanceVO">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_STORAGE_INSTANCE
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND INSTANCE_ID = #{instanceId,jdbcType=VARCHAR}
+    </select>
+
+    <update id="updateOwned">
+        UPDATE PEACH_STORAGE_INSTANCE SET <include refid="allColumnSet"/>
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND INSTANCE_ID = #{instanceId,jdbcType=VARCHAR}
+    </update>
+
+    <select id="lockOwned" resultType="string">
+        SELECT INSTANCE_ID FROM PEACH_STORAGE_INSTANCE
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND INSTANCE_ID = #{instanceId,jdbcType=VARCHAR}
+        FOR UPDATE
+    </select>
+
+    <select id="catalogVersion" resultType="long">
+        SELECT COALESCE((SELECT REVISION FROM PEACH_STORAGE_REVISION WHERE ORG_ID = #{value,jdbcType=VARCHAR}), 0)
+    </select>
+
+    <insert id="advanceCatalog">
+        INSERT INTO PEACH_STORAGE_REVISION (ORG_ID, REVISION) VALUES (#{value,jdbcType=VARCHAR}, 1)
+        ON DUPLICATE KEY UPDATE REVISION = REVISION + 1
+    </insert>
 </mapper>

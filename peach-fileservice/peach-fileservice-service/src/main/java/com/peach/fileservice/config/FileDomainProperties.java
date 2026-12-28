@@ -6,12 +6,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * 文件Domain配置属性。
- * <p>定义文件服务的核心配置参数，包括存储提供者、对象键前缀、
- * 保留期、URL过期时间、清理任务等配置项。</p>
+ * 定义文件服务的核心配置参数，包括存储提供者、对象键前缀、
+ * 保留期、URL过期时间、清理任务等配置项。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Data
 @Component("fileDomainProperties")

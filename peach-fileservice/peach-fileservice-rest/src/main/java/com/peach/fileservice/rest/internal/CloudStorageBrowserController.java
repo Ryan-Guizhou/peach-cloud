@@ -31,7 +31,7 @@ import jakarta.validation.Valid;
 
 /**
  * 云存储浏览。
- * <p>提供云存储目录浏览、对象元数据查询、上传、创建目录以及删除对象和目录等接口。</p>
+ * 提供云存储目录浏览、对象元数据查询、上传、创建目录以及删除对象和目录等接口。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -93,6 +93,14 @@ public class CloudStorageBrowserController {
     @Operation(summary = "上传对象")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'上传云存储对象,实例ID:['+#p0+'],目标路径:['+#p1.targetPath+']'")
+    /**
+     * 向选定存储目录上传对象。
+     *
+     * @param instanceId 实例标识
+     * @param data 业务数据
+     * @param file 源文件
+     * @return 上传结果响应
+     */
     public Response upload(@PathVariable("instanceId") String instanceId,
 
                            @Valid @ModelAttribute CloudStorageUploadDTO data,
@@ -106,6 +114,13 @@ public class CloudStorageBrowserController {
     @Operation(summary = "创建目录")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'创建云存储目录,实例ID:['+#p0+'],目录路径:['+#p1.path+']'")
+    /**
+     * 在选定实例创建目录。
+     *
+     * @param instanceId 实例标识
+     * @param data 业务数据
+     * @return 目录创建响应
+     */
     public Response createDirectory(@PathVariable("instanceId") String instanceId,
 
                                     @Valid @RequestBody CloudStorageCreateDirectoryDTO data) {
@@ -118,6 +133,13 @@ public class CloudStorageBrowserController {
     @Operation(summary = "删除对象")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储对象,实例ID:['+#p0+'],对象Key:['+#p1.objectKey+']'")
+    /**
+     * 删除指定对象。
+     *
+     * @param instanceId 实例标识
+     * @param data 业务数据
+     * @return 对象删除响应
+     */
     public Response deleteObject(@PathVariable("instanceId") String instanceId,
 
                                  @Valid @RequestBody CloudStorageDeleteObjectDTO data) {
@@ -130,6 +152,13 @@ public class CloudStorageBrowserController {
     @Operation(summary = "删除目录")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储目录,实例ID:['+#p0+'],目录路径:['+#p1.path+']'")
+    /**
+     * 按目录边界删除对象。
+     *
+     * @param instanceId 实例标识
+     * @param data 业务数据
+     * @return 目录删除响应
+     */
     public Response deleteDirectory(@PathVariable("instanceId") String instanceId,
 
                                     @Valid @RequestBody CloudStorageDeleteDirectoryDTO data) {

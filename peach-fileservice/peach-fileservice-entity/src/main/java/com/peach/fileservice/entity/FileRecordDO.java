@@ -15,13 +15,13 @@ import java.io.Serializable;
 
 /**
  * 业务文件记录实体。
- * <p>映射数据库表 PEACH_FILE_RECORD，用于持久化业务文件记录信息。
+ * 映射数据库表 PEACH_FILE_RECORD，用于持久化业务文件记录信息。
  * 记录文件与业务的关联关系，包含文件元数据（名称、类型、大小、扩展名）、
- * 业务归属标识（业务类型、业务ID、业务标签）以及逻辑删除与过期清理策略。</p>
+ * 业务归属标识（业务类型、业务ID、业务标签）以及逻辑删除与过期清理策略。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Data
 @Entity

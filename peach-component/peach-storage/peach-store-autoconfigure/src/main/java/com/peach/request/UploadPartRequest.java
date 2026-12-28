@@ -27,6 +27,11 @@ public class UploadPartRequest extends StorageObjectRequest {
      */
     private final long expireSeconds;
 
+    /**
+     * 保存分片会话、序号和内容。
+     *
+     * @param builder 构造参数
+     */
     private UploadPartRequest(Builder builder) {
         super(builder);
         this.uploadId = builder.uploadId;
@@ -54,6 +59,13 @@ public class UploadPartRequest extends StorageObjectRequest {
         return expireSeconds;
     }
 
+    /**
+     * 分步收集 UploadPartRequest 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder extends StorageObjectRequest.Builder<Builder> {
 
         private String uploadId;

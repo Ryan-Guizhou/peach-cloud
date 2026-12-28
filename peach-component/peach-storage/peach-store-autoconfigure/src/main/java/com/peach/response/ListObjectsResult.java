@@ -26,6 +26,11 @@ public class ListObjectsResult {
 
     private final List<String> commonPrefixes;
 
+    /**
+     * 封装对象列表及续传信息。
+     *
+     * @param builder 构造参数
+     */
     private ListObjectsResult(Builder builder) {
         this.providerName = builder.providerName;
         this.bucketName = builder.bucketName;
@@ -116,6 +121,12 @@ public class ListObjectsResult {
             return this;
         }
 
+        /**
+         * 指定当前页共有的目录前缀。
+         *
+         * @param commonPrefixes 公共目录前缀
+         * @return 当前构造器
+         */
         public Builder commonPrefixes(List<String> commonPrefixes) {
             this.commonPrefixes = commonPrefixes == null
                     ? new ArrayList<String>() : new ArrayList<>(commonPrefixes);

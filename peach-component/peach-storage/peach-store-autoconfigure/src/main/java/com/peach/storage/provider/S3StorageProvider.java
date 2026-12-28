@@ -56,8 +56,8 @@ import java.util.Map;
 import java.util.Set;
 /**
  * S3存储提供者。
- * <p>该实现使用 AWS 官方 {@code aws-java-sdk-s3}，直接对接 S3 协议。
- * 配置中必须提供 endpoint、region、accessKey、secretKey 和 bucketName。</p>
+ * 该实现使用 AWS 官方 {@code aws-java-sdk-s3}，直接对接 S3 协议。
+ * 配置中必须提供 endpoint、region、accessKey、secretKey 和 bucketName。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -73,6 +73,11 @@ public class S3StorageProvider implements StorageProvider {
 
     private final boolean publicRead;
 
+    /**
+     * 初始化 S3 存储适配器。
+     *
+     * @param config 运行配置
+     */
     public S3StorageProvider(StorageProperties.StorageProvider config) {
         this.config = config;
         this.client = createClient(config);

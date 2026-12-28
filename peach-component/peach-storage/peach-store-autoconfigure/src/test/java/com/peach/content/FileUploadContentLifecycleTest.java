@@ -26,6 +26,9 @@ class FileUploadContentLifecycleTest {
     @TempDir
     Path temporaryDirectory;
 
+    /**
+     * 验证反复读取路径后关闭各次打开的流。
+     */
     @Test
     void shouldCloseEveryPathStreamAfterRepeatedRead() throws IOException {
         Path file = Files.writeString(temporaryDirectory.resolve("content.txt"), "payload");
@@ -42,6 +45,9 @@ class FileUploadContentLifecycleTest {
                 .hasMessageContaining("closed");
     }
 
+    /**
+     * 验证重复读取文件后释放全部流。
+     */
     @Test
     void shouldCloseEveryFileStreamAfterRepeatedRead() throws IOException {
         Path file = Files.writeString(temporaryDirectory.resolve("file.txt"), "payload");
@@ -56,6 +62,9 @@ class FileUploadContentLifecycleTest {
         assertThatThrownBy(content::read).isInstanceOf(IOException.class)
                 .hasMessageContaining("closed");
     }
+    /**
+     * 验证读取与关闭并发时无流泄漏。
+     */
     @Test
     void shouldNotLeakStreamsWhenReadRacesWithClose() throws Exception {
         Path path = Files.writeString(temporaryDirectory.resolve("race.txt"), "payload");

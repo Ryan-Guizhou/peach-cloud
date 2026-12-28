@@ -26,8 +26,11 @@ public class ClamAVClient {
   private int timeout;
 
   // "do not exceed StreamMaxLength as defined in clamd.conf, otherwise clamd will reply with INSTREAM size limit exceeded and close the connection."
+  /** 向病毒扫描服务发送的单块字节数。 */
   private static final int CHUNK_SIZE = 2048;
+  /** 连接病毒扫描服务的默认超时。 */
   private static final int DEFAULT_TIMEOUT = 500;
+  /** 探活响应中 PONG 的长度。 */
   private static final int PONG_REPLY_LEN = 4;
 
   /**
@@ -50,7 +53,7 @@ public class ClamAVClient {
 
   /**
    * RunPINGcommandtoclamdtotestitisresponding.。。
-   * 
+   *
    * @return true if the server responded with proper ping reply.
    */
   public boolean ping() throws IOException {
@@ -77,14 +80,14 @@ public class ClamAVClient {
    * If your goal is to scan some data, and then pass that data further, consider using {@link #scan(byte[]) scan(byte[] in)}.
    * <p>
    * Opensasocketandreadsthereply.ParameterinputstreamisNOTclosed.。。
-   * 
+   *
    * @param is data to scan. Not closed by this method!
    * @return server reply
    */
   public byte[] scan(InputStream is) throws IOException {
     try (Socket s = new Socket(hostName,port); OutputStream outs = new BufferedOutputStream(s.getOutputStream())) {
-      s.setSoTimeout(timeout); 
-      
+      s.setSoTimeout(timeout);
+
       // handshake
       outs.write(asBytes("zINSTREAM\0"));
       outs.flush();
@@ -101,7 +104,7 @@ public class ClamAVClient {
           outs.write(chunkSize);
           outs.write(chunk, 0, read);
           if (clamIs.available() > 0) {
-            // reply from server before scan command has been terminated. 
+            // reply from server before scan command has been terminated.
             byte[] reply = assertSizeLimit(readAll(clamIs));
             throw new IOException("Scan aborted. Reply from server: " + new String(reply, StandardCharsets.US_ASCII));
           }
@@ -114,36 +117,45 @@ public class ClamAVClient {
         // read reply
         return assertSizeLimit(readAll(clamIs));
       }
-    } 
+    }
   }
 
   /**
-   * Scansbytesforvirusbypassingthebytestoclamav。。
-   * 
-   * @param in data to scan
-   * @return server reply
-   **/
+   * 将内存数据送交病毒扫描服务，通信失败时抛出 IOException。
+   *
+   * @param in 待扫描的字节
+   * @return 扫描服务原始响应
+   * @throws IOException 传输或读取响应失败
+   */
   public byte[] scan(byte[] in) throws IOException {
     ByteArrayInputStream bis = new ByteArrayInputStream(in);
     return scan(bis);
   }
 
   /**
-   * Interpret the result from a  ClamAV scan, and determine if the result means the data is clean
+   * 检查扫描响应同时包含成功标记且没有病毒命中标记。
    *
-   * @param reply The reply from the server after scanning
-   * @return true if no virus was found according to the clamd reply message
+   * @param reply 扫描服务原始响应
+   * @return 响应包含 OK 且不含 FOUND 时为 true
    */
   public static boolean isCleanReply(byte[] reply) {
     String r = new String(reply, StandardCharsets.US_ASCII);
     return (r.contains("OK") && !r.contains("FOUND"));
   }
-  
 
+
+  /**
+   * 拒绝超过扫描上限的内容。
+   *
+   * @param reply 服务端响应
+   * @return 通过大小检查的内容
+   * @throws IllegalStateException 扫描服务报告内容超过上限
+   */
   private byte[] assertSizeLimit(byte[] reply) {
     String r = new String(reply, StandardCharsets.US_ASCII);
-    if (r.startsWith("INSTREAM size limit exceeded.")) 
-    	throw new IllegalStateException("Clamd size limit exceeded. Full reply from server: " + r);
+    if (r.startsWith("INSTREAM size limit exceeded.")) {
+      throw new IllegalStateException("Clamd size limit exceeded. Full reply from server: " + r);
+    }
     return reply;
   }
 
@@ -153,6 +165,12 @@ public class ClamAVClient {
   }
 
   // reads all available bytes from the stream
+  /**
+   * 读完扫描服务返回的响应。
+   *
+   * @param is 输入流
+   * @return 响应字节
+   */
   private static byte[] readAll(InputStream is) throws IOException {
     ByteArrayOutputStream tmp = new ByteArrayOutputStream();
 
@@ -165,6 +183,11 @@ public class ClamAVClient {
     return tmp.toByteArray();
   }
 
+  /**
+   * 读取扫描服务版本。
+   *
+   * @return 扫描服务版本
+   */
   public String getVersion() throws IOException {
     try (Socket socket = new Socket(hostName, port);
          OutputStream out = socket.getOutputStream();
@@ -178,6 +201,11 @@ public class ClamAVClient {
     }
   }
 
+  /**
+   * 读取扫描服务返回的运行统计。
+   *
+   * @return 扫描服务统计
+   */
   public String getStats() throws IOException {
     try (Socket socket = new Socket(hostName, port);
          OutputStream out = socket.getOutputStream();

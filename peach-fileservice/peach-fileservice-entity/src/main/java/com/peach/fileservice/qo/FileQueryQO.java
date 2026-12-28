@@ -12,12 +12,12 @@ import java.io.Serializable;
 
 /**
  * 文件查询参数。
- * <p>用于文件信息的条件查询，支持按业务类型、业务ID、业务标签、
- * 文件状态等维度进行筛选，同时包含逻辑删除标记以支持软删除查询。</p>
+ * 用于文件信息的条件查询，支持按业务类型、业务ID、业务标签、
+ * 文件状态等维度进行筛选，同时包含逻辑删除标记以支持软删除查询。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

@@ -47,6 +47,13 @@ public class UploadDownloadExample {
         return downloaded;
     }
 
+    /**
+     * 从下载流中读取示例文本。
+     *
+     * @param objectKey 对象键
+     * @return 示例文件内容
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private String readText(String objectKey) {
         try (InputStream in = storageTemplate.download(DownloadObjectRequest.builder()
                 .objectKey(objectKey)

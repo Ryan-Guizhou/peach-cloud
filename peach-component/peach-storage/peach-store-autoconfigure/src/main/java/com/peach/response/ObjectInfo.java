@@ -53,6 +53,11 @@ public class ObjectInfo {
      */
     private final Map<String, String> metadata;
 
+    /**
+     * 记录列举对象时取得的元信息。
+     *
+     * @param builder 构造参数
+     */
     private ObjectInfo(Builder builder) {
         this.providerName = builder.providerName;
         this.bucketName = builder.bucketName;
@@ -100,6 +105,13 @@ public class ObjectInfo {
         return metadata;
     }
 
+    /**
+     * 分步收集 ObjectInfo 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder {
 
         private String providerName;

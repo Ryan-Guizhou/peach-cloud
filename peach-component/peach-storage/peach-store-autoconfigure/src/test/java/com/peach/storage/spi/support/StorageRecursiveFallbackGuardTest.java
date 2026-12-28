@@ -21,10 +21,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class StorageRecursiveFallbackGuardTest {
 
+    /**
+     * 验证列举前拒绝递归目标。
+     */
     @Test
     void mustRejectRecursiveTargetBeforeAnyProviderList() {
         StorageProvider provider = mock(StorageProvider.class);
@@ -40,6 +43,9 @@ class StorageRecursiveFallbackGuardTest {
         verify(provider, never()).list(any(ListObjectsRequest.class));
     }
 
+    /**
+     * 验证截断页游标停滞时终止列举。
+     */
     @Test
     void mustRejectTruncatedPageWithStalledCursor() {
         StorageProvider provider = mock(StorageProvider.class);

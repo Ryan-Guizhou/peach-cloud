@@ -10,12 +10,12 @@ import java.io.Serializable;
 
 /**
  * 文件下载地址结果。
- * <p>用于返回文件下载相关信息，包含文件ID、下载地址和过期时间，
- * 支持客户端获取临时下载链接并感知链接有效期。</p>
+ * 用于返回文件下载相关信息，包含文件ID、下载地址和过期时间，
+ * 支持客户端获取临时下载链接并感知链接有效期。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Data
 @Schema(description = "文件下载地址结果")

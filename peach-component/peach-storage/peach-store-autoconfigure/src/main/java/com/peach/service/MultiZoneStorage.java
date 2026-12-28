@@ -33,7 +33,7 @@ import java.io.InputStream;
 
 /**
  * 多语言Zone存储接口。
- * <p>对外提供按 provider 路由的统一存储访问入口。</p>
+ * 对外提供按 provider 路由的统一存储访问入口。
  *
  * @Author Mr Shu
  * @Version 1.0.0

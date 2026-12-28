@@ -32,6 +32,9 @@ class LocalStorageSafetyTest {
     @TempDir
     Path root;
 
+    /**
+     * 验证上传失败保留原对象并移除暂存文件。
+     */
     @Test
     void failedUploadMustKeepPreviousObjectAndRemoveStagingFile() throws IOException {
         LocalFileStorageProvider provider = new LocalFileStorageProvider(config());
@@ -66,6 +69,9 @@ class LocalStorageSafetyTest {
         }
     }
 
+    /**
+     * 验证拒绝对象路径中的符号链接。
+     */
     @Test
     void shouldRefuseSymbolicLinkWithinObjectPath() throws IOException {
         LocalFileStorageProvider provider = new LocalFileStorageProvider(config());
@@ -90,6 +96,11 @@ class LocalStorageSafetyTest {
         }
     }
 
+    /**
+     * 配置隔离的本地存储根目录。
+     *
+     * @return 测试存储配置
+     */
     private StorageProperties.StorageProvider config() {
         StorageProperties.StorageProvider c = new StorageProperties.StorageProvider();
         c.setType(StorageType.LOCAL);

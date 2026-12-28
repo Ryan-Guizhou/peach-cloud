@@ -13,7 +13,6 @@ import org.springframework.web.multipart.MultipartFile;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/2/1 15:00
- * @Description 文件服务Feign降级工厂
  */
 public class FileFeignClientFallbackFactory implements FallbackFactory<FileFeignClient> {
 

@@ -28,16 +28,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = "quickstart.store.demo.enabled=false")
 class StorageCapabilityTest {
 
+    /** 读写往返测试的对象键。 */
     private static final String PUT_GET_KEY = "quickstart/it/put-get.txt";
+    /** 元信息查询测试的对象键。 */
     private static final String HEAD_KEY = "quickstart/it/head.txt";
+    /** 删除测试独占的对象键。 */
     private static final String DELETE_KEY = "quickstart/it/delete.txt";
+    /** 读写一致性断言使用的原始内容。 */
     private static final String PUT_GET_PAYLOAD = "it-store-put-get";
+    /** 查询元信息前写入的内容。 */
     private static final String HEAD_PAYLOAD = "it-store-head";
+    /** 验证删除前写入的内容。 */
     private static final String DELETE_PAYLOAD = "it-store-delete";
 
     @TempDir
     static Path tempDir;
 
+    /**
+     * 配置存储示例的访问范围。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void storageProperties(DynamicPropertyRegistry registry) {
         registry.add("peach.storage.enabled", () -> "true");
@@ -48,18 +59,29 @@ class StorageCapabilityTest {
         registry.add("peach.storage.providers.local.domain", () -> "http://localhost/files");
     }
 
-    @Autowired
-    private StorageTemplate storageTemplate;
+    private final StorageTemplate storageTemplate;
 
-    @Autowired
-    private UploadDownloadExample uploadDownloadExample;
+    private final UploadDownloadExample uploadDownloadExample;
 
-    @Autowired
-    private HeadObjectExample headObjectExample;
+    private final HeadObjectExample headObjectExample;
 
-    @Autowired
-    private DeleteObjectExample deleteObjectExample;
+    private final DeleteObjectExample deleteObjectExample;
 
+    /** 上传、查询元数据和删除共享存储模板，以验证同一对象的完整生命周期。 */
+    @Autowired
+    StorageCapabilityTest(StorageTemplate storageTemplate,
+            UploadDownloadExample uploadDownloadExample,
+            HeadObjectExample headObjectExample,
+            DeleteObjectExample deleteObjectExample) {
+        this.storageTemplate = storageTemplate;
+        this.uploadDownloadExample = uploadDownloadExample;
+        this.headObjectExample = headObjectExample;
+        this.deleteObjectExample = deleteObjectExample;
+    }
+
+    /**
+     * 验证上传下载内容一致。
+     */
     @Test
     void shouldUploadThenDownloadSamePayload() {
         String downloaded = uploadDownloadExample.putThenGet(PUT_GET_KEY, PUT_GET_PAYLOAD);
@@ -67,6 +89,9 @@ class StorageCapabilityTest {
         assertThat(storageTemplate.exists(PUT_GET_KEY)).isTrue();
     }
 
+    /**
+     * 验证能查询已上传对象的元信息。
+     */
     @Test
     void shouldHeadUploadedObject() {
         ObjectInfo info = headObjectExample.uploadThenHead(HEAD_KEY, HEAD_PAYLOAD);
@@ -74,6 +99,9 @@ class StorageCapabilityTest {
         assertThat(info.getSize()).isEqualTo(HEAD_PAYLOAD.getBytes(StandardCharsets.UTF_8).length);
     }
 
+    /**
+     * 验证删除后对象不再存在。
+     */
     @Test
     void shouldDeleteAndProveGone() {
         DeleteResult deleted = deleteObjectExample.uploadThenDelete(DELETE_KEY, DELETE_PAYLOAD);

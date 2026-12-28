@@ -29,6 +29,14 @@ public class InitiateMultipartUploadResult {
      */
     private final String uploadId;
 
+    /**
+     * 保存上传会话初始化结果。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKey 对象键
+     * @param uploadId 上传会话标识
+     */
     public InitiateMultipartUploadResult(String providerName, String bucketName, String objectKey, String uploadId) {
         this.providerName = providerName;
         this.bucketName = bucketName;

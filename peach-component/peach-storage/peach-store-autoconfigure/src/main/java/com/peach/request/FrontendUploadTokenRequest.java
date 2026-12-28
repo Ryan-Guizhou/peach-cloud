@@ -22,17 +22,17 @@ public class FrontendUploadTokenRequest extends StorageObjectRequest {
      */
     private final long maxSize;
 
+    /**
+     * 初始化前端直传授权范围。
+     *
+     * @param builder 构造参数
+     */
     private FrontendUploadTokenRequest(Builder builder) {
         super(builder);
         this.expireSeconds = builder.expireSeconds;
         this.maxSize = builder.maxSize;
     }
 
-    /**
-     * 创建前端直传令牌请求构造器。
-     *
-     * @return 构造器
-     */
     public static Builder builder() {
         return new Builder();
     }
@@ -55,6 +55,13 @@ public class FrontendUploadTokenRequest extends StorageObjectRequest {
         return maxSize;
     }
 
+    /**
+     * 分步收集 FrontendUploadTokenRequest 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder extends StorageObjectRequest.Builder<Builder> {
 
         private long expireSeconds = 300L;

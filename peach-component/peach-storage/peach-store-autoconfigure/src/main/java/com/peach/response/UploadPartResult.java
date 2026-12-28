@@ -46,6 +46,17 @@ public class UploadPartResult {
      */
     private final Instant expiresAt;
 
+    /**
+     * 保留分片上传凭据供后续合并。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKey 对象键
+     * @param uploadId 上传会话标识
+     * @param partNumber 分片序号
+     * @param url 访问地址
+     * @param expiresAt 到期时间
+     */
     public UploadPartResult(String providerName, String bucketName, String objectKey, String uploadId,
                             int partNumber, String url, Instant expiresAt) {
         this.providerName = providerName;

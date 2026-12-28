@@ -32,6 +32,14 @@ public class StorageResponse<T> {
      */
     private final T data;
 
+    /**
+     * 记录存储请求的响应信息。
+     *
+     * @param success 成功标志
+     * @param code 业务代码
+     * @param message 消息内容
+     * @param data 业务数据
+     */
     private StorageResponse(boolean success, String code, String message, T data) {
         this.success = success;
         this.code = code;

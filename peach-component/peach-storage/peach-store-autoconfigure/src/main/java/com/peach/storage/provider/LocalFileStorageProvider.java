@@ -47,7 +47,7 @@ import java.util.stream.Stream;
 
 /**
  * Local文件存储提供者。
- * <p>objectKey 会被解析到配置的 rootPath 下，并阻止路径越界。</p>
+ * objectKey 会被解析到配置的 rootPath 下，并阻止路径越界。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -540,6 +540,13 @@ public class LocalFileStorageProvider implements StorageProvider {
         }
     }
 
+    /**
+     * 根据游标定位本地对象页首项。
+     *
+     * @param allObjects 全部对象
+     * @param continuationToken 续传令牌
+     * @return 本地分页起点
+     */
     private static int findPageStartIndex(List<ObjectInfo> allObjects, String continuationToken) {
         if (continuationToken == null || continuationToken.isBlank()) {
             return 0;

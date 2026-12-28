@@ -21,7 +21,7 @@ import java.util.UUID;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 @Slf4j
 @Service
@@ -95,6 +95,13 @@ public class StorageWorkflowExample {
         }
     }
 
+    /**
+     * 回收流程示例产生的存储对象。
+     *
+     * @param provider 服务提供者
+     * @param keys 目标键集合
+     * @param originalFailure 首次操作失败
+     */
     private void cleanup(String provider, List<String> keys, RuntimeException originalFailure) {
         List<RuntimeException> failures = new ArrayList<>();
         for (String key : keys) {

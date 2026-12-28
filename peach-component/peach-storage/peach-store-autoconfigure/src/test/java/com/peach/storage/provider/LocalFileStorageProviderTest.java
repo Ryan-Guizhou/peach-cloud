@@ -47,6 +47,9 @@ class LocalFileStorageProviderTest {
     @TempDir
     Path tempDir;
 
+    /**
+     * 验证本地对象读写、元信息、删除及分页列举。
+     */
     @Test
     void shouldUploadDownloadHeadDeleteAndListWithPagination() throws Exception {
         LocalFileStorageProvider provider = new LocalFileStorageProvider(localConfig());
@@ -91,6 +94,9 @@ class LocalFileStorageProviderTest {
         assertEquals("docs/a.txt", first.getObjectKey());
     }
 
+    /**
+     * 验证批量删除、复制与移动。
+     */
     @Test
     void shouldSupportBatchDeleteCopyAndMove() {
         LocalFileStorageProvider provider = new LocalFileStorageProvider(localConfig());
@@ -132,6 +138,9 @@ class LocalFileStorageProviderTest {
         assertFalse(provider.exists("docs/delete-b.txt"));
     }
 
+    /**
+     * 验证无桶存储将桶名视为别名。
+     */
     @Test
     void shouldTreatBucketNameAsAliasForBucketlessProvider() {
         LocalFileStorageProvider provider = new LocalFileStorageProvider(localConfig());
@@ -155,6 +164,11 @@ class LocalFileStorageProviderTest {
                 .build()));
     }
 
+    /**
+     * 准备本地存储测试目录。
+     *
+     * @return 本地实例配置
+     */
     private StorageProperties.StorageProvider localConfig() {
         StorageProperties.StorageProvider provider = new StorageProperties.StorageProvider();
         provider.setName("local");
@@ -167,6 +181,12 @@ class LocalFileStorageProviderTest {
         return provider;
     }
 
+    /**
+     * 读取下载结果中的文本。
+     *
+     * @param inputStream 数据输入流
+     * @return 下载内容文本
+     */
     private String readText(InputStream inputStream) throws IOException {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         byte[] buffer = new byte[256];

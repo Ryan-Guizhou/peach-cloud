@@ -40,8 +40,8 @@ import java.util.Map;
 
 /**
  * 存储模板。
- * <p>所有不指定 `providerName` 的方法都会委托给 `primary` 主存储实例。如果需要操作其他存储，
- * 使用 {@link #provider(String)} 获取指定实例，或调用带 `providerName` 的重载方法。</p>
+ * 所有不指定 `providerName` 的方法都会委托给 `primary` 主存储实例。如果需要操作其他存储，
+ * 使用 {@link #provider(String)} 获取指定实例，或调用带 `providerName` 的重载方法。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -54,6 +54,12 @@ public class StorageTemplate {
 
     private final Map<String, StorageProvider> namedProviders;
 
+    /**
+     * 为统一存储入口绑定提供者路由。
+     *
+     * @param primaryProvider 默认存储提供者
+     * @param namedProviders 按名称索引的提供者
+     */
     public StorageTemplate(StorageProvider primaryProvider, Map<String, StorageProvider> namedProviders) {
         this.primaryProvider = primaryProvider;
         this.namedProviders = Map.copyOf(namedProviders);
@@ -551,6 +557,13 @@ public class StorageTemplate {
         }
     }
 
+    /**
+     * 去除路径开头匹配的前缀。
+     *
+     * @param value 待处理的值
+     * @param prefix 名称前缀
+     * @return 移除前缀后的路径
+     */
     private static String removeStart(String value, String prefix) {
         if (value == null || prefix == null) {
             return value;

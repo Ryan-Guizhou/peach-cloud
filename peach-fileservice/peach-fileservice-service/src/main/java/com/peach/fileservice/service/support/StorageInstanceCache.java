@@ -2,11 +2,8 @@ package com.peach.fileservice.service.support;
 
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import org.springframework.beans.BeanUtils;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
-import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
@@ -33,11 +30,12 @@ public class StorageInstanceCache {
      *
      * @param orgId 当前机构
      * @param instanceId 实例标识
+     * @param version 写入事务提交后的机构目录版本
      * @param loader 回源查询
      * @return 脱敏实例，不存在时返回 null
      */
-    @Cacheable(cacheNames = CACHE, key = "'id:' + #p0 + ':' + #p1", condition = ENABLED, unless = "#result == null")
-    public CloudStorageInstanceVO read(String orgId, String instanceId, Supplier<CloudStorageInstanceVO> loader) {
+    @Cacheable(cacheNames = CACHE, key = "'id:' + #p0 + ':' + #p1 + ':' + #p2", condition = ENABLED, unless = "#result == null")
+    public CloudStorageInstanceVO read(String orgId, String instanceId, long version, Supplier<CloudStorageInstanceVO> loader) {
         return copy(loader.get());
     }
 
@@ -45,12 +43,13 @@ public class StorageInstanceCache {
      * 按机构缓存已启用实例列表，空列表不缓存。
      *
      * @param orgId 当前机构
+     * @param version 写入事务提交后的机构目录版本
      * @param loader 回源查询
      * @return 脱敏实例列表
      */
-    @Cacheable(cacheNames = CACHE, key = "'enabled:' + #p0", condition = ENABLED,
+    @Cacheable(cacheNames = CACHE, key = "'enabled:' + #p0 + ':' + #p1", condition = ENABLED,
             unless = "#result == null || #result.isEmpty()")
-    public List<CloudStorageInstanceVO> readEnabled(String orgId, Supplier<List<CloudStorageInstanceVO>> loader) {
+    public List<CloudStorageInstanceVO> readEnabled(String orgId, long version, Supplier<List<CloudStorageInstanceVO>> loader) {
         List<CloudStorageInstanceVO> result = loader.get();
         if (result == null) {
             return null;
@@ -73,46 +72,12 @@ public class StorageInstanceCache {
     }
 
     /**
-     * 提交后失效当前机构的实例详情和启用列表。
-     *
-     * @param orgId 当前机构
-     * @param instanceId 实例标识
-     */
-    @Caching(evict = {
-            @CacheEvict(cacheNames = CACHE, key = "'id:' + #p0 + ':' + #p1"),
-            @CacheEvict(cacheNames = CACHE, key = "'enabled:' + #p0")
-    })
-    public void evict(String orgId, String instanceId) {
-        // 注解负责删除缓存条目。
-    }
-
-    /**
-     * 在事务提交后失效缓存；无事务时立即失效。
-     *
-     * @param cache 缓存组件，必须通过 Spring 代理调用
-     * @param orgId 当前机构
-     * @param instanceId 实例标识
-     */
-    public static void evictAfterCommit(StorageInstanceCache cache, String orgId, String instanceId) {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    cache.evict(orgId, instanceId);
-                }
-            });
-            return;
-        }
-        cache.evict(orgId, instanceId);
-    }
-
-    /**
      * 复制脱敏视图，避免调用方改写缓存中的对象。
      *
      * @param source 已脱敏实例
      * @return 独立副本，源为空时返回 null
      */
-    private static CloudStorageInstanceVO copy(CloudStorageInstanceVO source) {
+    public static CloudStorageInstanceVO copy(CloudStorageInstanceVO source) {
         if (source == null) {
             return null;
         }

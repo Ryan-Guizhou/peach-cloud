@@ -28,10 +28,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class DefaultCloudStorageManagerServiceTest {
 
+    /**
+     * 验证同级目录对象不会误删。
+     */
     @Test
     void shouldNotDeleteObjectsInSiblingDirectories() {
         StorageProvider provider = mock(StorageProvider.class);
@@ -46,6 +49,9 @@ class DefaultCloudStorageManagerServiceTest {
         verify(provider, never()).batchDelete(any(BatchDeleteObjectsRequest.class));
     }
 
+    /**
+     * 验证删除范围受目录边界限制。
+     */
     @Test
     void shouldDeleteOnlyObjectsWithinDirectoryBoundary() {
         StorageProvider provider = mock(StorageProvider.class);
@@ -63,6 +69,9 @@ class DefaultCloudStorageManagerServiceTest {
     }
 
 
+    /**
+     * 验证按云端分页删除而不积累全部键。
+     */
     @Test
     void shouldDeleteEachCloudPageWithoutAccumulatingAllKeys() {
         StorageProvider provider = mock(StorageProvider.class);
@@ -84,6 +93,9 @@ class DefaultCloudStorageManagerServiceTest {
         assertEquals(List.of("report/second.txt"), captor.getAllValues().get(1).getObjectKeys());
     }
 
+    /**
+     * 验证拒绝没有后续游标的截断页。
+     */
     @Test
     void shouldRejectTruncatedPageWithoutNextCursor() {
         StorageProvider provider = mock(StorageProvider.class);
@@ -98,6 +110,12 @@ class DefaultCloudStorageManagerServiceTest {
         verify(provider, never()).batchDelete(any(BatchDeleteObjectsRequest.class));
     }
 
+    /**
+     * 构造对象列举测试页。
+     *
+     * @param objectKeys 对象键集合
+     * @return 对象分页数据
+     */
     private static ListObjectsResult listOf(String... objectKeys) {
         return ListObjectsResult.builder()
                 .items(Arrays.stream(objectKeys)
@@ -107,6 +125,11 @@ class DefaultCloudStorageManagerServiceTest {
                 .build();
     }
 
+    /**
+     * 构造云端目录测试配置。
+     *
+     * @return 云存储配置
+     */
     private static StorageProperties.StorageProvider cloudConfig() {
         StorageProperties.StorageProvider config = new StorageProperties.StorageProvider();
         config.setType(StorageType.S3);

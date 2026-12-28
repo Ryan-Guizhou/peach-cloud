@@ -9,7 +9,7 @@ import java.io.Serializable;
 
 /**
  * 外部文件详情。
- * <p>不返回 bucket、objectKey 等内部存储定位信息。</p>
+ * 不返回 bucket、objectKey 等内部存储定位信息。
  *
  * @Author Mr Shu
  * @Version 1.0.0

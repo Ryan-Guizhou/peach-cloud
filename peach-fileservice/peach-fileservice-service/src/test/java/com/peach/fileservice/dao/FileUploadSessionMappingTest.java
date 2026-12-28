@@ -19,6 +19,9 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class FileUploadSessionMappingTest {
 
+    /**
+     * 验证清理查询与会话状态更新的参数映射。
+     */
     @Test void cleanupQueriesAndStateUpdatesMatchDaoContract() throws Exception {
         var configuration = new Configuration();
         String resource = "com/peach/fileservice/dao/FileUploadSessionDao.xml";

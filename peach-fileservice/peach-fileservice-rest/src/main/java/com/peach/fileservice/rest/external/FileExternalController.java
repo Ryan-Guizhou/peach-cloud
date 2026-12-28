@@ -23,7 +23,7 @@ import jakarta.validation.constraints.NotBlank;
 
 /**
  * 供其他业务服务调用的文件 API。
- * <p>外部接口只暴露业务文件 ID 和临时 URL，不暴露 bucket、objectKey 或本地路径。</p>
+ * 外部接口只暴露业务文件 ID 和临时 URL，不暴露 bucket、objectKey 或本地路径。
  *
  * @Author Mr Shu
  * @Version 1.0.0

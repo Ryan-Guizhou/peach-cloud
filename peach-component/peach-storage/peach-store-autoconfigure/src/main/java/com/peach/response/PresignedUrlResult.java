@@ -37,6 +37,15 @@ public class PresignedUrlResult {
      */
     private final Instant expiresAt;
 
+    /**
+     * 封装签名地址和有效期。
+     *
+     * @param providerName 存储实例名称
+     * @param bucketName 存储桶名称
+     * @param objectKey 对象键
+     * @param url 访问地址
+     * @param expiresAt 到期时间
+     */
     public PresignedUrlResult(String providerName, String bucketName, String objectKey, String url, Instant expiresAt) {
         this.providerName = providerName;
         this.bucketName = bucketName;

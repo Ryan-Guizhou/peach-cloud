@@ -25,24 +25,23 @@ import java.util.Map;
 
 /**
  * 云存储实例支持类。
- * <p>
+ *
  * 用于处理云存储实例相关的公共转换及辅助逻辑，包括：
- * </p>
- * <ul>
- * <li>数据库实体转换为存储运行时配置</li>
- * <li>数据库实体转换为接口返回对象</li>
- * <li>存储密钥加密、解密及脱敏处理</li>
- * <li>当前操作用户信息获取</li>
- * <li>扩展配置解析</li>
- * </ul>
- * <p>
+ *
+ *
+ * - 数据库实体转换为存储运行时配置
+ * - 数据库实体转换为接口返回对象
+ * - 存储密钥加密、解密及脱敏处理
+ * - 当前操作用户信息获取
+ * - 扩展配置解析
+ *
+ *
  * 该组件主要用于抽取云存储实例管理过程中重复代码，
  * 简化 Service 层业务逻辑。
- * </p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/7/9
+ * @CreateTime 2026/7/9 00:00
  */
 @Component
 @RequiredArgsConstructor
@@ -81,6 +80,7 @@ public class CloudStorageInstanceSupport {
         }
     }
 
+    /** 解析存储扩展配置的字符串映射类型。 */
     private static final TypeReference<Map<String, String>> EXTRA_MAP_TYPE = new ExtraMapTypeReference();
 
     /**
@@ -154,7 +154,7 @@ public class CloudStorageInstanceSupport {
         result.setDomain(instanceDO.getDomain());
         result.setPathStyleAccess(instanceDO.getPathStyleAccess());
         result.setPublicRead(instanceDO.getPublicRead());
-        result.setExtraJson(instanceDO.getExtraJson());
+        // 扩展参数可能包含供应商凭证，仅在构建服务端客户端时使用。
         result.setEnabled(instanceDO.getEnabled());
         result.setRemark(instanceDO.getRemark());
         result.setCreatedTime(instanceDO.getCreatedTime());

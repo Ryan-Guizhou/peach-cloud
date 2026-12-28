@@ -37,6 +37,11 @@ public class UploadObjectRequest extends StorageObjectRequest {
      */
     private final boolean publicRead;
 
+    /**
+     * 关联上传目标和待写内容。
+     *
+     * @param builder 构造参数
+     */
     private UploadObjectRequest(Builder builder) {
         super(builder);
         this.content = builder.content;
@@ -65,6 +70,13 @@ public class UploadObjectRequest extends StorageObjectRequest {
         return publicRead;
     }
 
+    /**
+     * 分步收集 UploadObjectRequest 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 11:09
+     */
     public static class Builder extends StorageObjectRequest.Builder<Builder> {
 
         private UploadContent content;

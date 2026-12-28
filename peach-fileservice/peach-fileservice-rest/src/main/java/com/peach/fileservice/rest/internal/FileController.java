@@ -26,13 +26,13 @@ import jakarta.validation.constraints.NotBlank;
 
 /**
  * 文件上传下载与文件记录管理接口。
- * <p>提供文件上传、下载、分片上传、文件管理等 RESTful API 接口。
- * 支持秒传检测、分片上传、逻辑删除、文件恢复等高级功能。</p>
- * <p>接口路径前缀：{@code /file/internal/}</p>
+ * 提供文件上传、下载、分片上传、文件管理等 RESTful API 接口。
+ * 支持秒传检测、分片上传、逻辑删除、文件恢复等高级功能。
+ * 接口路径前缀：{@code /file/internal/}
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Validated
 @RestController

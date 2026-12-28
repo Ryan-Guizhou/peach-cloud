@@ -9,8 +9,8 @@ import java.util.Map;
 
 /**
  * 存储配置属性。
- * <p>配置前缀为 {@code peach.storage}。一个应用可以同时配置多个存储实例，
- * 例如一个默认 OSS 桶、一个私有 S3 桶和一个用于临时文件的本地/NAS 目录。</p>
+ * 配置前缀为 {@code peach.storage}。一个应用可以同时配置多个存储实例，
+ * 例如一个默认 OSS 桶、一个私有 S3 桶和一个用于临时文件的本地/NAS 目录。
  *
  * @Author Mr Shu
  * @Version 1.0.0

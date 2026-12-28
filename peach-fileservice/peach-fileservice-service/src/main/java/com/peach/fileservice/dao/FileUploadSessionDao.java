@@ -10,11 +10,11 @@ import java.util.List;
 
 /**
  * 文件上传会话数据访问。
- * <p>提供分片上传会话的数据库操作，包括会话状态更新、过期会话查询等功能。</p>
+ * 提供分片上传会话的数据库操作，包括会话状态更新、过期会话查询等功能。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @MybatisDao
 public interface FileUploadSessionDao extends PeachDao<FileUploadSessionDO, FileUploadSessionVO> {

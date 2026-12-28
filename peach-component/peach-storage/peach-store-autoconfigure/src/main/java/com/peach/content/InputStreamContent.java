@@ -6,8 +6,8 @@ import java.io.InputStream;
 
 /**
  * 输入流内容。
- * <p>输入流通常只能读取一次，适合直接转发请求体等场景。需要重试上传时，应优先使用
- * FileContent、PathContent 或 ByteArrayContent。</p>
+ * 输入流通常只能读取一次，适合直接转发请求体等场景。需要重试上传时，应优先使用
+ * FileContent、PathContent 或 ByteArrayContent。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -27,9 +27,9 @@ import java.util.Map;
 
 /**
  * Peach存储自动配置。
- * <p>自动装配流程为：通过 Java SPI 加载所有 {@link StorageProviderFactory}，
+ * 自动装配流程为：通过 Java SPI 加载所有 {@link StorageProviderFactory}，
  * 根据 {@code peach.storage.providers} 创建并注册 {@link StorageProvider}，
- * 再注入 {@link StorageTemplate} 和 {@link MultiZoneStorage} 默认实现。</p>
+ * 再注入 {@link StorageTemplate} 和 {@link MultiZoneStorage} 默认实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -165,6 +165,14 @@ public class PeachStorageAutoConfiguration {
     }
 
 
+    /**
+     * 按配置创建各存储实例。
+     *
+     * @param properties 组件配置
+     * @param factories 实例工厂集合
+     * @return 按名称索引的存储实例
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private Map<String, StorageProvider> createProviders(StorageProperties properties,
                                                          List<StorageProviderFactory> factories) {
         Map<String, StorageProvider> providers = new LinkedHashMap<>();
@@ -196,6 +204,15 @@ public class PeachStorageAutoConfiguration {
         return providers;
     }
 
+    /**
+     * 创建单个存储提供者。
+     *
+     * @param name 配置名称
+     * @param config 运行配置
+     * @param factories 实例工厂集合
+     * @return 存储提供者
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private StorageProvider createProvider(String name, StorageProperties.StorageProvider config,
                                            List<StorageProviderFactory> factories) {
         validateBaseConfig(name, config);
@@ -224,6 +241,13 @@ public class PeachStorageAutoConfiguration {
         return factory.create(config);
     }
 
+    /**
+     * 核验存储实例的公共配置。
+     *
+     * @param name 配置名称
+     * @param config 运行配置
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void validateBaseConfig(String name, StorageProperties.StorageProvider config) {
         if (isBlank(name)) {
             throw new IllegalStateException("Provider name must not be blank");
@@ -236,6 +260,14 @@ public class PeachStorageAutoConfiguration {
         }
     }
 
+    /**
+     * 将实例登记到存储路由。
+     *
+     * @param providers 可用提供者
+     * @param name 配置名称
+     * @param provider 服务提供者
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void registerProvider(Map<String, StorageProvider> providers, String name, StorageProvider provider) {
         if (isBlank(name)) {
             throw new IllegalStateException("Storage provider name must not be blank");
@@ -249,6 +281,12 @@ public class PeachStorageAutoConfiguration {
         providers.put(name, provider);
     }
 
+    /**
+     * 核验存储配置及默认实例。
+     *
+     * @param properties 组件配置
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void validateProperties(StorageProperties properties) {
         if (properties == null) {
             throw new IllegalStateException("StorageProperties must not be null when peach.storage.enabled=true");

@@ -11,12 +11,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * 文件DeleteCleanup任务。
- * <p>定期物理删除超过保留期的逻辑删除文件，释放存储空间。
- * 清理频率通过 {@link FileDomainProperties#getCleanupCron()} 配置。</p>
+ * 定期物理删除超过保留期的逻辑删除文件，释放存储空间。
+ * 清理频率通过 {@link FileDomainProperties#getCleanupCron()} 配置。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/19
+ * @CreateTime 2026/6/19 00:00
  */
 @Slf4j
 @Component

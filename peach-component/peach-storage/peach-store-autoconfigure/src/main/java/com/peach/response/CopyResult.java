@@ -39,6 +39,16 @@ public class CopyResult {
      */
     private final boolean copied;
 
+    /**
+     * 记录复制后的目标对象信息。
+     *
+     * @param providerName 存储实例名称
+     * @param sourceBucketName 源桶名
+     * @param sourceObjectKey 源对象键
+     * @param targetBucketName 目标桶名
+     * @param targetObjectKey 目标对象键
+     * @param copied 复制结果
+     */
     public CopyResult(String providerName, String sourceBucketName, String sourceObjectKey,
                       String targetBucketName, String targetObjectKey, boolean copied) {
         this.providerName = providerName;
