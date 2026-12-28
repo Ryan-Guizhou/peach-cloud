@@ -13,7 +13,6 @@ import java.util.Collection;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/7 12:20
- * @Description setting 模块缓存解析器
  */
 @Component("settingCacheResolver")
 public class SettingCacheResolver extends SimpleCacheResolver {

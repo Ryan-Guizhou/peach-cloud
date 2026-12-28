@@ -17,6 +17,7 @@ import java.io.Serializable;
  * @CreateTime 2026/8/12 00:00
  */
 @Data
+@Schema(description = "IP 白名单维护参数")
 public class IpWhitelistDTO implements Serializable {
 
     @Serial

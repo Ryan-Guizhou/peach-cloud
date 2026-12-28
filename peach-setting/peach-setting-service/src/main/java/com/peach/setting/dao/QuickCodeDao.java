@@ -5,6 +5,8 @@ import com.peach.common.annoation.MybatisDao;
 import com.peach.setting.entity.QuickCodeDO;
 import com.peach.setting.vo.QuickCodeVO;
 import com.peach.setting.qo.QuickCodeQO;
+import org.apache.ibatis.annotations.Param;
+
 import java.util.List;
 
 /**
@@ -41,4 +43,31 @@ public interface QuickCodeDao extends PeachDao<QuickCodeDO, QuickCodeVO> {
      * @return 更新记录数
      */
     int updateDefinition(QuickCodeDO value);
+
+    /**
+     * 查询当前机构中有效的系统管理员绑定。
+     * @param userId 当前用户
+     * @param orgId 当前机构
+     * @return 是否具备系统管理员身份
+     */
+    boolean isAdministrator(@Param("userId") String userId, @Param("orgId") String orgId);
+
+    /**
+     * 以同一数据库快照读取公开登录参数。
+     * @return 公开且启用的五项设置
+     */
+    List<QuickCodeVO> selectLoginOptions();
+
+    /**
+     * 以固定顺序锁定两项策略。
+     * @return 当前登录策略记录
+     */
+    List<QuickCodeVO> lockLoginPolicy();
+
+    /**
+     * 仅更新专用登录策略，允许幂等保存。
+     * @param value 已锁定且验证过的登录参数
+     * @return 实际更新的记录数
+     */
+    int updateLoginOption(QuickCodeDO value);
 }

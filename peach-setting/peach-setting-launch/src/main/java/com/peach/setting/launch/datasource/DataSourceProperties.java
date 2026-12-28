@@ -11,7 +11,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/9 15:47
- * @Description 数据源配置属性
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

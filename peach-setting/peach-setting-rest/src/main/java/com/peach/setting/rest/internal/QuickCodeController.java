@@ -5,6 +5,7 @@ import com.peach.common.PeachGroup;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
+import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.qo.QuickCodeQO;
 import com.peach.setting.service.IQuickCodeService;
@@ -31,6 +32,19 @@ import jakarta.validation.constraints.NotBlank;
 @RequestMapping("/setting/quickCode")
 public class QuickCodeController {
     private final IQuickCodeService service;
+    @GetMapping("/loginPolicy")
+    public Response loginPolicy() {
+        return Response.success(service.loginPolicy());
+    }
+
+    @PostMapping("/loginPolicy")
+    @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
+            optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Update login captcha policy'")
+    public Response updateLoginPolicy(@Valid @RequestBody LoginPolicyDTO command) {
+        service.updateLoginPolicy(command);
+        return Response.success();
+    }
+
     @PostMapping("/pageList")
     public Response pageList(@Valid @RequestBody QuickCodeQO query) {
         return Response.success(service.pageList(query));

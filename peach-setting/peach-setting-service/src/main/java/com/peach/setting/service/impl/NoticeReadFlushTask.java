@@ -1,24 +1,12 @@
 package com.peach.setting.service.impl;
 
-import lombok.RequiredArgsConstructor;
-
-import com.peach.common.unique.UniqueIdFacade;
-import com.peach.common.util.DateUtil;
 import com.peach.redis.tool.RedisDao;
 import com.peach.redis.manager.MultiCacheManagerService;
 import com.peach.setting.common.enums.SettingConst;
-import com.peach.setting.dao.NoticeDao;
-import com.peach.setting.dao.NoticeReadRecordDao;
-import com.peach.setting.entity.NoticeReadRecordDO;
-import com.peach.setting.vo.NoticeVO;
-import com.peach.setting.vo.NoticeReadRecordVO;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * 公告阅读记录定时落库任务。
@@ -26,87 +14,55 @@ import java.util.Map;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:50
- * @Description 公告阅读记录定时落库任务
  */
 @Slf4j
 @Component
-@EnableScheduling
 @RequiredArgsConstructor
 public class NoticeReadFlushTask {
 
+    /** 旧键模板中第一个变量之前的固定前缀。 */
+    private static final String PREFIX = SettingConst.NOTICE_READ_PENDING_KEY_PREFIX.substring(0, SettingConst.NOTICE_READ_PENDING_KEY_PREFIX.indexOf('{'));
+
+    /** 跨批次推进，坏记录保留但不会一直阻塞后续有效记录。 */
+    private long offset;
     private final RedisDao redisDao;
-
-    private final NoticeReadRecordDao noticeReadRecordDao;
-
-    private final NoticeDao noticeDao;
-
+    private final LegacyNoticeReadService legacyReads;
     private final MultiCacheManagerService multiCacheManagerService;
 
-    @Scheduled(fixedRate = 15000)
+    /** 小批量读取，数据库提交后再确认。异常记录保留供后续重试。 */
+    @Scheduled(fixedDelay = 15000)
     public void flushNoticeReadRecord() {
-        long size = redisDao.lSize(SettingConst.NOTICE_READ_PENDING_LIST);
-        if (size <= 0) {
-            return;
+        String queue = SettingConst.NOTICE_READ_PENDING_LIST;
+        var entries = redisDao.lRange(queue, offset, offset + 99);
+        long pending = 0;
+        for (Object item : entries) {
+            pending++;
+            String key = String.valueOf(item);
+            if (!key.startsWith(PREFIX)) {
+                log.warn("Unexpected legacy notice queue entry");
+                continue;
+            }
+            String[] parts = key.substring(PREFIX.length()).split(":", 2);
+            if (parts.length != 2 || parts[0].isBlank() || parts[1].isBlank()) {
+                log.warn("Invalid legacy notice queue entry");
+                continue;
+            }
+            try {
+                Object value = redisDao.vGet(key);
+                if (value == null) {
+                    log.warn("Legacy notice timestamp is missing");
+                    continue;
+                }
+                legacyReads.persist(parts[0], parts[1], String.valueOf(value));
+                multiCacheManagerService.clear(SettingConst.CACHE_NOTICE);
+                if (redisDao.lRemove(queue, 0, item) > 0) {
+                    pending--;
+                    redisDao.delete(key);
+                }
+            } catch (RuntimeException failure) {
+                log.warn("Legacy notice read retained for retry, reason={}", failure.getClass().getSimpleName());
+            }
         }
-        Map<String, Integer> readCountMap = new HashMap<>();
-        for (long i = 0; i < size; i++) {
-            processPendingReadRecord(readCountMap);
-        }
-        applyReadCountUpdates(readCountMap);
-    }
-
-    private void processPendingReadRecord(Map<String, Integer> readCountMap) {
-        Object item = redisDao.lLeftPop(SettingConst.NOTICE_READ_PENDING_LIST);
-        if (item == null) {
-            return;
-        }
-        String pendingKey = String.valueOf(item);
-        Object value = redisDao.vGet(pendingKey);
-        redisDao.delete(pendingKey);
-        if (value == null) {
-            return;
-        }
-        String suffix = pendingKey.substring(SettingConst.NOTICE_READ_PENDING_KEY_PREFIX.length());
-        String[] arr = suffix.split(":", 2);
-        if (arr.length != 2) {
-            return;
-        }
-        persistReadRecordIfAbsent(arr[0], arr[1], String.valueOf(value), readCountMap);
-    }
-
-    private void persistReadRecordIfAbsent(String noticeCode, String readUserId, String readTime,
-                                           Map<String, Integer> readCountMap) {
-        NoticeVO notice = noticeDao.selectByNoticeCode(noticeCode);
-        if (notice == null) {
-            return;
-        }
-        if (notice.getOrgId() == null || notice.getOrgId().isBlank()) {
-            log.warn("skip notice read record flush because organization is missing, noticeCode={}", noticeCode);
-            return;
-        }
-        NoticeReadRecordVO exists = noticeReadRecordDao.selectByNoticeCodeAndUserId(
-                notice.getOrgId(), noticeCode, readUserId);
-        if (exists != null) {
-            return;
-        }
-        NoticeReadRecordDO readRecord = new NoticeReadRecordDO();
-        readRecord.setId(UniqueIdFacade.nextId());
-        readRecord.setNoticeCode(noticeCode);
-        readRecord.setOrgId(notice.getOrgId());
-        readRecord.setReadUserId(readUserId);
-        readRecord.setReadTime(readTime);
-        readRecord.setCreatedTime(DateUtil.nowTime());
-        noticeReadRecordDao.insert(readRecord);
-        readCountMap.merge(noticeCode, 1, Integer::sum);
-    }
-
-    private void applyReadCountUpdates(Map<String, Integer> readCountMap) {
-        for (Map.Entry<String, Integer> entry : readCountMap.entrySet()) {
-            noticeDao.increaseReadCount(entry.getKey(), entry.getValue());
-        }
-        if (!readCountMap.isEmpty()) {
-            multiCacheManagerService.clear(SettingConst.CACHE_NOTICE);
-            log.info("flushed notice read records: {}", readCountMap.size());
-        }
+        offset = entries.size() < 100 ? 0 : offset + pending;
     }
 }

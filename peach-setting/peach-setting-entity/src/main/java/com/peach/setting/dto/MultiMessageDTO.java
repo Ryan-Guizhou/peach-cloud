@@ -15,9 +15,9 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 21:50
- * @Description 多语言消息DTO
  */
 @Data
+@Schema(description = "多语言文案维护参数")
 public class MultiMessageDTO implements Serializable {
 
     @Serial

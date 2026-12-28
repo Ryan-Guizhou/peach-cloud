@@ -15,7 +15,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:00
- * @Description 公告数据访问接口
  */
 @MybatisDao
 public interface NoticeDao extends PeachDao<NoticeDO, NoticeVO> {
@@ -28,13 +27,27 @@ public interface NoticeDao extends PeachDao<NoticeDO, NoticeVO> {
      */
     List<NoticeVO> selectByQO(NoticeQO qo);
 
+    /**
+     * 按公告编码定位公告记录。
+     *
+     * @param noticeCode 公告编码
+     * @return 对应公告，未找到时为空
+     */
     NoticeVO selectByNoticeCode(@Param("noticeCode") String noticeCode);
 
     /**
-     * 增加公告的阅读次数
-     *
-     * @param noticeCode 公告编码
-     * @param count      增加的阅读次数
+     * 仅处理能唯一定位的旧公告，锁定后串行写入阅读记录。
+     * @param noticeCode 原公告编码
+     * @return 唯一公告，编码重复时拒绝处理
      */
-    void increaseReadCount(@Param("noticeCode") String noticeCode, @Param("count") Integer count);
+    NoticeVO lockLegacyNotice(@Param("noticeCode") String noticeCode);
+
+    /**
+     * 按机构和公告主键更新阅读数。
+     * @param orgId 公告所属机构
+     * @param id 公告主键
+     * @return 更新行数
+     */
+    int incrementLegacyCount(@Param("orgId") String orgId, @Param("id") String id);
+
 }

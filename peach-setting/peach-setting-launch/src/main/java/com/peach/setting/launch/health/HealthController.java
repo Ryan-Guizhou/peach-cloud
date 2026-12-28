@@ -16,7 +16,6 @@ import java.util.Map;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/24 15:17
- * @Description 健康检查接口
  */
 @Slf4j
 @RestController
@@ -24,6 +23,11 @@ import java.util.Map;
 @Tag(name = "系统设置健康管理接口", description = "健康检查接口")
 public class HealthController {
 
+    /**
+     * 响应设置服务健康探测。
+     *
+     * @return 健康状态字段
+     */
     @Operation(summary = "健康检查")
     @GetMapping("/health")
     public Map<String, Object> health() {

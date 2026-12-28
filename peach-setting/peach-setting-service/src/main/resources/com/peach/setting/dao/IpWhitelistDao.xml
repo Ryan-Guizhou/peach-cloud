@@ -54,6 +54,35 @@
         </trim>
     </sql>
 
+    <sql id="itemAllColumnSet">
+        <trim suffixOverrides=",">
+            <if test="item.ipAddress != null">
+                IP_ADDRESS = #{item.ipAddress,jdbcType=VARCHAR},
+            </if>
+            <if test="item.ipDesc != null">
+                IP_DESC = #{item.ipDesc,jdbcType=VARCHAR},
+            </if>
+            <if test="item.status != null">
+                STATUS = #{item.status,jdbcType=INTEGER},
+            </if>
+            <if test="item.orgId != null">
+                ORG_ID = #{item.orgId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.createdTime != null">
+                CREATED_TIME = #{item.createdTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.creatorId != null">
+                CREATOR_ID = #{item.creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifyTime != null">
+                MODIFY_TIME = #{item.modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifierId != null">
+                MODIFIER_ID = #{item.modifierId,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
             <if test="ipAddress != null">

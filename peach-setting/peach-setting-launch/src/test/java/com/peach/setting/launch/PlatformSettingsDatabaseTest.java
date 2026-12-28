@@ -89,6 +89,25 @@ class PlatformSettingsDatabaseTest {
         }
     }
 
+    /** 登录策略只能通过专用更新语句生效，授权绑定同时约束机构和身份。 */
+    @Test
+    void loginPolicyUsesDedicatedWritesAndAdministratorMembership() {
+        var jdbc = new JdbcTemplate(source);
+        String user = jdbc.queryForObject("SELECT USER_ID FROM PEACH_USER WHERE USER_CODE='admin'", String.class);
+        String org = jdbc.queryForObject("SELECT ORG_ID FROM PEACH_ORGANIZATION WHERE ORG_CODE='DEFAULT'", String.class);
+        assertThat(parameters.isAdministrator(user, org)).isTrue();
+        assertThat(parameters.isAdministrator(user, "missing")).isFalse();
+        assertThat(parameters.isAdministrator("missing", org)).isFalse();
+        assertThat(parameters.lockLoginPolicy()).hasSize(2);
+        assertThat(parameters.selectLoginOptions()).hasSize(5);
+        var type = parameters.selectByCode("AUTH_LOGIN.CAPTCHA_TYPE");
+        type.setValue("CLICKWORD");
+        assertThat(parameters.updateDefinition(type)).isZero();
+        assertThat(parameters.updateLoginOption(type)).isOne();
+        assertThat(parameters.selectByCode(type.getCode()).getValue()).isEqualTo("CLICKWORD");
+        assertThat(parameters.selectByQO(new QuickCodeQO())).noneMatch(row -> row.getCode().startsWith("AUTH_LOGIN.CAPTCHA_"));
+    }
+
     /** 验证实际 MySQL 能读取包含边界值别名的内置网关策略。 */
     @Test
     void shouldReadBuiltInPolicyWithMySqlCompatibleAliases() {

@@ -15,15 +15,17 @@ import org.springframework.context.annotation.Configuration;
 import java.util.List;
 
 /**
+ * 定义当前服务生成接口文档时使用的 OpenAPI 元信息。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/24 15:17
- * @Description OpenAPI 3.0 配置
  */
 @Slf4j
 @Configuration
 public class OpenApiConfig {
 
+    /** 接口文档声明的授权请求头。 */
     private static final String AUTHORIZATION_HEADER = "Authorization";
 
 
@@ -51,6 +53,11 @@ public class OpenApiConfig {
     @Value("${peach.openapi.server-description:网关地址}")
     private String serverDescription;
 
+    /**
+     * 配置设置服务的接口文档。
+     *
+     * @return 文档定义
+     */
     @Bean
     public OpenAPI completeOpenApi() {
         OpenAPI openAPI = new OpenAPI()

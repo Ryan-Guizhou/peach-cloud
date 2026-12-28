@@ -16,7 +16,6 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:35
- * @Description 值集VO
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

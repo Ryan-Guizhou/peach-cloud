@@ -15,9 +15,9 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 21:50
- * @Description 值集项DTO
  */
 @Data
+@Schema(description = "值集项维护参数")
 public class ValueSetItemDTO implements Serializable {
 
     @Serial

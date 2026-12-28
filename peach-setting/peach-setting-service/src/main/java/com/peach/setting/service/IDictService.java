@@ -16,7 +16,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:50
- * @Description 字典服务接口
  */
 public interface IDictService {
 

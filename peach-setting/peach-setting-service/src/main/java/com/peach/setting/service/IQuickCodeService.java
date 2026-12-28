@@ -1,9 +1,12 @@
 package com.peach.setting.service;
 
 import com.peach.common.PageResult;
+import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.qo.QuickCodeQO;
 import com.peach.setting.vo.QuickCodeVO;
+
+import java.util.Map;
 
 /**
  * 提供业务参数维护与受控读取，保持稳定编码和发布版本。
@@ -12,6 +15,25 @@ import com.peach.setting.vo.QuickCodeVO;
  * @CreateTime 2026/12/12 20:33
  */
 public interface IQuickCodeService {
+    /**
+     * 读取平台登录策略。
+     * @return 已保存的验证码开关和类型
+     */
+    LoginPolicyDTO loginPolicy();
+
+    /**
+     * 同一事务内修改两项策略并发布一次版本。
+     * @param policy 完整登录策略
+     */
+    void updateLoginPolicy(LoginPolicyDTO policy);
+
+    /**
+     * 单条查询获取允许匿名读取的登录选项。
+     * @return 参数编码与有效值
+     */
+    Map<String, String> publicLoginOptions();
+
+
     /**
      * 分页查询管理员可维护的参数，非法分页拒绝执行。
      * @param query 模块和关键词条件

@@ -24,7 +24,9 @@ import java.util.function.Supplier;
 @Component
 @RequiredArgsConstructor
 public class SettingVersionCache {
+    /** 平台配置目录的多级缓存名称。 */
     public static final String CATALOG = "peach-setting-catalog";
+    /** 共享缓存只允许在非写事务中使用。 */
     private static final String ENABLED = "#root.target.cacheAllowed()";
 
     /** 进程内复用数据库版本的窗口，单位纳秒。 */
@@ -32,20 +34,40 @@ public class SettingVersionCache {
 
     private final SettingRevisionDao revisionDao;
     private final SettingRevisionPublisher publisher;
-    private volatile long cachedVersion = -1L;
-    private volatile long cachedAtNanos;
+    private volatile Version cached;
 
-    /** 查询当前版本，不能以本地旧版本降级。短窗口内复用刚读到的版本，写路径立即丢弃。 */
+    /** 版本和读取起点一起发布，写事务不得将未提交版本传播到其他线程。 */
     public long version() {
-        long now = System.nanoTime();
-        long local = cachedVersion;
-        if (local >= 0L && now - cachedAtNanos < VERSION_REUSE_NANOS) {
-            return local;
+        if (!cacheAllowed()) {
+            return revisionDao.selectVersion();
         }
-        long current = revisionDao.selectVersion();
-        cachedVersion = current;
-        cachedAtNanos = now;
-        return current;
+        Version local = cached;
+        if (local != null && System.nanoTime() - local.readAt() < VERSION_REUSE_NANOS) {
+            return local.value();
+        }
+        return reload();
+    }
+
+    /** 在互斥区二次确认版本窗口，避免并发回源放大。 */
+    private synchronized long reload() {
+        long now = System.nanoTime();
+        if (cached == null || now - cached.readAt() >= VERSION_REUSE_NANOS) {
+            cached = new Version(revisionDao.selectVersion(), now);
+        }
+        return cached.value();
+    }
+
+    private synchronized void invalidate() {
+        cached = null;
+    }
+
+    /**
+     * 本地版本短期快照。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/27 17:57
+     */
+    private record Version(long value, long readAt) {
     }
 
     /** 缓存单条公共配置。显式指定键，避免把回源函数或查询原文放入缓存键。 */
@@ -71,10 +93,11 @@ public class SettingVersionCache {
 
     /** 必须由业务事务调用，提交失败时版本一并回滚。 */
     public void changed() {
-        revisionDao.increaseVersion();
-        cachedVersion = -1L;
+        if (revisionDao.increaseVersion() != 1) {
+            throw new BusinessException("Setting revision is missing");
+        }
         TransactionUtils.runAfterCommit(() -> {
-            cachedVersion = -1L;
+            invalidate();
             publisher.publish();
         });
     }

@@ -9,7 +9,7 @@ import com.peach.setting.vo.IpWhitelistVO;
 import java.util.List;
 
 /**
- * IpWhitelist数据访问。
+ * 提供网关地址白名单的数据读写接口。
  *
  * @Author Mr Shu
  * @Version 1.0.0

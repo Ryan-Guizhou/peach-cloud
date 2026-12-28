@@ -14,7 +14,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:00
- * @Description 字典类型数据访问接口
  */
 @MybatisDao
 public interface DictTypeDao extends PeachDao<DictTypeDO, DictTypeVO> {

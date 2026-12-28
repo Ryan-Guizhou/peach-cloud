@@ -39,9 +39,10 @@ public class ValueSetResolver {
 
     /**
      * 平台级值集快照。动态来源仅保存查询类型，不保存任何用户候选。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
-     * @CreateTime 2026/12/26
+     * @CreateTime 2026/12/26 00:00
      */
     @Data
     public static class OptionCatalog {

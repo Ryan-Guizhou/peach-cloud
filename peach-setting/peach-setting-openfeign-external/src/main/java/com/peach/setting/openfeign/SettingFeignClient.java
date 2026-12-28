@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.PathVariable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/2/9 15:01
- * @Description setting 服务 Feign 客户端定义
  */
 @FeignClient(
    contextId = ServiceContextConstant.SETTING_SERVICE_CONTEXT,
@@ -24,6 +23,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 )
 public interface SettingFeignClient {
 
+    /**
+     * 根据值集编码获取可用明细。
+     *
+     * @param valueSetCode 值集编码
+     * @return 值集项查询响应
+     */
     @GetMapping("/valueSet/item/list/{valueSetCode}")
     Response listValueSetItems(@PathVariable("valueSetCode") String valueSetCode);
 

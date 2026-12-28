@@ -146,12 +146,13 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     /** 仅汇总登录页允许公开的参数，任一参数不可用时不缓存部分结果。 */
     private List<ValueSetItemVO> loadLoginOptions() {
+        var options = quickCodes.publicLoginOptions();
         return List.of("SYSTEM_NAME", "SYSTEM_DESCRIPTION", "ENCRYPTION_ALGORITHM", "CAPTCHA_ENABLED", "CAPTCHA_TYPE")
                 .stream().map(code -> {
                     ValueSetItemVO item = new ValueSetItemVO();
                     item.setValueSetCode("AUTH_LOGIN_CONFIG");
                     item.setItemCode(code);
-                    item.setItemValue(quickCodes.resolve("AUTH_LOGIN." + code, true));
+                    item.setItemValue(options.get("AUTH_LOGIN." + code));
                     item.setStatus(1);
                     return item;
                 }).toList();

@@ -115,6 +115,7 @@
             MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
         WHERE ID = #{id,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
           AND LEFT(CODE, 8) != 'GATEWAY_'
+          AND CODE NOT IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
     </update>
     <update id="update">UPDATE PEACH_QUICK_CODE <include refid="allColumnSet"/> WHERE ID = #{id,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0</update>
     <update id="batchUpdate">
@@ -153,8 +154,37 @@
     <select id="selectByQO" parameterType="com.peach.setting.qo.QuickCodeQO" resultType="com.peach.setting.vo.QuickCodeVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_QUICK_CODE
         WHERE COALESCE(IS_DELETE, 0) = 0 AND LEFT(CODE, 8) != 'GATEWAY_'
+          AND CODE NOT IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
         <if test="keyword != null and keyword != ''">AND (CODE LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%') OR NAME LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%'))</if>
         <if test="moduleCode != null and moduleCode != ''">AND MODULE_CODE = #{moduleCode,jdbcType=VARCHAR}</if>
         ORDER BY MODULE_CODE, CODE
+    </select>
+    <select id="isAdministrator" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM PEACH_USER u
+            JOIN PEACH_AUTH_PARTY p ON p.PARTY_CODE = u.USER_CODE AND p.PARTY_TYPE = 'USER'
+            JOIN PEACH_ROLE r ON r.ORG_ID = p.ORG_ID AND r.ROLE_CODE = p.ROLE_CODE
+            WHERE u.USER_ID = #{userId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
+              AND r.ROLE_CODE = 'RL0001' AND r.ROLE_TYPE = 'SYSTEM' AND p.ROLE_TYPE = 'SYSTEM'
+              AND COALESCE(u.IS_DELETE, 0) = 0 AND COALESCE(p.IS_DELETE, 0) = 0 AND COALESCE(r.IS_DELETE, 0) = 0
+        )
+    </select>
+    <select id="selectLoginOptions" resultType="com.peach.setting.vo.QuickCodeVO">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_QUICK_CODE
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND PUBLIC_FLAG = 1 AND STATUS = 1
+          AND CODE IN ('AUTH_LOGIN.SYSTEM_NAME', 'AUTH_LOGIN.SYSTEM_DESCRIPTION', 'AUTH_LOGIN.ENCRYPTION_ALGORITHM',
+                       'AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
+    </select>
+    <update id="updateLoginOption">
+        UPDATE PEACH_QUICK_CODE SET PARAM_VALUE = #{value,jdbcType=VARCHAR},
+            VALUE_TYPE = #{valueType,jdbcType=VARCHAR}, STATUS = 1, PUBLIC_FLAG = 1,
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}, MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
+        WHERE ID = #{id,jdbcType=VARCHAR} AND CODE = #{code,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+          AND CODE IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
+    </update>
+    <select id="lockLoginPolicy" resultType="com.peach.setting.vo.QuickCodeVO">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_QUICK_CODE
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND CODE IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
+        ORDER BY CODE FOR UPDATE
     </select>
 </mapper>

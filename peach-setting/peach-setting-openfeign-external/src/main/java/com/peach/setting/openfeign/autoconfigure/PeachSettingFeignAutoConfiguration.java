@@ -17,8 +17,7 @@ import org.springframework.context.annotation.Bean;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2025-11-25 17:47
- * @Description Setting服务feign自动装配
+ * @CreateTime 2025/11/25 17:47
  */
 @AutoConfiguration
 @ConditionalOnClass(FeignClient.class)

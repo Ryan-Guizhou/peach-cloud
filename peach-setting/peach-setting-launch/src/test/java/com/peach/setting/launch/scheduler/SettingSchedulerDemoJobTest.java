@@ -18,6 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SettingSchedulerDemoJobTest {
 
+    /**
+     * 验证示例任务完成注册和执行。
+     */
     @Test
     void shouldRegisterAndExecuteDemo() {
         JobRegistry registry = new JobRegistry();
@@ -26,6 +29,9 @@ class SettingSchedulerDemoJobTest {
         assertThat(registry.descriptors()).hasSize(1);
     }
 
+    /**
+     * 验证命令委托受管执行器。
+     */
     @Test
     void shouldDelegateCommandsToManagedExecutor() {
         var executor = Mockito.mock(PeachJobExecutor.class);
@@ -35,6 +41,9 @@ class SettingSchedulerDemoJobTest {
         Mockito.verify(executor).execute(command);
     }
 
+    /**
+     * 验证仅开启示例后暴露对应处理器。
+     */
     @Test
     void shouldOnlyExposeHandlerWhenDemoIsEnabled() {
         new ApplicationContextRunner()

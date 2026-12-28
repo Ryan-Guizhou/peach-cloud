@@ -3,9 +3,11 @@ package com.peach.setting.service.impl;
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
+import com.peach.common.audit.AuditContext;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.setting.dao.QuickCodeDao;
+import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.entity.QuickCodeDO;
 import com.peach.setting.qo.QuickCodeQO;
@@ -22,6 +24,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -34,8 +38,70 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class QuickCodeServiceImpl implements IQuickCodeService {
+    /** 公开登录验证码开关编码。 */
+    private static final String ENABLED = "AUTH_LOGIN.CAPTCHA_ENABLED";
+    /** 公开登录验证码类型编码。 */
+    private static final String TYPE = "AUTH_LOGIN.CAPTCHA_TYPE";
+
     private final QuickCodeDao dao;
     private final SettingVersionCache cache;
+
+    /** 除网关资源授权外，核对调用者在当前机构的系统管理员绑定。 */
+    private void requireAdministrator() {
+        String userId = AuditContext.currentUserId().orElseThrow(() -> new BusinessException("Login required"));
+        if (!dao.isAdministrator(userId, AuditContext.requireOrgId())) {
+            throw new BusinessException("Platform administrator required");
+        }
+    }
+
+    @Override
+    public Map<String, String> publicLoginOptions() {
+        Map<String, String> values = new LinkedHashMap<>();
+        for (QuickCodeVO option : dao.selectLoginOptions()) {
+            String value = option.getValue() == null ? option.getDefaultValue() : option.getValue();
+            values.put(option.getCode(), value);
+        }
+        if (values.size() != 5 || !Set.of("true", "false").contains(String.valueOf(values.get(ENABLED)))
+                || !Set.of("BLOCKPUZZLE", "CLICKWORD").contains(String.valueOf(values.get(TYPE)))) {
+            throw new BusinessException("Invalid login settings");
+        }
+        return values;
+    }
+
+    @Override
+    public LoginPolicyDTO loginPolicy() {
+        requireAdministrator();
+        var options = publicLoginOptions();
+        return new LoginPolicyDTO(Boolean.valueOf(options.get(ENABLED)), options.get(TYPE));
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void updateLoginPolicy(LoginPolicyDTO policy) {
+        requireAdministrator();
+        var rows = dao.lockLoginPolicy();
+        if (rows.size() != 2 || policy.enabled() == null
+                || !Set.of("BLOCKPUZZLE", "CLICKWORD").contains(String.valueOf(policy.type()))) {
+            throw new BusinessException("Invalid login captcha policy");
+        }
+        for (QuickCodeVO row : rows) {
+            QuickCodeDO value = new QuickCodeDO();
+            BeanUtils.copyProperties(row, value);
+            boolean enabled = ENABLED.equals(row.getCode());
+            value.setValueType(enabled ? "BOOLEAN" : "STRING");
+            value.setValue(enabled ? policy.enabled().toString() : policy.type());
+            value.setPublicFlag(1);
+            value.setStatus(1);
+            validate(value);
+            value.fillModifyTime();
+            if (dao.updateLoginOption(value) != 1 && (!value.getValue().equals(row.getValue())
+                    || !value.getValueType().equals(row.getValueType())
+                    || !Integer.valueOf(1).equals(row.getStatus()) || !Integer.valueOf(1).equals(row.getPublicFlag()))) {
+                throw new BusinessException("Login policy was not updated");
+            }
+        }
+        cache.changed();
+    }
 
     @Override
     public PageResult<QuickCodeVO> pageList(QuickCodeQO query) {
@@ -151,6 +217,9 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
      * @param code 参数稳定编码
      */
     private void requireGenericParameter(String code) {
+        if (ENABLED.equalsIgnoreCase(code) || TYPE.equalsIgnoreCase(code)) {
+            throw new BusinessException("Use the login policy endpoint");
+        }
         if (code == null || code.startsWith("GATEWAY_")) {
             throw new BusinessException("Gateway parameters require the dedicated policy endpoint");
         }

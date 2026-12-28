@@ -20,12 +20,6 @@ import org.springframework.stereotype.Component;
 
 @ConditionalOnProperty(name = "peach.scheduler.demo.enabled", havingValue = "true")
 public class SettingSchedulerDemoJob implements JobHandler {
-    /**
-     * 验证分发、租约和结果回报链路。
-     *
-     * @param context 执行上下文
-     * @return 成功结果
-     */
     @Override
     public JobResult execute(JobContext context) {
         return JobResult.success();

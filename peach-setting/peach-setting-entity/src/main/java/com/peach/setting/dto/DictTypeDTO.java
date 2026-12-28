@@ -15,9 +15,9 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 21:57
- * @Description 字典类型DTO
  */
 @Data
+@Schema(description = "字典类型维护参数")
 public class DictTypeDTO implements Serializable {
 
     @Serial

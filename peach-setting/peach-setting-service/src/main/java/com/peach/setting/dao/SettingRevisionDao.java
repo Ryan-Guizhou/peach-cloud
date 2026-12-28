@@ -20,8 +20,11 @@ public interface SettingRevisionDao {
      * @return PENDING或PUBLISHED
      */
     String selectPublishStatus();
-    /** 在业务事务内推进版本并保留待发布标记。 */
-    void increaseVersion();
+    /**
+     * 在业务事务内推进版本并保留待发布标记。
+     * @return 更新的版本记录数
+     */
+    int increaseVersion();
     /**
      * 标记已成功发布的版本，不覆盖更新版本的状态。
      * @param version 本次完成发布的版本

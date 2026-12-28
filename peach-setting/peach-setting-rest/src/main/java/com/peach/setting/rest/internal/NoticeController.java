@@ -35,7 +35,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/29 20:51
- * @Description 公告与站内信接口
  */
 @Slf4j
 @Validated

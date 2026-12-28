@@ -44,7 +44,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class PeachDatabaseMigrationTest {
     static MySQLContainer<?> mysql;
     static String url, username, password;
+    /** 迁移测试创建并需要清理的数据库名。 */
     static final List<String> schemas = new ArrayList<>();
+    /**
+     * 创建迁移测试数据库。
+     */
     @BeforeAll static void database() throws Exception {
         if (System.getenv("PEACH_FLYWAY_JDBC_URL") != null) {
             url = System.getenv("PEACH_FLYWAY_JDBC_URL");
@@ -63,22 +67,36 @@ class PeachDatabaseMigrationTest {
             url=db.get("jdbc-url").toString();username=db.get("username").toString();password=db.get("password").toString();
         } else {
             boolean available=DockerClientFactory.instance().isDockerAvailable();
-            if ("true".equals(System.getenv("CI"))) assertTrue(available,"Migration CI requires a working Docker daemon");
+            if ("true".equals(System.getenv("CI"))) {
+                assertTrue(available, "Migration CI requires a working Docker daemon");
+            }
             Assumptions.assumeTrue(available,"Docker is required unless PEACH_FLYWAY_DB_SMOKE=true");
             mysql=new MySQLContainer<>("mysql:8.0.36");mysql.start();
             url=mysql.getJdbcUrl();username="root";password=mysql.getPassword();
         }
     }
+    /**
+     * 清理迁移测试创建的数据库。
+     */
     @AfterAll static void cleanup() {
         if (url!=null) {
             var jdbc=new JdbcTemplate(new DriverManagerDataSource(url,username,password));
             for(String schema:schemas) {
-                if(!schema.matches("peach_[a-f0-9]{32}")) throw new IllegalStateException("Unsafe fixture schema");
+                if(!schema.matches("peach_[a-f0-9]{32}")) {
+                    throw new IllegalStateException("Unsafe fixture schema");
+                }
                 jdbc.execute("DROP DATABASE `"+schema+"`");
             }
         }
-        if(mysql!=null) mysql.stop();
+        if(mysql!=null) {
+            mysql.stop();
+        }
     }
+    /**
+     * 构造迁移场景所需的数据源。
+     *
+     * @return 测试数据源
+     */
     private DriverManagerDataSource source() {
         String database = "peach_" + UUID.randomUUID().toString().replace("-", "");
         var root = new DriverManagerDataSource(url,username,password);
@@ -112,10 +130,12 @@ class PeachDatabaseMigrationTest {
     @Test
     void initializesCompleteFirstVersionAndKeepsRestartChanges() {
         var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
-        assertEquals(8,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
-        assertEquals("8",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
-        assertEquals(32,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
-        assertEquals(277,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE COALESCE(IS_DELETE, 0) = 0",Integer.class));
+        assertEquals(9,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
+        assertEquals("9",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
+        assertEquals(33,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
+        assertEquals(5, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE FUNC_CODE='F0034' AND IS_DELETE=0", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER WHERE ROUTER_URL='/login-settings' AND FUNC_CODE='F0034'", Integer.class));
+        assertEquals(282,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE COALESCE(IS_DELETE, 0) = 0",Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER WHERE ROUTER_CODE='RT0025'", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FUNCTION WHERE FUNC_CODE='F0025'", Integer.class));
         assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE FUNC_CODE='F0025'", Integer.class));
@@ -146,10 +166,13 @@ class PeachDatabaseMigrationTest {
             var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
             jdbc.update("UPDATE PEACH_FLYWAY_HISTORY SET VERSION='14',TYPE=?",type);
             assertThrows(Exception.class,()->migrate(source));
-            assertEquals(32,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
+            assertEquals(33,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
             assertEquals("14",jdbc.queryForObject("SELECT DISTINCT VERSION FROM PEACH_FLYWAY_HISTORY",String.class));
         }
     }
+    /**
+     * 验证校验和冲突及 SQL 失败不会触发清库。
+     */
     @Test void blocksChecksumAndSqlFailuresWithoutCleaning() {
         var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
         jdbc.update("UPDATE PEACH_FLYWAY_HISTORY SET CHECKSUM=CHECKSUM+1 WHERE VERSION='1'");assertThrows(Exception.class,()->migrate(source));
@@ -169,7 +192,7 @@ class PeachDatabaseMigrationTest {
             a.get(90, TimeUnit.SECONDS);
             b.get(90, TimeUnit.SECONDS);
         }
-        assertEquals(8, new JdbcTemplate(source).queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY", Integer.class));
+        assertEquals(9, new JdbcTemplate(source).queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY", Integer.class));
         flyway(source).validate();
     }
 

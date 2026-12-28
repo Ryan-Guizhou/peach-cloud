@@ -30,6 +30,9 @@ import static org.mockito.Mockito.mock;
  */
 class SettingSchedulerApplicationConfigTest {
 
+    /**
+     * 验证应用配置注册调度处理器与消费者。
+     */
     @Test
     void applicationYamlShouldRegisterHandlerAndConsumer() throws Exception {
         var sources = new YamlPropertySourceLoader().load("main-application", new ClassPathResource("application.yml"));

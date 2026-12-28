@@ -21,7 +21,7 @@ import java.util.Set;
  * @CreateTime 2026/11/22 22:00
  */
 public final class PeachMigrationStrategy implements FlywayMigrationStrategy {
-    /** 失败向上传播并阻止应用启动；不记录连接凭据，也不尝试 clean/repair。 */
+    // 失败向上传播并阻止应用启动；不记录连接凭据，也不尝试 clean/repair。
     @Override
     public void migrate(Flyway flyway) {
         if (flyway.getConfiguration().getDataSource() instanceof HikariDataSource pool
@@ -30,7 +30,9 @@ public final class PeachMigrationStrategy implements FlywayMigrationStrategy {
         }
         try (Connection connection = flyway.getConfiguration().getDataSource().getConnection()) {
             String schema = connection.getCatalog();
-            if (schema == null || schema.isBlank()) throw new FlywayException("A selected Peach database is required");
+            if (schema == null || schema.isBlank()) {
+                throw new FlywayException("A selected Peach database is required");
+            }
             String lockName = lockName(schema);
             boolean locked = false;
             try {
@@ -40,12 +42,17 @@ public final class PeachMigrationStrategy implements FlywayMigrationStrategy {
                         locked = result.next() && result.getInt(1) == 1;
                     }
                 }
-                if (!locked) throw new FlywayException("Timed out waiting for Peach database migration lock");
+                if (!locked) {
+                    throw new FlywayException("Timed out waiting for Peach database migration lock");
+                }
                 validateExistingSchema(connection, schema);
                 flyway.migrate();
             } finally {
-                if (locked) try (var statement = connection.prepareStatement("SELECT RELEASE_LOCK(?)")) {
-                    statement.setString(1,lockName); statement.execute();
+                if (locked) {
+                    try (var statement = connection.prepareStatement("SELECT RELEASE_LOCK(?)")) {
+                        statement.setString(1, lockName);
+                        statement.execute();
+                    }
                 }
             }
         } catch (SQLException ex) {
@@ -53,13 +60,25 @@ public final class PeachMigrationStrategy implements FlywayMigrationStrategy {
             throw new FlywayException("Peach database migration connection/lock failed, SQL state=" + ex.getSQLState());
         }
     }
+    /**
+     * 迁移前检查已有表结构。
+     *
+     * @param connection 当前连接
+     * @param schema 数据库模式
+     */
     private static void validateExistingSchema(Connection connection, String schema) throws SQLException {
         Set<String> tables = new HashSet<>();
         try (var statement = connection.prepareStatement("SELECT UPPER(TABLE_NAME) FROM information_schema.TABLES WHERE TABLE_SCHEMA=?")) {
             statement.setString(1,schema);
-            try (var result = statement.executeQuery()) { while (result.next()) tables.add(result.getString(1)); }
+            try (var result = statement.executeQuery()) {
+                while (result.next()) {
+                    tables.add(result.getString(1));
+                }
+            }
         }
-        if (tables.isEmpty()) return;
+        if (tables.isEmpty()) {
+            return;
+        }
         if (tables.contains("PEACH_FLYWAY_HISTORY")) {
             try(var statement=connection.createStatement();var rows=statement.executeQuery("SELECT "
                     + "COUNT(CASE WHEN TYPE='BASELINE' THEN 1 END), "
@@ -75,8 +94,13 @@ public final class PeachMigrationStrategy implements FlywayMigrationStrategy {
         }
         throw new FlywayException("Initial database version requires an empty schema; existing development databases must use a new schema");
     }
+    /** 将库名转换为长度受限、跨实例一致的 MySQL 迁移锁名称。 */
     private static String lockName(String schema) {
-        try { return "peach-migrate:" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(schema.getBytes(StandardCharsets.UTF_8))).substring(0,48); }
-        catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("SHA-256 unavailable",ex); }
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(schema.getBytes(StandardCharsets.UTF_8));
+            return "peach-migrate:" + HexFormat.of().formatHex(digest).substring(0, 48);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
     }
 }

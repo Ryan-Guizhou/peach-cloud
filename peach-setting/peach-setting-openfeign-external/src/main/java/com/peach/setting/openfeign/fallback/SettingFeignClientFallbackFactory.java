@@ -13,7 +13,6 @@ import org.springframework.cloud.openfeign.FallbackFactory;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/2/1 15:00
- * @Description Setting Feign 降级工厂。
  */
 public class SettingFeignClientFallbackFactory implements FallbackFactory<SettingFeignClient> {
 
