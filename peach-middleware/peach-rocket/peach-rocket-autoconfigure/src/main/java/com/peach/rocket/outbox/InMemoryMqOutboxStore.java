@@ -17,21 +17,27 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * 单 JVM 开发环境 Outbox，提供有限容量、租约认领和终态惰性回收。
  *
- * <p>仅是进程内 at-least-once 实现，进程退出后所有消息丢失。生产业务必须配置
- * 具备跨实例事务和认领持久性的 MqOutboxStore；容量耗尽时拒绝新消息而不丢弃未发送的消息。</p>
+ * 仅是进程内 at-least-once 实现，进程退出后所有消息丢失。生产业务必须配置
+ * 具备跨实例事务和认领持久性的 MqOutboxStore；容量耗尽时拒绝新消息而不丢弃未发送的消息。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Slf4j
 public class InMemoryMqOutboxStore implements MqOutboxStore {
 
+    /** 内存待发事件的默认容量。 */
     private static final int DEFAULT_MAX_ENTRIES = 1024;
+    /** 单条待发事件默认字节上限。 */
     private static final int DEFAULT_MAX_PAYLOAD_BYTES = 65536;
+    /** 扫描待发事件的单批条数上限。 */
     private static final int MAX_BATCH_SIZE = 500;
+    /** 投递尝试次数上限。 */
     private static final int MAX_ATTEMPTS = 20;
+    /** 已处理事件的默认保留时间。 */
     private static final Duration DEFAULT_RETENTION = Duration.ofHours(24);
+    /** 认领待发事件的默认租约时长。 */
     private static final Duration DEFAULT_LEASE = Duration.ofMinutes(5);
 
     private final Map<String, Entry> events = new ConcurrentHashMap<>();
@@ -65,11 +71,6 @@ public class InMemoryMqOutboxStore implements MqOutboxStore {
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
-    /**
-     * 单进程开发环境的独立事件沿用同一组容量与唯一性校验。
-     *
-     * @param event 待发送事件
-     */
     @Override
     public void saveStandalone(MqOutboxEvent event) {
         save(event);
@@ -99,9 +100,7 @@ public class InMemoryMqOutboxStore implements MqOutboxStore {
         }
     }
 
-    /**
-     * 每一条消息执行一次原子状态转换，多个 Dispatcher 不会认领相同的活跃租约。
-     */
+    // 每一条消息执行一次原子状态转换，多个 Dispatcher 不会认领相同的活跃租约。
     @Override
     public List<MqOutboxClaim> claimPending(int batchSize) {
         if (batchSize <= 0) {
@@ -120,7 +119,9 @@ public class InMemoryMqOutboxStore implements MqOutboxStore {
                 }
                 if (expiredLease(previous, now)) {
                     int attempts = Math.min(MAX_ATTEMPTS, previous.event().retryCount()+1);
-                    if (attempts >= MAX_ATTEMPTS) return new Entry(previous.event().withRetryCount(attempts).withStatus(MqOutboxStatus.FAILED), null, null, now, now);
+                    if (attempts >= MAX_ATTEMPTS) {
+                        return new Entry(previous.event().withRetryCount(attempts).withStatus(MqOutboxStatus.FAILED), null, null, now, now);
+                    }
                     previous = new Entry(previous.event().withRetryCount(attempts), previous.claimToken(), previous.claimedAt(), previous.updatedAt(), previous.nextAttemptAt());
                 }
                 String token = UUID.randomUUID().toString();
@@ -145,6 +146,14 @@ public class InMemoryMqOutboxStore implements MqOutboxStore {
         updateClaim(claim, false);
     }
 
+    /**
+     * 校验持有权并更新认领状态。
+     *
+     * @param claim 认领凭据
+     * @param sent 发送状态
+     * @throws IllegalArgumentException 输入不满足操作要求
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void updateClaim(MqOutboxClaim claim, boolean sent) {
         Objects.requireNonNull(claim, "claim");
         if (!StringUtils.hasText(claim.claimToken())) {
@@ -226,12 +235,21 @@ public class InMemoryMqOutboxStore implements MqOutboxStore {
             Entry old = item.getValue();
             if ((old.event().status() == MqOutboxStatus.SENT || old.event().status() == MqOutboxStatus.FAILED)
                     && !old.updatedAt().plus(retention).isAfter(now) && events.remove(item.getKey(), old)) {
-                if (++removed >= Math.min(limit, MAX_BATCH_SIZE)) break;
+                if (++removed >= Math.min(limit, MAX_BATCH_SIZE)) {
+                    break;
+                }
             }
         }
         return removed;
     }
 
+    /**
+     * 判断事件是否达到投递条件。
+     *
+     * @param entry 事件条目
+     * @param now 当前时间
+     * @return 是否可投递
+     */
     private boolean ready(Entry entry, Instant now) {
         return (entry.event().status() == MqOutboxStatus.INIT
                 || entry.event().status() == MqOutboxStatus.RETRY)
@@ -243,6 +261,11 @@ public class InMemoryMqOutboxStore implements MqOutboxStore {
                 && entry.claimedAt() != null && !entry.claimedAt().plus(lease).isAfter(now);
     }
 
+    /**
+     * 淘汰超过保留期的终态事件。
+     *
+     * @param now 当前时间
+     */
     private void evictExpiredTerminal(Instant now) {
         for (Map.Entry<String, Entry> item : events.entrySet()) {
             Entry entry = item.getValue();
@@ -254,6 +277,13 @@ public class InMemoryMqOutboxStore implements MqOutboxStore {
         }
     }
 
+    /**
+     * 关联待发事件与本次投递的处理状态。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 16:42
+     */
     private record Entry(MqOutboxEvent event, String claimToken, Instant claimedAt,
                          Instant updatedAt, Instant nextAttemptAt) {
     }

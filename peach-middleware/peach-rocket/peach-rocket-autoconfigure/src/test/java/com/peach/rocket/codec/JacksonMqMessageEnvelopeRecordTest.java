@@ -23,6 +23,9 @@ class JacksonMqMessageEnvelopeRecordTest {
 
     private JacksonMqMessageCodec codec;
 
+    /**
+     * 初始化消息信封序列化场景。
+     */
     @BeforeEach
     void setUp() {
         ObjectMapper objectMapper = new ObjectMapper();
@@ -30,6 +33,9 @@ class JacksonMqMessageEnvelopeRecordTest {
         codec = new JacksonMqMessageCodec(objectMapper);
     }
 
+    /**
+     * 验证记录类型载荷编解码往返一致。
+     */
     @Test
     void shouldRoundTripEnvelopeWithRecordPayload() {
         SampleRecordPayload payload = new SampleRecordPayload("demo", 7);

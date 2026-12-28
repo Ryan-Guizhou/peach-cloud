@@ -45,6 +45,12 @@ public final class MqEnvelopeAuthentication {
         }
     }
 
+    /**
+     * 按约定格式写入认证字段。
+     *
+     * @param output 输出目标
+     * @param value 待处理的值
+     */
     private static void field(DataOutputStream output, String value) throws IOException {
         if (value == null) {
             output.writeInt(-1);

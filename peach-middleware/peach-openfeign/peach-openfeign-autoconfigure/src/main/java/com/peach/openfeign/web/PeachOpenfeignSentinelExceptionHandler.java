@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * PeachOpenFeignSentinelException处理器。
- * <p>负责将 Sentinel 抛出的 block/degrade 异常映射为统一前端响应：
- * 流控异常返回 429，其余阻断异常返回通用失败响应。</p>
+ * 负责将 Sentinel 抛出的 block/degrade 异常映射为统一前端响应：
+ * 流控异常返回 429，其余阻断异常返回通用失败响应。
  *
  * @Author Mr Shu
  * @Version 1.0.0

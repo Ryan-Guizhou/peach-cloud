@@ -7,7 +7,7 @@ import com.peach.rocket.core.MqSendOptions;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public interface MqOutboxPublisher {
 
@@ -20,7 +20,13 @@ public interface MqOutboxPublisher {
      * @return Outbox 消息 ID
      */
     <T> String publish(T payload, MqSendOptions options);
-    /** 写入独立事件；不保证与业务事务原子提交，旧实现需显式支持。 */
+    /**
+     * 写入独立事件；不保证与业务事务原子提交，旧实现需显式支持。
+     *
+     * @param payload 业务载荷
+     * @param options 执行选项
+     * @return 待发事件标识
+     */
     default <T> String publishStandalone(T payload, MqSendOptions options) {
         throw new UnsupportedOperationException("Standalone Outbox publishing is not supported");
     }

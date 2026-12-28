@@ -28,7 +28,7 @@ import org.springframework.scheduling.annotation.Scheduled;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/12
+ * @CreateTime 2026/11/12 00:00
  */
 @Slf4j
 public class MqOutboxDispatcher {
@@ -113,6 +113,12 @@ public class MqOutboxDispatcher {
         }
     }
 
+    /**
+     * 判断待发事件是否需要串行投递。
+     *
+     * @param claims 认领记录
+     * @return 是否需串行发送
+     */
     private boolean requiresSerialDelivery(List<MqOutboxClaim> claims) {
         return claims.stream().anyMatch(claim -> {
             MqSendOptions options = claim.event().options();

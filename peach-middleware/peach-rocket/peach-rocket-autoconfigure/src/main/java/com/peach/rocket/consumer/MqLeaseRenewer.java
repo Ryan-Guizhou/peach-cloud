@@ -15,8 +15,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * 容器管理的单线程续租时钟，待续租数量受消费并发预算限制。
  *
- * <p>失租后禁止成功确认，但不能撤销业务已经发生的数据库或外部副作用。
- * 时钟使用单独的平台线程，避免把周期等待放进业务虚拟线程。</p>
+ * 失租后禁止成功确认，但不能撤销业务已经发生的数据库或外部副作用。
+ * 时钟使用单独的平台线程，避免把周期等待放进业务虚拟线程。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -30,6 +30,12 @@ public final class MqLeaseRenewer implements AutoCloseable {
     private final Semaphore capacity;
     private final ScheduledThreadPoolExecutor scheduler;
 
+    /**
+     * 设置消息租约续期任务。
+     *
+     * @param store 记录存储
+     * @param properties 组件配置
+     */
     public MqLeaseRenewer(MqIdempotentStore store, PeachRocketProperties properties) {
         this.store = store;
         this.properties = properties;
@@ -103,9 +109,7 @@ public final class MqLeaseRenewer implements AutoCloseable {
         }
     }
 
-    /**
-     * 关闭时钟并有界等待，SDK Consumer 应先停止准入并排空。
-     */
+    // 关闭时钟并有界等待，SDK Consumer 应先停止准入并排空。
     @Override
     public void close() {
         scheduler.shutdown();
@@ -129,6 +133,7 @@ public final class MqLeaseRenewer implements AutoCloseable {
      */
     public interface Lease extends AutoCloseable {
 
+        /** 未启用租约续期时的空实现。 */
         Lease NOOP = new Lease() {
             @Override
             public void checkValid() {
@@ -139,6 +144,9 @@ public final class MqLeaseRenewer implements AutoCloseable {
             }
         };
 
+        /**
+         * 检查当前消费者是否仍持有有效租约。
+         */
         void checkValid();
 
         @Override

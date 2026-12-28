@@ -24,6 +24,9 @@ import static org.mockito.Mockito.when;
  */
 class MqLeaseRenewerTest {
 
+    /**
+     * 验证续租失败后禁止确认成功。
+     */
     @Test
     void failedRenewalPreventsSuccessfulConfirmation() throws Exception {
         PeachRocketProperties properties = new PeachRocketProperties();

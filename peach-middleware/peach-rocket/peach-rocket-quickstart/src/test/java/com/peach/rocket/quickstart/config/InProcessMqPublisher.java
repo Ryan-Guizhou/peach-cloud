@@ -26,8 +26,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * 不连接 Broker 的 {@link MqPublisher}：记录发送并按 topic/tag 同步调用 {@link MqMessageHandler}。
  *
- * <p>用于 Quickstart 发布-消费闭环与顺序 {@code shardingKey} 契约验证。
- * 延迟与事务发送只记录结果，不模拟 Broker 两阶段或定时投递。</p>
+ * 用于 Quickstart 发布-消费闭环与顺序 {@code shardingKey} 契约验证。
+ * 延迟与事务发送只记录结果，不模拟 Broker 两阶段或定时投递。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -36,6 +36,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Slf4j
 public class InProcessMqPublisher implements MqPublisher {
 
+    /** 进程内发布器返回的原始状态。 */
     static final String RAW_STATUS = "IN_PROCESS";
 
     private final ApplicationContext applicationContext;
@@ -71,9 +72,7 @@ public class InProcessMqPublisher implements MqPublisher {
         publish(payload);
     }
 
-    /**
-     * 顺序发送：要求稳定 shardingKey，并同步投递给匹配的消费者。
-     */
+    // 顺序发送：要求稳定 shardingKey，并同步投递给匹配的消费者。
     @Override
     public <T> MqSendResult publishOrderly(T payload, String shardingKey) {
         if (!StringUtils.hasText(shardingKey)) {
@@ -123,6 +122,13 @@ public class InProcessMqPublisher implements MqPublisher {
         orderlyShardingKeys.clear();
     }
 
+    /**
+     * 在示例进程内发布并分发消息。
+     *
+     * @param payload 业务载荷
+     * @param deliver 投递标记
+     * @return 进程内发送回执
+     */
     private <T> MqSendResult publishAndDeliver(T payload, boolean deliver) {
         if (payload == null) {
             throw new IllegalArgumentException("payload must not be null");
@@ -146,6 +152,13 @@ public class InProcessMqPublisher implements MqPublisher {
                 .build();
     }
 
+    /**
+     * 调用进程内订阅处理器。
+     *
+     * @param payload 业务载荷
+     * @param event 变更事件
+     * @param messageId 消息标识
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void deliver(Object payload, MqEvent event, String messageId) {
         MqConsumeContext context = new MqConsumeContext(
@@ -164,6 +177,12 @@ public class InProcessMqPublisher implements MqPublisher {
         log.info("in-process delivered, topic={}, tag={}, handlers={}", event.topic(), event.tag(), matched.size());
     }
 
+    /**
+     * 从示例消息取得幂等业务键。
+     *
+     * @param payload 业务载荷
+     * @return 业务幂等键
+     */
     private static String businessKey(Object payload) {
         if (payload instanceof OrderCreatedEvent created) {
             return String.valueOf(created.orderId());

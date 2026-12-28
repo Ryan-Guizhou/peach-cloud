@@ -12,15 +12,16 @@ import org.springframework.util.StringUtils;
 /**
  * MQ 发送准入：限制编码体、Header 与框架内部事务属性的资源预算。
  *
- * <p>业务 Header 必须拒绝 SDK 保留字段；事务 Key 只能通过专用的框架入口计入预算，
- * 不得作为调用方传入的业务 Header 伪造。</p>
+ * 业务 Header 必须拒绝 SDK 保留字段；事务 Key 只能通过专用的框架入口计入预算，
+ * 不得作为调用方传入的业务 Header 伪造。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 public final class MqProducerMessageGuard {
 
+    /** 关联事务消息与本地业务的消息头。 */
     private static final String TRANSACTION_KEY_HEADER = "PEACH_ROCKET_TRANSACTION_KEY";
 
     private MqProducerMessageGuard() {
@@ -56,6 +57,15 @@ public final class MqProducerMessageGuard {
         validateInternal(body, headers, businessKey, transactionKey, limits);
     }
 
+    /**
+     * 检查消息体及消息头的发送约束。
+     *
+     * @param body 消息体
+     * @param headers 消息头
+     * @param businessKey 业务键
+     * @param transactionKey 事务关联键
+     * @param limits 大小限制
+     */
     private static void validateInternal(byte[] body, Map<String, String> headers, String businessKey,
                                          String transactionKey, PeachRocketProperties.Producer limits) {
         if (body == null || body.length > limits.getMaxPayloadBytes()) {

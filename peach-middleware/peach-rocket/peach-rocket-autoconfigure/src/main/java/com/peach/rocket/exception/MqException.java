@@ -1,11 +1,11 @@
 package com.peach.rocket.exception;
 
 /**
- * MQ异常。
+ * 封装消息处理过程中需要向调用方传递的失败。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public class MqException extends RuntimeException {
 

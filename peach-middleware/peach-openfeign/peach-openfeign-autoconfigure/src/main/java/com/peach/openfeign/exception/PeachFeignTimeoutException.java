@@ -1,7 +1,7 @@
 package com.peach.openfeign.exception;
 
 /**
- * PeachFeignTimeout异常。
+ * 区分远程调用超时与一般服务异常。
  *
  * @Author Mr Shu
  * @Version 1.0.0

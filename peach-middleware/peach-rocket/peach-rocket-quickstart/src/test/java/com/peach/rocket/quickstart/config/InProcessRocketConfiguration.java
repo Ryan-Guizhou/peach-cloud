@@ -11,8 +11,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 /**
  * Quickstart 进程内装配：提供可投递的 {@link MqPublisher} 与 starter 默认内存幂等存储。
  *
- * <p>关闭 {@code peach.rocket.enabled} 后 starter 不再创建依赖 {@code RocketMQTemplate} 的 Bean，
- * 由本配置补齐演示与测试所需契约实现。</p>
+ * 关闭 {@code peach.rocket.enabled} 后 starter 不再创建依赖 {@code RocketMQTemplate} 的 Bean，
+ * 由本配置补齐演示与测试所需契约实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0

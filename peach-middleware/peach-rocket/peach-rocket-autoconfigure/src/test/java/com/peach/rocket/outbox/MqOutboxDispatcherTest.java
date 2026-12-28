@@ -29,12 +29,18 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Broker 发送与 Store ACK 失败场景的回归验证。 * @Author Mr Shu
+/**
+ * Broker 发送与 Store ACK 失败场景的回归验证。 * @Author Mr Shu
+ *
+ * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/12
+ * @CreateTime 2026/11/12 00:00
  */
 class MqOutboxDispatcherTest {
 
+    /**
+     * 验证非成功回执进入重试且继续处理后续事件。
+     */
     @Test
     void shouldRetryNonOkResultWithoutMarkingSentAndContinue() {
         MqOutboxStore store = mock(MqOutboxStore.class);
@@ -57,6 +63,9 @@ class MqOutboxDispatcherTest {
         verify(store).markSent(second);
     }
 
+    /**
+     * 验证存储确认失败时保留已发送事实。
+     */
     @Test
     void shouldPreserveConfirmedSendWhenStoreAckFails() {
         MqOutboxStore store = mock(MqOutboxStore.class);
@@ -82,6 +91,9 @@ class MqOutboxDispatcherTest {
         deliveryOrder.verify(store).markSent(second);
     }
 
+    /**
+     * 验证普通投递交给受管执行器。
+     */
     @Test
     void shouldSubmitNormalOutboxClaimsToManagedExecutor() {
         MqOutboxStore store = mock(MqOutboxStore.class);
@@ -105,6 +117,9 @@ class MqOutboxDispatcherTest {
         verify(store).markSent(first);
     }
 
+    /**
+     * 验证执行器拒绝后归还认领以便重试。
+     */
     @Test
     void shouldReturnRejectedOutboxClaimForRetryWithoutSending() {
         MqOutboxStore store = mock(MqOutboxStore.class);
@@ -123,6 +138,9 @@ class MqOutboxDispatcherTest {
         verify(template, never()).syncSend(anyString(), any(Message.class), anyLong());
     }
 
+    /**
+     * 验证分片消息保持串行投递。
+     */
     @Test
     void shouldKeepShardingKeyMessagesOnSerialPath() {
         MqOutboxStore store = mock(MqOutboxStore.class);
@@ -150,6 +168,9 @@ class MqOutboxDispatcherTest {
         verify(store).markSent(ordered);
     }
 
+    /**
+     * 验证顺序投递使用分片键且保留业务头。
+     */
     @Test
     void shouldSendOrderlyOutboxUsingShardingKeyAndKeepBusinessHeaders() {
         MqOutboxStore store = mock(MqOutboxStore.class);
@@ -174,6 +195,9 @@ class MqOutboxDispatcherTest {
         verify(store).markSent(claim);
     }
 
+    /**
+     * 验证延迟投递使用代理的延迟等级。
+     */
     @Test
     void shouldSendDelayedOutboxUsingRocketMqDelayLevel() {
         MqOutboxStore store = mock(MqOutboxStore.class);
@@ -192,6 +216,13 @@ class MqOutboxDispatcherTest {
         verify(store).markSent(claim);
     }
 
+    /**
+     * 将发送选项附到测试事件。
+     *
+     * @param id 目标标识
+     * @param options 执行选项
+     * @return 携带选项的认领记录
+     */
     private MqOutboxClaim withOptions(String id, MqSendOptions options) {
         MqOutboxEvent original = claim(id).event();
         MqOutboxEvent withOptions = new MqOutboxEvent(original.messageId(), original.body(),
@@ -200,6 +231,12 @@ class MqOutboxDispatcherTest {
         return new MqOutboxClaim(withOptions, "owner-" + id);
     }
 
+    /**
+     * 准备已认领的待发事件。
+     *
+     * @param id 目标标识
+     * @return 测试认领记录
+     */
     private MqOutboxClaim claim(String id) {
         LocalDateTime now = LocalDateTime.now();
         MqOutboxEvent event = new MqOutboxEvent(

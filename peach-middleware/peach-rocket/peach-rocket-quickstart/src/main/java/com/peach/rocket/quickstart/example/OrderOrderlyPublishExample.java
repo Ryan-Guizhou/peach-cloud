@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * 订单支付顺序发布：使用稳定 {@code orderId} 作为 shardingKey，再投递给 paid 消费者。
  *
- * <p>进程内发布器验证 shardingKey 契约与消费闭环；Broker 队列级顺序需要真实 RocketMQ。</p>
+ * 进程内发布器验证 shardingKey 契约与消费闭环；Broker 队列级顺序需要真实 RocketMQ。
  *
  * @Author Mr Shu
  * @Version 1.0.0

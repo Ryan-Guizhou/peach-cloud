@@ -31,9 +31,16 @@ class RocketBrokerWiringTest {
     @MockitoBean
     private RocketMQTemplate rocketMQTemplate;
 
-    @Autowired
-    private ApplicationContext applicationContext;
+    private final ApplicationContext applicationContext;
 
+    @Autowired
+    RocketBrokerWiringTest(ApplicationContext applicationContext) {
+        this.applicationContext = applicationContext;
+    }
+
+    /**
+     * 验证真实发布路径不依赖进程内组件。
+     */
     @Test
     void shouldUseBrokerPublisherWithoutInProcessBeans() {
         assertThat(applicationContext.getBeansOfType(MqPublisher.class)).hasSize(1);

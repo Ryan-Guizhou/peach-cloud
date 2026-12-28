@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Isolation;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 @Component
 @RequiredArgsConstructor

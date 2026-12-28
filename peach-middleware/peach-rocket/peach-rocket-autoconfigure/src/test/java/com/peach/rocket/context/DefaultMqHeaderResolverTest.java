@@ -18,6 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DefaultMqHeaderResolverTest {
 
+    /**
+     * 验证复制业务头并注入追踪上下文。
+     */
     @Test
     void shouldCopyBusinessHeadersAndInjectTraceContext() {
         AtomicBoolean injected = new AtomicBoolean();

@@ -19,10 +19,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class InMemoryMqOutboxLifecycleTest {
 
+    /**
+     * 验证并发仅一次认领且过期持有者失效。
+     */
     @Test
     void shouldOnlyAllowOneConcurrentClaimAndFenceExpiredOwner() throws InterruptedException {
         MutableClock clock = new MutableClock();
@@ -57,6 +60,9 @@ class InMemoryMqOutboxLifecycleTest {
         assertThat(store.claimPending(1)).isEmpty();
     }
 
+    /**
+     * 验证保留待发事件并限制载荷大小。
+     */
     @Test
     void shouldNeverEvictPendingAndMustBoundPayloads() {
         MutableClock clock = new MutableClock();
@@ -76,12 +82,25 @@ class InMemoryMqOutboxLifecycleTest {
         assertThat(store.claimPending(5)).hasSize(1);
     }
 
+    /**
+     * 构造不同租约阶段的测试事件。
+     *
+     * @param id 目标标识
+     * @return 测试待发事件
+     */
     private static MqOutboxEvent event(String id) {
         LocalDateTime now = LocalDateTime.now();
         return new MqOutboxEvent(id, new byte[]{1}, "topic", null, id,
                 null, MqOutboxStatus.INIT, 0, now, now);
     }
 
+    /**
+     * 允许测试推进当前时间以复现租约或保留期到期。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/11 14:56
+     */
     private static final class MutableClock extends Clock {
         private Instant now = Instant.parse("2026-11-11T06:00:00Z");
 

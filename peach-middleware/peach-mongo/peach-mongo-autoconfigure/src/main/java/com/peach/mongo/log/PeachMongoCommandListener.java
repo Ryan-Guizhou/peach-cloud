@@ -19,10 +19,10 @@ import java.util.stream.Collectors;
 
 /**
  * 记录 Mongo 命令耗时，并输出普通命令与慢命令。
- * <p>默认 Preparing 把 filter、更新文档、插入文档中的值换成 {@code ?}，Parameters 只给出有界的类型列表。
+ * 默认 Preparing 把 filter、更新文档、插入文档中的值换成 {@code ?}，Parameters 只给出有界的类型列表。
  * {@code peach.mongo.log.executable=true} 时 Preparing 改为 {@code db.runCommand(...)}，不再输出 Parameters。
  * 同一次命令只输出其中一种。慢命令使用 WARN，失败命令使用 ERROR，其余命令在 DEBUG 输出。
- * ping、hello 等驱动心跳命令默认不记录。</p>
+ * ping、hello 等驱动心跳命令默认不记录。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -50,6 +50,12 @@ public class PeachMongoCommandListener implements CommandListener {
 
     private final String lineSeparator = System.lineSeparator();
 
+    /**
+     * 注入命令日志和性能观测依赖。
+     *
+     * @param properties 组件配置
+     * @param metrics 指标收集器
+     */
     public PeachMongoCommandListener(PeachMongoProperties.Log properties, MongoCommandMetrics metrics) {
         this.properties = properties;
         this.metrics = metrics;
@@ -101,6 +107,16 @@ public class PeachMongoCommandListener implements CommandListener {
         safeLog(() -> write(event.getDatabaseName(), event.getCommandName(), command, null, elapsed, event.getThrowable()));
     }
 
+    /**
+     * 记录命令执行情况。
+     *
+     * @param database 数据库名称
+     * @param commandName 命令名称
+     * @param command 执行命令
+     * @param response 调用响应
+     * @param elapsed 已用时间
+     * @param failure 失败原因
+     */
     private void write(String database, String commandName, BsonDocument command, BsonDocument response,
                        long elapsed, Throwable failure) {
         String statementId = MongoCommands.statementId(database, commandName, command);
@@ -146,6 +162,15 @@ public class PeachMongoCommandListener implements CommandListener {
         }
     }
 
+    /**
+     * 输出处理后的命令语句。
+     *
+     * @param warn 告警标记
+     * @param statementId 语句标识
+     * @param statement 命令语句
+     * @param parameters 绑定参数
+     * @param elapsedText 耗时文本
+     */
     private void writeStatement(boolean warn, String statementId, String statement, String parameters, String elapsedText) {
         if (warn) {
             log.warn("==>{}", statementId);
@@ -174,6 +199,13 @@ public class PeachMongoCommandListener implements CommandListener {
         return statement.length() <= maxLength ? statement : statement.substring(0, maxLength) + "...";
     }
 
+    /**
+     * 格式化命令执行耗时。
+     *
+     * @param statementId 语句标识
+     * @param elapsed 已用时间
+     * @return 耗时文本
+     */
     private static String elapsedText(String statementId, long elapsed) {
         return "StopWatch '" + statementId + "': " + elapsed + " ms" + System.lineSeparator()
                 + "---------------------------------------------" + System.lineSeparator()
@@ -182,6 +214,12 @@ public class PeachMongoCommandListener implements CommandListener {
                 + elapsed + "       100%";
     }
 
+    /**
+     * 清除已结束命令的跟踪状态。
+     *
+     * @param operationId 操作标识
+     * @return 移除的命令文档
+     */
     private BsonDocument forget(long operationId) {
         synchronized (commands) {
             return commands.remove(operationId);
@@ -192,6 +230,11 @@ public class PeachMongoCommandListener implements CommandListener {
         return commandName != null && excludedCommands.contains(commandName.toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * 隔离日志记录对命令执行的影响。
+     *
+     * @param action 操作名称
+     */
     private static void safeLog(Runnable action) {
         try {
             action.run();

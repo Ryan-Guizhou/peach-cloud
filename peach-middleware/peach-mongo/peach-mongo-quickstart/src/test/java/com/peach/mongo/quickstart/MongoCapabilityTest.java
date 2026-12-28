@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class MongoCapabilityTest {
 
+    /** 验证文档操作的 MongoDB 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final MongoDBContainer MONGO = new MongoDBContainer(DockerImageName.parse("mongo:7.0"));
@@ -41,15 +42,25 @@ class MongoCapabilityTest {
         registry.add("peach.mongo.database", () -> "peach_qs_it");
     }
 
-    @Autowired
-    private AuditLogWriteQueryExample writeQueryExample;
+    private final AuditLogWriteQueryExample writeQueryExample;
 
-    @Autowired
-    private AuditLogUpdateExample updateExample;
+    private final AuditLogUpdateExample updateExample;
 
-    @Autowired
-    private AuditLogPageDeleteExample pageDeleteExample;
+    private final AuditLogPageDeleteExample pageDeleteExample;
 
+    /** 复用同一审计日志集合核对写入、更新和分页删除的可见性。 */
+    @Autowired
+    MongoCapabilityTest(AuditLogWriteQueryExample writeQueryExample,
+            AuditLogUpdateExample updateExample,
+            AuditLogPageDeleteExample pageDeleteExample) {
+        this.writeQueryExample = writeQueryExample;
+        this.updateExample = updateExample;
+        this.pageDeleteExample = pageDeleteExample;
+    }
+
+    /**
+     * 清理测试产生的文档。
+     */
     @BeforeEach
     void clean() {
         writeQueryExample.clear();
@@ -57,6 +68,9 @@ class MongoCapabilityTest {
         pageDeleteExample.clear();
     }
 
+    /**
+     * 验证写入和查询审计记录。
+     */
     @Test
     void shouldInsertAndQueryAuditLog() {
         String id = writeQueryExample.insert("CREATE_ORDER", "it-write");
@@ -72,6 +86,9 @@ class MongoCapabilityTest {
         assertThat(matched.get(0).getString("action")).isEqualTo("CREATE_ORDER");
     }
 
+    /**
+     * 验证修改审计动作。
+     */
     @Test
     void shouldUpdateAuditLogAction() {
         String id = updateExample.insert("CREATE_ORDER", "it-update");
@@ -83,6 +100,9 @@ class MongoCapabilityTest {
         assertThat(found.getString("actor")).isEqualTo("it-update");
     }
 
+    /**
+     * 验证审计记录分页与删除。
+     */
     @Test
     void shouldPageAndDeleteAuditLogs() {
         List<String> ids = pageDeleteExample.insertMany(

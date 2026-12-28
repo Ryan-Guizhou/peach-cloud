@@ -33,10 +33,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class RocketMqPublisherAdmissionTest {
 
+    /**
+     * 验证持有在途许可直到异步回调结束。
+     */
     @Test
     void shouldHoldInflightUntilCallbackThenAllowNextSubmission() {
         RocketMQTemplate template = mock(RocketMQTemplate.class);
@@ -60,6 +63,9 @@ class RocketMqPublisherAdmissionTest {
         verify(template, times(2)).asyncSend(anyString(), any(Message.class), any(SendCallback.class), anyLong());
     }
 
+    /**
+     * 验证失败回调释放在途许可。
+     */
     @Test
     void shouldReleaseInflightOnFailureCallback() {
         RocketMQTemplate template = mock(RocketMQTemplate.class);
@@ -78,6 +84,9 @@ class RocketMqPublisherAdmissionTest {
         verify(template, times(2)).asyncSend(anyString(), any(Message.class), any(SendCallback.class), anyLong());
     }
 
+    /**
+     * 验证联系代理前拒绝过大的消息信封。
+     */
     @Test
     void shouldRejectLargeEnvelopeBeforeBrokerInteraction() {
         RocketMQTemplate template = mock(RocketMQTemplate.class);
@@ -90,6 +99,14 @@ class RocketMqPublisherAdmissionTest {
         verifyNoInteractions(template);
     }
 
+    /**
+     * 构造受并发容量限制的发布器。
+     *
+     * @param template 请求模板
+     * @param config 运行配置
+     * @param bytes 原始字节
+     * @return 受限发布器
+     */
     private RocketMqPublisher publisher(RocketMQTemplate template, PeachRocketProperties config, byte[] bytes) {
         MqMessageCodec codec = mock(MqMessageCodec.class);
         MqRouteResolver resolver = mock(MqRouteResolver.class);

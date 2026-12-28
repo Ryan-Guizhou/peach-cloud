@@ -16,10 +16,13 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class JacksonMqParameterizedPayloadTest {
 
+    /**
+     * 验证嵌套泛型载荷保留类型。
+     */
     @Test
     void shouldPreserveNestedGenericPayloadTypes() {
         JacksonMqMessageCodec codec = new JacksonMqMessageCodec(new ObjectMapper().findAndRegisterModules());
@@ -34,6 +37,13 @@ class JacksonMqParameterizedPayloadTest {
         assertEquals("one", restored.payload().get(0).name());
     }
 
+    /**
+     * 为消息转换或消费调用提供可识别的测试载荷。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 10:10
+     */
     private record Payload(String name) {
     }
 }

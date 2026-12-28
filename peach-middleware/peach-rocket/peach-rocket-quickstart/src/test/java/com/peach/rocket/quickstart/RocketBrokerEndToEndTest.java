@@ -15,12 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 真实 RocketMQ Broker 发消息到 Consumer 回调的手动验收测试。
  *
- * <p>缺少 PEACH_ROCKET_BROKER_TEST=true 环境变量时整类跳过，
- * 不得将普通 CI 通过误认为真实 Broker 闭环通过。</p>
+ * 缺少 PEACH_ROCKET_BROKER_TEST=true 环境变量时整类跳过，
+ * 不得将普通 CI 通过误认为真实 Broker 闭环通过。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 @EnabledIfEnvironmentVariable(named = "PEACH_ROCKET_BROKER_TEST", matches = "true")
 @SpringBootTest(properties = {
@@ -31,14 +31,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 })
 class RocketBrokerEndToEndTest {
 
+    /** 等待真实消息投递的测试时限。 */
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
-    @Autowired
-    private OrderPublishConsumeExample created;
+    private final OrderPublishConsumeExample created;
+
+    private final OrderOrderlyPublishExample paid;
 
     @Autowired
-    private OrderOrderlyPublishExample paid;
+    RocketBrokerEndToEndTest(OrderPublishConsumeExample created,
+            OrderOrderlyPublishExample paid) {
+        this.created = created;
+        this.paid = paid;
+    }
 
+    /**
+     * 验证真实代理完成订单发布与消费。
+     */
     @Test
     void shouldPublishAndConsumeOrdersViaRealBroker() throws InterruptedException {
         long orderId = System.currentTimeMillis();
@@ -51,6 +60,11 @@ class RocketBrokerEndToEndTest {
         await(() -> paid.consumedPaid().stream().anyMatch(e -> e.orderId() == orderId));
     }
 
+    /**
+     * 等待端到端场景达到预期状态。
+     *
+     * @param condition 等待条件
+     */
     private void await(BooleanSupplier condition) throws InterruptedException {
         long started = System.nanoTime();
         while (!condition.getAsBoolean()) {

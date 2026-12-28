@@ -14,13 +14,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class FeignBeanConditionStartupTest {
 
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(PeachOpenfeignWebAutoConfiguration.class));
 
+    /**
+     * 验证缺少 Feign 配置时跳过合并器。
+     */
     @Test
     void shouldSkipNamedClientMergerWithoutFeignPropertiesBean() {
         runner.run(context -> {
@@ -29,6 +32,9 @@ class FeignBeanConditionStartupTest {
         });
     }
 
+    /**
+     * 验证提供 Feign 属性时装配合并器。
+     */
     @Test
     void shouldCreateMergerWhenFeignPropertiesBeanExists() {
         runner.withBean(FeignClientProperties.class, FeignClientProperties::new)

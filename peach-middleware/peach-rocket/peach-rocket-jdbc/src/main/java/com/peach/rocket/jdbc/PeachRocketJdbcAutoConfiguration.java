@@ -22,7 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/12
+ * @CreateTime 2026/11/12 00:00
  */
 @EnableConfigurationProperties(PeachRocketProperties.class)
 @AutoConfiguration

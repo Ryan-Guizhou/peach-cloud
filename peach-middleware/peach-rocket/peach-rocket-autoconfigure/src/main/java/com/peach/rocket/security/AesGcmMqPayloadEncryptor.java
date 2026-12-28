@@ -13,12 +13,14 @@ import javax.crypto.spec.SecretKeySpec;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public class AesGcmMqPayloadEncryptor implements MqPayloadEncryptor {
 
+    /** 消息加密初始向量长度。 */
     private static final int IV_LENGTH = 12;
 
+    /** 消息认证标签位数。 */
     private static final int TAG_LENGTH_BIT = 128;
 
     private final MqKeyProvider keyProvider;
@@ -63,6 +65,12 @@ public class AesGcmMqPayloadEncryptor implements MqPayloadEncryptor {
         }
     }
 
+    /**
+     * 为消息加解密绑定认证数据。
+     *
+     * @param cipher 加密实例
+     * @param context 调用上下文
+     */
     private void authenticate(Cipher cipher, MqEncryptionContext context) {
         if (!"AES_GCM_AAD".equals(context.algorithm())) {
             throw new MqException("Unsupported MQ encryption algorithm");

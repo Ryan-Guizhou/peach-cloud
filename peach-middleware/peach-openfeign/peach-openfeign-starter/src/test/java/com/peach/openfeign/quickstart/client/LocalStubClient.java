@@ -27,12 +27,16 @@ public interface LocalStubClient {
 
     /**
      * 调用本机 Stub 的 500 错误接口，由 ErrorDecoder 分类为远端失败。
+     *
+     * @return 失败响应字段
      */
     @GetMapping("/stub/fail")
     Map<String, String> fail();
 
     /**
      * 调用本机 Stub 的 408 接口，由 ErrorDecoder 分类为超时。
+     *
+     * @return 超时响应字段
      */
     @GetMapping("/stub/timeout")
     Map<String, String> timeout();

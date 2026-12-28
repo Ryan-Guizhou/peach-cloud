@@ -7,9 +7,10 @@ import java.time.Duration;
  *
  * @param rocketMqDelayLevel RocketMQ 延迟级别
  * @param duration 延迟时长
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public record MqDelay(Integer rocketMqDelayLevel, Duration duration) {
 

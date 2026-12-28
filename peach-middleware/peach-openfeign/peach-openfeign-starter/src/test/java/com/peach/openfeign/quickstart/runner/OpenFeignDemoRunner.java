@@ -35,6 +35,9 @@ public class OpenFeignDemoRunner implements ApplicationRunner {
         log.info("openfeign demo finished");
     }
 
+    /**
+     * 演示正常远程调用。
+     */
     private void runSuccessDemo() {
         log.info("=== Feign success call demo ===");
         Map<String, String> body = localStubCallExample.echo("hello-feign");
@@ -43,6 +46,9 @@ public class OpenFeignDemoRunner implements ApplicationRunner {
         }
     }
 
+    /**
+     * 演示服务端失败的转换。
+     */
     private void runErrorDemo() {
         log.info("=== Feign ErrorDecoder remote error demo ===");
         PeachFeignRemoteException exception = localStubCallExample.failAsRemoteError();
@@ -51,6 +57,9 @@ public class OpenFeignDemoRunner implements ApplicationRunner {
         }
     }
 
+    /**
+     * 演示超时异常的处理。
+     */
     private void runTimeoutDemo() {
         log.info("=== Feign ErrorDecoder timeout demo ===");
         PeachFeignTimeoutException exception = localStubCallExample.timeoutAsClassified();

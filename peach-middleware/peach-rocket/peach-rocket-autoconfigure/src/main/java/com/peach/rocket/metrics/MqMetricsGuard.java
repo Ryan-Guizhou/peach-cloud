@@ -7,11 +7,11 @@ import org.slf4j.LoggerFactory;
 /**
  * 可选指标适配故障隔离层，监控故障不得改变 Broker 投递或消费 ACK 语义。
  *
- * <p>所有状态标签由业务组件使用内部常量传入；单实例最多记录一次指标故障告警。</p>
+ * 所有状态标签由业务组件使用内部常量传入；单实例最多记录一次指标故障告警。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 public final class MqMetricsGuard implements MqMetrics {
 
@@ -73,6 +73,11 @@ public final class MqMetricsGuard implements MqMetrics {
         }
     }
 
+    /**
+     * 限制指标采集失败的重复告警。
+     *
+     * @param ex 原始异常
+     */
     private void warnOnce(RuntimeException ex) {
         if (warned.compareAndSet(false, true)) {
             log.warn("[mq-metrics] metrics collection failed; message handling is unaffected. exception={}",

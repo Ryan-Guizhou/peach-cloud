@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 有 Micrometer 时记录 Mongo 命令耗时。
- * <p>标签使用命令名和集合名。集合数量很大时，时间序列会随之增加。</p>
+ * 标签使用命令名和集合名。集合数量很大时，时间序列会随之增加。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -23,6 +23,12 @@ import java.util.concurrent.TimeUnit;
 @ConditionalOnClass(MeterRegistry.class)
 public class MongoMetricsAutoConfiguration {
 
+    /**
+     * 为 Mongo 命令装配指标记录器。
+     *
+     * @param meterRegistry 指标注册表
+     * @return 命令指标记录器
+     */
     @Bean
     @ConditionalOnBean(MeterRegistry.class)
     @ConditionalOnMissingBean(MongoCommandMetrics.class)

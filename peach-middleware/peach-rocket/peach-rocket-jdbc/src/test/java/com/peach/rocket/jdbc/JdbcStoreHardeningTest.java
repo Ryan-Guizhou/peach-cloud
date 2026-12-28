@@ -35,10 +35,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class JdbcStoreHardeningTest {
 
+    /**
+     * 验证只有同步且关闭自动提交的连接不算业务事务。
+     */
     @Test
     void synchronizationOnlyConnectionWithAutoCommitDisabledDoesNotOwnBusinessTransaction() {
         JdbcTemplate business = database();
@@ -78,6 +81,9 @@ class JdbcStoreHardeningTest {
     }
 
 
+    /**
+     * 验证损坏行不影响有效认领。
+     */
     @Test
     void corruptRowDoesNotDiscardValidClaims() throws Exception {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
@@ -117,6 +123,9 @@ class JdbcStoreHardeningTest {
 
 
 
+    /**
+     * 验证同源事务回滚待发记录且拒绝错误数据源。
+     */
     @Test
     void sameDatasourceTransactionRollsBackOutboxAndStandaloneRejectsWrongDatasource() {
         JdbcTemplate jdbc = database();

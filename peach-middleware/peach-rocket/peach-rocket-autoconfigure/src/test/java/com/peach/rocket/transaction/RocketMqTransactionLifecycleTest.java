@@ -27,10 +27,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class RocketMqTransactionLifecycleTest {
 
+    /**
+     * 验证启动失败时关闭底层客户端。
+     */
     @Test
     void shouldShutdownSdkWhenStartFails() throws Exception {
         TransactionMQProducer sdk = mock(TransactionMQProducer.class);
@@ -45,6 +48,9 @@ class RocketMqTransactionLifecycleTest {
         verify(sdk).shutdown();
     }
 
+    /**
+     * 验证重复关闭前重置生产者状态。
+     */
     @Test
     void shouldResetStateBeforeRepeatedShutdown() throws Exception {
         TransactionMQProducer sdk = mock(TransactionMQProducer.class);
@@ -59,6 +65,12 @@ class RocketMqTransactionLifecycleTest {
         verify(sdk, times(1)).shutdown();
     }
 
+    /**
+     * 初始化事务生命周期测试的生产者。
+     *
+     * @param sdk 底层客户端
+     * @return 测试生产者
+     */
     private TestProducer newProducer(TransactionMQProducer sdk) {
         RocketMQProperties rocket = new RocketMQProperties();
         rocket.setNameServer("127.0.0.1:9876");
@@ -71,6 +83,13 @@ class RocketMqTransactionLifecycleTest {
                 mock(MqRouteResolver.class), new DefaultMqHeaderResolver(), handlers, sdk);
     }
 
+    /**
+     * 模拟事务消息的本地执行和状态回查。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 11:00
+     */
     @MqTransaction(topic = "orders", tag = "created")
     private static final class Handler implements MqTransactionHandler<String> {
         @Override
@@ -84,6 +103,13 @@ class RocketMqTransactionLifecycleTest {
         }
     }
 
+    /**
+     * 记录事务消息发送行为以供断言。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 11:00
+     */
     private static final class TestProducer extends RocketMqTransactionMessageProducer {
         private final TransactionMQProducer sdk;
 

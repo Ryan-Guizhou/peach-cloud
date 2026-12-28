@@ -8,12 +8,12 @@ import java.util.Map;
 
 /**
  * RocketMQ 单次发送选项。
- * <p>该对象用于描述一次发送行为的临时覆盖项，优先级高于事件注解中的默认声明。适合在业务侧按场景动态指定
+ * 该对象用于描述一次发送行为的临时覆盖项，优先级高于事件注解中的默认声明。适合在业务侧按场景动态指定
  * topic、tag、key、顺序消息分片键、超时时间、延迟级别以及透传 headers。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Getter
 @Setter
@@ -92,6 +92,13 @@ public class MqSendOptions {
         this.headers = CollectionUtils.isEmpty(headers) ? new LinkedHashMap<>() : new LinkedHashMap<>(headers);
     }
 
+    /**
+     * 分步收集 MqSendOptions 的构造参数，在 build 时生成实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 16:42
+     */
     public static class Builder {
 
         private final MqSendOptions options = new MqSendOptions();
@@ -135,6 +142,12 @@ public class MqSendOptions {
             return this;
         }
 
+        /**
+         * 设置随消息发送的业务头。
+         *
+         * @param headers 消息头
+         * @return 当前构造器
+         */
         public Builder headers(Map<String, String> headers) {
             if (!CollectionUtils.isEmpty(headers)) {
                 options.headers.putAll(headers);

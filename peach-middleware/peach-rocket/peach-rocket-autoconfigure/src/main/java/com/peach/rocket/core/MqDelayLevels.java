@@ -9,10 +9,11 @@ import java.util.List;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 public final class MqDelayLevels {
 
+    /** 按延迟等级排列的等待时长。 */
     private static final List<Duration> LEVELS = List.of(
             Duration.ofSeconds(1), Duration.ofSeconds(5), Duration.ofSeconds(10),
             Duration.ofSeconds(30), Duration.ofMinutes(1), Duration.ofMinutes(2),

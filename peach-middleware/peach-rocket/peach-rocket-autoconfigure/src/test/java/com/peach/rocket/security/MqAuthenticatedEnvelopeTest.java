@@ -20,6 +20,11 @@ class MqAuthenticatedEnvelopeTest {
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
     private final PeachRocketProperties properties = new PeachRocketProperties();
 
+    /**
+     * 创建信封认证测试用的编解码器。
+     *
+     * @return 测试编解码器
+     */
     private SecureJacksonMqMessageCodec codec() {
         properties.getSecurity().setEnabled(true);
         properties.getSecurity().setEncryptPayload(true);
@@ -39,6 +44,9 @@ class MqAuthenticatedEnvelopeTest {
         assertThrows(RuntimeException.class, () -> codec.decode(mapper.writeValueAsBytes(envelope()), Map.class));
     }
 
+    /**
+     * 验证拒绝被更改的路由与身份字段。
+     */
     @Test
     void rejectAlteredRoutingAndIdentity() throws Exception {
         var codec = codec();
@@ -51,6 +59,9 @@ class MqAuthenticatedEnvelopeTest {
         }
     }
 
+    /**
+     * 验证拒绝被修改的消息头和算法。
+     */
     @Test
     void rejectAlteredHeaderAndAlgorithm() throws Exception {
         var codec = codec();

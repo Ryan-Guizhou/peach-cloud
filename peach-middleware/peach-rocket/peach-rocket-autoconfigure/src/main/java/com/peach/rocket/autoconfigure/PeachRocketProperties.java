@@ -18,12 +18,12 @@ import org.springframework.util.StringUtils;
 /**
  * Peach RocketMQ 的统一配置契约。
  *
- * <p>嵌套属性使用 Lombok 生成 Spring Binder 所需访问器，保留显式校验、
- * 默认值及集合的空值处理；安全配置不生成包含密钥的 toString。</p>
+ * 嵌套属性使用 Lombok 生成 Spring Binder 所需访问器，保留显式校验、
+ * 默认值及集合的空值处理；安全配置不生成包含密钥的 toString。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Getter
 @Setter
@@ -153,6 +153,12 @@ public class PeachRocketProperties implements InitializingBean {
                 && value.compareTo(Duration.ofMillis(upperBound)) <= 0;
     }
 
+    /**
+     * 拒绝缺失或空白的消息配置。
+     *
+     * @param value 待处理的值
+     * @param propertyName 待校验的属性名
+     */
     private void requireText(String value, String propertyName) {
         if (!StringUtils.hasText(value)) {
             throw new MqException(propertyName + " must not be blank");
@@ -342,7 +348,7 @@ public class PeachRocketProperties implements InitializingBean {
      *
      * @Author Mr Shu
      * @Version 1.0.0
-     * @CreateTime 2026/11/12
+     * @CreateTime 2026/11/12 00:00
      */
     @Getter
     @Setter

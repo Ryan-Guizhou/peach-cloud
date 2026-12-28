@@ -16,19 +16,19 @@ import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * PeachOpenFeign请求拦截器。
- * <p>作为 Feign 的 {@link RequestInterceptor} 实现，在每次服务间调用（通过 Feign 客户端发起 HTTP 请求）之前执行。
- * 主要职责包括：</p>
- * <ul>
- * <li><b>请求体大小校验：</b>若配置了上传最大字节数，检查请求体是否超限，超限则快速失败，避免网络传输浪费。</li>
- * <li><b>链路追踪标识中继：</b>将当前 HTTP 请求头中的 <code>X-Request-Id</code> 透传到下游服务，保障全链路追踪能力。</li>
- * <li><b>服务间认证凭据注入：</b>注入 Sa-Token 的 Same-Token，用于内部服务间的身份验证，防止外部直接调用。</li>
- * </ul>
- * <p><b>执行时机：</b>每当 Spring Cloud OpenFeign 的代理对象发起 HTTP 请求时，会先调用此拦截器的 {@link #apply(RequestTemplate)} 方法，
- * 对请求模板（包括 URL、头、体等）进行增强或校验，然后再由 Feign 底层执行真正的网络请求。</p>
+ * 作为 Feign 的 {@link RequestInterceptor} 实现，在每次服务间调用（通过 Feign 客户端发起 HTTP 请求）之前执行。
+ * 主要职责包括：
+ *
+ * - 请求体大小校验：若配置了上传最大字节数，检查请求体是否超限，超限则快速失败，避免网络传输浪费。
+ * - 链路追踪标识中继：将当前 HTTP 请求头中的 X-Request-Id 透传到下游服务，保障全链路追踪能力。
+ * - 服务间认证凭据注入：注入 Sa-Token 的 Same-Token，用于内部服务间的身份验证，防止外部直接调用。
+ *
+ * 执行时机：每当 Spring Cloud OpenFeign 的代理对象发起 HTTP 请求时，会先调用此拦截器的 {@link #apply(RequestTemplate)} 方法，
+ * 对请求模板（包括 URL、头、体等）进行增强或校验，然后再由 Feign 底层执行真正的网络请求。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/8/12
+ * @CreateTime 2026/8/12 00:00
  */
 @Slf4j
 public class PeachOpenfeignRequestInterceptor implements RequestInterceptor {
@@ -39,12 +39,8 @@ public class PeachOpenfeignRequestInterceptor implements RequestInterceptor {
         this.properties = properties;
     }
 
-    /**
-     * 拦截并处理 Feign 请求模板。
-     * <p>按顺序执行：大小校验 → 注入请求ID → 注入 Same-Token。</p>
-     *
-     * @param template Feign 请求模板，包含 URL、方法、头、请求体等信息
-     */
+    // 拦截并处理 Feign 请求模板。
+    // 按顺序执行：大小校验 → 注入请求ID → 注入 Same-Token。
     @Override
     public void apply(RequestTemplate template) {
         log.debug("[PeachFeign] intercepting request method={} path={}", template.method(), safePath(template));
@@ -120,6 +116,11 @@ public class PeachOpenfeignRequestInterceptor implements RequestInterceptor {
         log.debug("[PeachFeign] request-id relayed path={}", safePath(template));
     }
 
+    /**
+     * 过滤不符合透传要求的授权信息。
+     *
+     * @param template 请求模板
+     */
     private void sanitizeAuthorization(RequestTemplate template) {
         boolean relayAuthorization = properties.isRelayAuthorizationEnabled()
                 || hasTruthyHeader(template, PeachOpenfeignConstants.HEADER_RELAY_AUTHORIZATION);
@@ -136,6 +137,11 @@ public class PeachOpenfeignRequestInterceptor implements RequestInterceptor {
         log.debug("[PeachFeign] authorization header removed for service call path={}", safePath(template));
     }
 
+    /**
+     * 按请求约定转交身份凭证。
+     *
+     * @param template 请求模板
+     */
     private void relayAuthorization(RequestTemplate template) {
         if (hasHeader(template, PeachOpenfeignConstants.HEADER_AUTHORIZATION)) {
             log.debug("[PeachFeign] authorization header kept for service call path={}", safePath(template));
@@ -234,6 +240,15 @@ public class PeachOpenfeignRequestInterceptor implements RequestInterceptor {
         return value == null ? null : value.trim();
     }
 
+    /**
+     * 验证待转交的请求头值。
+     *
+     * @param headerName 请求头名称
+     * @param value 待处理的值
+     * @param maxLength 长度上限
+     * @param template 请求模板
+     * @return 允许透传的请求头值
+     */
     private String sanitizeHeaderValue(String headerName, String value, int maxLength, RequestTemplate template) {
         if (value == null) {
             return null;
@@ -250,6 +265,12 @@ public class PeachOpenfeignRequestInterceptor implements RequestInterceptor {
         return trimmed;
     }
 
+    /**
+     * 检查请求头是否含控制字符。
+     *
+     * @param value 待处理的值
+     * @return 是否含控制字符
+     */
     private boolean containsControlCharacter(String value) {
         for (int i = 0; i < value.length(); i++) {
             if (Character.isISOControl(value.charAt(i))) {
@@ -278,6 +299,13 @@ public class PeachOpenfeignRequestInterceptor implements RequestInterceptor {
         return false;
     }
 
+    /**
+     * 判断请求头是否显式启用开关。
+     *
+     * @param template 请求模板
+     * @param headerName 请求头名称
+     * @return 开关是否开启
+     */
     private boolean hasTruthyHeader(RequestTemplate template, String headerName) {
         if (template == null || template.headers() == null || headerName == null) {
             return false;
@@ -295,6 +323,12 @@ public class PeachOpenfeignRequestInterceptor implements RequestInterceptor {
         return false;
     }
 
+    /**
+     * 提取可用于日志的请求路径。
+     *
+     * @param template 请求模板
+     * @return 可记录的路径
+     */
     private String safePath(RequestTemplate template) {
         if (template == null || template.path() == null || template.path().isBlank()) {
             return "unknown";

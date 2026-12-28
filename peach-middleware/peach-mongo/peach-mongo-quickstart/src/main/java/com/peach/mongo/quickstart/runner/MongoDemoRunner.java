@@ -27,8 +27,11 @@ import java.util.List;
 @ConditionalOnProperty(prefix = "quickstart.mongo.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class MongoDemoRunner implements ApplicationRunner {
 
+    /** 写入示例记录的操作者。 */
     private static final String WRITE_ACTOR = "qs-write";
+    /** 修改示例记录的操作者。 */
     private static final String UPDATE_ACTOR = "qs-update";
+    /** 分页示例的操作者。 */
     private static final String PAGE_ACTOR = "qs-page";
 
     private final AuditLogWriteQueryExample writeQueryExample;
@@ -43,6 +46,11 @@ public class MongoDemoRunner implements ApplicationRunner {
         log.info("mongo demo finished");
     }
 
+    /**
+     * 演示写入文档并查询。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runWriteQueryDemo() {
         log.info("=== IMongoService insert / find demo ===");
         writeQueryExample.clear();
@@ -57,6 +65,11 @@ public class MongoDemoRunner implements ApplicationRunner {
         writeQueryExample.clear();
     }
 
+    /**
+     * 演示更新已有文档。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runUpdateDemo() {
         log.info("=== IMongoService updateOne demo ===");
         updateExample.clear();
@@ -71,6 +84,11 @@ public class MongoDemoRunner implements ApplicationRunner {
         updateExample.clear();
     }
 
+    /**
+     * 演示分页查看并删除文档。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runPageDeleteDemo() {
         log.info("=== IMongoService findPage / deleteOne demo ===");
         pageDeleteExample.clear();

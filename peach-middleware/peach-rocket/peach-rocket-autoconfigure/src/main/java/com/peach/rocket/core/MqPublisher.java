@@ -3,11 +3,11 @@ package com.peach.rocket.core;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * MQPublisher接口。
+ * 为业务发布消息提供统一的发送入口。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public interface MqPublisher {
 

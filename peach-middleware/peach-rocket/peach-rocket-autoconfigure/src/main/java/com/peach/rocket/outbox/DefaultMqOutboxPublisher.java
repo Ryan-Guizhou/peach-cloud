@@ -22,7 +22,7 @@ import java.util.UUID;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public class DefaultMqOutboxPublisher implements MqOutboxPublisher {
 
@@ -60,8 +60,18 @@ public class DefaultMqOutboxPublisher implements MqOutboxPublisher {
         return publishEvent(payload, options, true);
     }
 
+    /**
+     * 将待发布事件登记到待发存储。
+     *
+     * @param payload 业务载荷
+     * @param options 执行选项
+     * @param standalone 独立提交标记
+     * @return 待发事件标识
+     */
     private <T> String publishEvent(T payload, MqSendOptions options, boolean standalone) {
-        if (payload == null) throw new MqException("Outbox payload is required");
+        if (payload == null) {
+            throw new MqException("Outbox payload is required");
+        }
         if ((properties.isProduction() || (!standalone && properties.getOutbox().isRequireTransaction())) && !outboxStore.isDurable()) {
             throw new MqException("Transactional Outbox requires a durable store");
         }
@@ -69,7 +79,9 @@ public class DefaultMqOutboxPublisher implements MqOutboxPublisher {
         if (properties.isProduction() && StringUtils.hasText(actualOptions.getShardingKey())) {
             throw new MqException("Production Outbox does not support strict orderly delivery");
         }
-        if (actualOptions.getTimeoutMillis() < 0) throw new MqException("Outbox timeout must not be negative");
+        if (actualOptions.getTimeoutMillis() < 0) {
+            throw new MqException("Outbox timeout must not be negative");
+        }
         Integer delayLevel = MqDelayLevels.resolve(actualOptions.getDelay());
         if (StringUtils.hasText(actualOptions.getShardingKey()) && delayLevel != null) {
             throw new MqException("Cannot combine RocketMQ shardingKey with delayed sending");
@@ -101,7 +113,11 @@ public class DefaultMqOutboxPublisher implements MqOutboxPublisher {
                 0,
                 now,
                 now);
-        if (standalone) outboxStore.saveStandalone(event); else outboxStore.save(event);
+        if (standalone) {
+            outboxStore.saveStandalone(event);
+        } else {
+            outboxStore.save(event);
+        }
         return event.messageId();
     }
 }

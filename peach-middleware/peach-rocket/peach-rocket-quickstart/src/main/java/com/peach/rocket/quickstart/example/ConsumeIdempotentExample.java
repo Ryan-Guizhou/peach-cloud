@@ -12,8 +12,8 @@ import java.time.Duration;
 /**
  * 消费幂等：同一事件 ID 获得认领令牌并确认后，后续认领应返回已完成。
  *
- * <p>默认 {@link com.peach.rocket.idempotent.InMemoryMqIdempotentStore} 只覆盖单进程，
- * 不能当作集群级 Exactly-Once。</p>
+ * 默认 {@link com.peach.rocket.idempotent.InMemoryMqIdempotentStore} 只覆盖单进程，
+ * 不能当作集群级 Exactly-Once。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -24,6 +24,7 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class ConsumeIdempotentExample {
 
+    /** 示例消费幂等键保留时间。 */
     private static final Duration EXPIRE = Duration.ofHours(24);
 
     private final MqIdempotentStore idempotentStore;

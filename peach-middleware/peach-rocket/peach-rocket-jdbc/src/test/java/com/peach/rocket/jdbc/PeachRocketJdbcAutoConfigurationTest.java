@@ -15,7 +15,7 @@ import static org.mockito.Mockito.mock;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/12
+ * @CreateTime 2026/11/12 00:00
  */
 class PeachRocketJdbcAutoConfigurationTest {
 
@@ -23,6 +23,9 @@ class PeachRocketJdbcAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(PeachRocketJdbcAutoConfiguration.class))
             .withBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class));
 
+    /**
+     * 验证未明确开启时不装配 JDBC 存储。
+     */
     @Test
     void shouldStayDisabledWithoutExplicitOptIn() {
         runner.run(context -> {
@@ -31,6 +34,9 @@ class PeachRocketJdbcAutoConfigurationTest {
         });
     }
 
+    /**
+     * 验证开启后创建持久化组件。
+     */
     @Test
     void shouldCreateDurableStoresWhenEnabled() {
         runner.withPropertyValues("peach.rocket.jdbc.enabled=true")

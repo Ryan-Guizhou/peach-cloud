@@ -21,10 +21,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
  * PeachOpenFeignException处理器。
- * <p>负责将 Feign 调用链路中的远端错误、限流熔断、重试耗尽与安全校验失败，
- * 统一转换为对前端可消费的标准响应，避免把内部调用细节直接暴露给调用方。</p>
- * <p>该处理器只负责响应映射与日志分级，不改变 Feign 异常分类规则；
- * 异常分类由 error decoder、retryer 与 sentinel 处理链负责。</p>
+ * 负责将 Feign 调用链路中的远端错误、限流熔断、重试耗尽与安全校验失败，
+ * 统一转换为对前端可消费的标准响应，避免把内部调用细节直接暴露给调用方。
+ * 该处理器只负责响应映射与日志分级，不改变 Feign 异常分类规则；
+ * 异常分类由 error decoder、retryer 与 sentinel 处理链负责。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -113,6 +113,11 @@ public class PeachOpenfeignExceptionHandler {
         return Response.businessResponse(PeachOpenfeignConstants.MESSAGE_UPLOAD_TOO_LARGE);
     }
 
+    /**
+     * 记录远程服务调用失败。
+     *
+     * @param exception 原始异常
+     */
     private void logRemoteException(PeachFeignRemoteException exception) {
         if (exception.getStatus() >= 500 && properties.getException().isLogStacktraceFor5xx()) {
             log.error("[PeachFeign] remote server error status={} client={} method={}",
@@ -128,6 +133,13 @@ public class PeachOpenfeignExceptionHandler {
                 exception.getStatus(), exception.getClientName(), exception.getMethodKey());
     }
 
+    /**
+     * 按调用状态构造业务错误响应。
+     *
+     * @param status 当前状态
+     * @param remoteMessage 远端提示
+     * @return 远程错误响应
+     */
     private Response responseByStatus(int status, String remoteMessage) {
         if (status == 401) {
             return Response.businessResponse(StatusEnum.UNAUTHORIZED.getCode(), StatusEnum.UNAUTHORIZED.getMessage());

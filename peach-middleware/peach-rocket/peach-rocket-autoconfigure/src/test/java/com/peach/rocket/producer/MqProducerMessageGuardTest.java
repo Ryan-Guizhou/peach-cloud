@@ -14,9 +14,12 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class MqProducerMessageGuardTest {
+    /**
+     * 验证拒绝保留头与敏感业务头。
+     */
     @Test
     void rejectReservedOrSensitiveBusinessHeaders() {
         var properties = new PeachRocketProperties.Producer();
@@ -33,6 +36,9 @@ class MqProducerMessageGuardTest {
                 Map.of("Authorization", "secret"), null, properties)).isInstanceOf(MqException.class);
     }
 
+    /**
+     * 验证没有业务头时仍计算业务键开销。
+     */
     @Test
     void shouldCountBusinessKeyWhenNoHeadersWereSupplied() {
         PeachRocketProperties.Producer props = new PeachRocketProperties.Producer();
@@ -42,6 +48,9 @@ class MqProducerMessageGuardTest {
                 .isInstanceOf(MqException.class).hasMessageContaining("count");
     }
 
+    /**
+     * 验证事务系统属性计入消息头预算。
+     */
     @Test
     void transactionalSystemPropertyCountsTowardHeaderBudget() {
         PeachRocketProperties.Producer props = new PeachRocketProperties.Producer();
@@ -60,6 +69,9 @@ class MqProducerMessageGuardTest {
                 .isInstanceOf(MqException.class).hasMessageContaining("bytes");
     }
 
+    /**
+     * 验证拒绝超限的编码载荷。
+     */
     @Test
     void shouldRejectOversizedEncodedPayload() {
         PeachRocketProperties.Producer props = new PeachRocketProperties.Producer();
@@ -71,6 +83,9 @@ class MqProducerMessageGuardTest {
         assertDoesNotThrow(() -> MqProducerMessageGuard.validate(new byte[2], Map.of(), null, props));
     }
 
+    /**
+     * 验证按字节计算业务键和多字节头值。
+     */
     @Test
     void shouldCountBusinessKeyAndMultibyteHeaderValues() {
         PeachRocketProperties.Producer props = new PeachRocketProperties.Producer();
@@ -86,6 +101,9 @@ class MqProducerMessageGuardTest {
                 .isInstanceOf(MqException.class).hasMessageContaining("bytes");
     }
 
+    /**
+     * 验证拒绝空白头名与空值。
+     */
     @Test
     void shouldRejectBlankHeaderNamesAndNullValues() {
         PeachRocketProperties.Producer props = new PeachRocketProperties.Producer();

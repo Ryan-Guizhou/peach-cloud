@@ -2,7 +2,7 @@ package com.peach.rocket.core;
 
 /**
  * MQ发送结果。
- * <p>该模型对 RocketMQ 原生发送结果做了最小抽象，只保留业务侧最常用的发送状态、消息 ID 和最终路由信息，
+ * 该模型对 RocketMQ 原生发送结果做了最小抽象，只保留业务侧最常用的发送状态、消息 ID 和最终路由信息，
  * 便于日志记录、链路追踪和上层服务统一处理发送结果。
  *
  * @param success 是否发送成功
@@ -11,9 +11,10 @@ package com.peach.rocket.core;
  * @param tag 消息标签
  * @param key 业务消息键
  * @param rawStatus RocketMQ 原始发送状态
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public record MqSendResult(
         boolean success,
@@ -23,26 +24,20 @@ public record MqSendResult(
         String key,
         String rawStatus) {
 
-    /**
-     * 创建发送结果构建器。
-     *
-     * @return 发送结果构建器
-     */
     public static Builder builder() {
         return new Builder();
     }
 
-    /**
-     * 是否发送成功。
-     *
-     * @return 发送成功时返回 {@code true}
-     */
     public boolean isSuccess() {
         return success;
     }
 
     /**
      * 构建器。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/6/26 16:42
      */
     public static final class Builder {
 

@@ -5,7 +5,7 @@ package com.peach.rocket.core;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public enum MqLocalTransactionState {
 

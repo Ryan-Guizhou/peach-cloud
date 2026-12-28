@@ -9,11 +9,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * 本地生产者并发准入，不额外增加线程池或消息缓存队列。
  *
- * <p>Permit 具备幂等释放语义，避免 SDK 回调与发送异常竞态时重复释放配额。</p>
+ * Permit 具备幂等释放语义，避免 SDK 回调与发送异常竞态时重复释放配额。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 public final class MqProducerAdmission {
     private final Semaphore permits;
@@ -79,6 +79,10 @@ public final class MqProducerAdmission {
 
     /**
      * 幂等额度令牌，回调与同步异常均可调用 close()。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 10:55
      */
     public static final class Permit implements AutoCloseable {
         private final Semaphore semaphore;

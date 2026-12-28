@@ -31,10 +31,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 class OrderOutboxTransactionTest {
 
+    /**
+     * 验证待发事件写入失败时回滚订单。
+     */
     @Test
     void shouldRollBackOrderWhenOutboxWriteFails() {
         try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(Scenario.class)) {
@@ -63,7 +66,7 @@ class OrderOutboxTransactionTest {
      *
      * @Author Mr Shu
      * @Version 1.0.0
-     * @CreateTime 2026/12/10
+     * @CreateTime 2026/12/10 00:00
      */
     @TestConfiguration(proxyBeanMethods = false)
     @EnableTransactionManagement(proxyTargetClass = true)

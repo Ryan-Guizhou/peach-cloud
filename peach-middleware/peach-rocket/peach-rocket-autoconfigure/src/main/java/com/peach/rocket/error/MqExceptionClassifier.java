@@ -4,11 +4,11 @@ import com.peach.rocket.core.MqConsumeContext;
 import com.peach.rocket.core.MqMessageEnvelope;
 
 /**
- * MQExceptionClassifier接口。
+ * 根据消费异常决定消息的后续处置。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public interface MqExceptionClassifier {
 

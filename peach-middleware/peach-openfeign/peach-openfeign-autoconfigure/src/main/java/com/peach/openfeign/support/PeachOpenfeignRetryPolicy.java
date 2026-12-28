@@ -9,8 +9,8 @@ import java.util.Set;
 
 /**
  * PeachOpenFeign重试策略。
- * <p>策略只对配置允许的 HTTP 方法、状态码和异常类型生效，避免对写操作或
- * 非瞬时故障做隐式重复提交。</p>
+ * 策略只对配置允许的 HTTP 方法、状态码和异常类型生效，避免对写操作或
+ * 非瞬时故障做隐式重复提交。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,6 +26,11 @@ public class PeachOpenfeignRetryPolicy {
 
     private final Set<String> exceptions = new HashSet<String>();
 
+    /**
+     * 初始化重试方法与失败条件。
+     *
+     * @param properties 组件配置
+     */
     public PeachOpenfeignRetryPolicy(PeachOpenfeignProperties properties) {
         this.retry = properties.getRetry();
         if (retry.getMethods() != null) {
@@ -76,12 +81,25 @@ public class PeachOpenfeignRetryPolicy {
         return statuses;
     }
 
+    /**
+     * 判断响应状态是否允许重试。
+     *
+     * @param method 调用方法
+     * @param status 当前状态
+     * @return 当前状态是否允许重试
+     */
     public boolean canRetryStatus(String method, int status) {
         return isEnabled()
                 && methods.contains(normalizeMethod(method))
                 && statuses.contains(status);
     }
 
+    /**
+     * 判断异常类型是否允许重试。
+     *
+     * @param throwable 原始失败
+     * @return 当前异常是否允许重试
+     */
     public boolean canRetryException(Throwable throwable) {
         if (!isEnabled() || throwable == null) {
             return false;

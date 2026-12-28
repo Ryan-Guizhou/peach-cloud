@@ -33,7 +33,7 @@ import org.springframework.core.ResolvableType;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Slf4j
 public class MqConsumerInvoker {
@@ -108,6 +108,20 @@ public class MqConsumerInvoker {
                 properties, traceContextPropagator, failureRecorder, metrics, null);
     }
 
+    /**
+     * 设置消费调用所需的编解码与处理策略。
+     *
+     * @param codec 消息编解码器
+     * @param idempotentStore 幂等存储
+     * @param idempotentKeyResolver 幂等键解析器
+     * @param errorHandler 失败处理器
+     * @param exceptionClassifier 异常分类器
+     * @param properties 组件配置
+     * @param traceContextPropagator 追踪上下文传播器
+     * @param failureRecorder 失败记录器
+     * @param metrics 指标收集器
+     * @param leaseRenewer 租约续期器
+     */
     public MqConsumerInvoker(MqMessageCodec codec, MqIdempotentStore idempotentStore,
                              MqIdempotentKeyResolver idempotentKeyResolver, MqErrorHandler errorHandler,
                              MqExceptionClassifier exceptionClassifier, PeachRocketProperties properties,
@@ -142,6 +156,19 @@ public class MqConsumerInvoker {
         }
     }
 
+    /**
+     * 执行消费回调并处理幂等结果。
+     *
+     * @param handler 业务处理器
+     * @param handlerName 处理器名称
+     * @param body 消息体
+     * @param consumer 消费者
+     * @param messageId 消息标识
+     * @param reconsumeTimes 再消费次数
+     * @param brokerTopic 代理主题
+     * @param brokerTag 代理标签
+     * @param brokerKey 代理业务键
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void invokeInternal(MqMessageHandler handler, String handlerName, byte[] body,
                                 MqConsumer consumer, String messageId, int reconsumeTimes,
@@ -295,6 +322,13 @@ public class MqConsumerInvoker {
         }
     }
 
+    /**
+     * 核验消息标签是否符合订阅条件。
+     *
+     * @param expression 表达式
+     * @param tag 消息标签
+     * @return 标签是否匹配
+     */
     private boolean matchesTag(String expression, String tag) {
         return expression == null || expression.isBlank() || "*".equals(expression)
                 || Arrays.stream(expression.split("\\|\\|"))

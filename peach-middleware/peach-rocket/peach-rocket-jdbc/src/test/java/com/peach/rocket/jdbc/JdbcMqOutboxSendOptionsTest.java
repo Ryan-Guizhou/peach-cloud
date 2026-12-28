@@ -24,10 +24,13 @@ import static org.mockito.Mockito.verify;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class JdbcMqOutboxSendOptionsTest {
 
+    /**
+     * 验证持久化顺序键、超时和业务头。
+     */
     @Test
     void shouldPersistOrderlyShardKeyTimeoutAndHeaders() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
@@ -43,6 +46,9 @@ class JdbcMqOutboxSendOptionsTest {
                 eq("INIT"), eq(0));
     }
 
+    /**
+     * 验证无分片键时保存延迟等级。
+     */
     @Test
     void shouldPersistDelayLevelWithoutShardKey() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
@@ -56,6 +62,13 @@ class JdbcMqOutboxSendOptionsTest {
                 eq("INIT"), eq(0));
     }
 
+    /**
+     * 准备携带发送选项的事件。
+     *
+     * @param id 目标标识
+     * @param options 执行选项
+     * @return 持久化测试事件
+     */
     private MqOutboxEvent event(String id, MqSendOptions options) {
         LocalDateTime now = LocalDateTime.now();
         return new MqOutboxEvent(id, new byte[]{1}, "orders", "created", id, options,

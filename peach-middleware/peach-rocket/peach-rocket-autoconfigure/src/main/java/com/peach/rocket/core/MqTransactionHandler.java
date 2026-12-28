@@ -3,10 +3,11 @@ package com.peach.rocket.core;
 /**
  * MQ事务处理器。
  *
+ * 类型参数 T， payload 类型
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
- * @param <T> payload 类型
+ * @CreateTime 2026/6/26 00:00
  */
 public interface MqTransactionHandler<T> {
 

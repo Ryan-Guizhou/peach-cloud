@@ -27,10 +27,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class DynamicRocketMqConsumerRegistrarLifecycleTest {
 
+    /**
+     * 验证后续启动失败时回收已启动消费者。
+     */
     @Test
     void shouldRollbackAlreadyStartedConsumersWhenLaterConsumerFails() throws Exception {
         DefaultMQPushConsumer first = mock(DefaultMQPushConsumer.class);
@@ -46,6 +49,9 @@ class DynamicRocketMqConsumerRegistrarLifecycleTest {
         verify(second).shutdown();
     }
 
+    /**
+     * 验证单个关闭失败不阻止释放其余消费者。
+     */
     @Test
     void shouldCloseRemainingConsumersEvenWhenOneShutdownFails() {
         DefaultMQPushConsumer first = mock(DefaultMQPushConsumer.class);
@@ -64,6 +70,11 @@ class DynamicRocketMqConsumerRegistrarLifecycleTest {
         verify(second, times(1)).shutdown();
     }
 
+    /**
+     * 准备多个动态消费者处理器。
+     *
+     * @return 处理器映射
+     */
     private static Map<String, MqMessageHandler> handlers() {
         Map<String, MqMessageHandler> handlers = new LinkedHashMap<>();
         handlers.put("first", new FirstHandler());
@@ -71,6 +82,9 @@ class DynamicRocketMqConsumerRegistrarLifecycleTest {
         return handlers;
     }
 
+    /**
+     * 验证创建消费者前拒绝非法线程范围。
+     */
     @Test
     void shouldRejectInvalidThreadRangeBeforeCreatingConsumers() {
         PeachRocketProperties properties = new PeachRocketProperties();
@@ -85,6 +99,12 @@ class DynamicRocketMqConsumerRegistrarLifecycleTest {
         Mockito.verifyNoInteractions(consumer);
     }
 
+    /**
+     * 建立动态注册所需的应用上下文。
+     *
+     * @param handlers 处理器集合
+     * @return 测试应用上下文
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static ApplicationContext context(Map<String, MqMessageHandler> handlers) {
         ApplicationContext context = mock(ApplicationContext.class);
@@ -92,6 +112,13 @@ class DynamicRocketMqConsumerRegistrarLifecycleTest {
         return context;
     }
 
+    /**
+     * 暴露测试所需的消费者注册行为。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 09:48
+     */
     private static class TestRegistrar extends DynamicRocketMqConsumerRegistrar {
         private final DefaultMQPushConsumer[] supplied;
         private int next;
@@ -112,6 +139,13 @@ class DynamicRocketMqConsumerRegistrarLifecycleTest {
         }
     }
 
+    /**
+     * 注册首个消费者以建立路由匹配基准。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 09:48
+     */
     @MqConsumer(topic = "orders", consumerGroup = "first-group")
     private static class FirstHandler implements MqMessageHandler<String> {
         @Override
@@ -119,6 +153,13 @@ class DynamicRocketMqConsumerRegistrarLifecycleTest {
         }
     }
 
+    /**
+     * 注册第二个消费者以检验多处理器路由。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 09:48
+     */
     @MqConsumer(topic = "payments", consumerGroup = "second-group")
     private static class SecondHandler implements MqMessageHandler<String> {
         @Override

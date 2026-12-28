@@ -30,12 +30,22 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
  * @CreateTime 2026/11/13 15:00
  */
 class MqTransactionSendRegressionTest {
+    /**
+     * 模拟事务消息的本地执行和状态回查。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 16:40
+     */
     @MqTransaction(topic = "orders", tag = "created")
     static class Handler implements MqTransactionHandler<String> {
         public MqLocalTransactionState executeLocalTransaction(String event, String key) { return MqLocalTransactionState.COMMIT; }
         public MqLocalTransactionState checkLocalTransaction(String event, String key) { return MqLocalTransactionState.COMMIT; }
     }
 
+    /**
+     * 验证通过系统属性携带业务键并报告事务回滚。
+     */
     @Test
     void sendBusinessKeyUsingSystemPropertyAndReportRollback() throws Exception {
         var properties = new PeachRocketProperties();

@@ -15,6 +15,13 @@ public class FeignUploadSizeLimitException extends RuntimeException {
 
     private final long maxBytes;
 
+    /**
+     * 记录超出上传限制的调用失败。
+     *
+     * @param requestUrl 请求地址
+     * @param contentLength 请求体长度
+     * @param maxBytes 允许的字节上限
+     */
     public FeignUploadSizeLimitException(String requestUrl, long contentLength, long maxBytes) {
         super("Feign upload size exceeds limit");
         this.requestUrl = requestUrl;

@@ -47,6 +47,19 @@ public class RocketDemoRunner implements ApplicationRunner {
     private final int awaitSeconds;
     private final int delaySeconds;
 
+    /**
+     * 为订单示例注入发布与消费依赖。
+     *
+     * @param publishConsumeExample 发布消费示例
+     * @param orderlyExample 顺序发送示例
+     * @param advanced 高级发送示例
+     * @param outbox 待发事件示例
+     * @param transactions 事务示例
+     * @param scenario 演示场景
+     * @param orderId 订单标识
+     * @param awaitSeconds 等待秒数
+     * @param delaySeconds 延迟秒数
+     */
     public RocketDemoRunner(OrderPublishConsumeExample publishConsumeExample,
                            OrderOrderlyPublishExample orderlyExample, AdvancedPublishExample advanced,
                            ObjectProvider<OrderOutboxExample> outbox,
@@ -111,6 +124,13 @@ public class RocketDemoRunner implements ApplicationRunner {
         log.info("Rocket scenario completed, scenario={}, orderId={}", scenario, orderId);
     }
 
+    /**
+     * 等待异步消息回执。
+     *
+     * @param future 异步任务句柄
+     * @return 异步发送结果
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private MqSendResult awaitReceipt(CompletableFuture<MqSendResult> future) {
         try {
             return future.get(awaitSeconds, TimeUnit.SECONDS);
@@ -126,6 +146,12 @@ public class RocketDemoRunner implements ApplicationRunner {
         }
     }
 
+    /**
+     * 等待示例消费完成。
+     *
+     * @param consumed 消费结果
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void awaitConsumption(BooleanSupplier consumed) {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(awaitSeconds);
         while (!consumed.getAsBoolean()) {
@@ -141,6 +167,12 @@ public class RocketDemoRunner implements ApplicationRunner {
         }
     }
 
+    /**
+     * 核对消息投递结果是否成功。
+     *
+     * @param result 执行结果
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void requireSuccess(MqSendResult result) {
         if (result == null || !result.isSuccess()) {
             throw new IllegalStateException("Broker did not acknowledge publishing");

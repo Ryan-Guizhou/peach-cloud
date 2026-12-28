@@ -13,7 +13,7 @@ import org.springframework.util.StringUtils;
 /**
  * 通用 RocketMQ JDBC 幂等存储。
  *
- * <p>通过 MQ_CONSUME_RECORD 记录消费状态，避免同一执行命令被重复处理。</p>
+ * 通过 MQ_CONSUME_RECORD 记录消费状态，避免同一执行命令被重复处理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -37,12 +37,7 @@ public class JdbcMqIdempotentStore implements MqIdempotentStore {
         this.properties = properties;
     }
 
-    /**
-     * 数据库原子认领；使用 owner token 防止旧处理者覆盖新处理者。
-     *
-     * @param context 幂等上下文
-     * @return 认领结果
-     */
+    // 数据库原子认领；使用 owner token 防止旧处理者覆盖新处理者。
     @Override
     public MqIdempotentClaim claim(MqIdempotentContext context) {
         String token = UUID.randomUUID().toString();
@@ -135,6 +130,13 @@ public class JdbcMqIdempotentStore implements MqIdempotentStore {
         return properties.getJdbc().getProcessingLease().toNanos() / 1000;
     }
 
+    /**
+     * 将幂等有效期转换为微秒。
+     *
+     * @param context 调用上下文
+     * @return 有效期微秒数
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private long ttlMicros(MqIdempotentContext context) {
         Duration ttl = context.expire() == null ? Duration.ofHours(24) : context.expire();
         if (ttl.isNegative() || ttl.isZero()) {
@@ -143,6 +145,13 @@ public class JdbcMqIdempotentStore implements MqIdempotentStore {
         return ttl.toNanos() / 1000;
     }
 
+    /**
+     * 校验幂等记录的持有令牌。
+     *
+     * @param claim 认领凭据
+     * @return 有效持有令牌
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private String requireOwnerToken(MqIdempotentClaim claim) {
         if (claim == null || claim.status() != MqIdempotentClaim.Status.ACQUIRED
                 || !StringUtils.hasText(claim.ownerToken())) {

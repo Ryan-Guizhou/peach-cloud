@@ -4,8 +4,8 @@ import java.util.Map;
 
 /**
  * MQ追踪上下文传播器。
- * <p>RocketMQ 模块只定义中立契约，不直接依赖具体 Tracing SDK。可观测性组件可以通过该接口
- * 将当前 Trace Context 注入消息头，并在消费时恢复父上下文、创建消费者 Span。</p>
+ * RocketMQ 模块只定义中立契约，不直接依赖具体 Tracing SDK。可观测性组件可以通过该接口
+ * 将当前 Trace Context 注入消息头，并在消费时恢复父上下文、创建消费者 Span。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -34,7 +34,7 @@ public interface MqTraceContextPropagator {
 
     /**
      * MQTraceScope接口。
-     * <p>业务执行失败时先调用 {@link #error(Throwable)}，随后由 try-with-resources 自动关闭。</p>
+     * 业务执行失败时先调用 {@link #error(Throwable)}，随后由 try-with-resources 自动关闭。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -52,7 +52,7 @@ public interface MqTraceContextPropagator {
          */
         void error(Throwable throwable);
 
-        /** 结束当前作用域和 Span。 */
+        // 结束当前作用域和 Span。
         @Override
         void close();
     }

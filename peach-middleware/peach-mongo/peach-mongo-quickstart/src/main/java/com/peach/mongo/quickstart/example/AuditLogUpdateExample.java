@@ -23,6 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AuditLogUpdateExample {
 
+    /** 示例数据所在的 MongoDB 集合。 */
     public static final String COLLECTION = "peach_qs_audit_update";
 
     private final IMongoService<?> mongoService;

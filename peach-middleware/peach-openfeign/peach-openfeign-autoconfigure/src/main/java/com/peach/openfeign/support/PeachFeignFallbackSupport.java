@@ -10,9 +10,9 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * PeachFeign降级支持类。
- * <p>业务 fallbackFactory 可复用该组件统一记录降级日志，并按 Sentinel 限流、
+ * 业务 fallbackFactory 可复用该组件统一记录降级日志，并按 Sentinel 限流、
  * 熔断降级、超时、重试耗尽等原因返回基础响应。日志只记录 client、method
- * 与异常类型，不记录请求体、token 或敏感字段。</p>
+ * 与异常类型，不记录请求体、token 或敏感字段。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -70,6 +70,13 @@ public class PeachFeignFallbackSupport {
         return cause == null ? "unknown" : cause.getClass().getSimpleName();
     }
 
+    /**
+     * 沿原因链判断异常类型。
+     *
+     * @param cause 原始原因
+     * @param simpleName 类型简称
+     * @return 是否存在指定异常
+     */
     private boolean hasCauseType(Throwable cause, String simpleName) {
         Throwable current = cause;
         while (current != null) {

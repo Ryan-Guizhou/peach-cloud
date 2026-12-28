@@ -13,14 +13,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 验证 Outbox 认领状态不会被过期令牌覆盖，重试预算耗尽后可受控重放。
- 
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class InMemoryMqOutboxStoreStateTest {
 
+    /**
+     * 验证旧认领不能重新打开已完成事件。
+     */
     @Test
     void completedEventCannotBeReopenedByItsOldClaim() {
         InMemoryMqOutboxStore store = new InMemoryMqOutboxStore();
@@ -33,6 +35,9 @@ class InMemoryMqOutboxStoreStateTest {
         assertThat(store.replay("sent")).isFalse();
     }
 
+    /**
+     * 验证二十次后停止重试并允许主动重放。
+     */
     @Test
     void shouldStopAfterTwentyAttemptsAndAllowExplicitReplay() {
         MutableClock clock = new MutableClock();
@@ -50,12 +55,25 @@ class InMemoryMqOutboxStoreStateTest {
                 .extracting(claim -> claim.event().retryCount()).isEqualTo(0);
     }
 
+    /**
+     * 构造投递状态测试事件。
+     *
+     * @param id 目标标识
+     * @return 状态测试事件
+     */
     private static MqOutboxEvent event(String id) {
         LocalDateTime now = LocalDateTime.now();
         return new MqOutboxEvent(id, new byte[]{1}, "topic", null, id, null,
                 MqOutboxStatus.INIT, 0, now, now);
     }
 
+    /**
+     * 允许测试推进当前时间以复现租约或保留期到期。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/11 11:47
+     */
     private static final class MutableClock extends Clock {
         private Instant instant = Instant.parse("2026-11-13T00:00:00Z");
 

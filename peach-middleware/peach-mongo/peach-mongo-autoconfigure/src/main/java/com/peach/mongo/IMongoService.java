@@ -211,6 +211,8 @@ public interface IMongoService<T> {
      * 插入文档
      * @param collectionName 集合名称
      * @param document 文档
+     *
+     * @return 单条写入是否成功
      */
     boolean insertOne(String collectionName, Document document);
 
@@ -218,6 +220,8 @@ public interface IMongoService<T> {
      * 批量插入文档
      * @param collectionName 集合名称
      * @param documents 文档列表
+     *
+     * @return 批量写入是否成功
      */
     boolean insertMany(String collectionName, List<Document> documents);
 

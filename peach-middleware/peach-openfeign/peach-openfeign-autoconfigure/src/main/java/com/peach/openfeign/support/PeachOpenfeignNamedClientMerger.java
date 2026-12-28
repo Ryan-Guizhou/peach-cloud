@@ -9,8 +9,8 @@ import java.util.Map;
 
 /**
  * PeachOpenFeign命名客户端合并器。
- * <p>将 {@code peach.openfeign.client.named} 合并到 Spring Cloud OpenFeign 原生
- * {@link FeignClientProperties}，避免业务同时维护两套超时配置。</p>
+ * 将 {@code peach.openfeign.client.named} 合并到 Spring Cloud OpenFeign 原生
+ * {@link FeignClientProperties}，避免业务同时维护两套超时配置。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -44,6 +44,13 @@ public class PeachOpenfeignNamedClientMerger implements InitializingBean {
         }
     }
 
+    /**
+     * 合并指定客户端的调用配置。
+     *
+     * @param config 运行配置
+     * @param clientName 客户端名称
+     * @param options 执行选项
+     */
     private void mergeNamedClient(Map<String, FeignClientProperties.FeignClientConfiguration> config,
                                   String clientName,
                                   PeachOpenfeignProperties.NamedClientOptions options) {
@@ -63,6 +70,12 @@ public class PeachOpenfeignNamedClientMerger implements InitializingBean {
         }
     }
 
+    /**
+     * 规范化远程调用超时设置。
+     *
+     * @param timeoutMillis 超时毫秒数
+     * @return 有效超时值
+     */
     private int normalizeTimeout(Integer timeoutMillis) {
         if (timeoutMillis == null) {
             return 1;

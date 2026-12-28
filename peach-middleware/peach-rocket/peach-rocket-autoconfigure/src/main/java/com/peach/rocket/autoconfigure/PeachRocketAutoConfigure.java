@@ -52,7 +52,7 @@ import org.springframework.context.annotation.Bean;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @AutoConfigureAfter({RocketMQAutoConfiguration.class, RocketMQProperties.class})
 @ConditionalOnClass(RocketMQTemplate.class)
@@ -133,6 +133,15 @@ public class PeachRocketAutoConfigure {
         return new ConfigurableMqEncryptionPolicy(properties);
     }
 
+    /**
+     * 装配消息信封编解码器。
+     *
+     * @param objectMapper 对象映射器
+     * @param encryptorProvider 加密器来源
+     * @param encryptionPolicyProvider 加密策略来源
+     * @param properties 组件配置
+     * @return 消息编解码器
+     */
     @Bean
     @ConditionalOnMissingBean
     public MqMessageCodec mqMessageCodec(ObjectMapper objectMapper,
@@ -202,6 +211,21 @@ public class PeachRocketAutoConfigure {
         return new DefaultMqExceptionClassifier();
     }
 
+    /**
+     * 装配消费者回调执行入口。
+     *
+     * @param codec 消息编解码器
+     * @param idempotentStore 幂等存储
+     * @param idempotentKeyResolver 幂等键解析器
+     * @param errorHandler 失败处理器
+     * @param exceptionClassifier 异常分类器
+     * @param properties 组件配置
+     * @param traceContextPropagatorProvider 追踪传播器来源
+     * @param failureRecorderProvider 失败记录器来源
+     * @param metricsProvider 指标实现来源
+     * @param leaseRenewer 租约续期器
+     * @return 消费调用器
+     */
     @Bean
     @ConditionalOnMissingBean
     public MqConsumerInvoker mqConsumerInvoker(MqMessageCodec codec,
@@ -255,6 +279,18 @@ public class PeachRocketAutoConfigure {
                                                       routeResolver, headerResolver, transactionHandlers);
     }
 
+    /**
+     * 装配消息发布服务。
+     *
+     * @param rocketMQTemplate 消息发送模板
+     * @param codec 消息编解码器
+     * @param routeResolver 路由解析器
+     * @param headerResolver 消息头解析器
+     * @param properties 组件配置
+     * @param transactionProducerProvider 事务生产者来源
+     * @param metricsProvider 指标实现来源
+     * @return 消息发布器
+     */
     @Bean
     @ConditionalOnMissingBean
     public MqPublisher mqPublisher(RocketMQTemplate rocketMQTemplate,

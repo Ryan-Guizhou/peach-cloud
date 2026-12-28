@@ -27,10 +27,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class MqConsumerInvokerGenericPayloadTest {
 
+    /**
+     * 验证按继承的处理器类型还原列表载荷。
+     */
     @Test
     void shouldDecodeListPayloadFromInheritedHandler() {
         PeachRocketProperties properties = new PeachRocketProperties();
@@ -54,6 +57,9 @@ class MqConsumerInvokerGenericPayloadTest {
         assertEquals("p-1", handler.received.get(0).id());
     }
 
+    /**
+     * 验证生产环境拒绝缺失可信路由的消息。
+     */
     @Test
     void shouldRejectMissingTrustedBrokerRouteInProduction() {
         PeachRocketProperties properties = new PeachRocketProperties();
@@ -72,12 +78,33 @@ class MqConsumerInvokerGenericPayloadTest {
                 codec.encode(envelope), declaration, "msg-2", 0, null, null, null));
     }
 
+    /**
+     * 为消息转换或消费调用提供可识别的测试载荷。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 10:17
+     */
     private record Payload(String id) {
     }
 
+    /**
+     * 声明由子类确定消息类型的消费契约。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 10:17
+     */
     private abstract static class ParentHandler<T> implements MqMessageHandler<T> {
     }
 
+    /**
+     * 将父类的消费参数绑定到具体载荷类型。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 10:17
+     */
     private static final class PayloadHandler extends ParentHandler<List<Payload>> {
         private List<Payload> received;
 

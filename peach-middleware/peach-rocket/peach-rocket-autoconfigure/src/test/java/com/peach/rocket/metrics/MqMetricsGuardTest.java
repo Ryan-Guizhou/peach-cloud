@@ -15,10 +15,13 @@ import static org.mockito.Mockito.verify;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class MqMetricsGuardTest {
 
+    /**
+     * 验证指标异常不改变投递结果。
+     */
     @Test
     void shouldSuppressMetricsFailureWithoutChangingDeliveryOutcome() {
         MqMetrics delegate = mock(MqMetrics.class);
@@ -33,6 +36,9 @@ class MqMetricsGuardTest {
         verify(delegate).publish("sync", "success", 200L);
     }
 
+    /**
+     * 验证复用空实现和已有的指标保护器。
+     */
     @Test
     void shouldReuseNoopAndExistingGuard() {
         assertSame(MqMetrics.NOOP, MqMetricsGuard.of(null));

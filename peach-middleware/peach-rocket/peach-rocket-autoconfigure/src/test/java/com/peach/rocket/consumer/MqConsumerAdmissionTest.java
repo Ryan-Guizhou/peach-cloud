@@ -13,10 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class MqConsumerAdmissionTest {
 
+    /**
+     * 验证限制在途数量且处理完成后释放。
+     */
     @Test
     void shouldLimitInflightAndReleaseAfterHandlerCompletion() {
         MqConsumerAdmission admission = new MqConsumerAdmission(1, Duration.ZERO);
@@ -32,6 +35,9 @@ class MqConsumerAdmissionTest {
         admission.leave();
     }
 
+    /**
+     * 验证停机时拒绝新消息并保留在途工作。
+     */
     @Test
     void shouldRejectNewMessagesAfterStopWithoutDroppingActiveWork() {
         MqConsumerAdmission admission = new MqConsumerAdmission(1, Duration.ZERO);
@@ -49,6 +55,9 @@ class MqConsumerAdmissionTest {
         admission.leave();
     }
 
+    /**
+     * 验证拒绝非法容量与负等待时长。
+     */
     @Test
     void shouldNotAcceptInvalidCapacityOrNegativeWait() {
         Assertions.assertThrows(IllegalArgumentException.class,

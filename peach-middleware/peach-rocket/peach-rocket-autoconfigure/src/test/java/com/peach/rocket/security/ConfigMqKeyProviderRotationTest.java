@@ -14,10 +14,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class ConfigMqKeyProviderRotationTest {
 
+    /**
+     * 验证按标识解析密钥并拒绝未知标识。
+     */
     @Test
     void shouldResolveEachKeyByIdAndRejectUnknownIds() {
         PeachRocketProperties props = new PeachRocketProperties();
@@ -34,6 +37,9 @@ class ConfigMqKeyProviderRotationTest {
         assertThrows(MqException.class, () -> provider.getKey("missing"));
     }
 
+    /**
+     * 验证当前密钥标识必须有对应定义。
+     */
     @Test
     void shouldRejectCurrentIdWhenKeyIsNotDefined() {
         PeachRocketProperties props = new PeachRocketProperties();

@@ -11,8 +11,8 @@ import feign.codec.ErrorDecoder;
 
 /**
  * PeachOpenFeignErrorDecoder相关类。
- * <p>将下游 HTTP 错误转换为模块统一异常，并对配置允许重试的状态码抛出
- * Feign 标准 {@link feign.RetryableException} 交给重试器处理。</p>
+ * 将下游 HTTP 错误转换为模块统一异常，并对配置允许重试的状态码抛出
+ * Feign 标准 {@link feign.RetryableException} 交给重试器处理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -41,6 +41,14 @@ public class PeachOpenFeignErrorDecoder implements ErrorDecoder {
         return classified;
     }
 
+    /**
+     * 按响应状态划分远程调用错误。
+     *
+     * @param methodKey 调用方法标识
+     * @param response 调用响应
+     * @param status 当前状态
+     * @return 分类后的调用异常
+     */
     private Exception classify(String methodKey, Response response, int status) {
         if (status == 429) {
             return new PeachFeignRateLimitedException(resolveClientName(methodKey), methodKey,
@@ -59,6 +67,12 @@ public class PeachOpenFeignErrorDecoder implements ErrorDecoder {
                 "Feign remote call failed", decoded);
     }
 
+    /**
+     * 从调用信息定位客户端名称。
+     *
+     * @param methodKey 调用方法标识
+     * @return 客户端名称
+     */
     private String resolveClientName(String methodKey) {
         if (methodKey == null || methodKey.isBlank()) {
             return "unknown";

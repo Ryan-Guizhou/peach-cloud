@@ -3,15 +3,16 @@ package com.peach.rocket.metrics;
 /**
  * RocketMQ 关键事件指标 SPI。
  *
- * <p>outcome 和 mode 必须是组件内部固定低基数枚举值，不允许输入消息 ID、业务键或 Topic。
- * 没有接入 peach-observability 时使用 NOOP，不添加运行时监控依赖。</p>
+ * outcome 和 mode 必须是组件内部固定低基数枚举值，不允许输入消息 ID、业务键或 Topic。
+ * 没有接入 peach-observability 时使用 NOOP，不添加运行时监控依赖。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 public interface MqMetrics {
 
+    /** 未接入指标采集时的空实现。 */
     MqMetrics NOOP = new MqMetrics() {
     };
 

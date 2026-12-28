@@ -13,7 +13,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/13 17:01
- * @Description peach.mongo 可配置项，控制连接池、超时、重试、模板行为与事务。
  */
 @Data
 @ConfigurationProperties(prefix = "peach.mongo")
@@ -142,8 +141,8 @@ public class PeachMongoProperties {
 
     /**
      * Mongo 命令日志。
-     * <p>{@code executable=false} 时只输出把用户数据换成 {@code ?} 的命令和 Parameters。
-     * {@code executable=true} 时只输出 {@code db.runCommand(...)}。两种格式不会同时出现。</p>
+     * {@code executable=false} 时只输出把用户数据换成 {@code ?} 的命令和 Parameters。
+     * {@code executable=true} 时只输出 {@code db.runCommand(...)}。两种格式不会同时出现。
      *
      * @Author Mr Shu
      * @Version 1.0.0

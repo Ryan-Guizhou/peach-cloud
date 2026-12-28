@@ -31,7 +31,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @EnableScheduling
 @AutoConfiguration
@@ -43,6 +43,12 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class PeachRocketOutboxAutoConfigure {
 
 
+    /**
+     * 选择待发事件的持久化实现。
+     *
+     * @param properties 组件配置
+     * @return 待发存储
+     */
     @Bean
     @ConditionalOnMissingBean
     public MqOutboxStore mqOutboxStore(PeachRocketProperties properties) {
@@ -75,6 +81,17 @@ public class PeachRocketOutboxAutoConfigure {
         return new DefaultMqOutboxPublisher(outboxStore, codec, routeResolver, headerResolver, properties);
     }
 
+    /**
+     * 装配待发事件投递调度器。
+     *
+     * @param outboxStore 待发事件存储
+     * @param rocketMQTemplate 消息发送模板
+     * @param properties 组件配置
+     * @param applicationContext 应用上下文
+     * @param metricsProvider 指标实现来源
+     * @return 投递调度器
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     @Bean
     @ConditionalOnMissingBean
     @ConditionalOnBean({MqOutboxStore.class, RocketMQTemplate.class})

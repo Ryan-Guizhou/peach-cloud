@@ -17,10 +17,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class InMemoryMqIdempotentStoreTest {
 
+    /**
+     * 验证同一幂等键并发时只有一个持有者。
+     */
     @Test
     void shouldAllowOnlyOneConcurrentClaimOfSameKey() throws Exception {
         InMemoryMqIdempotentStore store = new InMemoryMqIdempotentStore();

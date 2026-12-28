@@ -26,6 +26,9 @@ import static org.mockito.Mockito.when;
  */
 class MongoServicePaginationTest {
 
+    /**
+     * 验证分页总量保持长整型精度。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldPreserveLongDocumentTotal() {
@@ -47,6 +50,9 @@ class MongoServicePaginationTest {
         assertThat(page.getPages()).isEqualTo(30_000_000);
     }
 
+    /**
+     * 验证访问数据库前拒绝非法分页。
+     */
     @Test
     void shouldRejectInvalidPagingBeforeDatabaseAccess() {
         MongoService<Document> service = new MongoService<>(mock(MongoTemplate.class));
@@ -57,6 +63,9 @@ class MongoServicePaginationTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * 验证读取失败向调用方传播。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldPropagateMongoReadFailure() {

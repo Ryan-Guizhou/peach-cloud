@@ -1,7 +1,7 @@
 package com.peach.openfeign.exception;
 
 /**
- * PeachFeignRateLimited异常。
+ * 标识请求因限流被拒绝的调用失败。
  *
  * @Author Mr Shu
  * @Version 1.0.0

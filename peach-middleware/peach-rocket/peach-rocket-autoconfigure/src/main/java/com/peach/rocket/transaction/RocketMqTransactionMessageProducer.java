@@ -44,19 +44,18 @@ import org.springframework.util.StringUtils;
 
 /**
  * RocketMQ 事务消息生产者，负责半消息、本地事务和 Broker 状态回查。
- * <p>该类封装了 RocketMQ 事务消息的发送、本地事务执行和事务状态回查的完整流程。
+ * 该类封装了 RocketMQ 事务消息的发送、本地事务执行和事务状态回查的完整流程。
  * 事务消息通过 Broker 回查实现最终一致性，不代替业务数据库的本地事务与持久化幂等。
- * <p><b>核心流程：</b>
- * <ol>
- * <li>发送半消息（Half Message）到 Broker</li>
- * <li>执行本地事务（{@link MqTransactionHandler#executeLocalTransaction}）</li>
- * <li>根据本地事务结果提交或回滚消息</li>
- * <li>若本地事务执行超时，Broker 会回调 {@link MqTransactionHandler#checkLocalTransaction} 进行状态回查</li>
- * </ol>
+ * 核心流程：
+ *
+ * - 发送半消息（Half Message）到 Broker
+ * - 执行本地事务（{@link MqTransactionHandler#executeLocalTransaction}）
+ * - 根据本地事务结果提交或回滚消息
+ * - 若本地事务执行超时，Broker 会回调 {@link MqTransactionHandler#checkLocalTransaction} 进行状态回查
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Slf4j
 public class RocketMqTransactionMessageProducer implements SmartLifecycle {
@@ -115,6 +114,16 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
     /** 独立事务 Producer 的本地有界发送预算。 */
     private final MqProducerAdmission admission;
 
+    /**
+     * 绑定事务消息生产者与本地处理器。
+     *
+     * @param rocketMQProperties 消息客户端配置
+     * @param properties 组件配置
+     * @param codec 消息编解码器
+     * @param routeResolver 路由解析器
+     * @param headerResolver 消息头解析器
+     * @param transactionHandlers 事务处理器集合
+     */
     public RocketMqTransactionMessageProducer(RocketMQProperties rocketMQProperties,
                                               PeachRocketProperties properties,
                                               MqMessageCodec codec,
@@ -234,9 +243,7 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
         }
     }
 
-    /**
-     * 在生命周期锁中启动事务 Producer，启动失败必须关闭已分配的 SDK 资源。
-     */
+    // 在生命周期锁中启动事务 Producer，启动失败必须关闭已分配的 SDK 资源。
     @Override
     public void start() {
         lifecycleLock.lock();
@@ -290,9 +297,7 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
                 MqClientSecurity.rpcHook(rocketMQProperties, properties));
     }
 
-    /**
-     * 关闭客户端时先清理可见状态；单次 shutdown 故障不会保留失效 Producer。
-     */
+    // 关闭客户端时先清理可见状态；单次 shutdown 故障不会保留失效 Producer。
     @Override
     public void stop() {
         lifecycleLock.lock();
@@ -324,12 +329,8 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
         return running;
     }
 
-    /**
-     * 指定启动阶段。
-     * 设置为 {@code Integer.MAX_VALUE - 100}，确保在 RocketMQ 自动配置之后启动。
-     *
-     * @return 启动阶段
-     */
+    // 指定启动阶段。
+    // 设置为 Integer.MAX_VALUE - 100，确保在 RocketMQ 自动配置之后启动。
     @Override
     public int getPhase() {
         return Integer.MAX_VALUE - 100;
@@ -420,6 +421,12 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
             return exact == null ? handlers.get(handlerKey(topic, "*")) : exact;
         }
 
+        /**
+         * 将本地事务结果映射为代理事务状态。
+         *
+         * @param state 当前状态
+         * @return 本地事务状态
+         */
         private LocalTransactionState toRocketState(MqLocalTransactionState state) {
             if (state == MqLocalTransactionState.COMMIT) {
                 return LocalTransactionState.COMMIT_MESSAGE;
@@ -430,14 +437,8 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
             return LocalTransactionState.UNKNOW;
         }
 
-        /**
-         * 执行本地事务。
-         * 由 RocketMQ 在半消息发送成功后回调。
-         *
-         * @param message RocketMQ 消息
-         * @param arg     事务参数（TransactionArgument）
-         * @return 本地事务执行结果
-         */
+        // 执行本地事务。
+        // 由 RocketMQ 在半消息发送成功后回调。
         @Override
         public LocalTransactionState executeLocalTransaction(Message message, Object arg) {
             try {
@@ -457,13 +458,8 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
             }
         }
 
-        /**
-         * 回查本地事务状态。
-         * 当执行本地事务超时时，Broker 会回调此方法查询事务状态。
-         *
-         * @param message RocketMQ 消息扩展对象
-         * @return 本地事务状态
-         */
+        // 回查本地事务状态。
+        // 当执行本地事务超时时，Broker 会回调此方法查询事务状态。
         @Override
         public LocalTransactionState checkLocalTransaction(MessageExt message) {
             try {
@@ -492,6 +488,12 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
         return topic + "||" + (StringUtils.hasText(tag) ? tag : "*");
     }
 
+    /**
+     * 解析事务处理器接收的载荷类型。
+     *
+     * @param handler 业务处理器
+     * @return 载荷类型
+     */
     private Class<?> resolvePayloadType(MqTransactionHandler<?> handler) {
         ResolvableType type = ResolvableType.forClass(AopUtils.getTargetClass(handler))
                 .as(MqTransactionHandler.class);

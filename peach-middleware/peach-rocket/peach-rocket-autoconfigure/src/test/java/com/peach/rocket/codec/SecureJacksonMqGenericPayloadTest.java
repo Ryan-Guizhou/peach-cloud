@@ -18,10 +18,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class SecureJacksonMqGenericPayloadTest {
 
+    /**
+     * 验证轮换后可用历史密钥还原泛型消息。
+     */
     @Test
     void shouldDecryptHistoricalKeyIntoGenericPayloadAfterRotation() {
         PeachRocketProperties properties = new PeachRocketProperties();
@@ -45,6 +48,13 @@ class SecureJacksonMqGenericPayloadTest {
         assertEquals("ok", decoded.payload().get(0).name());
     }
 
+    /**
+     * 为消息转换或消费调用提供可识别的测试载荷。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/13 10:12
+     */
     private record Payload(String name) {
     }
 }

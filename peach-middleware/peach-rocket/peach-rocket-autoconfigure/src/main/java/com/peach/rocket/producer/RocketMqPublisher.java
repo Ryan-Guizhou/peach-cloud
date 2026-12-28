@@ -37,7 +37,7 @@ import org.springframework.util.StringUtils;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Slf4j
 public class RocketMqPublisher implements MqPublisher, DisposableBean {
@@ -104,6 +104,13 @@ public class RocketMqPublisher implements MqPublisher, DisposableBean {
         }
     }
 
+    /**
+     * 同步发送并读取代理确认。
+     *
+     * @param payload 业务载荷
+     * @param options 执行选项
+     * @return 同步发送回执
+     */
     private <T> MqSendResult publishSync(T payload, MqSendOptions options) {
         MqSendOptions actualOptions = prepareOptions(options);
         long start = System.currentTimeMillis();
@@ -179,6 +186,12 @@ public class RocketMqPublisher implements MqPublisher, DisposableBean {
         }
     }
 
+    /**
+     * 发起无需等待回执的单向发送。
+     *
+     * @param payload 业务载荷
+     * @param options 执行选项
+     */
     private <T> void sendOneWay(T payload, MqSendOptions options) {
         MqSendOptions actualOptions = prepareOptions(options);
         rejectUnsupportedAsyncOptions(actualOptions);
@@ -229,6 +242,12 @@ public class RocketMqPublisher implements MqPublisher, DisposableBean {
         }
     }
 
+    /**
+     * 整理发送参数并保护原始选项。
+     *
+     * @param options 执行选项
+     * @return 生效的发送选项
+     */
     private MqSendOptions prepareOptions(MqSendOptions options) {
         MqSendOptions actualOptions = MqSendOptions.copyOf(options);
         if (actualOptions.getTimeoutMillis() <= 0) {
@@ -289,6 +308,13 @@ public class RocketMqPublisher implements MqPublisher, DisposableBean {
         return StringUtils.hasText(route.tag()) ? route.topic() + ":" + route.tag() : route.topic();
     }
 
+    /**
+     * 将代理回执转换为统一发送结果。
+     *
+     * @param result 执行结果
+     * @param route 投递路由
+     * @return 统一发送回执
+     */
     private MqSendResult toMqSendResult(SendResult result, MqRoute route) {
         return MqSendResult.builder()
                 .success(result != null && result.getSendStatus() == SendStatus.SEND_OK)
@@ -322,6 +348,18 @@ public class RocketMqPublisher implements MqPublisher, DisposableBean {
         private final CompletableFuture<MqSendResult> future;
         private final MqProducerAdmission.Permit permit;
 
+        /**
+         * 保存异步回调所需的发送上下文。
+         *
+         * @param publisher 消息发布器
+         * @param properties 组件配置
+         * @param payload 业务载荷
+         * @param route 投递路由
+         * @param start 起始位置
+         * @param metricStarted 指标计时起点
+         * @param future 异步任务句柄
+         * @param permit 在途许可
+         */
         private AsyncSendCallback(RocketMqPublisher publisher,
                                   PeachRocketProperties properties,
                                   Object payload,

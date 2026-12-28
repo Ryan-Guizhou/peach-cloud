@@ -20,7 +20,7 @@ import java.lang.reflect.Type;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public class SecureJacksonMqMessageCodec implements MqMessageCodec {
 
@@ -29,6 +29,14 @@ public class SecureJacksonMqMessageCodec implements MqMessageCodec {
     private final MqEncryptionPolicy encryptionPolicy;
     private final PeachRocketProperties properties;
 
+    /**
+     * 初始化带安全约束的消息编解码器。
+     *
+     * @param objectMapper 对象映射器
+     * @param encryptor 载荷加密器
+     * @param encryptionPolicy 加密策略
+     * @param properties 组件配置
+     */
     public SecureJacksonMqMessageCodec(ObjectMapper objectMapper, MqPayloadEncryptor encryptor, MqEncryptionPolicy encryptionPolicy, PeachRocketProperties properties) {
         this.objectMapper = MqCodecSupport.mapper(objectMapper, properties);
         this.encryptor = encryptor;

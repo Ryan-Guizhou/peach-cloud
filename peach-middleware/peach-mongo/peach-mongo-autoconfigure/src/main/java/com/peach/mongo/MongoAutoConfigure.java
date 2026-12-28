@@ -37,6 +37,13 @@ import java.util.concurrent.TimeUnit;
 @EnableConfigurationProperties(PeachMongoProperties.class)
 public class MongoAutoConfigure {
 
+    /**
+     * 按连接配置创建 MongoDB 数据库工厂。
+     *
+     * @param mongoClient 文档数据库客户端
+     * @param properties 组件配置
+     * @return 数据库工厂
+     */
     @Bean
     @ConditionalOnMissingBean(MongoDatabaseFactory.class)
     public MongoDatabaseFactory mongoDatabaseFactory(
@@ -54,6 +61,13 @@ public class MongoAutoConfigure {
         return new SimpleMongoClientDatabaseFactory(mongoClient, database);
     }
 
+    /**
+     * 创建文档数据库客户端。
+     *
+     * @param properties 组件配置
+     * @param metrics 指标收集器
+     * @return 数据库客户端
+     */
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean(MongoClient.class)
     public MongoClient mongoClient(PeachMongoProperties properties, ObjectProvider<MongoCommandMetrics> metrics) {
@@ -83,6 +97,13 @@ public class MongoAutoConfigure {
     }
 
 
+    /**
+     * 初始化文档读写模板。
+     *
+     * @param mongoDatabaseFactory 数据库工厂
+     * @param peachMongoProperties 文档存储配置
+     * @return 文档操作模板
+     */
     @Bean
     @ConditionalOnMissingBean(MongoTemplate.class)
     public MongoTemplate mongoTemplate(MongoDatabaseFactory mongoDatabaseFactory, PeachMongoProperties peachMongoProperties){

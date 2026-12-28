@@ -14,6 +14,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class MongoCommandsTest {
 
+    /**
+     * 验证构造可识别的命令语句标识。
+     */
     @Test
     void shouldBuildExecutableStatementId() {
         BsonDocument command = BsonDocument.parse("{\"find\": \"audit_log\", \"filter\": {\"actor\": \"it\"}}");
@@ -31,6 +34,9 @@ class MongoCommandsTest {
         assertThat(text.executable()).doesNotContain("?");
     }
 
+    /**
+     * 验证保留驱动字段且遮蔽写入值。
+     */
     @Test
     void shouldKeepDriverFieldsLiteralAndMaskWriteValues() {
         BsonDocument delete = BsonDocument.parse(
@@ -43,6 +49,9 @@ class MongoCommandsTest {
         assertThat(text.executable()).doesNotContain("?");
     }
 
+    /**
+     * 验证识别空写条件和结果规模。
+     */
     @Test
     void shouldDetectEmptyWriteFilterAndResultSize() {
         BsonDocument delete = BsonDocument.parse("{\"delete\": \"audit_log\", \"deletes\": [{\"q\": {}, \"limit\": 0}]}");
@@ -54,6 +63,9 @@ class MongoCommandsTest {
         assertThat(MongoCommands.resultSize(response)).isEqualTo(2);
     }
 
+    /**
+     * 验证遮蔽更新内容且保留集合名称。
+     */
     @Test
     void shouldMaskFindAndModifyUpdateWithoutMaskingCollectionName() {
         BsonDocument modify = BsonDocument.parse(

@@ -12,10 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class RocketMqNamingConsumerGroupTest {
 
+    /**
+     * 验证默认添加消费组前缀且不重复处理。
+     */
     @Test
     void shouldPrefixConsumerGroupsByDefaultWithoutDoublePrefixing() {
         PeachRocketProperties properties = new PeachRocketProperties();
@@ -27,6 +30,9 @@ class RocketMqNamingConsumerGroupTest {
                 RocketMqNaming.normalizeConsumerGroup("dev-cg-order-consumer", properties));
     }
 
+    /**
+     * 验证非生产环境允许明确关闭前缀。
+     */
     @Test
     void shouldAllowExplicitlyDisablingPrefixOutsideProduction() {
         PeachRocketProperties properties = new PeachRocketProperties();
@@ -37,6 +43,9 @@ class RocketMqNamingConsumerGroupTest {
                 RocketMqNaming.normalizeConsumerGroup("order-consumer", properties));
     }
 
+    /**
+     * 验证生产环境拒绝内嵌命名空间。
+     */
     @Test
     void shouldRejectEmbeddedNamespaceInProduction() {
         PeachRocketProperties properties = new PeachRocketProperties();

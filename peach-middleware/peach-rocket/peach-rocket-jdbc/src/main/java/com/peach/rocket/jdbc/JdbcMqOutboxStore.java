@@ -30,7 +30,7 @@ import org.springframework.jdbc.core.RowMapper;
 /**
  * 通用 RocketMQ JDBC outbox 存储。
  *
- * <p>通过 MQ_OUTBOX_EVENT 保存待发送消息，支持批量认领、成功标记、失败重试和失败重放。</p>
+ * 通过 MQ_OUTBOX_EVENT 保存待发送消息，支持批量认领、成功标记、失败重试和失败重放。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -38,17 +38,22 @@ import org.springframework.jdbc.core.RowMapper;
  */
 public class JdbcMqOutboxStore implements MqOutboxStore {
 
+    /** 重试次数上限。 */
     private static final int MAX_RETRY_COUNT = 20;
+    /** 单批处理消息数上限。 */
     private static final int MAX_BATCH_SIZE = 500;
     private final PeachRocketProperties properties;
 
+    /** 随业务事务写入待发事件的语句。 */
     private static final String INSERT_SQL =
             "INSERT INTO MQ_OUTBOX_EVENT(MESSAGE_ID,TOPIC,TAG,BUSINESS_KEY,PAYLOAD,SEND_MODE,"
                     + "SHARDING_KEY,DELAY_LEVEL,HEADERS,SEND_TIMEOUT_MS,STATUS,"
                     + "RETRY_COUNT,NEXT_RETRY_TIME,CREATED_AT,UPDATED_AT)"
                     + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,NOW(3),NOW(3),NOW(3))";
 
+    /** 序列化待发事件的对象映射器。 */
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    /** 标识消息类型的头名称。 */
     private static final TypeReference<Map<String, String>> HEADER_TYPE = new TypeReference<>() { };
 
     private final JdbcTemplate jdbcTemplate;
@@ -65,15 +70,17 @@ public class JdbcMqOutboxStore implements MqOutboxStore {
         this.properties = Objects.requireNonNull(properties, "properties");
     }
 
-    /**
-     * 保存待发送消息。
-     */
     @Override
     public void save(MqOutboxEvent event) {
         assertTransaction(false);
         saveEvent(event);
     }
 
+    /**
+     * 在业务事务中写入待发事件。
+     *
+     * @param event 变更事件
+     */
     private void saveEvent(MqOutboxEvent event) {
         Objects.requireNonNull(event, "event");
         if (!StringUtils.hasText(event.messageId()) || event.messageId().length() > 64
@@ -125,12 +132,7 @@ public class JdbcMqOutboxStore implements MqOutboxStore {
     }
 
 
-    /**
-     * 使用每批唯一认领标识领取并读取本批消息，避免重复读取同进程尚未完成的旧批次。
-     *
-     * @param batchSize 最大批量大小
-     * @return 本批次消息与认领令牌
-     */
+    // 使用每批唯一认领标识领取并读取本批消息，避免重复读取同进程尚未完成的旧批次。
     @Override
     public List<MqOutboxClaim> claimPending(int batchSize) {
         int boundedBatch = Math.clamp(batchSize, 1, MAX_BATCH_SIZE);
@@ -172,11 +174,7 @@ public class JdbcMqOutboxStore implements MqOutboxStore {
         return events.stream().filter(Objects::nonNull).map(event -> new MqOutboxClaim(event, batchClaimToken)).toList();
     }
 
-    /**
-     * 只允许实际领取本消息的执行者完成状态变更，拒绝旧租约持有者覆盖新认领。
-     *
-     * @param claim 当前领取快照
-     */
+    // 只允许实际领取本消息的执行者完成状态变更，拒绝旧租约持有者覆盖新认领。
     @Override
     public void markSent(MqOutboxClaim claim) {
         String token = requireClaimToken(claim);
@@ -191,9 +189,7 @@ public class JdbcMqOutboxStore implements MqOutboxStore {
         }
     }
 
-    /**
-     * 当前认领失败时，只有令牌仍有效才更新重试状态。
-     */
+    // 当前认领失败时，只有令牌仍有效才更新重试状态。
     @Override
     public void markFailed(MqOutboxClaim claim) {
         String token = requireClaimToken(claim);
@@ -243,6 +239,11 @@ public class JdbcMqOutboxStore implements MqOutboxStore {
         saveEvent(event);
     }
 
+    /**
+     * 核验当前连接属于有效业务事务。
+     *
+     * @param standalone 独立提交标记
+     */
     private void assertTransaction(boolean standalone) {
         boolean active = TransactionSynchronizationManager.isActualTransactionActive();
         boolean sameResource = JdbcLocalTransactionVerifier.participates(jdbcTemplate.getDataSource());
@@ -264,6 +265,13 @@ public class JdbcMqOutboxStore implements MqOutboxStore {
                 properties.getJdbc().getRetention().toSeconds(), Math.min(limit, MAX_BATCH_SIZE));
     }
 
+    /**
+     * 检查待发事件认领令牌。
+     *
+     * @param claim 认领凭据
+     * @return 有效认领令牌
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static String requireClaimToken(MqOutboxClaim claim) {
         Objects.requireNonNull(claim, "claim");
         String token = claim.claimToken();
@@ -275,9 +283,7 @@ public class JdbcMqOutboxStore implements MqOutboxStore {
 
 
 
-    /**
-     * 将最终失败消息重新放回重试队列。
-     */
+    // 将最终失败消息重新放回重试队列。
     @Override
     public boolean replay(String messageId) {
         return jdbcTemplate.update(
@@ -317,9 +323,6 @@ public class JdbcMqOutboxStore implements MqOutboxStore {
             this.limits = limits;
         }
 
-        /**
-         * 将 outbox 表记录映射为消息事件。
-         */
         @Override
         public MqOutboxEvent mapRow(ResultSet resultSet, int rowNum) throws SQLException {
             Timestamp createdAt = resultSet.getTimestamp("CREATED_AT");

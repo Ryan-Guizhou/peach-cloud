@@ -41,7 +41,7 @@ import org.springframework.util.StringUtils;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Slf4j
 public class DynamicRocketMqConsumerRegistrar implements SmartLifecycle, ApplicationContextAware {
@@ -102,7 +102,9 @@ public class DynamicRocketMqConsumerRegistrar implements SmartLifecycle, Applica
             Set<String> groups = new HashSet<>();
             for (MqMessageHandler<?> handler : handlers.values()) {
                 MqConsumer declared = AnnotationUtils.findAnnotation(AopUtils.getTargetClass(handler), MqConsumer.class);
-                if (declared == null) { continue; }
+                if (declared == null) {
+                    continue;
+                }
                 String group = RocketMqNaming.normalizeConsumerGroup(declared.consumerGroup(), properties);
                 if (!groups.add(group)) {
                     throw new MqException("Each local handler requires a distinct consumer group");
@@ -259,6 +261,16 @@ public class DynamicRocketMqConsumerRegistrar implements SmartLifecycle, Applica
         }
     }
 
+    /**
+     * 按注册信息创建消费者。
+     *
+     * @param beanName 组件名称
+     * @param annotation 消费声明
+     * @param topic 消息主题
+     * @param consumerGroup 消费组
+     * @param tagExpression 标签表达式
+     * @return 推送消费者
+     */
     protected DefaultMQPushConsumer createConsumer(String beanName, MqConsumer annotation,
                                                    String topic, String consumerGroup, String tagExpression) throws MQClientException {
         DefaultMQPushConsumer consumer = new DefaultMQPushConsumer(consumerGroup,
@@ -279,6 +291,15 @@ public class DynamicRocketMqConsumerRegistrar implements SmartLifecycle, Applica
         return consumer;
     }
 
+    /**
+     * 按消费模式注册消息监听器。
+     *
+     * @param consumer 消费者
+     * @param beanName 组件名称
+     * @param consumerGroup 消费组
+     * @param handler 业务处理器
+     * @param annotation 消费声明
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void registerMessageListener(DefaultMQPushConsumer consumer, String beanName, String consumerGroup,
                                          MqMessageHandler handler, MqConsumer annotation) {
@@ -291,6 +312,16 @@ public class DynamicRocketMqConsumerRegistrar implements SmartLifecycle, Applica
         }
     }
 
+    /**
+     * 处理顺序消息并返回有序消费状态。
+     *
+     * @param beanName 组件名称
+     * @param consumerGroup 消费组
+     * @param handler 业务处理器
+     * @param annotation 消费声明
+     * @param messages 消息批次
+     * @return 顺序消费状态
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private ConsumeOrderlyStatus consumeOrderly(String beanName, String consumerGroup, MqMessageHandler handler,
                                                   MqConsumer annotation, List<MessageExt> messages) {
@@ -304,6 +335,16 @@ public class DynamicRocketMqConsumerRegistrar implements SmartLifecycle, Applica
         }
     }
 
+    /**
+     * 处理并发消息并返回批次消费状态。
+     *
+     * @param beanName 组件名称
+     * @param consumerGroup 消费组
+     * @param handler 业务处理器
+     * @param annotation 消费声明
+     * @param messages 消息批次
+     * @return 并发消费状态
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private ConsumeConcurrentlyStatus consumeConcurrently(String beanName, String consumerGroup, MqMessageHandler handler,
                                                             MqConsumer annotation, List<MessageExt> messages) {
@@ -317,6 +358,16 @@ public class DynamicRocketMqConsumerRegistrar implements SmartLifecycle, Applica
         }
     }
 
+    /**
+     * 将收到的消息交给匹配的处理器。
+     *
+     * @param beanName 组件名称
+     * @param consumerGroup 消费组
+     * @param handler 业务处理器
+     * @param annotation 消费声明
+     * @param messages 消息批次
+     * @return 本批次是否处理成功
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean dispatchMessages(String beanName, String consumerGroup, MqMessageHandler handler,
                                      MqConsumer annotation, List<MessageExt> messages) {

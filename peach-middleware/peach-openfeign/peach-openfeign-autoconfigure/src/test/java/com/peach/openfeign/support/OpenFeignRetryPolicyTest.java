@@ -16,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class OpenFeignRetryPolicyTest {
 
@@ -33,6 +33,9 @@ class OpenFeignRetryPolicyTest {
         assertThat(policy.canRetryException(failure(Request.HttpMethod.POST))).isFalse();
     }
 
+    /**
+     * 验证关闭重试后不再尝试。
+     */
     @Test
     void shouldRespectDisabledRetryOption() {
         PeachOpenfeignProperties properties = new PeachOpenfeignProperties();
@@ -41,6 +44,12 @@ class OpenFeignRetryPolicyTest {
         assertThat(disabled.canRetryException(failure(Request.HttpMethod.GET))).isFalse();
     }
 
+    /**
+     * 构造策略判定所需的失败。
+     *
+     * @param method 调用方法
+     * @return 模拟重试异常
+     */
     private static RetryableException failure(Request.HttpMethod method) {
         Request request = Request.create(method, "http://localhost/test",
                 Map.of(), null, StandardCharsets.UTF_8, null);

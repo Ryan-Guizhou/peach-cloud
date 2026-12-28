@@ -11,8 +11,8 @@ import java.util.Map;
 
 /**
  * PeachOpenFeign配置属性。
- * <p>该配置用于管理服务间 Feign 调用所需的 Same-Token、RequestId、超时、重试、
- * Sentinel 治理、异常响应和 fallback 校验能力。</p>
+ * 该配置用于管理服务间 Feign 调用所需的 Same-Token、RequestId、超时、重试、
+ * Sentinel 治理、异常响应和 fallback 校验能力。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -94,6 +94,11 @@ public class PeachOpenfeignProperties {
                 buildDefaultNamedClients()
         );
 
+        /**
+         * 构建默认的命名客户端配置。
+         *
+         * @return 客户端配置映射
+         */
         private static Map<String, NamedClientOptions> buildDefaultNamedClients() {
             Map<String, NamedClientOptions> named = new LinkedHashMap<String, NamedClientOptions>();
             NamedClientOptions fileClient = new NamedClientOptions();
@@ -103,6 +108,13 @@ public class PeachOpenfeignProperties {
         }
     }
 
+    /**
+     * 为指定 Feign 客户端覆盖全局调用选项。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/7/2 15:18
+     */
     @Data
     public static class NamedClientOptions {
 
@@ -111,6 +123,13 @@ public class PeachOpenfeignProperties {
         private Integer readTimeoutMillis;
     }
 
+    /**
+     * 控制允许重试的方法与失败条件。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/7/2 15:18
+     */
     @Data
     public static class RetryOptions {
 
@@ -131,6 +150,13 @@ public class PeachOpenfeignProperties {
         private List<String> exceptions = new ArrayList<String>(PeachOpenfeignConstants.DEFAULT_RETRYABLE_EXCEPTIONS);
     }
 
+    /**
+     * 控制远程调用的 Sentinel 防护行为。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/7/2 15:18
+     */
     @Data
     public static class SentinelOptions {
 
@@ -145,6 +171,13 @@ public class PeachOpenfeignProperties {
         private String groupId = "DEFAULT_GROUP";
     }
 
+    /**
+     * 定义远程调用异常的转换策略。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/7/2 15:18
+     */
     @Data
     public static class ExceptionOptions {
 
@@ -155,6 +188,13 @@ public class PeachOpenfeignProperties {
         private boolean logStacktraceFor5xx = true;
     }
 
+    /**
+     * 指定远程服务不可用时的回退行为。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/7/2 15:18
+     */
     @Data
     public static class FallbackOptions {
 

@@ -30,12 +30,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** 发送参数和延迟级别的边界验证。 * @Author Mr Shu
+/**
+ * 发送参数和延迟级别的边界验证。 * @Author Mr Shu
+ *
+ * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/12
+ * @CreateTime 2026/11/12 00:00
  */
 class RocketMqPublisherBoundaryTest {
 
+    /**
+     * 验证投递前拒绝越界延迟。
+     */
     @Test
     void shouldRejectOutOfRangeDelayBeforeSendingToBroker() {
         RocketMQTemplate template = mock(RocketMQTemplate.class);
@@ -54,6 +60,9 @@ class RocketMqPublisherBoundaryTest {
         verifyNoInteractions(template);
     }
 
+    /**
+     * 验证指定分片键后走顺序发送。
+     */
     @Test
     void shouldUseOrderlySendWhenShardingKeySpecifiedInPublishOptions() {
         RocketMQTemplate template = mock(RocketMQTemplate.class);
@@ -75,6 +84,9 @@ class RocketMqPublisherBoundaryTest {
         verify(template, never()).syncSend(anyString(), any(Message.class), anyLong());
     }
 
+    /**
+     * 验证拒绝不支持的发送模式且不投递。
+     */
     @Test
     void shouldRejectUnsupportedSendModesWithoutSending() {
         RocketMQTemplate template = mock(RocketMQTemplate.class);
@@ -96,6 +108,9 @@ class RocketMqPublisherBoundaryTest {
         verifyNoInteractions(template);
     }
 
+    /**
+     * 验证不修改调用方的选项和消息头。
+     */
     @Test
     void shouldNotMutateSourceOptionsOrHeaderMap() {
         RocketMQTemplate template = mock(RocketMQTemplate.class);

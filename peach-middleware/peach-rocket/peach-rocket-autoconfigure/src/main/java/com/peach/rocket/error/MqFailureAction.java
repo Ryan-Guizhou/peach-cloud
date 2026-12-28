@@ -1,11 +1,11 @@
 package com.peach.rocket.error;
 
 /**
- * MQFailureAction枚举。
+ * 指示消费失败后的重试或终止策略。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public enum MqFailureAction {
 

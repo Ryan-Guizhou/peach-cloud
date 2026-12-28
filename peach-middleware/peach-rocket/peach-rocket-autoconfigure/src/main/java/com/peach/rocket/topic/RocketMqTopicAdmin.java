@@ -24,21 +24,21 @@ import org.springframework.util.CollectionUtils;
 
 /**
  * RocketMQ Topic 自动发现与创建管理器（生产环境建议预先创建 Topic）。
- * <p>该组件在 Spring 容器单例 Bean 初始化完成后自动执行，扫描应用中所有需要使用的 Topic，
+ * 该组件在 Spring 容器单例 Bean 初始化完成后自动执行，扫描应用中所有需要使用的 Topic，
  * 并通过 RocketMQ Admin API 在 Broker 集群上自动创建这些 Topic。
- * <p><b>Topic 来源：</b>
- * <ul>
- * <li>显式配置：通过 {@code peach.rocket.topic.topics} 配置项指定</li>
- * <li>消费者注解：扫描所有 {@code @MqConsumer} 注解中声明的 Topic</li>
- * <li>事务注解：扫描所有 {@code @MqTransaction} 注解中声明的 Topic</li>
- * </ul>
- * <p><b>执行时机：</b>
+ * Topic 来源：
+ *
+ * - 显式配置：通过 {@code peach.rocket.topic.topics} 配置项指定
+ * - 消费者注解：扫描所有 {@code @MqConsumer} 注解中声明的 Topic
+ * - 事务注解：扫描所有 {@code @MqTransaction} 注解中声明的 Topic
+ *
+ * 执行时机：
  * 实现 {@link SmartInitializingSingleton} 接口，在所有单例 Bean 实例化完成后执行，
  * 确保所有注解已被扫描并注册到 Spring 容器中。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Slf4j
 public class RocketMqTopicAdmin implements SmartInitializingSingleton {
@@ -58,6 +58,13 @@ public class RocketMqTopicAdmin implements SmartInitializingSingleton {
      */
     private final ApplicationContext applicationContext;
 
+    /**
+     * 初始化主题管理客户端依赖。
+     *
+     * @param rocketMQProperties 消息客户端配置
+     * @param properties 组件配置
+     * @param applicationContext 应用上下文
+     */
     public RocketMqTopicAdmin(RocketMQProperties rocketMQProperties,
                               PeachRocketProperties properties,
                               ApplicationContext applicationContext) {
@@ -66,17 +73,13 @@ public class RocketMqTopicAdmin implements SmartInitializingSingleton {
         this.applicationContext = applicationContext;
     }
 
-    /**
-     * 在所有单例 Bean 实例化完成后执行 Topic 自动创建。
-     *
-     * <p>执行流程：
-     * <ol>
-     *   <li>检查是否开启自动创建（{@code peach.rocket.topic.auto-create}）</li>
-     *   <li>收集所有需要创建的 Topic 名称</li>
-     *   <li>初始化 RocketMQ Admin 客户端，连接 NameServer</li>
-     *   <li>获取集群 Broker 信息，在每个 Broker 上创建或更新 Topic</li>
-     * </ol>
-     */
+    // 在所有单例 Bean 实例化完成后执行 Topic 自动创建。
+    // 执行流程：
+    //
+    // 检查是否开启自动创建（peach.rocket.topic.auto-create）
+    // 收集所有需要创建的 Topic 名称
+    // 初始化 RocketMQ Admin 客户端，连接 NameServer
+    // 获取集群 Broker 信息，在每个 Broker 上创建或更新 Topic
     @Override
     public void afterSingletonsInstantiated() {
         // 检查是否开启了 Topic 自动创建

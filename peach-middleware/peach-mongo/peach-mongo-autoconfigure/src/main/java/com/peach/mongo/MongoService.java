@@ -23,6 +23,7 @@ import java.util.Set;
 @Slf4j
 public class MongoService<T> implements IMongoService<T>{
 
+    /** 单次允许物化的文档数上限。 */
     private static final int DEFAULT_MAX_MATERIALIZED_DOCUMENTS = 500;
 
     private final MongoTemplate mongoTemplate;
@@ -40,6 +41,14 @@ public class MongoService<T> implements IMongoService<T>{
         this(mongoTemplate, properties.getMaxListSize(), properties.getMaxPageSize());
     }
 
+    /**
+     * 注入文档读写与物化数量约束。
+     *
+     * @param mongoTemplate 文档操作模板
+     * @param maxListSize 列表条数上限
+     * @param maxPageSize 分页容量上限
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private MongoService(MongoTemplate mongoTemplate, int maxListSize, int maxPageSize) {
         if (maxListSize < 1 || maxListSize > 100_000
                 || maxPageSize < 1 || maxPageSize > 100_000) {

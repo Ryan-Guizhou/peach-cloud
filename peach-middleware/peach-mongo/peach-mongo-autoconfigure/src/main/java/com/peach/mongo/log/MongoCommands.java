@@ -7,8 +7,8 @@ import java.util.Locale;
 
 /**
  * Mongo 命令的标识、可执行文本和危险写入判断。
- * <p>带 {@code ?} 的占位文本由 {@link MongoCommandText} 生成。本类的 {@link #executable(BsonDocument)}
- * 只在 {@code peach.mongo.log.executable=true} 时单独输出，不与占位文本同时出现。</p>
+ * 带 {@code ?} 的占位文本由 {@link MongoCommandText} 生成。本类的 {@link #executable(BsonDocument)}
+ * 只在 {@code peach.mongo.log.executable=true} 时单独输出，不与占位文本同时出现。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -115,6 +115,13 @@ public final class MongoCommands {
         return 0;
     }
 
+    /**
+     * 检查批量命令中是否存在空查询条件。
+     *
+     * @param command 执行命令
+     * @param field 属性名
+     * @return 是否包含空查询
+     */
     private static boolean arrayHasEmptyQuery(BsonDocument command, String field) {
         BsonValue items = command.get(field);
         if (items == null || !items.isArray()) {

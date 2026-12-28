@@ -24,6 +24,9 @@ import static org.mockito.Mockito.when;
  */
 class MongoMaterializationLimitTest {
 
+    /**
+     * 验证无界查询超过物化上限时失败。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void unboundedListShouldFailWhenMoreDocumentsExistThanAllowed() {
@@ -49,6 +52,9 @@ class MongoMaterializationLimitTest {
                 .hasMessageContaining("max-list-size");
     }
 
+    /**
+     * 验证显式超限时不发起数据库查询。
+     */
     @Test
     void explicitOversizedLimitOrPageMustFailWithoutRunningMongoQuery() {
         PeachMongoProperties properties = new PeachMongoProperties();

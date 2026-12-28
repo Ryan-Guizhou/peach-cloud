@@ -15,6 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * @CreateTime 2026/11/13 15:00
  */
 class RocketConfigurationRegressionTest {
+    /**
+     * 验证运行期密钥必须为字面值。
+     */
     @Test
     void runtimeKeyMustBeLiteral() {
         var options = MqSendOptions.builder().topic("orders").key("#untrusted").build();
@@ -27,6 +30,9 @@ class RocketConfigurationRegressionTest {
         assertEquals(0L, MqSendOptions.defaults().getTimeoutMillis());
     }
 
+    /**
+     * 验证拒绝不足一毫秒或无上限的等待。
+     */
     @Test
     void rejectSubMillisecondTimeoutAndUnboundedWait() {
         var properties = new PeachRocketProperties();
@@ -39,6 +45,9 @@ class RocketConfigurationRegressionTest {
         assertEquals(true, new PeachRocketProperties().getNaming().isAutoPrefixConsumerGroup());
     }
 
+    /**
+     * 验证拒绝历史非认证加密算法。
+     */
     @Test
     void rejectLegacyUnauthenticatedEncryptionAlgorithm() {
         var properties = new PeachRocketProperties();
@@ -46,6 +55,9 @@ class RocketConfigurationRegressionTest {
         assertThrows(RuntimeException.class, properties::afterPropertiesSet);
     }
 
+    /**
+     * 验证拒绝未支持的加密算法。
+     */
     @Test
     void rejectUnsupportedEncryptionAlgorithm() {
         var properties = new PeachRocketProperties();

@@ -12,10 +12,13 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class MqProducerAdmissionTest {
 
+    /**
+     * 验证重复关闭许可不会增加容量。
+     */
     @Test
     void shouldNotOverReleaseWhenPermitClosedTwice() {
         MqProducerAdmission admission = new MqProducerAdmission(1, Duration.ZERO);
@@ -32,6 +35,9 @@ class MqProducerAdmissionTest {
         assertDoesNotThrow(() -> admission.acquire("sync").close());
     }
 
+    /**
+     * 验证拒绝非法生产容量。
+     */
     @Test
     void shouldRejectInvalidCapacity() {
         assertThatThrownBy(() -> new MqProducerAdmission(0, Duration.ZERO))

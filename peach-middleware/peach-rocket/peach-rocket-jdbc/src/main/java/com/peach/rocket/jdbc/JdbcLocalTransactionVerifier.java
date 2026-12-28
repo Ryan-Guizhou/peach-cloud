@@ -10,16 +10,17 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /**
  * 核对 Spring 本地 JDBC 事务对指定数据源连接的实际所有权。
  *
- * <p>当前 Spring 6 基线通过受保护的 ConnectionHolder.isTransactionActive 标记区分事务管理器持有的
+ * 当前 Spring 6 基线通过受保护的 ConnectionHolder.isTransactionActive 标记区分事务管理器持有的
  * 连接与仅参与生命周期同步的连接。该访问器仅供本地 JDBC 事务使用，不支持通用 JTA 事务；
- * Spring 升级或模块访问限制使标记不可读取时必须拒绝写入，不能降级为仅检查资源绑定或 autoCommit。</p>
+ * Spring 升级或模块访问限制使标记不可读取时必须拒绝写入，不能降级为仅检查资源绑定或 autoCommit。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 final class JdbcLocalTransactionVerifier {
 
+    /** 标记当前事务处于活动状态。 */
     private static final Method TRANSACTION_ACTIVE = transactionActiveAccessor();
 
     private JdbcLocalTransactionVerifier() {
@@ -48,6 +49,11 @@ final class JdbcLocalTransactionVerifier {
         }
     }
 
+    /**
+     * 获取 JDBC 本地事务活动状态的访问入口。
+     *
+     * @return 事务状态访问方法
+     */
     private static Method transactionActiveAccessor() {
         try {
             Method method = ConnectionHolder.class.getDeclaredMethod("isTransactionActive");

@@ -11,10 +11,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/12
+ * @CreateTime 2026/11/12 00:00
  */
 class InMemoryMqIdempotentFenceTest {
 
+    /**
+     * 验证旧持有者不能操作过期后重新认领的记录。
+     */
     @Test
     void shouldRejectStaleOwnerAfterExpiredClaimIsReplaced() throws InterruptedException {
         InMemoryMqIdempotentStore store = new InMemoryMqIdempotentStore(2);
@@ -35,6 +38,9 @@ class InMemoryMqIdempotentFenceTest {
         assertThat(store.claim(secondContext).status()).isEqualTo(MqIdempotentClaim.Status.SUCCEEDED);
     }
 
+    /**
+     * 验证容量不足时拒绝写入而不淘汰处理中记录。
+     */
     @Test
     void shouldRejectCapacityOverflowInsteadOfEvictingProcessingRecord() {
         InMemoryMqIdempotentStore store = new InMemoryMqIdempotentStore(1);

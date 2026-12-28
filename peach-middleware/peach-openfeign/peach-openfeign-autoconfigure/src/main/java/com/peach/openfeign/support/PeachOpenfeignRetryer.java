@@ -6,13 +6,13 @@ import feign.Retryer;
 
 /**
  * PeachOpenFeign重试器。
- * <p>基于 {@link PeachOpenfeignRetryPolicy} 控制最大次数和退避间隔。
+ * 基于 {@link PeachOpenfeignRetryPolicy} 控制最大次数和退避间隔。
  * Feign {@link Retryer} 接口要求实现 {@code clone()} 以隔离每次请求的重试状态；本类通过
- * 手动复制字段满足契约（Sonar S2975/S1182 已在根 {@code pom.xml} 多条件忽略中按文件配置）。</p>
+ * 手动复制字段满足契约（Sonar S2975/S1182 已在根 {@code pom.xml} 多条件忽略中按文件配置）。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/8/12
+ * @CreateTime 2026/8/12 00:00
  */
 public class PeachOpenfeignRetryer implements Retryer {
 
@@ -49,7 +49,7 @@ public class PeachOpenfeignRetryer implements Retryer {
                 Math.round(intervalMillis * retryPolicy.getMultiplier()));
     }
 
-    /** 复制当前重试进度，供 Feign 为新请求创建独立 {@link Retryer} 实例。 */
+    // 复制当前重试进度，供 Feign 为新请求创建独立 Retryer 实例。
     @Override
     public Retryer clone() {
         PeachOpenfeignRetryer copy = new PeachOpenfeignRetryer(retryPolicy);

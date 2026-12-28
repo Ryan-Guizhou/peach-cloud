@@ -9,7 +9,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 @Slf4j
 public class DefaultMqErrorHandler implements MqErrorHandler {

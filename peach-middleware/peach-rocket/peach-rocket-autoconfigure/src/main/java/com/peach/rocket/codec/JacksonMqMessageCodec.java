@@ -10,11 +10,11 @@ import java.lang.reflect.Type;
 
 /**
  * 基于 Jackson 的 RocketMQ 消息信封编解码器。
- * <p>编码和解码时验证消息大小与信封约束；加密信封需使用安全编解码器。</p>
+ * 编码和解码时验证消息大小与信封约束；加密信封需使用安全编解码器。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public class JacksonMqMessageCodec implements MqMessageCodec {
 

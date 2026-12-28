@@ -24,10 +24,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class InMemoryMqOutboxHardeningTest {
 
+    /**
+     * 验证已完成记录拒绝过期持有者。
+     */
     @Test
     void completedIdempotentRecordRejectsStaleOwner() {
         InMemoryMqIdempotentStore store = new InMemoryMqIdempotentStore();
@@ -41,6 +44,9 @@ class InMemoryMqOutboxHardeningTest {
     }
 
 
+    /**
+     * 验证复合幂等键不因分隔符碰撞。
+     */
     @Test
     void compositeIdempotentKeysCannotCollideOnDelimiter() {
         InMemoryMqIdempotentStore store = new InMemoryMqIdempotentStore();
@@ -52,6 +58,9 @@ class InMemoryMqOutboxHardeningTest {
         assertThat(store.claim(second).status()).isEqualTo(MqIdempotentClaim.Status.ACQUIRED);
     }
 
+    /**
+     * 验证过期续租会阻止发送。
+     */
     @Test
     void staleRenewalPreventsBrokerSend() {
         MqOutboxStore store = mock(MqOutboxStore.class);
@@ -70,6 +79,9 @@ class InMemoryMqOutboxHardeningTest {
         verify(store, never()).markSent(any(MqOutboxClaim.class));
     }
 
+    /**
+     * 验证无效持有者无法替换当前认领。
+     */
     @Test
     void invalidOutboxOwnerCannotReplaceCurrentClaim() {
         InMemoryMqOutboxStore store = new InMemoryMqOutboxStore();

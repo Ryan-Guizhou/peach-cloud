@@ -26,11 +26,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 @EnabledIfSystemProperty(named = "peach.mysql.integration", matches = "true")
 class JdbcMySqlIntegrationTest {
 
+    /**
+     * 验证 MySQL 租约隔离、过期与损坏记录处理。
+     */
     @Test
     void mysqlLeaseFencingExpiryAndCorruptionIsolation() throws Exception {
         String url = System.getenv("PEACH_MYSQL_IT_URL");

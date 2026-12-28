@@ -32,18 +32,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("in-process")
 class RocketCapabilityTest {
 
-    @Autowired
-    private OrderPublishConsumeExample publishConsumeExample;
+    private final OrderPublishConsumeExample publishConsumeExample;
 
-    @Autowired
-    private OrderOrderlyPublishExample orderlyPublishExample;
+    private final OrderOrderlyPublishExample orderlyPublishExample;
 
-    @Autowired
-    private ConsumeIdempotentExample idempotentExample;
+    private final ConsumeIdempotentExample idempotentExample;
 
-    @Autowired
-    private MqPublisher mqPublisher;
+    private final MqPublisher mqPublisher;
 
+    /** 使用上下文中的发布器核对普通、顺序和幂等消息的交付。 */
+    @Autowired
+    RocketCapabilityTest(OrderPublishConsumeExample publishConsumeExample,
+            OrderOrderlyPublishExample orderlyPublishExample,
+            ConsumeIdempotentExample idempotentExample,
+            MqPublisher mqPublisher) {
+        this.publishConsumeExample = publishConsumeExample;
+        this.orderlyPublishExample = orderlyPublishExample;
+        this.idempotentExample = idempotentExample;
+        this.mqPublisher = mqPublisher;
+    }
+
+    /**
+     * 验证事件与消费者声明的路由。
+     */
     @Test
     void shouldDeclareEventAndConsumerRoutes() {
         MqEvent created = OrderCreatedEvent.class.getAnnotation(MqEvent.class);
@@ -65,6 +76,9 @@ class RocketCapabilityTest {
         assertThat(paidConsumer.tag()).isEqualTo("paid");
     }
 
+    /**
+     * 验证订单创建事件只消费一次。
+     */
     @Test
     void shouldPublishCreatedAndConsumeOnce() {
         MqSendResult result = publishConsumeExample.publishCreated(20001L);
@@ -76,6 +90,9 @@ class RocketCapabilityTest {
         assertThat(publishConsumeExample.consumedCreated().get(0).orderId()).isEqualTo(20001L);
     }
 
+    /**
+     * 验证支付消息使用稳定分片键顺序投递。
+     */
     @Test
     void shouldPublishPaidOrderlyWithStableShardingKey() {
         InProcessMqPublisher publisher = (InProcessMqPublisher) mqPublisher;

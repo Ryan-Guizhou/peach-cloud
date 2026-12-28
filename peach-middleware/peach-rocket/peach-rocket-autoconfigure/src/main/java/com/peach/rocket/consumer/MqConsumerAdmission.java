@@ -9,12 +9,12 @@ import java.util.concurrent.locks.ReentrantLock;
 /**
  * 进程内动态 Consumer 共享的准入与排空控制。
  *
- * <p>使用有界信号量限制正在执行的 Handler 数量，不额外创建线程或消息缓存队列。
- * 停机后拒绝新任务；已进入的任务可在超时范围内完成。</p>
+ * 使用有界信号量限制正在执行的 Handler 数量，不额外创建线程或消息缓存队列。
+ * 停机后拒绝新任务；已进入的任务可在超时范围内完成。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 final class MqConsumerAdmission {
 
@@ -25,6 +25,13 @@ final class MqConsumerAdmission {
     private boolean accepting;
     private int active;
 
+    /**
+     * 配置消费者的并发容量及等待上限。
+     *
+     * @param maxInflight 在途数量上限
+     * @param acquireTimeout 准入等待时长
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     MqConsumerAdmission(int maxInflight, Duration acquireTimeout) {
         if (maxInflight < 1 || acquireTimeout == null || acquireTimeout.isNegative()) {
             throw new IllegalArgumentException("Invalid RocketMQ consumer admission limits");
@@ -132,6 +139,11 @@ final class MqConsumerAdmission {
         }
     }
 
+    /**
+     * 读取当前尚未完成的消费数量。
+     *
+     * @return 当前在途的消费数量
+     */
     int active() {
         lock.lock();
         try {

@@ -13,9 +13,9 @@ import jakarta.annotation.PostConstruct;
 
 /**
  * PeachOpenFeignSentinel自动配置。
- * <p>该配置不直接创建 Sentinel 规则数据源，规则数据源由
+ * 该配置不直接创建 Sentinel 规则数据源，规则数据源由
  * Spring Cloud Alibaba Sentinel 的 {@code spring.cloud.sentinel.datasource}
- * 配置装配；这里负责校验 Feign Sentinel 开关与 Peach 配置是否一致。</p>
+ * 配置装配；这里负责校验 Feign Sentinel 开关与 Peach 配置是否一致。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -38,6 +38,9 @@ public class PeachOpenfeignSentinelAutoConfiguration {
         this.environment = environment;
     }
 
+    /**
+     * 记录 Sentinel 装配选项。
+     */
     @PostConstruct
     public void logSentinelConfig() {
         boolean feignSentinelEnabled = environment.getProperty("feign.sentinel.enabled", Boolean.class, Boolean.FALSE);

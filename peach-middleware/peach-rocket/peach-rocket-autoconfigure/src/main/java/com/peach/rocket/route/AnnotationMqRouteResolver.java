@@ -19,7 +19,7 @@ import org.springframework.util.StringUtils;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/6/26
+ * @CreateTime 2026/6/26 00:00
  */
 public class AnnotationMqRouteResolver implements MqRouteResolver {
 
@@ -31,13 +31,6 @@ public class AnnotationMqRouteResolver implements MqRouteResolver {
         this.properties = properties;
     }
 
-    /**
-     * 根据单次覆盖参数优先、事件注解次之的顺序解析业务路由。
-     *
-     * @param payload 业务消息体，不允许为 null
-     * @param options 业务发送选项，可为空
-     * @return 标准化后的 RocketMQ 路由
-     */
     @Override
     public MqRoute resolve(Object payload, MqSendOptions options) {
         if (payload == null) {
@@ -56,6 +49,13 @@ public class AnnotationMqRouteResolver implements MqRouteResolver {
         return new MqRoute(RocketMqNaming.normalizeTopic(topic, properties), tag, key);
     }
 
+    /**
+     * 解析消息路由的目标主题。
+     *
+     * @param options 执行选项
+     * @param event 变更事件
+     * @return 目标主题
+     */
     private String resolveTopic(MqSendOptions options, MqEvent event) {
         if (StringUtils.hasText(options.getTopic())) {
             return options.getTopic();
@@ -63,6 +63,13 @@ public class AnnotationMqRouteResolver implements MqRouteResolver {
         return event == null ? null : event.topic();
     }
 
+    /**
+     * 解析消息路由的订阅标签。
+     *
+     * @param options 执行选项
+     * @param event 变更事件
+     * @return 目标标签
+     */
     private String resolveTag(MqSendOptions options, MqEvent event) {
         if (StringUtils.hasText(options.getTag())) {
             return options.getTag();
@@ -70,6 +77,13 @@ public class AnnotationMqRouteResolver implements MqRouteResolver {
         return event == null ? null : event.tag();
     }
 
+    /**
+     * 取得业务键表达式。
+     *
+     * @param options 执行选项
+     * @param event 变更事件
+     * @return 业务键表达式
+     */
     private String resolveKeyExpression(MqSendOptions options, MqEvent event) {
         if (StringUtils.hasText(options.getKey())) {
             return options.getKey();
@@ -77,6 +91,13 @@ public class AnnotationMqRouteResolver implements MqRouteResolver {
         return event == null ? null : event.key();
     }
 
+    /**
+     * 按路由规则计算消息业务键。
+     *
+     * @param payload 业务载荷
+     * @param keyExpression 键表达式
+     * @return 解析出的业务键
+     */
     private String resolveKey(Object payload, String keyExpression) {
         if (!StringUtils.hasText(keyExpression)) {
             return null;

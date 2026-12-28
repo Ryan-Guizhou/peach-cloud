@@ -43,6 +43,11 @@ class OpenFeignCapabilityTest {
         registry.add("quickstart.openfeign.downstream-url", () -> "http://127.0.0.1:" + TEST_PORT);
     }
 
+    /**
+     * 为本地服务选择可用端口。
+     *
+     * @return 可用端口号
+     */
     private static int availablePort() {
         try (ServerSocket socket = new ServerSocket()) {
             socket.setReuseAddress(true);
@@ -53,9 +58,16 @@ class OpenFeignCapabilityTest {
         }
     }
 
-    @Autowired
-    private LocalStubCallExample localStubCallExample;
+    private final LocalStubCallExample localStubCallExample;
 
+    @Autowired
+    OpenFeignCapabilityTest(LocalStubCallExample localStubCallExample) {
+        this.localStubCallExample = localStubCallExample;
+    }
+
+    /**
+     * 验证模拟服务回显请求。
+     */
     @Test
     void shouldEchoViaLocalStubFeignClient() {
         assertThat(port).isEqualTo(TEST_PORT);
@@ -65,6 +77,9 @@ class OpenFeignCapabilityTest {
         assertThat(body.get("message")).isEqualTo("it-message");
     }
 
+    /**
+     * 验证 500 被归为远程异常。
+     */
     @Test
     void shouldClassifyHttp500AsRemoteException() {
         PeachFeignRemoteException exception = localStubCallExample.failAsRemoteError();
@@ -72,6 +87,9 @@ class OpenFeignCapabilityTest {
         assertThat(exception.getClientName()).isEqualTo("LocalStubClient");
     }
 
+    /**
+     * 验证 408 被归为超时异常。
+     */
     @Test
     void shouldClassifyHttp408AsTimeoutException() {
         PeachFeignTimeoutException exception = localStubCallExample.timeoutAsClassified();

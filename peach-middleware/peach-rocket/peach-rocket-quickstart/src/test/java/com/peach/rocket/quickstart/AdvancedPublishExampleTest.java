@@ -28,7 +28,7 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 class AdvancedPublishExampleTest {
 
@@ -37,6 +37,9 @@ class AdvancedPublishExampleTest {
     private final OrderCreatedEvent event = new OrderCreatedEvent(1L, BigDecimal.ONE,
             LocalDateTime.of(2026, 12, 10, 0, 0));
 
+    /**
+     * 验证异步回执失败向上传播。
+     */
     @Test
     void shouldPropagateFailedAsyncReceipt() {
         MqSendResult failed = mock(MqSendResult.class);
@@ -53,6 +56,9 @@ class AdvancedPublishExampleTest {
         verifyNoInteractions(publisher);
     }
 
+    /**
+     * 验证通过同步延迟入口发布。
+     */
     @Test
     void shouldUseSynchronousDelayEntryPoint() {
         MqSendResult receipt = mock(MqSendResult.class);
