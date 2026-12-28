@@ -4,7 +4,6 @@ import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.script.RateLimitScriptRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.cloud.context.environment.EnvironmentChangeEvent;
 import org.springframework.cloud.context.scope.refresh.RefreshScopeRefreshedEvent;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -12,7 +11,8 @@ import reactor.core.publisher.Mono;
 
 import java.util.Set;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -87,10 +87,10 @@ class RateLimitScriptLoaderTest {
     }
 
     /**
-     * 验证首次加载失败时应用仍可启动。
+     * 首次加载失败由初始化执行器决定是否继续启动，加载器负责上报指标。
      */
     @Test
-    void shouldKeepApplicationStartupWhenInitialScriptLoadFails() throws Exception {
+    void shouldReportInitialLoadFailureToInitializer() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.setEnabled(true);
         RateLimitRuleRegistry registry = new RateLimitRuleRegistry(properties);
@@ -100,8 +100,7 @@ class RateLimitScriptLoaderTest {
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         RateLimitScriptLoader loader = new RateLimitScriptLoader(registry, repository, metrics);
 
-        assertThatCode(() -> loader.run(new DefaultApplicationArguments(new String[0])))
-                .doesNotThrowAnyException();
+        assertThatThrownBy(loader::loadOnStartup).isInstanceOf(IllegalStateException.class).hasMessage("OSS unavailable");
 
         verify(metrics).updateScriptReady(false);
         verify(metrics).recordScriptReload(false);
@@ -111,7 +110,7 @@ class RateLimitScriptLoaderTest {
      * 验证启动时禁用限流也注册未就绪指标。
      */
     @Test
-    void shouldRegisterNotReadyGaugeWhenRateLimitingIsDisabledAtStartup() throws Exception {
+    void shouldRegisterNotReadyGaugeWhenRateLimitingIsDisabledAtStartup() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.setEnabled(false);
         RateLimitRuleRegistry registry = new RateLimitRuleRegistry(properties);
@@ -120,10 +119,10 @@ class RateLimitScriptLoaderTest {
         RateLimitMetrics metrics = mock(RateLimitMetrics.class);
         RateLimitScriptLoader loader = new RateLimitScriptLoader(registry, repository, metrics);
 
-        loader.run(new DefaultApplicationArguments(new String[0]));
+        assertThat(loader.shouldLoadOnStartup()).isFalse();
 
         verify(metrics).updateScriptReady(false);
-            verify(repository, never()).reload();
+        verify(repository, never()).reload();
     }
 
     /**

@@ -3,8 +3,6 @@ package com.peach.gateway.core.ratelimit.service;
 import com.peach.gateway.core.ratelimit.script.RateLimitScriptRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
 import org.springframework.cloud.context.environment.EnvironmentChangeEvent;
 import org.springframework.cloud.context.scope.refresh.RefreshScopeRefreshedEvent;
 import org.springframework.context.event.EventListener;
@@ -14,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PreDestroy;
 
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -26,7 +25,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RateLimitScriptLoader implements ApplicationRunner {
+public class RateLimitScriptLoader {
+
+    /** 首次加载所有算法脚本的总等待上限。 */
+    private static final Duration STARTUP_TIMEOUT = Duration.ofSeconds(30);
 
     private final RateLimitRuleRegistry ruleRegistry;
     private final RateLimitScriptRepository repository;
@@ -34,27 +36,35 @@ public class RateLimitScriptLoader implements ApplicationRunner {
 
     private final AtomicBoolean reloadRequested = new AtomicBoolean();
 
-    @Override
-    public void run(ApplicationArguments args) {
+    /**
+     * 限流关闭时仍更新就绪指标。
+     * @return 当前是否需要加载脚本
+     */
+    public boolean shouldLoadOnStartup() {
         if (!ruleRegistry.getSnapshot().enabled()) {
             metrics.updateScriptReady(repository.isReady());
-            log.info("Gateway rate limit is disabled; Lua script loading is skipped");
-            return;
+            return false;
         }
+        return true;
+    }
+
+    /**
+     * 首次加载失败时保留原始异常交给初始化执行器；并发刷新已发布完整快照时沿用该快照。
+     * @throws IllegalStateException 新配置取代本次加载且脚本尚未就绪
+     */
+    public void loadOnStartup() {
         try {
-            Boolean published = repository.reload().block();
-            metrics.updateScriptReady(repository.isReady());
+            Boolean published = repository.reload().block(STARTUP_TIMEOUT);
             if (Boolean.TRUE.equals(published)) {
                 metrics.recordScriptReload(true);
-                log.info("Gateway rate limit Lua scripts loaded");
-            } else {
-                log.warn("Gateway rate limit Lua script loading was superseded by a newer configuration");
+            } else if (!repository.isReady()) {
+                throw new IllegalStateException("Rate limit script snapshot is not ready");
             }
         } catch (RuntimeException exception) {
-            metrics.updateScriptReady(repository.isReady());
             metrics.recordScriptReload(false);
-            log.error("Gateway rate limit Lua script loading failed; requests will follow the configured failure mode, errorType={}",
-                    rootCause(exception).getClass().getSimpleName());
+            throw exception;
+        } finally {
+            metrics.updateScriptReady(repository.isReady());
         }
     }
 

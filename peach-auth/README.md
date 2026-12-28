@@ -153,6 +153,8 @@ mvn -pl peach-auth/peach-auth-launch -am -Dspring-boot.run.profiles=dev spring-b
 
 ## 导航与权限缓存
 
+可选任务 `auth.login-config.warmup` 默认关闭。在 Auth 的 Nacos 配置中按[初始化任务开关](../peach-component/peach-initialize/README.md)启用后，启动时先读取 Setting 版本，再通过版本缓存加载公开登录配置。版本不可用或回读未命中时记录失败，启动继续，登录请求保留原有降级逻辑。
+
 认证服务按共享版本和已授权功能集合缓存菜单与路由定义，默认有效期为 10 分钟。事务内直接查询数据库，菜单或路由写入提交后切换 Redis 版本。角色和用户授权仍从数据库读取，网关按用户和机构读取 API 权限集合。
 
 授权变更在提交后刷新受影响用户。停用、删除或修改密码时同时安排退出登录和缓存清理。提交后刷新失败会向调用方报错，此时数据库已提交，需在 Redis 恢复后核对并重新刷新受影响权限。

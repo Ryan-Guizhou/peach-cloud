@@ -30,6 +30,24 @@ The public entry is a business `InitializeHandler` (or a lifecycle abstract clas
 
 Runnable sample code is in `peach-initialize-quickstart` and registers handlers for the four phases above. `executeOrder` only orders handlers inside the same phase. The sample does not need external storage.
 
+## Startup controls
+
+```yaml
+peach:
+  initialize:
+    enabled: true
+    slow-task-threshold: 3s
+    tasks:
+      "[setting.login-config.warmup]":
+        enabled: true
+```
+
+Use a unique `taskName()` per application context. The default is the Spring bean name. Equal orders are sorted by task name. The two bean callbacks run when their respective executor beans initialize. For late tasks, declare a concrete subclass of `AbstractAppStartedEventHandler` or `AbstractAppCommandLineHandler` so early executors can filter by type. A generic handler or a custom `type()` may require early instantiation.
+
+For optional caches extend `AbstractCacheWarmupHandler`, implement `executeOrder()` and `warmUp()`, and invoke an injected cache proxy. Throw a runtime exception if the result is unusable. Warm-ups use the runner phase and default to `CONTINUE`. Existing handlers default to `FAIL_FAST`. A required task can allow startup after failure and still reject attempts to disable it. Disabling the module with required handlers or composite components prevents startup.
+
+Use bracketed YAML keys for dotted task names. Changes apply on restart. The slow threshold only logs a warning. Inject `InitializeTaskExecutor` and call `results()` to inspect the current context's in-memory statuses, durations and error types. Each instance executes independently.
+
 ## Boundaries
 
 - Initialization work must be bounded and must not wait forever or perform uncontrolled large jobs.

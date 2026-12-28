@@ -126,7 +126,7 @@ public class DictServiceImpl implements IDictService {
 
     @Override
     public List<DictItemVO> itemListByDictCode(String dictCode) {
-        return settingVersionCache.readList("dictItemDao", dictCode, DictItemVO.class,
+        return settingVersionCache.readList(SettingVersionCache.DICT_ITEMS, dictCode, DictItemVO.class,
                 () -> dictItemDao.selectByDictCode(dictCode));
     }
 

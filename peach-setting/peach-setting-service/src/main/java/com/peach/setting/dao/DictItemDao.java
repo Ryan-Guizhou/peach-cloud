@@ -36,6 +36,14 @@ public interface DictItemDao extends PeachDao<DictItemDO, DictItemVO> {
     List<DictItemVO> selectByDictCode(@Param("dictCode") String dictCode);
 
     /**
+     * 按正常查询顺序读取预热候选，额外一行用于识别超限。
+     * @param dictCode 字典编码
+     * @param limit 最大候选条数
+     * @return 有界候选列表
+     */
+    List<DictItemVO> selectWarmupItems(@Param("dictCode") String dictCode, @Param("limit") int limit);
+
+    /**
      * 根据字典编码删除字典项
      *
      * @param dictCode 字典编码

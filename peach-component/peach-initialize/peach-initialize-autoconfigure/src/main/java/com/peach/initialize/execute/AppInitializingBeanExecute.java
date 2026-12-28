@@ -19,6 +19,10 @@ public class AppInitializingBeanExecute extends AbstractAppExecute implements In
         super(context);
     }
 
+    public AppInitializingBeanExecute(ConfigurableApplicationContext context, InitializeTaskExecutor executor) {
+        super(context, executor);
+    }
+
     @Override
     public String type() {
         return InitializeHandlerType.APP_INITIALIZING_BEAN;

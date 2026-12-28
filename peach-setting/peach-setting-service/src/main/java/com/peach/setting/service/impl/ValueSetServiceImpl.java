@@ -136,11 +136,11 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     @Override
     public List<ValueSetItemVO> itemListByValueSetCode(String valueSetCode) {
-        if ("AUTH_LOGIN_CONFIG".equals(valueSetCode)) {
-            return settingVersionCache.readList("publicLoginConfig", valueSetCode, ValueSetItemVO.class,
+        if (LOGIN_CONFIG_CODE.equals(valueSetCode)) {
+            return settingVersionCache.readList(SettingVersionCache.LOGIN_OPTIONS, valueSetCode, ValueSetItemVO.class,
                     this::loadLoginOptions);
         }
-        return settingVersionCache.readList("valueSetItemDao", valueSetCode, ValueSetItemVO.class,
+        return settingVersionCache.readList(SettingVersionCache.VALUE_SET_ITEMS, valueSetCode, ValueSetItemVO.class,
                 () -> valueSetItemDao.selectByValueSetCode(valueSetCode));
     }
 
@@ -150,7 +150,7 @@ public class ValueSetServiceImpl implements IValueSetService {
         return List.of("SYSTEM_NAME", "SYSTEM_DESCRIPTION", "ENCRYPTION_ALGORITHM", "CAPTCHA_ENABLED", "CAPTCHA_TYPE")
                 .stream().map(code -> {
                     ValueSetItemVO item = new ValueSetItemVO();
-                    item.setValueSetCode("AUTH_LOGIN_CONFIG");
+                    item.setValueSetCode(LOGIN_CONFIG_CODE);
                     item.setItemCode(code);
                     item.setItemValue(options.get("AUTH_LOGIN." + code));
                     item.setStatus(1);
@@ -232,7 +232,7 @@ public class ValueSetServiceImpl implements IValueSetService {
         condition.setValueSetCode(code);
         var definitions = valueSetDao.select(condition);
         if (definitions.size() != 1 || !"CUSTOM".equals(definitions.getFirst().getSourceType())
-                || "AUTH_LOGIN_CONFIG".equals(code)) {
+                || LOGIN_CONFIG_CODE.equals(code)) {
             throw new BusinessException("Only custom value sets accept static items");
         }
     }

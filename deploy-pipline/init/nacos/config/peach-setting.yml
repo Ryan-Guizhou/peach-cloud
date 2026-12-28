@@ -2,6 +2,18 @@ server:
   port: 18085
 
 peach:
+  initialize:
+    tasks:
+      "[setting.login-config.warmup]":
+        enabled: true
+      "[setting.dictionary.warmup]":
+        enabled: true
+      "[setting.value-set.warmup]":
+        enabled: true
+  setting:
+    cache-warmup:
+      dictionary-codes: []
+      value-set-codes: []
   scheduler:
     executor:
       jobs:

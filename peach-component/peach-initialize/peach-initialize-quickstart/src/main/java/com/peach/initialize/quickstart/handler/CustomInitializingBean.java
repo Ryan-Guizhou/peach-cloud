@@ -3,7 +3,7 @@ package com.peach.initialize.quickstart.handler;
 import lombok.RequiredArgsConstructor;
 import com.peach.initialize.quickstart.status.InitializeStatus;
 
-import com.peach.initialize.base.AbstructAppInitializingBeanHandler;
+import com.peach.initialize.base.AbstractAppInitializingBeanHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Component;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class CustomInitializingBean extends AbstructAppInitializingBeanHandler {
+public class CustomInitializingBean extends AbstractAppInitializingBeanHandler {
 
     private final InitializeStatus initializeStatus;
 

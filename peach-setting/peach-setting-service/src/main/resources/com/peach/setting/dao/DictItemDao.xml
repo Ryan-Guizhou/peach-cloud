@@ -345,7 +345,7 @@
         ORDER BY SORT_ORDER ASC, MODIFY_TIME DESC
     </select>
 
-    <select id="selectByDictCode" parameterType="java.lang.String" resultType="com.peach.setting.vo.DictItemVO">
+    <sql id="activeItemsByCode">
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_DICT_ITEM
@@ -353,6 +353,15 @@
           AND EXISTS (SELECT 1 FROM PEACH_DICT_TYPE t WHERE t.DICT_CODE = #{dictCode,jdbcType=VARCHAR}
                       AND t.ORG_ID = 'PLATFORM' AND t.STATUS = 1 AND COALESCE(t.IS_DELETE, 0) = 0)
         ORDER BY SORT_ORDER ASC, MODIFY_TIME DESC
+    </sql>
+
+    <select id="selectByDictCode" parameterType="java.lang.String" resultType="com.peach.setting.vo.DictItemVO">
+        <include refid="activeItemsByCode" />
+    </select>
+
+    <select id="selectWarmupItems" resultType="com.peach.setting.vo.DictItemVO" timeout="3">
+        <include refid="activeItemsByCode" />
+        LIMIT #{limit,jdbcType=INTEGER}
     </select>
 </mapper>
 

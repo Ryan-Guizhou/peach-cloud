@@ -26,6 +26,12 @@ import java.util.function.Supplier;
 public class SettingVersionCache {
     /** 平台配置目录的多级缓存名称。 */
     public static final String CATALOG = "peach-setting-catalog";
+    /** 平台字典列表的缓存命名空间。 */
+    public static final String DICT_ITEMS = "dictItemDao";
+    /** 平台普通值集列表的缓存命名空间。 */
+    public static final String VALUE_SET_ITEMS = "valueSetItemDao";
+    /** 登录页公开参数独立于普通值集。 */
+    public static final String LOGIN_OPTIONS = "publicLoginConfig";
     /** 共享缓存只允许在非写事务中使用。 */
     private static final String ENABLED = "#root.target.cacheAllowed()";
 

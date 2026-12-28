@@ -20,6 +20,10 @@ public class AppCommandLineExecute extends AbstractAppExecute implements Applica
         super(context);
     }
 
+    public AppCommandLineExecute(ConfigurableApplicationContext context, InitializeTaskExecutor executor) {
+        super(context, executor);
+    }
+
     @Override
     public String type() {
         return InitializeHandlerType.APP_COMMAND_LINE_RUNNER;

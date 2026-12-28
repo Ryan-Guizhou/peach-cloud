@@ -1,18 +1,13 @@
 package com.peach.initialize.base;
 
-import com.peach.initialize.constant.InitializeHandlerType;
-
 /**
- * 应用初始化Bean处理顶级抽象类。
+ * 保留历史拼写，新增处理器请继承 AbstractAppInitializingBeanHandler。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/16 15:18
  */
-public abstract class AbstructAppInitializingBeanHandler implements InitializeHandler{
+@Deprecated(forRemoval = false)
+public abstract class AbstructAppInitializingBeanHandler extends AbstractAppInitializingBeanHandler {
 
-    @Override
-    public String type() {
-        return InitializeHandlerType.APP_INITIALIZING_BEAN;
-    }
 }

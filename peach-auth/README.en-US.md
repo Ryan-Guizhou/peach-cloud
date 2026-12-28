@@ -96,6 +96,8 @@ Grants, definition changes and organization lifecycle changes refresh API caches
 
 ## Navigation and permission caches
 
+The optional `auth.login-config.warmup` task is off by default. Enable it in Auth Nacos using the [initialization task switch](../peach-component/peach-initialize/README.en-US.md). Startup then requests the Setting version and loads the public login configuration through the versioned cache. An unavailable version or cache miss after loading is recorded as a failure. Startup continues and login requests retain their existing fallback.
+
 The auth service caches menu and route definitions by shared revision and granted function set for 10 minutes by default. Reads inside a transaction go directly to the database. Committed menu and route changes rotate the Redis revision. User and role grants still come from the database. The gateway reads API permissions by user and organization.
 
 Grant changes refresh affected users after commit. Disabling or deleting a user or changing a password schedules logout and cache cleanup. A refresh failure reaches the caller after the database has committed. Check and refresh affected permissions when Redis recovers.

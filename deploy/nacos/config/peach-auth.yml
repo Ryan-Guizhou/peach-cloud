@@ -20,6 +20,10 @@ springdoc:
     - com.peach.auth.launch.health
 
 peach:
+  initialize:
+    tasks:
+      "[auth.login-config.warmup]":
+        enabled: false
   # 任务首次登记为草稿，核对时间索引后由管理员启用。
   scheduler:
     executor:

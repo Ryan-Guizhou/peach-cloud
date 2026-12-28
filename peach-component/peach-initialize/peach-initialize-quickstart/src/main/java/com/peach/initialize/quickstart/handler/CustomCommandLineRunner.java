@@ -23,6 +23,11 @@ public class CustomCommandLineRunner extends AbstractAppCommandLineHandler {
     private final InitializeStatus initializeStatus;
 
     @Override
+    public String taskName() {
+        return "quickstart.runner";
+    }
+
+    @Override
     public Integer executeOrder() {
         return 1;
     }

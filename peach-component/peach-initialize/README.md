@@ -30,6 +30,24 @@
 
 可运行示例在 `peach-initialize-quickstart`，按上面四个阶段注册处理器。`executeOrder` 只排序同一阶段内的 Handler。示例不需要外部存储。
 
+## 启动控制
+
+```yaml
+peach:
+  initialize:
+    enabled: true
+    slow-task-threshold: 3s
+    tasks:
+      "[setting.login-config.warmup]":
+        enabled: true
+```
+
+同一应用上下文中的 `taskName()` 必须唯一，默认使用 Spring Bean 名。同阶段顺序相同时按任务名排序。两个 Bean 回调分别在对应执行器初始化时触发。后期任务建议声明为 `AbstractAppStartedEventHandler` 或 `AbstractAppCommandLineHandler` 的具体子类，便于早期执行器按类型跳过。以通用接口声明或自定义 `type()` 时仍可能提前实例化。
+
+可选缓存预热继承 `AbstractCacheWarmupHandler`，实现 `executeOrder()` 与 `warmUp()`，通过注入的缓存代理加载数据。结果无效时抛出运行时异常。预热在运行器阶段执行，默认采用 `CONTINUE`。已有处理器默认为 `FAIL_FAST`。必要任务可以在失败后允许启动，同时禁止通过配置关闭。有必要任务或组合组件时关闭总开关会阻止启动。
+
+带点的任务名在 YAML 中用方括号保留原名。开关变更在下次启动生效。慢任务阈值只触发告警。注入 `InitializeTaskExecutor` 后调用 `results()` 可查看当前上下文内存中的状态、耗时和异常类型。每个实例独立执行。
+
 ## 边界
 
 - 初始化任务必须有界，不能无限等待或承载不可控大任务。

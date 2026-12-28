@@ -112,6 +112,12 @@ mvn -pl peach-setting/peach-setting-launch -am -Dspring-boot.run.profiles=dev sp
 
 服务通过 `@PeachJob` 提供稳定的 `jobCode`、`jobName`，在 Nacos 的 `peach.scheduler.executor.jobs[handlerName]` 提供完整默认任务定义，包括周期、时区、误触发与并发策略、超时、重试、参数和初始状态。控制面首次登记时校验定义并创建任务；元数据缺失时只登记 Handler 和刷新心跳，不创建占位草稿。后续心跳不覆盖管理端已维护的周期、参数、启停或删除状态。同一 Handler 仍可关联其他任务。初始状态由集中配置维护。
 
+## 启动与缓存预热
+
+启动模块使用 [peach-initialize](../peach-component/peach-initialize/README.md)。必要任务 `setting.snapshot.publish` 先检查两份快照，按需发布。失败时记录异常并允许原发布任务补偿。手动刷新仍强制发布。
+
+Setting 的 Nacos 配置中，`setting.login-config.warmup` 默认开启。通过 `peach.setting.cache-warmup.dictionary-codes` 和 `peach.setting.cache-warmup.value-set-codes` 指定高频平台编码列表，默认均为空。对应可选任务为 `setting.dictionary.warmup` 和 `setting.value-set.warmup`。登录任务独占 `AUTH_LOGIN_CONFIG`。每类最多接受 32 个去重编码，发起新查询的窗口为 5 秒。回源超过 500 条时拒绝写入截断列表。预热失败仍可正常按需查询。
+
 ## 公共配置与公告
 
 值集页面增加快码（业务参数），字典项和翻译资源使用独立页签。公告提供卡片、授权受众、发布历史、撤回及阅读统计；白名单支持 IPv4/IPv6 单地址和 CIDR。

@@ -374,12 +374,21 @@
         ORDER BY SORT_ORDER ASC, MODIFY_TIME DESC
     </select>
 
-    <select id="selectByValueSetCode" resultType="com.peach.setting.vo.ValueSetItemVO">
+    <sql id="activeItemsByCode">
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_VALUE_SET_ITEM
         WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1 AND VALUE_SET_CODE = #{valueSetCode,jdbcType=VARCHAR}
         ORDER BY SORT_ORDER ASC, MODIFY_TIME DESC
+    </sql>
+
+    <select id="selectByValueSetCode" resultType="com.peach.setting.vo.ValueSetItemVO">
+        <include refid="activeItemsByCode" />
+    </select>
+
+    <select id="selectWarmupItems" resultType="com.peach.setting.vo.ValueSetItemVO" timeout="3">
+        <include refid="activeItemsByCode" />
+        LIMIT #{limit,jdbcType=INTEGER}
     </select>
 </mapper>
 

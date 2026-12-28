@@ -15,6 +15,12 @@ public interface SettingRevisionDao {
      * @return 当前配置版本
      */
     long selectVersion();
+
+    /**
+     * 发布前锁定版本行并读取最新版本，锁随发布事务结束释放。
+     * @return 已锁定的配置版本
+     */
+    long lockPublicationVersion();
     /**
      * 查询当前版本的持久发布状态。
      * @return PENDING或PUBLISHED

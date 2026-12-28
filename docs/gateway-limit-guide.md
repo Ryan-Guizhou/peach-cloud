@@ -196,6 +196,7 @@ Redis 或限流执行器不可用时：
 ## 7. Nacos 动态刷新与指标
 
 - ConfigurationProperties 完成 EnvironmentChangeEvent 重绑定后，RateLimitRuleRegistry 在 RefreshScopeRefreshedEvent 到达时校验并原子发布运行时快照；刷新失败保留上一份有效快照。
+- 启动任务 `gateway.rate-limit.script-load` 在限流启用时同步加载脚本，整体等待上限为 30 秒。加载失败记录指标并继续启动，请求沿用配置的失败模式。限流关闭时仅更新就绪指标。
 - RateLimitScriptLoader 在 EnvironmentChangeEvent 中记录需要重载的配置变化，并在 RefreshScopeRefreshedEvent 后异步加载脚本。
 - 脚本快照整体替换；加载失败保留上一份完整脚本。脚本重载返回是否成功发布快照的结果；成功发布后更新 readiness Gauge，已被更新配置取代的旧重载不会误报成功。
 - 指标名称：

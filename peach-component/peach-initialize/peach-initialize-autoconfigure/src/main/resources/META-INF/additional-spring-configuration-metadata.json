@@ -1,4 +1,22 @@
 {
-  "properties": [],
+  "properties": [
+    {
+      "name": "peach.initialize.enabled",
+      "type": "java.lang.Boolean",
+      "description": "启用初始化执行器，存在必要任务时禁止关闭。",
+      "defaultValue": true
+    },
+    {
+      "name": "peach.initialize.slow-task-threshold",
+      "type": "java.time.Duration",
+      "description": "单个初始化任务的慢执行告警阈值。",
+      "defaultValue": "3s"
+    },
+    {
+      "name": "peach.initialize.tasks",
+      "type": "java.util.Map<java.lang.String,com.peach.initialize.config.InitializeProperties$Task>",
+      "description": "按任务名称配置可选任务的启用状态。"
+    }
+  ],
   "hints": []
 }

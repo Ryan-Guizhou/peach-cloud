@@ -4,6 +4,11 @@
     <select id="selectVersion" resultType="long">
         SELECT REVISION FROM PEACH_SETTING_REVISION WHERE ID = 'PLATFORM' AND COALESCE(IS_DELETE, 0) = 0
     </select>
+    <select id="lockPublicationVersion" resultType="long" flushCache="true" useCache="false" timeout="3">
+        SELECT REVISION FROM PEACH_SETTING_REVISION
+        WHERE ID = 'PLATFORM' AND COALESCE(IS_DELETE, 0) = 0
+        FOR UPDATE
+    </select>
     <select id="selectPublishStatus" resultType="string">
         SELECT PUBLISH_STATUS FROM PEACH_SETTING_REVISION WHERE ID = 'PLATFORM' AND COALESCE(IS_DELETE, 0) = 0
     </select>

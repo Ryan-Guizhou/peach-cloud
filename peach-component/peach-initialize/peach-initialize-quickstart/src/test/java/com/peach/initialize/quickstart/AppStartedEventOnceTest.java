@@ -1,13 +1,12 @@
 package com.peach.initialize.quickstart;
 
+import com.peach.initialize.base.InitializeFailurePolicy;
 import com.peach.initialize.base.InitializeHandler;
 import com.peach.initialize.constant.InitializeHandlerType;
 import com.peach.initialize.execute.AppStartEventExecute;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.ConfigurableApplicationContext;
-
-import java.util.Map;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -32,7 +31,10 @@ class AppStartedEventOnceTest {
         InitializeHandler handler = mock(InitializeHandler.class);
         when(handler.type()).thenReturn(InitializeHandlerType.APP_EVENT_LISTENER);
         when(handler.executeOrder()).thenReturn(1);
-        when(context.getBeansOfType(InitializeHandler.class)).thenReturn(Map.of("handler", handler));
+        when(handler.failurePolicy()).thenReturn(InitializeFailurePolicy.FAIL_FAST);
+        when(handler.applicable()).thenReturn(true);
+        when(context.getBeanNamesForType(InitializeHandler.class, true, true)).thenReturn(new String[]{"handler"});
+        when(context.getBean("handler", InitializeHandler.class)).thenReturn(handler);
 
         ApplicationStartedEvent event = mock(ApplicationStartedEvent.class);
         when(event.getApplicationContext()).thenReturn(context);
@@ -56,6 +58,6 @@ class AppStartedEventOnceTest {
 
         new AppStartEventExecute(owner).onApplicationEvent(foreignEvent);
 
-        verify(owner, times(0)).getBeansOfType(InitializeHandler.class);
+        verify(owner, times(0)).getBeanNamesForType(InitializeHandler.class, true, true);
     }
 }

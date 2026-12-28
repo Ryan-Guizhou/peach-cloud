@@ -61,6 +61,12 @@ Task registration follows service startup automatically; inspect its definition 
 
 Services declare stable `jobCode` and `jobName` in `@PeachJob` and supply complete defaults through Nacos `peach.scheduler.executor.jobs[handlerName]`: schedule, time zone, misfire and concurrency policies, timeout, retries, parameters and initial state. The control plane validates the definition on first registration and creates the task. Missing metadata permits Handler registration and heartbeats only, without creating a placeholder draft. Later heartbeats preserve schedules, parameters and lifecycle or deleted states maintained by administrators. Additional tasks may use the same Handler. Initial state is managed centrally.
 
+## Startup and cache warm-up
+
+The launch module uses [peach-initialize](../peach-component/peach-initialize/README.en-US.md). The required `setting.snapshot.publish` task checks both snapshots before publishing. Failure is logged and the existing publication job can retry. Manual refresh still forces publication.
+
+In the Setting Nacos configuration, `setting.login-config.warmup` defaults to enabled. Set `peach.setting.cache-warmup.dictionary-codes` and `peach.setting.cache-warmup.value-set-codes` to lists of frequently used platform codes. Both default to empty. The optional tasks are `setting.dictionary.warmup` and `setting.value-set.warmup`. The login task owns `AUTH_LOGIN_CONFIG`. Each list accepts up to 32 distinct codes and starts queries for up to five seconds. Queries returning more than 500 rows never populate a partial list. Warm-up failures leave normal reads available.
+
 ## Public settings and announcements
 
 The value-set page includes typed business parameters; dictionary items and translation resources have dedicated tabs. Announcements provide cards, authorized audience selection, publication history, withdrawal and read statistics. IP policy supports IPv4/IPv6 literals and CIDR ranges.

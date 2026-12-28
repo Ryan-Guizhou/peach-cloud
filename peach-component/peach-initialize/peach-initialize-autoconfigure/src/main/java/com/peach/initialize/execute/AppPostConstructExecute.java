@@ -20,6 +20,10 @@ public class AppPostConstructExecute extends AbstractAppExecute {
         super(context);
     }
 
+    public AppPostConstructExecute(ConfigurableApplicationContext context, InitializeTaskExecutor executor) {
+        super(context, executor);
+    }
+
     @PostConstruct
     public void postConstructExecute() {
         executeInit();

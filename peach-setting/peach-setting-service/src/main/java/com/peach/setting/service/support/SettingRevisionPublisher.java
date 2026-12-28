@@ -1,9 +1,11 @@
 package com.peach.setting.service.support;
 
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.IpNetwork;
+import com.peach.common.util.language.PublishedJsonCache;
 import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dto.WebSocketMessageDTO;
@@ -25,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * 发布已提交配置快照，Redis 故障保留数据库待发布状态。
@@ -48,6 +51,9 @@ public class SettingRevisionPublisher {
     private final MultiMessageDao messageDao;
     private final LanguageDao languageDao;
     private final RedisTextDao redis;
+    private final ObjectMapper mapper;
+    private final PublishedJsonCache<Long> policyVersions = new PublishedJsonCache<>();
+    private final PublishedJsonCache<Long> translationVersions = new PublishedJsonCache<>();
 
     /** 独立事务避免提交回调的数据库写入悬挂在已提交事务上。 */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -55,18 +61,20 @@ public class SettingRevisionPublisher {
         publishSnapshot(false);
     }
 
-    /** 启动或人工预热时重建快照，修复缺失或损坏的同版本缓存。 */
+    /** 管理员主动刷新时强制重建当前版本的两份快照。 */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void forcePublish() {
         publishSnapshot(true);
     }
 
-    /** 构造完整快照后发布；数据库变化或资源超限时拒绝本次发布。 */
+    /**
+     * 先构建再锁定版本行，避免并发发布相同版本时重复写入和广播。
+     * @param force 人工刷新时忽略已有快照
+     * @throws IllegalStateException 配置变化、资源超限或发布失败
+     */
     private void publishSnapshot(boolean force) {
         long version = revisionDao.selectVersion();
-        if (!force && "PUBLISHED".equals(revisionDao.selectPublishStatus())
-                && isCurrent(IpWhitelistPolicy.REDIS_KEY, version)
-                && isCurrent(TranslationSnapshot.REDIS_KEY, version)) {
+        if (!force && isPublished(version)) {
             return;
         }
         TranslationSnapshot translations = buildTranslations(version);
@@ -80,12 +88,15 @@ public class SettingRevisionPublisher {
         policy.setEnabled("true".equals(enabled.getValue()));
         policy.setNetworks(ipDao.selectEnabledList().stream()
                 .map(item -> IpNetwork.parse(item.getIpAddress()).toCidr()).distinct().toList());
-        if (version != revisionDao.selectVersion()) {
-            throw new IllegalStateException("Settings changed during publication; retry publication");
-        }
         String translationJson = JSON.toJSONString(translations);
         if (translationJson.getBytes(StandardCharsets.UTF_8).length > 2_000_000) {
             throw new IllegalStateException("Translation bundle exceeds publication limit");
+        }
+        if (version != revisionDao.lockPublicationVersion()) {
+            throw new IllegalStateException("Settings changed during publication; retry publication");
+        }
+        if (!force && isPublished(version)) {
+            return;
         }
         Long ipPublished = redis.execute(PUBLISH, List.of(IpWhitelistPolicy.REDIS_KEY), String.valueOf(version), JSON.toJSONString(policy));
         Long translationsPublished = redis.execute(PUBLISH, List.of(TranslationSnapshot.REDIS_KEY), String.valueOf(version), translationJson);
@@ -101,18 +112,78 @@ public class SettingRevisionPublisher {
         revisionDao.markPublished(version);
     }
 
-    /** 只在Redis中确有相同发布版本时跳过重建，不把键存在当作版本正确。 */
-    private boolean isCurrent(String key, long version) {
-        String json = redis.get(key);
-        if (json == null) {
-            return false;
-        }
+    /**
+     * 只有发布状态与两个完整快照都匹配才允许跳过本次发布。
+     * @param version 当前数据库版本
+     * @return 是否可以复用已有快照
+     */
+    private boolean isPublished(long version) {
+        return "PUBLISHED".equals(revisionDao.selectPublishStatus())
+                && Long.valueOf(version).equals(policyVersions.resolve(redis.get(IpWhitelistPolicy.REDIS_KEY),
+                        json -> validatedVersion(json, this::validPolicy)))
+                && Long.valueOf(version).equals(translationVersions.resolve(redis.get(TranslationSnapshot.REDIS_KEY),
+                        json -> validatedVersion(json, this::validTranslations)));
+    }
+
+    /**
+     * 按网关使用的 JSON 解析规则检查快照，损坏数据不复用旧结果。
+     * @param json 当前发布原文
+     * @param validator 资源结构检查
+     * @return 通过检查的版本，缺字段或内容损坏时返回空
+     */
+    private Long validatedVersion(String json, Predicate<Map<?, ?>> validator) {
         try {
-            var snapshot = JSON.parseObject(json);
-            return snapshot != null && snapshot.getLongValue("revision") == version;
-        } catch (JSONException exception) {
+            if (!(mapper.readValue(json, Object.class) instanceof Map<?, ?> snapshot)
+                    || !(snapshot.get("revision") instanceof Number revision)) {
+                return null;
+            }
+            long version = Long.parseLong(revision.toString());
+            return version > 0 && validator.test(snapshot) ? version : null;
+        } catch (JsonProcessingException | IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
+    /**
+     * 按网关的网络规则检查每个地址，非法字面量由快照校验入口判为失效。
+     * @param snapshot 网关策略
+     * @return 是否包含完整的策略开关与网络列表
+     * @throws IllegalArgumentException 存在非法网络地址
+     */
+    private boolean validPolicy(Map<?, ?> snapshot) {
+        if (!(snapshot.get("enabled") instanceof Boolean) || !(snapshot.get("networks") instanceof List<?> networks)) {
             return false;
         }
+        for (Object network : networks) {
+            if (!(network instanceof String literal)) {
+                return false;
+            }
+            IpNetwork.parse(literal);
+        }
+        return true;
+    }
+
+    /**
+     * 确认基线语言和默认语言均已启用，且两端资源具备可读取的结构。
+     * @param snapshot 翻译快照
+     * @return 是否符合发布协议
+     */
+    private boolean validTranslations(Map<?, ?> snapshot) {
+        return snapshot.get("defaultLocale") instanceof String locale && !locale.isBlank()
+                && snapshot.get("locales") instanceof List<?> locales && locales.contains(locale)
+                && locales.contains("zh_CN") && locales.stream().allMatch(item -> item instanceof String code && !code.isBlank())
+                && validMessages(snapshot.get("frontend")) && validMessages(snapshot.get("backend"));
+    }
+
+    /**
+     * 校验翻译资源的语言和消息两层映射。
+     * @param translations 待校验的资源
+     * @return 是否符合消费端映射结构
+     */
+    private boolean validMessages(Object translations) {
+        return translations instanceof Map<?, ?> locales && locales.values().stream()
+                .allMatch(messages -> messages instanceof Map<?, ?> entries
+                        && entries.values().stream().allMatch(String.class::isInstance));
     }
 
     /**

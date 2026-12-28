@@ -25,6 +25,10 @@ public class AppStartEventExecute extends AbstractAppExecute implements Applicat
         super(context);
     }
 
+    public AppStartEventExecute(ConfigurableApplicationContext context, InitializeTaskExecutor executor) {
+        super(context, executor);
+    }
+
     @Override
     public String type() {
         return InitializeHandlerType.APP_EVENT_LISTENER;
