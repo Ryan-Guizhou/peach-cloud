@@ -19,6 +19,7 @@ import java.util.List;
 public interface FunctionDao extends PeachDao<FunctionDO, FunctionVO> {
     /**
      * 按功能条件查询，返回稳定排序的完整树数据。
+     *
      * @param query 功能查询条件
      * @return 稳定排序的功能列表
      */

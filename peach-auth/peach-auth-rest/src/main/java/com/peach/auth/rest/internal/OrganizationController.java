@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import jakarta.validation.Valid;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -52,13 +53,14 @@ public class OrganizationController {
 
     @GetMapping("/selectById")
     @Operation(summary = "根据机构ID查询机构")
-    public Response selectById(@NotBlank(message = "Organization id must not be blank") String orgId) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String orgId) {
         OrganizationVO organizationVO = organizationService.selectById(orgId);
         return Response.success(organizationVO);
     }
 
     /**
      * 将新增分组校验后的请求交给机构服务，记录操作目标并向统一异常处理器传播失败。
+     *
      * @param organizationDTO 新增机构参数
      * @return 服务正常返回后的响应
      */
@@ -74,6 +76,7 @@ public class OrganizationController {
 
     /**
      * 将非空机构 ID 交给现有删除服务，并记录本次操作目标。
+     *
      * @param orgId 目标机构 ID
      * @return 服务正常返回后的响应
      */
@@ -81,7 +84,7 @@ public class OrganizationController {
     @Operation(summary = "根据机构ID删除机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除机构信息,机构ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "Organization id must not be blank") String orgId) {
+    public Response delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String orgId) {
         log.info("Deleting organization, orgId={}", orgId);
         organizationService.delById(orgId);
         return Response.success();
@@ -89,6 +92,7 @@ public class OrganizationController {
 
     /**
      * 转交更新分组校验后的机构参数，服务失败时不返回成功响应。
+     *
      * @param organizationDTO 待更新的机构参数
      * @return 服务正常返回后的响应
      */

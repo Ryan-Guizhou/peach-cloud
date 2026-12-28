@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 真实MySQL验证独立审计事务、筛选、平台未归属范围及六个月保留期清理；测试记录最终删除。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
@@ -37,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class LoginAuditDatabaseTest {
     /**
      * 只启用测试所需事务代理，不启动应用或依赖其他外部服务。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/11/22 20:00

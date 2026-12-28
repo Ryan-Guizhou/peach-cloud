@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 将清理结果转换为调度结果，避免数据库异常文本泄露 SQL、凭据或业务数据。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/30 16:00
@@ -21,6 +22,7 @@ public class LogRetentionJobSupport {
 
     /**
      * 在受管 Handler 中执行清理，失败时向控制面返回固定摘要。
+     *
      * @param type 固定日志类型
      * @return 清理成功或失败结果
      */

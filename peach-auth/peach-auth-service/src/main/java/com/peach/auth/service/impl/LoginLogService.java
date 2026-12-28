@@ -23,6 +23,7 @@ import java.util.Objects;
 
 /**
  * 登录日志只读查询；客户端不能指定其他机构或绕过平台权限，保留期与后台清理一致。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
@@ -33,7 +34,9 @@ import java.util.Objects;
 public class LoginLogService {
     private final LoginLogDao dao;
 
-    /** 当前机构查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。 */
+    /**
+     * 当前机构查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。
+     */
     public PageInfo<LoginLogDO> pageList(LoginLogQO query) {
         UserContext actor = AdminScope.actor();
         ThrowUtil.throwIf("UNASSIGNED".equals(query.getScope()) && dao.hasPermission(actor, "loginLog:platform") == 0,
@@ -67,7 +70,9 @@ public class LoginLogService {
                 .doSelectPageInfo(() -> dao.selectByQO(query));
     }
 
-    /** 按主键查询后再次检查机构归属；平台未归属权限不能读取其他机构日志。 */
+    /**
+     * 按主键查询后再次检查机构归属；平台未归属权限不能读取其他机构日志。
+     */
     public LoginLogDO selectById(String id) {
         UserContext actor = AdminScope.actor();
         LoginLogDO row = dao.selectById(id);
@@ -83,7 +88,9 @@ public class LoginLogService {
         return row;
     }
 
-    /** 校验固定宽度及真实日期，防止非规范时间绕过字符串排序和查询跨度限制。 */
+    /**
+     * 校验固定宽度及真实日期，防止非规范时间绕过字符串排序和查询跨度限制。
+     */
     private String validatedTime(String value) {
         try {
             if (value.length() == 19 && value.equals(DateUtil.formatTime(value))) {

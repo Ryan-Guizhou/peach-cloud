@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import jakarta.validation.Valid;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -55,7 +56,7 @@ public class ResourceController {
     @Operation(summary = "根据资源ID查询资源")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'根据ID查询资源信息,资源信息:['+#p0+']'")
-    public Response selectById(@NotBlank(message = "Resource id must not be blank") String resourceId) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String resourceId) {
         ResourceVO resourceVO = resourceService.selectById(resourceId);
         return Response.success(resourceVO);
     }
@@ -73,7 +74,7 @@ public class ResourceController {
     @Operation(summary = "根据资源ID删除资源")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除资源信息,资源ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "Resource id must not be blank") String resourceId) {
+    public Response delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String resourceId) {
         resourceService.delById(resourceId);
         return Response.success();
     }

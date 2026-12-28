@@ -13,6 +13,7 @@ import java.util.Locale;
 
 /**
  * 单次认证请求的最小审计上下文；由过滤器创建并在 finally 清理，不持有请求或凭据。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
@@ -31,7 +32,9 @@ public final class LoginAuditContext {
     private LoginAuditContext() {
     }
 
-    /** 创建请求范围记录；默认视为未完成认证，只有明确成功时更新结果。 */
+    /**
+     * 创建请求范围记录；默认视为未完成认证，只有明确成功时更新结果。
+     */
     public static void begin(String event, String ip, String browser, String trace) {
         LoginLogDO row = new LoginLogDO();
         row.setLogId(UniqueIdFacade.generateUuid());
@@ -46,7 +49,9 @@ public final class LoginAuditContext {
         STARTED.set(System.nanoTime());
     }
 
-    /** 仅保存脱敏账户及精确查询摘要；限制长度并移除控制字符。 */
+    /**
+     * 仅保存脱敏账户及精确查询摘要；限制长度并移除控制字符。
+     */
     public static void account(String value) {
         LoginLogDO row = CURRENT.get();
         if (row == null || value == null) {
@@ -63,7 +68,9 @@ public final class LoginAuditContext {
         row.setAccountHash(hashAccount(account));
     }
 
-    /** 账户摘要只用于精确筛选，不作为认证证据。 */
+    /**
+     * 账户摘要只用于精确筛选，不作为认证证据。
+     */
     public static String hashAccount(String account) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
@@ -73,14 +80,18 @@ public final class LoginAuditContext {
         }
     }
 
-    /** 仅允许调用方传入固定原因码，禁止异常内容和用户输入。 */
+    /**
+     * 仅允许调用方传入固定原因码，禁止异常内容和用户输入。
+     */
     public static void reason(String code) {
         if (CURRENT.get() != null) {
             CURRENT.get().setReasonCode(code);
         }
     }
 
-    /** 身份归属只能在认证或已有会话验证后填写。 */
+    /**
+     * 身份归属只能在认证或已有会话验证后填写。
+     */
     public static void identity(String user, String org) {
         LoginLogDO row = CURRENT.get();
         if (row != null) {
@@ -89,7 +100,9 @@ public final class LoginAuditContext {
         }
     }
 
-    /** 只在认证入口明确成功后调用。 */
+    /**
+     * 只在认证入口明确成功后调用。
+     */
     public static void success() {
         if (CURRENT.get() != null) {
             CURRENT.get().setResult("SUCCESS");
@@ -97,7 +110,9 @@ public final class LoginAuditContext {
         }
     }
 
-    /** 结束计时，不清理上下文；调用方必须在 finally 调用 clear。 */
+    /**
+     * 结束计时，不清理上下文；调用方必须在 finally 调用 clear。
+     */
     public static LoginLogDO finish() {
         LoginLogDO row = CURRENT.get();
         if (row != null && STARTED.get() != null) {
@@ -106,7 +121,9 @@ public final class LoginAuditContext {
         return row;
     }
 
-    /** 线程复用前清除记录，防止身份串联。 */
+    /**
+     * 线程复用前清除记录，防止身份串联。
+     */
     public static void clear() {
         CURRENT.remove();
         STARTED.remove();

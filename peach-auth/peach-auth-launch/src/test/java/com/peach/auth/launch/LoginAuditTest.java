@@ -27,6 +27,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * 登录审计的数据最小化、机构隔离和写入故障回归。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00

@@ -76,6 +76,7 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
 
     /**
      * 从可信登录上下文限定日志查询范围，客户端条件只用于范围内筛选。
+     *
      * @param userOperLogQO 可选的操作类型、目标与结果筛选条件
      * @return 包含当前机构范围的查询对象
      */
@@ -102,6 +103,7 @@ public class UserOperLogServiceImpl implements IUserOperLogService {
 
     /**
      * 将待持久化的操作记录拷贝为独立 DO，供单条和批量写入复用。
+     *
      * @param source 已生成白名单内容的操作记录
      * @return 独立的持久化对象
      */

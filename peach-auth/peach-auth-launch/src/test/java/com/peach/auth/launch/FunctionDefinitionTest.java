@@ -27,6 +27,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * 功能定义的引用与编码保护回归测试。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 12:00

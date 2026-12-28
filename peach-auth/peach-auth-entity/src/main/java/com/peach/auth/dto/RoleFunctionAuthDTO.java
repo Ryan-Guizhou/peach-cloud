@@ -6,9 +6,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.List;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 角色功能授权参数。
@@ -25,11 +25,11 @@ public class RoleFunctionAuthDTO implements Serializable {
     private static final long serialVersionUID = 6984993053452352110L;
 
     @Schema(description = "机构ID")
-    @NotBlank(message = "Organization id must not be blank")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
     private String orgId;
 
     @Schema(description = "角色编码")
-    @NotBlank(message = "Role code must not be blank")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
     private String partyCode;
 
     @Schema(description = "功能编码列表")

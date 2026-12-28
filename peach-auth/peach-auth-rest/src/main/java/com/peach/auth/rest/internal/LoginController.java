@@ -50,6 +50,7 @@ public class LoginController {
 
     /**
      * 将登录结果写入本次审计上下文，只有业务认证成功才标记登录成功。
+     *
      * @param loginDTO 已分组校验的登录请求
      * @return 认证结果与允许返回的登录信息
      */
@@ -82,6 +83,7 @@ public class LoginController {
 
     /**
      * 从可信上下文或令牌会话取得审计身份，退出当前登录并记录结果。
+     *
      * @return 登出结果
      */
     @PostMapping("/logout")
@@ -181,6 +183,7 @@ public class LoginController {
 
     /**
      * 校验必要客户端标识与验证码；仅服务明确成功时更新本次审计结果。
+     *
      * @param captchaVO 验证码请求
      * @return 验证码服务的校验结果或参数失败响应
      */

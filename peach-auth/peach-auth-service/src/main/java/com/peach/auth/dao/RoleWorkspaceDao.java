@@ -133,6 +133,7 @@ public interface RoleWorkspaceDao {
 
     /**
      * 锁定当前机构内用户；不存在、已删除或未绑定时返回空。
+     *
      * @param orgId 目标机构
      * @param userCode 目标账号
      * @return 已锁定用户
@@ -141,6 +142,7 @@ public interface RoleWorkspaceDao {
 
     /**
      * 替换用户角色前逻辑删除当前机构的旧绑定，保留其他机构绑定。
+     *
      * @param orgId 目标机构
      * @param userCode 目标账号
      */

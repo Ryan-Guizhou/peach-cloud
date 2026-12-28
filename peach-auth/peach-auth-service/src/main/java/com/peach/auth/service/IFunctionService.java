@@ -19,6 +19,7 @@ public interface IFunctionService {
 
     /**
      * 查询完整功能树的定义节点，未取得功能查询权限时拒绝访问。
+     *
      * @return 按定义排序的完整节点
      */
     List<FunctionVO> definitionTree();

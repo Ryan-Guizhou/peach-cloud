@@ -18,7 +18,9 @@ final class DatabaseTestSettings {
     private DatabaseTestSettings() {
     }
 
-    /** 仅读取数据库连接所需的属性，缺失时不输出配置正文或凭证。 */
+    /**
+     * 仅读取数据库连接所需的属性，缺失时不输出配置正文或凭证。
+     */
     static Map<String, String> hikari(String yaml) {
         var factory = new YamlPropertiesFactoryBean();
         factory.setResources(new ByteArrayResource(yaml.getBytes(StandardCharsets.UTF_8)));

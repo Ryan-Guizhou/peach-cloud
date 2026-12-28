@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 
 /**
  * 统一调用 Bean Validation，按分组校验并汇总字段错误。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/30 18:00

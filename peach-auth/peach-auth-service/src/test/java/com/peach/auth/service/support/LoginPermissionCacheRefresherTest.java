@@ -21,6 +21,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * 目标机构绑定失效时只撤销该机构缓存，不能误用另一机构的权限快照。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 15:20

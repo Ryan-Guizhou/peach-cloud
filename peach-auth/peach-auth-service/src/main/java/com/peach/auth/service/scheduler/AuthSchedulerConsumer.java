@@ -26,6 +26,7 @@ public class AuthSchedulerConsumer implements MqMessageHandler<JobExecutionComma
 
     /**
      * 创建命令消费者。
+     *
      * @param executor 受管任务执行器
      */
     public AuthSchedulerConsumer(PeachJobExecutor executor) {

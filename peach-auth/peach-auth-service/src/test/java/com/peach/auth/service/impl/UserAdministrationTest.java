@@ -27,6 +27,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * 守住用户创建后的登录凭证格式、机构绑定及跨机构访问限制。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 15:15

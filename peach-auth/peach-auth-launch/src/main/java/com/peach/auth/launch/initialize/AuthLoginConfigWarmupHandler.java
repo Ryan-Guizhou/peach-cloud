@@ -11,6 +11,7 @@ import java.util.Map;
 
 /**
  * 仅在明确启用时跨服务加载登录配置，不缓存未知版本的数据。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 10:58

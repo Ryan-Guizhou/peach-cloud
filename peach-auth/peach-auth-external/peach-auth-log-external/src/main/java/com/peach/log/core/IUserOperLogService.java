@@ -7,7 +7,7 @@ import com.peach.log.vo.UserOperLogVO;
 import java.util.List;
 
 /**
- * IUser操作日志服务类。
+ * 用户操作审计记录的检索与导出契约。
  *
  * @Author Mr Shu
  * @Version 1.0.0

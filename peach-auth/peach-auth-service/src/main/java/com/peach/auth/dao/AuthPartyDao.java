@@ -19,6 +19,7 @@ public interface AuthPartyDao extends PeachDao<AuthPartyDO, AuthPartyVO> {
 
     /**
      * 查询绑定指定角色的用户账号列表。
+     *
      * @param query 角色绑定查询条件
      * @return 用户账号列表
      */

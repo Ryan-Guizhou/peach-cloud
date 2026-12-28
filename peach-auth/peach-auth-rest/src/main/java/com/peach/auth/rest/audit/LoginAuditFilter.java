@@ -25,6 +25,7 @@ import java.util.Set;
 
 /**
  * 认证请求审计边界：不读取请求体，仅采集白名单元数据；审计故障不改变认证返回。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
@@ -91,7 +92,9 @@ public class LoginAuditFilter extends OncePerRequestFilter {
         return request.getRequestURI().substring(request.getContextPath().length());
     }
 
-    /** 只从显式信任的直连代理解析转发链，并从右向左剥离可信跳点；不解析主机名。 */
+    /**
+     * 只从显式信任的直连代理解析转发链，并从右向左剥离可信跳点；不解析主机名。
+     */
     public String sourceIp(HttpServletRequest request) {
         String current = request.getRemoteAddr();
         if (!properties.getTrustedProxies().contains(current)) {

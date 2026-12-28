@@ -24,12 +24,15 @@ import static org.mockito.Mockito.*;
 
 /**
  * 使用 Sa-Token 的内存会话与模拟请求上下文验证交接和回滚。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/27 17:57
  */
 class LoginSessionCoordinatorTest {
-    /** 验证初始化失败保留原凭证，成功替换后旧端退出不影响新端。 */
+    /**
+     * 验证初始化失败保留原凭证，成功替换后旧端退出不影响新端。
+     */
     @Test
     void replacesOnlyAfterInitializationAndIgnoresLateLogout() throws InterruptedException {
         String user = UUID.randomUUID().toString();
@@ -65,7 +68,9 @@ class LoginSessionCoordinatorTest {
         }
     }
 
-    /** 两个独立的 Redis 客户端竞争同一账号，Sa-Token 使用测试进程共享的会话库。 */
+    /**
+     * 两个独立的 Redis 客户端竞争同一账号，Sa-Token 使用测试进程共享的会话库。
+     */
     @Test
     @EnabledIfEnvironmentVariable(named = "PEACH_LOGIN_TEST_REDIS", matches = "redis://127[.]0[.]0[.]1:[0-9]+")
     void concurrentReplacementsLeaveOneTerminal() throws Exception {
@@ -110,7 +115,9 @@ class LoginSessionCoordinatorTest {
         }
     }
 
-    /** 构造同一用户的不同机构上下文。 */
+    /**
+     * 构造同一用户的不同机构上下文。
+     */
     private LoginInfo identity(String user, String org) {
         LoginInfo info = new LoginInfo();
         info.setUserId(user);

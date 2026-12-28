@@ -22,17 +22,24 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class NavigationVersion {
-    /** 全节点共享的导航版本键。 */
+    /**
+     * 全节点共享的导航版本键。
+     */
     private static final String REVISION = "peach:auth:navigation:revision";
-    /** 导航版本的共享存活时间。 */
+    /**
+     * 导航版本的共享存活时间。
+     */
     private static final Duration LIFETIME = Duration.ofHours(1);
-    /** 进程内复用共享版本的窗口，单位纳秒。 */
+    /**
+     * 进程内复用共享版本的窗口，单位纳秒。
+     */
     private static final long VERSION_REUSE_NANOS = 100_000_000L;
     private final RedisDao redis;
     private Version cached;
 
     /**
      * 同步发布共享版本与本地读取时间。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/12/27 17:57
@@ -40,7 +47,9 @@ public class NavigationVersion {
     private record Version(String stamp, long readAt) {
     }
 
-    /** 短窗口复用共享版本；排序并用长度分隔编码，避免功能组合之间串用。 */
+    /**
+     * 短窗口复用共享版本；排序并用长度分隔编码，避免功能组合之间串用。
+     */
     public String key(Set<String> functions) {
         String stamp = currentStamp();
         if (stamp == null || stamp.isBlank()) {
@@ -56,12 +65,16 @@ public class NavigationVersion {
         }
     }
 
-    /** 事务回滚不切换版本，旧查询仅能回填原键。 */
+    /**
+     * 事务回滚不切换版本，旧查询仅能回填原键。
+     */
     public void changed() {
         PermissionRefreshSupport.afterCommit(this::publish);
     }
 
-    /** 写入成功后才允许复用本机版本，写入失败保留重新读取路径。 */
+    /**
+     * 写入成功后才允许复用本机版本，写入失败保留重新读取路径。
+     */
     private synchronized void publish() {
         cached = null;
         String next = UUID.randomUUID().toString();
@@ -72,7 +85,9 @@ public class NavigationVersion {
         cached = new Version(next, now);
     }
 
-    /** 读取和本机发布互斥，禁止旧读取覆盖提交后的新版本。 */
+    /**
+     * 读取和本机发布互斥，禁止旧读取覆盖提交后的新版本。
+     */
     private synchronized String currentStamp() {
         long now = System.nanoTime();
         if (cached != null && now - cached.readAt() < VERSION_REUSE_NANOS) {

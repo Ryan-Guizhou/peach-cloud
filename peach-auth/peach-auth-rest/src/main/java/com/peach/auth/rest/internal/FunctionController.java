@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import jakarta.validation.Valid;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -59,7 +60,7 @@ public class FunctionController {
 
     @GetMapping("/selectById")
     @Operation(summary = "根据功能ID查询功能")
-    public Response selectById(@NotBlank(message = "Function id must not be blank") String funcId) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String funcId) {
         FunctionVO functionVO = functionService.selectById(funcId);
         return Response.success(functionVO);
     }
@@ -77,7 +78,7 @@ public class FunctionController {
     @Operation(summary = "根据功能ID删除功能")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除功能信息,功能ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "Function id must not be blank") String funcId) {
+    public Response delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String funcId) {
         functionService.delById(funcId);
         return Response.success();
     }

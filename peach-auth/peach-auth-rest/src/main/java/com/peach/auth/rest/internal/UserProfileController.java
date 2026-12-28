@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.dto.UserProfileUpdateDTO;
 import com.peach.auth.service.IUserProfileService;
 import com.peach.common.response.Response;
@@ -57,7 +58,7 @@ public class UserProfileController {
 
     @PostMapping("/avatar/{avatarHistoryId}/select")
     @Operation(summary = "选择历史头像并置顶")
-    public Response selectAvatar(@NotBlank(message = "validation.field.required") @PathVariable("avatarHistoryId") String avatarHistoryId) {
+    public Response selectAvatar(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable("avatarHistoryId") String avatarHistoryId) {
         return Response.success(userProfileService.selectAvatar(avatarHistoryId));
     }
 }

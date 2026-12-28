@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * 在真实 MySQL 上验证功能树与资源的增删改、筛选、关联保护；所有写入最终回滚。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 12:00

@@ -1,6 +1,7 @@
 package com.peach.auth.qo;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
@@ -30,31 +31,31 @@ public class LoginLogQO extends PeachEntity implements Serializable {
     private static final long serialVersionUID = 4261809375426180937L;
 
     @Schema(description = "查询范围：ORG 或 UNASSIGNED")
-    @Pattern(regexp = "ORG|UNASSIGNED", message = "Scope must be ORG or UNASSIGNED")
+    @Pattern(regexp = "ORG|UNASSIGNED", message = ValidationMessageKey.FIELD_PATTERN)
     private String scope = "ORG";
 
     @Schema(description = "登录账户")
-    @Size(max = 128, message = "Account must not exceed 128 characters")
+    @Size(max = 128, message = ValidationMessageKey.FIELD_LENGTH)
     private String account;
 
     @Schema(description = "事件结果：SUCCESS 或 FAILED")
-    @Pattern(regexp = "SUCCESS|FAILED", message = "Result must be SUCCESS or FAILED")
+    @Pattern(regexp = "SUCCESS|FAILED", message = ValidationMessageKey.FIELD_PATTERN)
     private String result;
 
     @Schema(description = "事件类型：LOGIN、LOGOUT 或 CAPTCHA")
-    @Pattern(regexp = "LOGIN|LOGOUT|CAPTCHA", message = "Event type must be LOGIN, LOGOUT, or CAPTCHA")
+    @Pattern(regexp = "LOGIN|LOGOUT|CAPTCHA", message = ValidationMessageKey.FIELD_PATTERN)
     private String eventType;
 
     @Schema(description = "来源IP")
-    @Pattern(regexp = "[0-9a-fA-F:.]{1,45}", message = "IP address format is invalid")
+    @Pattern(regexp = "[0-9a-fA-F:.]{1,45}", message = ValidationMessageKey.FIELD_PATTERN)
     private String ipAddress;
 
     @Schema(description = "查询起始时间，格式 yyyy-MM-dd HH:mm:ss")
-    @Size(max = 19, message = "Start time must not exceed 19 characters")
+    @Size(max = 19, message = ValidationMessageKey.FIELD_LENGTH)
     private String startTime;
 
     @Schema(description = "查询结束时间，格式 yyyy-MM-dd HH:mm:ss")
-    @Size(max = 19, message = "End time must not exceed 19 characters")
+    @Size(max = 19, message = ValidationMessageKey.FIELD_LENGTH)
     private String endTime;
 
     @JsonIgnore
@@ -66,16 +67,16 @@ public class LoginLogQO extends PeachEntity implements Serializable {
     private String orgId;
 
     @Override
-    @NotNull(message = "Page number must not be null")
-    @Min(value = 1, message = "Page number must be at least 1")
+    @NotNull(message = ValidationMessageKey.PAGE_NUMBER)
+    @Min(value = 1, message = ValidationMessageKey.PAGE_NUMBER)
     public Integer getPageNum() {
         return super.getPageNum();
     }
 
     @Override
-    @NotNull(message = "Page size must not be null")
-    @Min(value = 1, message = "Page size must be at least 1")
-    @Max(value = 100, message = "Page size must not exceed 100")
+    @NotNull(message = ValidationMessageKey.PAGE_SIZE)
+    @Min(value = 1, message = ValidationMessageKey.PAGE_SIZE)
+    @Max(value = 100, message = ValidationMessageKey.PAGE_SIZE)
     public Integer getPageSize() {
         return super.getPageSize();
     }

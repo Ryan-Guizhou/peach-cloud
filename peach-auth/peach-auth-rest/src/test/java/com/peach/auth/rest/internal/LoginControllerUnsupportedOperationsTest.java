@@ -24,6 +24,7 @@ class LoginControllerUnsupportedOperationsTest {
 
     /**
      * 直接调用真实控制器，验证每个占位入口都不返回成功响应。
+     *
      * @param name 账号操作名称
      * @param operation 控制器操作
      */
@@ -35,6 +36,7 @@ class LoginControllerUnsupportedOperationsTest {
 
     /**
      * 为参数化测试提供所有尚未开放的真实控制器入口。
+     *
      * @return 操作名称与对应的方法引用
      */
     private static Stream<Arguments> operations() {

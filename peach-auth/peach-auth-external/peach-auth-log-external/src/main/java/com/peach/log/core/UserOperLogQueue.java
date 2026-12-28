@@ -34,6 +34,7 @@ public class UserOperLogQueue {
 
     /**
      * 添加数据到队列中
+     *
      * @param userOperLog
      */
     public void addOperLogQueue(UserOperLogVO userOperLog) {
@@ -42,6 +43,7 @@ public class UserOperLogQueue {
 
     /**
      * 一次性弹出所有数据
+     *
      * @return
      */
     public List<UserOperLogVO> getAllUserOperLog() {
@@ -53,7 +55,9 @@ public class UserOperLogQueue {
         return resultList;
     }
 
-    /** 每轮有界取出记录；完整批次入库失败时由消费者保留原批次重试。 */
+    /**
+     * 每轮有界取出记录；完整批次入库失败时由消费者保留原批次重试。
+     */
     public List<UserOperLogVO> drainBatch(int maximum) {
         List<UserOperLogVO> rows = Lists.newArrayList();
         operLogQueue.drainTo(rows, maximum);

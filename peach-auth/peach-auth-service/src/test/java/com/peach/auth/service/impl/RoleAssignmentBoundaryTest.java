@@ -34,6 +34,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * 守住旧用户角色入口的目标机构、角色有效性和提交后刷新契约。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 15:20
@@ -119,6 +120,7 @@ class RoleAssignmentBoundaryTest {
 
     /**
      * 构造当前机构的完整角色替换命令。
+     *
      * @return 测试命令
      */
     private UserRoleAuthDTO command() {

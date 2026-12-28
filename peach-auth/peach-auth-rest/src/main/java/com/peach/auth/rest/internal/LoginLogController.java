@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.qo.LoginLogQO;
 import com.peach.auth.service.impl.LoginLogService;
 import com.peach.common.response.Response;
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.annotations.Operation;
 
 /**
  * 登录日志只读入口；服务端强制验证查询权限和机构归属。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00
@@ -38,8 +40,8 @@ public class LoginLogController {
     @Operation(summary = "查询登录日志详情")
     public Response selectById(
 
-            @NotBlank(message = "Log id must not be blank")
-            @Size(max = 32, message = "Log id must not exceed 32 characters")
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(max = 32, message = ValidationMessageKey.FIELD_LENGTH)
             String logId) {
         return Response.success(service.selectById(logId));
     }

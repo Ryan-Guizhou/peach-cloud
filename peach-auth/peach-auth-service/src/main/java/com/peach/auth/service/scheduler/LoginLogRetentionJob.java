@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 登录日志六个月清理任务，固定范围与保留期，忽略外部任务参数。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/30 16:00

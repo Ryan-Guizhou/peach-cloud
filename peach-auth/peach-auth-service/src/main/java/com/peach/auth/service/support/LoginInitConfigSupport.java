@@ -60,6 +60,7 @@ public class LoginInitConfigSupport {
 
     /**
      * 从同一次配置读取中确定登录挑战。
+     *
      * @return 验证码类型，关闭时返回空值
      */
     public String requiredCaptchaType() {
@@ -70,7 +71,9 @@ public class LoginInitConfigSupport {
         return captchaType(config);
     }
 
-    /** 限制登录端只选择已装配的验证码类型，未知值回退到滑块。 */
+    /**
+     * 限制登录端只选择已装配的验证码类型，未知值回退到滑块。
+     */
     private String captchaType(Map<String, String> config) {
         String click = CaptchaEnum.CaptchaServiceType.CLICKWORD.getCode();
         return click.equals(config.get(AuthLoginValueSetConst.CAPTCHA_TYPE))

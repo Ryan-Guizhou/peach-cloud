@@ -6,7 +6,7 @@ import com.peach.auth.vo.UserProfileVO;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * IUser资料服务类。
+ * 当前用户个人资料的读写契约，敏感字段按输出边界脱敏。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -55,6 +55,7 @@ import java.util.stream.Collectors;
 
 /**
  * 角色工作区：限定当前上下文，原子保存功能和资源授权，校准只返回待清理差异。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 21:00
@@ -73,6 +74,7 @@ public class RoleWorkspaceService {
 
     /**
      * 兼容旧功能授权入口；保留仍属于已选功能的资源，统一走工作区原子保存。
+     *
      * @param input 旧功能授权命令
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -90,6 +92,7 @@ public class RoleWorkspaceService {
 
     /**
      * 兼容旧资源授权入口；资源定义、功能归属和事务时点与工作区一致。
+     *
      * @param input 旧资源授权命令
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -106,6 +109,7 @@ public class RoleWorkspaceService {
 
     /**
      * 仅替换目标用户在当前机构的角色，拒绝伪造机构、用户和角色。
+     *
      * @param input 用户角色命令
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -144,6 +148,7 @@ public class RoleWorkspaceService {
 
     /**
      * 按可信机构解析角色编码，不能以请求中的机构扩大管理范围。
+     *
      * @param orgId 请求机构
      * @param code 角色编码
      * @return 当前机构角色
@@ -165,6 +170,7 @@ public class RoleWorkspaceService {
 
     /**
      * 从锁定快照构造兼容命令，避免旧入口绕过修订与集合校验。
+     *
      * @param current 已锁定角色快照
      * @return 工作区命令
      */
@@ -176,13 +182,16 @@ public class RoleWorkspaceService {
         return command;
     }
 
-    /** 完整快照，不将界面筛选后的子集作为全量授权事实。 */
+    /**
+     * 完整快照，不将界面筛选后的子集作为全量授权事实。
+     */
     public RoleWorkspaceVO get(String id) {
         return snapshot(role(id));
     }
 
     /**
      * 读取当前范围内的角色成员及修订号，避免旧成员列表覆盖后续授权变更。
+     *
      * @param id 角色 ID
      * @return 可选择用户、已绑定账号和成员修订号
      */
@@ -197,7 +206,9 @@ public class RoleWorkspaceService {
         return result;
     }
 
-    /** 两类授权在同一事务更新；修订号不匹配时拒绝覆盖，缓存仅在提交后刷新。 */
+    /**
+     * 两类授权在同一事务更新；修订号不匹配时拒绝覆盖，缓存仅在提交后刷新。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveGrants(RoleWorkspaceDTO input) {
         RoleVO role = locked(input.getRoleId());
@@ -287,7 +298,9 @@ public class RoleWorkspaceService {
         afterCommit(() -> refresher.refreshUsersByRole(role.getOrgId(), role.getRoleCode()));
     }
 
-    /** 只生成差异，不新增授权，不自动写库。 */
+    /**
+     * 只生成差异，不新增授权，不自动写库。
+     */
     public RoleCalibrationVO calibrate(RoleWorkspaceDTO input) {
         RoleWorkspaceVO current = snapshot(role(input.getRoleId()));
         revision(input.getRevision(), current.getRevision());
@@ -307,7 +320,9 @@ public class RoleWorkspaceService {
         return result;
     }
 
-    /** 仅替换本角色的成员，保留用户的其他角色；修订号防止旧成员列表覆盖新变更。 */
+    /**
+     * 仅替换本角色的成员，保留用户的其他角色；修订号防止旧成员列表覆盖新变更。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveMembers(RoleWorkspaceDTO input) {
         RoleVO role = locked(input.getRoleId());
@@ -343,7 +358,9 @@ public class RoleWorkspaceService {
         });
     }
 
-    /** 默认菜单必须是该角色已保存授权中的可用菜单；空值恢复工作台。 */
+    /**
+     * 默认菜单必须是该角色已保存授权中的可用菜单；空值恢复工作台。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void saveDefault(RoleWorkspaceDTO input) {
         RoleVO role = locked(input.getRoleId());
@@ -360,6 +377,7 @@ public class RoleWorkspaceService {
 
     /**
      * 按已验证范围的角色组装完整授权快照，并由稳定排序内容生成修订号。
+     *
      * @param role 已验证范围的角色
      * @return 功能、资源、菜单和修订号的完整快照
      */
@@ -385,6 +403,7 @@ public class RoleWorkspaceService {
 
     /**
      * 读取未删除且属于当前机构的角色，不可访问时统一抛业务异常。
+     *
      * @param id 角色 ID
      * @return 当前操作者可访问的角色
      */
@@ -400,6 +419,7 @@ public class RoleWorkspaceService {
 
     /**
      * 在当前事务中锁定允许访问的角色；不存在或范围不符时拒绝写入。
+     *
      * @param id 角色 ID
      * @return 已锁定的角色
      */
@@ -412,6 +432,7 @@ public class RoleWorkspaceService {
 
     /**
      * 校验完整列表已提交并去重，保留空列表以表达显式清空授权或成员。
+     *
      * @param values 本次提交的完整列表
      * @return 保持输入顺序的去重集合
      */
@@ -432,7 +453,9 @@ public class RoleWorkspaceService {
         return digest(part(role.getRoleId()) + users.stream().sorted().map(RoleWorkspaceService::part).collect(Collectors.joining()));
     }
 
-    /** 长度前缀身份编码，与前端一致，避免分隔符出现在资源编码时发生碰撞。 */
+    /**
+     * 长度前缀身份编码，与前端一致，避免分隔符出现在资源编码时发生碰撞。
+     */
     public static String key(String function, String type, String code) {
         return part(function) + part(type) + part(code);
     }
@@ -444,6 +467,7 @@ public class RoleWorkspaceService {
 
     /**
      * 对已规范编码的快照生成 SHA-256 修订号；算法不可用时明确失败。
+     *
      * @param value 已稳定排序及长度编码的快照
      * @return 十六进制修订号
      */
@@ -458,6 +482,7 @@ public class RoleWorkspaceService {
 
     /**
      * 事务提交后刷新权限缓存；失败向调用方传播，避免把缓存未更新报告为成功。
+     *
      * @param refresh 本次授权变更对应的缓存刷新操作
      */
     private static void afterCommit(Runnable refresh) {

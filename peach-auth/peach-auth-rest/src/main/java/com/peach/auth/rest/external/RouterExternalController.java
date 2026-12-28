@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 路由External控制器。
+ * 供可信业务服务查询路由定义，不承载后台维护动作。
  *
  * @Author Mr Shu
  * @Version 1.0.0

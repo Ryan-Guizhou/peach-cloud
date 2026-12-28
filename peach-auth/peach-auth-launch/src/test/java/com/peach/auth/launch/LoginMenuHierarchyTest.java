@@ -14,6 +14,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * 菜单分组仅补齐已授权叶子的目录祖先，不暴露其他叶子。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.io.Serializable;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 个人资料更新参数。
@@ -25,16 +26,16 @@ public class UserProfileUpdateDTO implements Serializable {
     private static final long serialVersionUID = -2319857262756514426L;
 
     @Schema(description = "用户名称")
-    @NotBlank(message = "User name must not be blank")
-    @Size(max = 50, message = "User name must not exceed 50 characters")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+    @Size(max = 50, message = ValidationMessageKey.FIELD_LENGTH)
     private String userName;
 
     @Schema(description = "手机号")
-    @Size(max = 20, message = "Mobile number must not exceed 20 characters")
+    @Size(max = 20, message = ValidationMessageKey.FIELD_LENGTH)
     private String mobilePhone;
 
     @Schema(description = "邮箱")
-    @Email(message = "Email format is invalid")
-    @Size(max = 100, message = "Email must not exceed 100 characters")
+    @Email(message = ValidationMessageKey.FIELD_PATTERN)
+    @Size(max = 100, message = ValidationMessageKey.FIELD_LENGTH)
     private String email;
 }

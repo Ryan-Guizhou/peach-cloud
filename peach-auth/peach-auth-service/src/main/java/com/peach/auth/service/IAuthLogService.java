@@ -6,7 +6,7 @@ import com.peach.auth.qo.AuthLogQO;
 import com.peach.auth.vo.AuthLogVO;
 
 /**
- * IAuth日志服务类。
+ * 认证日志的检索契约，只读已落库的登录与授权审计记录。
  *
  * @Author Mr Shu
  * @Version 1.0.0

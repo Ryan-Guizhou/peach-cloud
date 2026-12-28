@@ -46,6 +46,7 @@ public class AuthPartyServiceImpl implements IAuthPartyService {
 
     /**
      * 构造当前机构内未删除的授权查询，忽略请求机构覆盖。
+     *
      * @param authPartyQO 可选筛选条件
      * @return 限定机构的查询条件
      */

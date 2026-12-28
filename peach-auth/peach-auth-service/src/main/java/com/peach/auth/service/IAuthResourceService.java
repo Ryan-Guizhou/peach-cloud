@@ -6,7 +6,7 @@ import com.peach.auth.qo.AuthResourceQO;
 import com.peach.auth.vo.AuthResourceVO;
 
 /**
- * IAuth资源服务类。
+ * 认证资源（接口与按钮）的维护契约，供角色授权时引用。
  *
  * @Author Mr Shu
  * @Version 1.0.0

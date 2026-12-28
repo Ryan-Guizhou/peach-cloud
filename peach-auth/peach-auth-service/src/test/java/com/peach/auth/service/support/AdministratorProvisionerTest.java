@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * 守住新机构预制授权的完整写链和提交后缓存刷新边界。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 15:15

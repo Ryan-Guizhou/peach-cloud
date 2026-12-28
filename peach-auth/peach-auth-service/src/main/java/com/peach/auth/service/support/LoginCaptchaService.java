@@ -13,6 +13,7 @@ import java.util.Properties;
 
 /**
  * 仅为认证服务装配可切换的验证码，类型由登录策略决定。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/27 17:57
@@ -22,7 +23,9 @@ public class LoginCaptchaService implements CaptchaService {
 
     private final Map<String, CaptchaService> providers;
 
-    /** 按应用级配置创建两个实例，共用同一凭证缓存。 */
+    /**
+     * 按应用级配置创建两个实例，共用同一凭证缓存。
+     */
     public LoginCaptchaService(CaptchaProperties properties, CaptchaCacheService cache) {
         providers = Map.of(
                 "BLOCKPUZZLE", CaptchaServiceAutoconfigure.createService(properties, cache, "BLOCKPUZZLE"),

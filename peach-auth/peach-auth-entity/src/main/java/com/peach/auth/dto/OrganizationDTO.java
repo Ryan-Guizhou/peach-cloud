@@ -2,6 +2,7 @@ package com.peach.auth.dto;
 
 import java.io.Serial;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,7 +13,7 @@ import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 
 /**
- * 机构DTO。
+ * 机构维护入参，新增与更新按分组校验编码、名称和上级机构。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,21 +27,21 @@ public class OrganizationDTO implements Serializable {
     private static final long serialVersionUID = -8686817700851458692L;
 
     @Schema(description = "机构ID")
-    @NotBlank(message = "Organization id must not be blank", groups = {PeachGroup.UpdateGroup.class})
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED, groups = {PeachGroup.UpdateGroup.class})
     private String orgId;
 
     @Schema(description = "机构编码")
-    @NotBlank(message = "Organization code must not be blank", groups = {PeachGroup.InsertGroup.class})
-    @Size(max = 64, message = "Organization code must not exceed 64 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED, groups = {PeachGroup.InsertGroup.class})
+    @Size(max = 64, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String orgCode;
 
     @Schema(description = "机构名称")
-    @NotBlank(message = "Organization name must not be blank", groups = {PeachGroup.InsertGroup.class})
-    @Size(max = 128, message = "Organization name must not exceed 128 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED, groups = {PeachGroup.InsertGroup.class})
+    @Size(max = 128, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String orgName;
 
     @Schema(description = "状态")
-    @Size(max = 16, message = "Status must not exceed 16 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 16, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String status;
 
     @Schema(description = "排序")

@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * 用户头像History数据访问。
+ * 用户头像历史的数据读写，保留可回溯的头像更换记录。
  *
  * @Author Mr Shu
  * @Version 1.0.0

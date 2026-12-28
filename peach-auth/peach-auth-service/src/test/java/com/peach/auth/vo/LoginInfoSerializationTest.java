@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 未分配角色的用户登录后仍返回空权限集合，避免客户端把成功登录误报为失败。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 17:52

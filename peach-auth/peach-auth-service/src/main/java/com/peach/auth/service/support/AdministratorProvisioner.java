@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * 维护预制管理员的实际机构绑定和授权数据，不参与鉴权放行判断。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 16:00
@@ -19,6 +20,7 @@ public class AdministratorProvisioner {
 
     /**
      * 在创建机构的事务中建立预制管理员机构、角色及完整授权。
+     *
      * @param orgId 新机构 ID
      */
     public void provisionOrganization(String orgId) {

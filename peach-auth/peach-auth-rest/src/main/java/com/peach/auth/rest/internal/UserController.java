@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import jakarta.validation.Valid;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -53,7 +54,7 @@ public class UserController {
 
     @Operation(summary = "根据用户ID查询用户信息")
     @GetMapping("/selectById")
-    public Response selectById(@NotBlank(message = "User id must not be blank") String userId) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId) {
         UserVO userVO = userService.selectUserById(userId);
         return Response.success(userVO);
     }
@@ -71,7 +72,7 @@ public class UserController {
     @DeleteMapping("/delById")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除用户信息,用户ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "User id must not be blank") String userId) {
+    public Response delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId) {
         userService.delById(userId);
         return Response.success();
     }

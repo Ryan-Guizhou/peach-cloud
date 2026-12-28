@@ -45,7 +45,9 @@ public class NavigationCatalog {
         private List<RouterVO> routers;
     }
 
-    /** 功能集合来源于当前机构授权查询；定义变化后由新版本隔离旧请求。 */
+    /**
+     * 功能集合来源于当前机构授权查询；定义变化后由新版本隔离旧请求。
+     */
     @Cacheable(cacheNames = "peach-auth-navigation", key = "@navigationVersion.key(#p0)",
             condition = "!#root.target.inTransaction()")
     public Definitions load(Set<String> funcCodes) {
@@ -55,7 +57,9 @@ public class NavigationCatalog {
         return result;
     }
 
-    /** 写事务内直接查库，避免把未提交的定义放进共享缓存。 */
+    /**
+     * 写事务内直接查库，避免把未提交的定义放进共享缓存。
+     */
     public boolean inTransaction() {
         return TransactionSynchronizationManager.isActualTransactionActive();
     }

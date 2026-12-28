@@ -55,6 +55,7 @@ public class SpelParse {
 
     /**
      * 设置变量
+     *
      * @param key
      * @param value
      * @return
@@ -69,6 +70,7 @@ public class SpelParse {
 
     /**
      * 解析表达式
+     *
      * @param express
      * @return
      */
@@ -88,6 +90,7 @@ public class SpelParse {
 
     /**
      * 创建实例
+     *
      * @return
      */
     public static SpelParse create() {

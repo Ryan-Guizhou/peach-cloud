@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import com.github.pagehelper.PageInfo;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.dto.RoleDTO;
 import com.peach.auth.dto.RoleWorkspaceDTO;
 import com.peach.auth.qo.RoleQO;
@@ -47,13 +48,13 @@ public class RoleController {
 
     @GetMapping("/workspace")
     @Operation(summary = "查询角色功能和资源完整快照")
-    public Response workspace(@NotBlank(message = "Role id must not be blank") String roleId) {
+    public Response workspace(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String roleId) {
         return Response.success(workspace.get(roleId));
     }
 
     @GetMapping("/members")
     @Operation(summary = "查询角色成员和可选用户")
-    public Response members(@NotBlank(message = "Role id must not be blank") String roleId) {
+    public Response members(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String roleId) {
         return Response.success(workspace.members(roleId));
     }
 
@@ -96,7 +97,7 @@ public class RoleController {
 
     @GetMapping("/selectById")
     @Operation(summary = "根据角色ID查询角色")
-    public Response selectById(@NotBlank(message = "Role id must not be blank") String roleId) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String roleId) {
         RoleVO roleVO = roleService.selectById(roleId);
         return Response.success(roleVO);
     }
@@ -114,7 +115,7 @@ public class RoleController {
     @Operation(summary = "根据角色ID删除角色")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除角色信息,角色ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "Role id must not be blank") String roleId) {
+    public Response delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String roleId) {
         roleService.delById(roleId);
         return Response.success();
     }

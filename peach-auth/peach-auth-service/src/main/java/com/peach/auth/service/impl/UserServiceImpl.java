@@ -477,6 +477,7 @@ public class UserServiceImpl implements IUserService {
 
     /**
      * 验证目标用户属于当前机构，不以创建人或请求中的默认机构判断范围。
+     *
      * @param id 目标用户 ID
      * @return 当前机构内的用户
      */

@@ -28,7 +28,9 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class LoginInitConfigCache {
-    /** 只包含公开登录参数的可回源缓存。 */
+    /**
+     * 只包含公开登录参数的可回源缓存。
+     */
     public static final String CACHE = "peach-auth-login-config";
 
     private final SettingFeignClient settingFeignClient;

@@ -22,24 +22,28 @@ public @interface UserOperLog {
 
     /**
      * 模块编码
+     *
      * @return
      */
     UserLogEnum.Module moduleCode() default UserLogEnum.Module.DEFAULT;
 
     /**
      * 操作类型
+     *
      * @return
      */
     UserLogEnum.OptType optType() default UserLogEnum.OptType.DEFAULT;
 
     /**
      * 用户操作了什么内容
+     *
      * @return
      */
     String optContent() default StringUtil.EMPTY;
 
     /**
      * 操作级别 INSERT:INFO UPDATE:DEBUG DELETE:WARN
+     *
      * @return
      */
     UserLogEnum.LogLevel optLevel() default UserLogEnum.LogLevel.DEFAULT;

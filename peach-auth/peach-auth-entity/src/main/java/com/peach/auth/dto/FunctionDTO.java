@@ -1,5 +1,6 @@
 package com.peach.auth.dto;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -27,57 +28,57 @@ public class FunctionDTO implements Serializable {
     private static final long serialVersionUID = -3702934397198638628L;
 
     @Schema(description = "功能ID")
-    @NotBlank(message = "Function id must not be blank", groups = {PeachGroup.UpdateGroup.class})
-    @Size(max = 32, message = "Id must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED, groups = {PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcId;
 
     @Schema(description = "功能编码")
-    @Size(max = 32, message = "Function code must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcCode;
 
     @Schema(description = "父功能编码")
-    @Size(max = 32, message = "Parent function code must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String parentFuncCode;
 
     @Schema(description = "功能名称")
-    @NotBlank(message = "Function name must not be blank", groups = {PeachGroup.InsertGroup.class})
-    @Size(max = 32, message = "Function name must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED, groups = {PeachGroup.InsertGroup.class})
+    @Size(max = 32, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcName;
 
     @Schema(description = "功能描述")
-    @Size(max = 32, message = "Function description must not exceed 32 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 32, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcDesc;
 
     @Schema(description = "功能URL")
-    @Size(max = 128, message = "Function URL must not exceed 128 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 128, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcUrl;
 
     @Schema(description = "功能序列")
-    @Size(max = 100, message = "Function sequence must not exceed 100 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 100, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcSeq;
 
     @Schema(description = "功能类型")
-    @Size(max = 20, message = "Function type must not exceed 20 characters", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Size(max = 20, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcType;
 
     @Schema(description = "是否菜单")
-    @Min(value = 0, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
-    @Max(value = 1, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Min(value = 0, message = ValidationMessageKey.FLAG, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Max(value = 1, message = ValidationMessageKey.FLAG, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private Integer isMenu;
 
     @Schema(description = "是否授权访问")
-    @Min(value = 0, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
-    @Max(value = 1, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Min(value = 0, message = ValidationMessageKey.FLAG, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Max(value = 1, message = ValidationMessageKey.FLAG, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private Integer isAuthorize;
 
 
     @Schema(description = "是否禁用")
-    @Min(value = 0, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
-    @Max(value = 1, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Min(value = 0, message = ValidationMessageKey.FLAG, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Max(value = 1, message = ValidationMessageKey.FLAG, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private Integer isDisable;
 
     @Schema(description = "是否删除")
-    @Min(value = 0, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
-    @Max(value = 1, message = "validation.flag", groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Min(value = 0, message = ValidationMessageKey.FLAG, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
+    @Max(value = 1, message = ValidationMessageKey.FLAG, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private Integer isDelete;
 }

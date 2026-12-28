@@ -41,6 +41,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * 真实MySQL回归路由筛选与更新、角色授权与成员隔离、校准预览及AOP操作日志落库。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 21:00
@@ -49,6 +50,7 @@ import static org.mockito.Mockito.*;
 class AdminWorkspaceDatabaseTest {
     /**
      * 使用真实AOP代理触发两种结果，凭据样例不得进入记录。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/11/22 21:00

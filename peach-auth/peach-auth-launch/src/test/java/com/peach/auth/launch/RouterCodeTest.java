@@ -21,6 +21,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * 验证服务端路由发号与历史编码不可变。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/23 18:00

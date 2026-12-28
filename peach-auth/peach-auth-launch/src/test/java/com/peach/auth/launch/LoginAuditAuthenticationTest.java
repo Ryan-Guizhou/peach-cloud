@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.*;
 
 /**
  * 现有认证失败分支的审计原因回归；不改变密码校验契约。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 20:00

@@ -29,13 +29,17 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 public class UserProfileWriter {
 
-    /** 单个账号保留的历史头像数量上限。 */
+    /**
+     * 单个账号保留的历史头像数量上限。
+     */
     private static final int MAX_AVATAR_HISTORY = 10;
 
     private final UserDao userDao;
     private final UserAvatarHistoryDao userAvatarHistoryDao;
 
-    /** 仅写入允许用户自行修改的资料，联系方式由调用方加密。 */
+    /**
+     * 仅写入允许用户自行修改的资料，联系方式由调用方加密。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateBasic(String userId, String userName, String mobilePhone, String email) {
         if (userDao.updateProfileBasic(userId, userName, mobilePhone, email, DateUtil.nowTime(), userId) != 1) {
@@ -43,7 +47,9 @@ public class UserProfileWriter {
         }
     }
 
-    /** 确认提交后清理溢出头像，确认回滚后补偿新文件。提交结果未知时保留文件供核对。 */
+    /**
+     * 确认提交后清理溢出头像，确认回滚后补偿新文件。提交结果未知时保留文件供核对。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void appendAvatar(String userId, String fileId, Consumer<String> cleanup) {
         List<String> expired = new ArrayList<>();
@@ -85,7 +91,9 @@ public class UserProfileWriter {
         userAvatarHistoryDao.insert(history);
     }
 
-    /** 从当前用户的有效历史中选择头像并重排顺序。 */
+    /**
+     * 从当前用户的有效历史中选择头像并重排顺序。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void selectAvatar(String userId, String avatarHistoryId) {
         List<AvatarHistoryVO> history = userAvatarHistoryDao.selectActiveByUserId(userId);

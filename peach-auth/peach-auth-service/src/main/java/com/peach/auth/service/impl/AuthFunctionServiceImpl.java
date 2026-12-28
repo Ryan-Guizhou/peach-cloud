@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * 兼容旧授权入口，写入统一复用角色工作区。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/17 18:27
@@ -42,6 +43,7 @@ public class AuthFunctionServiceImpl implements IAuthFunctionService {
 
     /**
      * 构造当前机构内未删除的授权查询，忽略请求机构覆盖。
+     *
      * @param authFunctionQO 可选筛选条件
      * @return 限定机构的查询条件
      */

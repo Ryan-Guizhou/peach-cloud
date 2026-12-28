@@ -9,8 +9,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * 用户Org数据访问。
- * 用于维护用户与机构之间的绑定关系，以及登录时的当前机构上下文查询。
+ * 用户与机构绑定关系的数据读写，并提供登录时的当前机构上下文查询。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,6 +28,7 @@ public interface UserOrgDao extends PeachDao<UserOrgDO, UserOrgVO> {
 
     /**
      * 机构停用或删除前取得需撤销权限缓存的账号。
+     *
      * @param orgId 目标机构
      * @return 机构内有效绑定的账号
      */

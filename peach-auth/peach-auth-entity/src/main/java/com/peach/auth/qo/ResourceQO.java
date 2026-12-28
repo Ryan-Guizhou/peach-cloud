@@ -2,6 +2,7 @@ package com.peach.auth.qo;
 
 import java.io.Serial;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PageQuery;
 import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -38,6 +39,6 @@ public class ResourceQO extends PageQuery implements Serializable {
     private String resourceCode;
 
     @Schema(description = "资源编码或名称关键字")
-    @Size(max = 256, message = "validation.keyword.length")
+    @Size(max = 256, message = ValidationMessageKey.KEYWORD_LENGTH)
     private String keyword;
 }

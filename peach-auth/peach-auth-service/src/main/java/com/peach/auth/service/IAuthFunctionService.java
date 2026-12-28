@@ -6,7 +6,7 @@ import com.peach.auth.qo.AuthFunctionQO;
 import com.peach.auth.vo.AuthFunctionVO;
 
 /**
- * IAuth功能服务类。
+ * 认证功能点的维护契约，承载功能编码与授权标识的增删改查。
  *
  * @Author Mr Shu
  * @Version 1.0.0

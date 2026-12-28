@@ -18,6 +18,7 @@ import java.util.Map;
 
 /**
  * 采集可信身份与操作白名单，不执行请求对象SpEL，不保存完整请求、响应或异常消息。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 21:00
@@ -27,12 +28,16 @@ public final class TransferUtil {
     private TransferUtil() {
     }
 
-    /** 保留既有调用签名，委托白名单采集。 */
+    /**
+     * 保留既有调用签名，委托白名单采集。
+     */
     public static UserOperLogVO transferToOperLog(MethodInvocation invocation, UserOperLog annotation, long elapsed, Response response) {
         return transferToOperLog(invocation, annotation, elapsed, response, null);
     }
 
-    /** 在请求线程捕获上下文，异步写入线程不再读取线程本地身份。 */
+    /**
+     * 在请求线程捕获上下文，异步写入线程不再读取线程本地身份。
+     */
     public static UserOperLogVO transferToOperLog(MethodInvocation invocation, UserOperLog annotation, long elapsed, Object result, Throwable failure) {
         var actor = SecurityContextHolder.get();
         if (actor == null || actor.getOrgId() == null) {

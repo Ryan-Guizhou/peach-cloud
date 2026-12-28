@@ -54,6 +54,7 @@ public class LoginPermissionCacheRefresher {
 
     /**
      * 在机构生命周期写入前捕获成员，提交后清除停用机构的 API 缓存或恢复启用机构权限。
+     *
      * @param orgId 目标机构
      */
     public void refreshOrganizationAfterCommit(String orgId) {
@@ -167,7 +168,9 @@ public class LoginPermissionCacheRefresher {
         return codes == null ? Set.of() : new LinkedHashSet<>(codes);
     }
 
-    /** 停用、删除或更换密码时，在写入前捕获机构，提交后清理所有登录读模型。 */
+    /**
+     * 停用、删除或更换密码时，在写入前捕获机构，提交后清理所有登录读模型。
+     */
     public void clearAfterCommit(String userId, Runnable logout) {
         List<UserOrgVO> memberships = userOrgDao.selectByUserId(userId);
         PermissionRefreshSupport.afterCommit(() -> {
@@ -193,7 +196,9 @@ public class LoginPermissionCacheRefresher {
         redis.delete("peach:security:user:button-resources:" + userId);
     }
 
-    /** 管理端改名后只更新现有登录资料，不为离线用户组装残缺资料。 */
+    /**
+     * 管理端改名后只更新现有登录资料，不为离线用户组装残缺资料。
+     */
     public void renameAfterCommit(String userId, String userName) {
         PermissionRefreshSupport.afterCommit(() -> redis.putHashFieldIfPresent(
                 SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, SatokenConstant.USER_PROFILE_FIELD_USER_NAME, userName));

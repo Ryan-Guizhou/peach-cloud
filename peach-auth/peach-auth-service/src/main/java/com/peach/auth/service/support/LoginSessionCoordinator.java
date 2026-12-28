@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 同一账号的凭证交接与主动登出共用分布式锁，避免并发修改终端列表。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/27 17:57
@@ -25,12 +26,15 @@ import java.util.concurrent.TimeUnit;
 @Component
 @RequiredArgsConstructor
 public class LoginSessionCoordinator {
-    /** 不区分设备和机构的账号级会话锁。 */
+    /**
+     * 不区分设备和机构的账号级会话锁。
+     */
     private static final String LOCK_PREFIX = "peach:auth:login:";
     private final RedissonClient redisson;
 
     /**
      * 新凭证在初始化完成前不写入请求、Cookie 或响应，初始化失败时仅撤销新凭证。
+     *
      * @param info 已组装的登录身份及授权
      * @param initializePermissions 写入当前机构的权限快照
      * @return 已完成交接的登录结果
@@ -84,6 +88,7 @@ public class LoginSessionCoordinator {
 
     /**
      * 退出只操作发起请求的凭证，延迟到达的旧请求不可移除新终端。
+     *
      * @param userId 当前认证用户标识
      */
     public void logout(String userId) {

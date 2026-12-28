@@ -29,19 +29,25 @@ import java.util.HashMap;
 public class DashboardService {
     private final DashboardDao dao;
 
-    /** 仅记录本人在当前机构的一次业务页面浏览。 */
+    /**
+     * 仅记录本人在当前机构的一次业务页面浏览。
+     */
     public void visit() {
         UserContext actor = requireAccess("POST:/api/auth/dashboard/visit");
         dao.recordVisit(actor, DateUtil.nowTime());
     }
 
-    /** 查询当前机构成员和该机构内的浏览记录。 */
+    /**
+     * 查询当前机构成员和该机构内的浏览记录。
+     */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DashboardVO organization(int days) {
         return summarize(requireAccess("GET:/api/auth/dashboard/organization").getOrgId(), days);
     }
 
-    /** 只有独立授予全局接口资源的角色才能查询全系统。 */
+    /**
+     * 只有独立授予全局接口资源的角色才能查询全系统。
+     */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DashboardVO global(int days) {
         requireAccess("GET:/api/auth/dashboard/global");
@@ -63,7 +69,9 @@ public class DashboardService {
         return actor;
     }
 
-    /** 补齐自然日，区分采集前的未知值和采集后无访问的日期。 */
+    /**
+     * 补齐自然日，区分采集前的未知值和采集后无访问的日期。
+     */
     private DashboardVO summarize(String orgId, int days) {
         if (days != 7 && days != 30) {
             throw new BusinessException("Dashboard period must be 7 or 30 days");

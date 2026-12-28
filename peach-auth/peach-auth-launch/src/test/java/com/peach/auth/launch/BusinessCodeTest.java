@@ -30,6 +30,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * 四类业务编码生成、不可变性和菜单访问边界回归。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/23 22:00
@@ -62,7 +63,9 @@ class BusinessCodeTest {
         when(generator.next("ROLE")).thenReturn("RL0001");
     }
 
-    /** 模拟查询不触发 MyBatis 的分页清理，避免后续加锁查询被追加分页子句。 */
+    /**
+     * 模拟查询不触发 MyBatis 的分页清理，避免后续加锁查询被追加分页子句。
+     */
     @AfterEach
     void cleanup() throws Exception {
         PageMethod.clearPage();

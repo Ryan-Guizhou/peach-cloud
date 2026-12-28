@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import jakarta.validation.Valid;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.group.RouterGroup;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -69,7 +70,7 @@ public class RouterController {
     @Operation(summary = "根据ID删除路由信息")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
                  optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除路由信息,路由ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "Route id must not be blank") String routerId) {
+    public Response delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String routerId) {
         routerService.delById(routerId);
         return Response.success();
     }

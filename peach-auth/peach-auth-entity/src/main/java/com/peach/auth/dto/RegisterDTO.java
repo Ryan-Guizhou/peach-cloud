@@ -2,6 +2,7 @@ package com.peach.auth.dto;
 
 import java.io.Serial;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.group.LoginGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -11,7 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 
 /**
- * 登录DTO。
+ * 注册入参，校验账号、密码与确认密码后创建机构内的普通用户。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -25,19 +26,19 @@ public class RegisterDTO implements Serializable {
     private static final long serialVersionUID = -4598791669753033302L;
 
     @Schema(description = "用户名,可以是手机号、邮箱、账号")
-    @NotBlank(message = "Username must not be blank", groups = {LoginGroup.Register.class})
-    @Size(min = 5, max = 20, message = "Username length must be 5-20 characters")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED, groups = {LoginGroup.Register.class})
+    @Size(min = 5, max = 20, message = ValidationMessageKey.FIELD_LENGTH)
     private String username;
 
     @Schema(description = "密码")
-    @NotBlank(message = "Confirm password must not be blank",groups = {LoginGroup.Register.class})
-    @Size(min = 9, max = 20, message = "Password length must be 9-20 characters")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED,groups = {LoginGroup.Register.class})
+    @Size(min = 9, max = 20, message = ValidationMessageKey.FIELD_LENGTH)
     private String password;
 
 
     @Schema(description = "密码")
-    @NotBlank(message = "Confirm password must not be blank",groups = {LoginGroup.Register.class})
-    @Size(min = 9, max = 20, message = "Password length must be 9-20 characters")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED,groups = {LoginGroup.Register.class})
+    @Size(min = 9, max = 20, message = ValidationMessageKey.FIELD_LENGTH)
     private String confirmPassword;
 
 

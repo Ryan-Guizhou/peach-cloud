@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 角色External控制器。
+ * 供可信业务服务查询角色信息，不承载后台维护动作。
  *
  * @Author Mr Shu
  * @Version 1.0.0

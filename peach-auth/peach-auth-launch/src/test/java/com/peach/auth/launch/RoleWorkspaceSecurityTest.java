@@ -18,6 +18,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * 角色工作区的机构隔离、默认菜单和事务后缓存刷新回归。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 21:00
@@ -36,7 +37,9 @@ class RoleWorkspaceSecurityTest {
         role=new RoleVO();role.setRoleId("id");role.setRoleCode("ROLE");role.setOrgId("org");
     }
 
-    /** 释放当前线程上的登录身份及事务同步回调，避免污染后续用例。 */
+    /**
+     * 释放当前线程上的登录身份及事务同步回调，避免污染后续用例。
+     */
     @AfterEach
     void clear() {
         SecurityContextHolder.clear();

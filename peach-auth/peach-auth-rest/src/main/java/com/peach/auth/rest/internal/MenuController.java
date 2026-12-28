@@ -1,6 +1,7 @@
 package com.peach.auth.rest.internal;
 
 import jakarta.validation.Valid;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
 
 import lombok.RequiredArgsConstructor;
@@ -53,7 +54,7 @@ public class MenuController {
 
     @GetMapping("/selectById")
     @Operation(summary = "根据菜单ID查询菜单")
-    public Response selectById(@NotBlank(message = "Menu id must not be blank") String menuId) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String menuId) {
         MenuVO menuVO = menuService.selectById(menuId);
         return Response.success(menuVO);
     }
@@ -71,7 +72,7 @@ public class MenuController {
     @Operation(summary = "根据菜单ID删除菜单")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除菜单信息,菜单ID:['+#p0+']'")
-    public Response delById(@NotBlank(message = "Menu id must not be blank") String menuId) {
+    public Response delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String menuId) {
         menuService.delById(menuId);
         return Response.success();
     }

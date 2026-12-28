@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 验证实际打包的全部认证 Mapper 均能解析，防止失效类型引用阻断登录启动。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/21 18:00
