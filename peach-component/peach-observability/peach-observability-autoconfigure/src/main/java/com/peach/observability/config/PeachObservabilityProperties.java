@@ -14,10 +14,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "peach.observability")
 public class PeachObservabilityProperties {
 
-    /** 是否启用 Peach Cloud 可观测性自动配置。 */
+    /**
+     * 是否启用 Peach Cloud 可观测性自动配置。
+     */
     private boolean enabled = true;
 
-    /** 请求关联标识配置。 */
+    /**
+     * 请求关联标识配置。
+     */
     private final RequestId requestId = new RequestId();
 
     public boolean isEnabled() {
@@ -42,19 +46,29 @@ public class PeachObservabilityProperties {
      */
     public static class RequestId {
 
-        /** 是否启用 Servlet 请求 ID 过滤器。 */
+        /**
+         * 是否启用 Servlet 请求 ID 过滤器。
+         */
         private boolean enabled = true;
 
-        /** 请求头和响应头使用的名称。 */
+        /**
+         * 请求头和响应头使用的名称。
+         */
         private String headerName = "X-Request-Id";
 
-        /** 是否信任格式合法的上游请求 ID。业务服务通常开启，公网网关应关闭。 */
+        /**
+         * 是否信任格式合法的上游请求 ID。业务服务通常开启，公网网关应关闭。
+         */
         private boolean trustIncoming = true;
 
-        /** 请求 ID 最小长度。 */
+        /**
+         * 请求 ID 最小长度。
+         */
         private int minLength = 8;
 
-        /** 请求 ID 最大长度。 */
+        /**
+         * 请求 ID 最大长度。
+         */
         private int maxLength = 64;
 
         public boolean isEnabled() {

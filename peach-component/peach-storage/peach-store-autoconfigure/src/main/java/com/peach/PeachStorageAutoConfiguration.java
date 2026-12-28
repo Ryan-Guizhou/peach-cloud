@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Peach存储自动配置。
+ * 对象存储的自动装配。
  * 自动装配流程为：通过 Java SPI 加载所有 {@link StorageProviderFactory}，
  * 根据 {@code peach.storage.providers} 创建并注册 {@link StorageProvider}，
  * 再注入 {@link StorageTemplate} 和 {@link MultiZoneStorage} 默认实现。
@@ -131,6 +131,7 @@ public class PeachStorageAutoConfiguration {
      *
      * @param storageProviderFactories 所有已注册的存储提供者工厂列表
      *                                 由Spring容器自动注入所有实现 StorageProviderFactory 接口的Bean
+     *
      * @return 运行时存储提供者工厂实例，用于后续创建具体的存储提供者
      */
     @Bean
@@ -156,6 +157,7 @@ public class PeachStorageAutoConfiguration {
      *
      * @param runtimeStorageProviderFactory 运行时存储提供者工厂
      *                                      （由上面的 runtimeStorageProviderFactory() 方法创建）
+     *
      * @return 默认云存储管理器服务实例
      */
     @Bean

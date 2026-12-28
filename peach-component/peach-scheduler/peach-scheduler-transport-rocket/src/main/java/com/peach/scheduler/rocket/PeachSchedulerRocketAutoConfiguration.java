@@ -9,7 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 
 /**
- * Peach调度RocketMQ自动配置。
+ * 调度执行链路的消息传输装配，注册基于 RocketMQ 的命令与结果通道。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -20,6 +20,7 @@ public class PeachSchedulerRocketAutoConfiguration {
 
     /**
      * 创建实例。
+     *
      * @param outboxPublisher outbox Publisher。
      * @return 执行结果。
      */

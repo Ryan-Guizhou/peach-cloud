@@ -19,7 +19,6 @@ import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Properties;
 
 /**
  * RotatePuzzle验证码服务实现类。
@@ -32,7 +31,9 @@ import java.util.Properties;
 @Slf4j
 public class RotatePuzzleCaptchaServiceImpl extends AbstractCacheService {
 
-    /** 旋转验证保存目标角度的属性名。 */
+    /**
+     * 旋转验证保存目标角度的属性名。
+     */
     private static final String ANGLE_ATTRIBUTE = "angle";
 
 

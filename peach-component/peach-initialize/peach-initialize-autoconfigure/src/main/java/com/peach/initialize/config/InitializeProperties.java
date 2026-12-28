@@ -10,6 +10,7 @@ import java.util.Map;
 
 /**
  * 绑定启动期慢任务阈值及可选任务开关。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 10:54
@@ -25,6 +26,7 @@ public class InitializeProperties {
 
     /**
      * 只允许覆盖可选任务的启动开关。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/12/28 10:54

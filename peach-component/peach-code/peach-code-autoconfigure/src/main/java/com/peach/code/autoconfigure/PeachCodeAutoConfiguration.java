@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
- * Peach代码自动配置。
+ * 业务编码发号能力的自动装配。
  * 仅在引入 {@code JdbcTemplate}、启用 {@code peach.code} 且业务方没有自定义
  * {@link CodeGenerator} 时创建默认实现。发号必须使用 MySQL 事务管理器。
  *

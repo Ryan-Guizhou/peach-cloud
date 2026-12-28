@@ -18,7 +18,9 @@ public class ThreadSmtpConnectionProvider implements SmtpConnectionProvider{
 
     private final ThreadLocal<Holder> threadLocal = new ThreadLocal<Holder>();
 
-    /** 拼接连接标识的分隔符。 */
+    /**
+     * 拼接连接标识的分隔符。
+     */
     private static final String SEPARATOR_COLON = ":";
 
     @Override
@@ -115,6 +117,7 @@ public class ThreadSmtpConnectionProvider implements SmtpConnectionProvider{
 
     /**
      * 构建key，用于线程本地存储
+     *
      * @param context 邮件上下文
      * @return
      */

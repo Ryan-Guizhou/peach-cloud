@@ -31,6 +31,7 @@ public class CaptchaServiceAutoconfigure {
 
     /**
      * 按指定类型建立独立服务，复用当前应用的缓存与图片配置。
+     *
      * @param config 应用验证码属性
      * @param cacheService 当前应用的缓存服务
      * @param type 已注册的验证码类型

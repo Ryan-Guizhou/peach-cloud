@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 按阶段发现任务并保存当前应用上下文内的执行结果。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 10:55
@@ -32,7 +33,9 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class InitializeTaskExecutor {
 
-    /** 只接受已有生命周期，避免错误类型导致任务静默丢失。 */
+    /**
+     * 只接受已有生命周期，避免错误类型导致任务静默丢失。
+     */
     private static final Set<String> STAGES = Set.of(InitializeHandlerType.APP_INITIALIZING_BEAN,
             InitializeHandlerType.APP_POSTCNSTRUCT, InitializeHandlerType.APP_EVENT_LISTENER,
             InitializeHandlerType.APP_COMMAND_LINE_RUNNER);
@@ -50,6 +53,7 @@ public class InitializeTaskExecutor {
 
     /**
      * 返回当前上下文已登记的任务快照，后续状态变化不回写已返回的映射。
+     *
      * @return 按任务标识索引的只读结果
      */
     public Map<String, InitializeTaskResult> results() {
@@ -58,6 +62,7 @@ public class InitializeTaskExecutor {
 
     /**
      * 在当前阶段执行前校验任务，必要任务失败时仍输出阶段摘要。
+     *
      * @param context 当前上下文
      * @param stage 生命周期标识
      */
@@ -85,6 +90,7 @@ public class InitializeTaskExecutor {
 
     /**
      * 保留自定义类型方法的运行时判断，对标准后期处理器先按声明类型过滤。
+     *
      * @param context 当前上下文
      * @param stage 当前阶段
      * @return 通过校验的有序任务
@@ -117,6 +123,7 @@ public class InitializeTaskExecutor {
 
     /**
      * 按业务标识合并任务默认值与外部开关，禁止跳过必要任务。
+     *
      * @param bean 处理器注册名
      * @param stage 当前阶段
      * @param handler 处理器实例
@@ -143,6 +150,7 @@ public class InitializeTaskExecutor {
 
     /**
      * 只有未覆写阶段方法的标准基类可以在创建 Bean 前确定执行阶段。
+     *
      * @param type Spring 预测的处理器类型
      * @param stage 目标阶段
      * @return 是否可以跳过实例化
@@ -159,6 +167,7 @@ public class InitializeTaskExecutor {
 
     /**
      * 必要任务不能通过开关跳过，业务异常按任务策略传播。
+     *
      * @param context 当前上下文
      * @param task 已登记任务
      */
@@ -197,6 +206,7 @@ public class InitializeTaskExecutor {
 
     /**
      * 固定同一阶段的排序与失败策略，避免执行期间重复读取处理器元数据。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/12/28 10:55

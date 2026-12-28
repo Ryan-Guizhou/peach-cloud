@@ -16,12 +16,14 @@ public interface CaptchaService {
 
     /**
      * 配置初始化
+     *
      * @param config 配置
      */
     void init(Properties config);
 
     /**
      * 获取验证码
+     *
      * @param captchaVO 数据
      * @return 结果
      */
@@ -29,6 +31,7 @@ public interface CaptchaService {
 
     /**
      * 核对验证码(前端)
+     *
      * @param captchaVO 数据
      * @return 结果
      */
@@ -36,6 +39,7 @@ public interface CaptchaService {
 
     /**
      * 二次校验验证码(后端)
+     *
      * @param captchaVO 数据
      * @return 结果
      */

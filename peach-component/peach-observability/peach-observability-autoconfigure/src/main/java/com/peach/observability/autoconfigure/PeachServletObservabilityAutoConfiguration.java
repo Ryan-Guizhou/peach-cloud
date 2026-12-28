@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.core.Ordered;
 
 /**
- * PeachServletObservability自动配置。
+ * 仅在 Servlet 应用中装配请求标识过滤器，并保证早于认证与用户上下文过滤器执行。
  * 该配置只在 Servlet 应用中注册请求 ID 过滤器，并早于认证与用户上下文过滤器执行。
  * 响应式网关不加载 Servlet API，也不会创建该过滤器。
  *

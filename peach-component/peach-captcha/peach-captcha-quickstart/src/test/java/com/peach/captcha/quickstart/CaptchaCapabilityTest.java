@@ -28,7 +28,9 @@ class CaptchaCapabilityTest {
 
     private final CaptchaVerifyExample verifyExample;
 
-    /** 生成、校验和二次验证共用同一缓存，便于断言凭证只能消费一次。 */
+    /**
+     * 生成、校验和二次验证共用同一缓存，便于断言凭证只能消费一次。
+     */
     @Autowired
     CaptchaCapabilityTest(CaptchaGenerateExample generateExample,
             CaptchaCheckExample checkExample,

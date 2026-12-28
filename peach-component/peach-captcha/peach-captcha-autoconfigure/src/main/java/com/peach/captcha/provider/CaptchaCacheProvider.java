@@ -13,12 +13,14 @@ public interface CaptchaCacheProvider {
 
     /**
      * 缓存类型
+     *
      * @return
      */
     String type();
 
     /**
      * 创建缓存服务
+     *
      * @return
      */
     CaptchaCacheService createCaptchaCacheService();

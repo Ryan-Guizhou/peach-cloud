@@ -31,7 +31,9 @@ class InitializeCapabilityTest {
 
     private final InitializeStatus initializeStatus;
 
-    /** 使用应用启动后的预热处理器和状态记录核对执行次序。 */
+    /**
+     * 使用应用启动后的预热处理器和状态记录核对执行次序。
+     */
     @Autowired
     InitializeCapabilityTest(WarmupStatusExample warmupStatusExample,
             HandlerOrderExample handlerOrderExample,

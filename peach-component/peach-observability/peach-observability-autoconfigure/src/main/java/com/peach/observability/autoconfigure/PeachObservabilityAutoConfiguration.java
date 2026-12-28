@@ -11,7 +11,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 
 /**
- * PeachObservability自动配置。
+ * 可观测性通用能力的自动装配，注册请求标识与指标采集的默认组件。
  * 提供请求关联标识的生成和解析基础设施。指标、Trace 和 OTLP 导出由 starter 引入的
  * Spring Boot Actuator、Micrometer 和 OpenTelemetry 官方自动配置负责。
  *

@@ -20,7 +20,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class CaptchaGenerateExample {
 
-    /** 示例选择文字验证的类型编码。 */
+    /**
+     * 示例选择文字验证的类型编码。
+     */
     public static final String TEXT_TYPE = CaptchaEnum.CaptchaServiceType.TEXT.getCode();
 
     private final CaptchaService captchaService;

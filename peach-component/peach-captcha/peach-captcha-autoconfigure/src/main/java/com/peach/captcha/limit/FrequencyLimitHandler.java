@@ -14,6 +14,7 @@ public interface FrequencyLimitHandler {
 
     /**
      * 验证码获取频率限制
+     *
      * @param captchaVO
      * @return
      */
@@ -21,6 +22,7 @@ public interface FrequencyLimitHandler {
 
     /**
      * 验证码验证频率限制
+     *
      * @param captchaVO
      * @return
      */
@@ -28,6 +30,7 @@ public interface FrequencyLimitHandler {
 
     /**
      * 验证码验证频率限制
+     *
      * @param captchaVO
      * @return
      */

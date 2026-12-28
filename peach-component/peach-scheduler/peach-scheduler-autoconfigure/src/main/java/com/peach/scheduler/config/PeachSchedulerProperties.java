@@ -55,10 +55,14 @@ public class PeachSchedulerProperties {
      * @CreateTime 2025/12/29 17:42
      */
     public static class Executor {
-        /** 按 Handler 名配置的首次任务登记定义。 */
+        /**
+         * 按 Handler 名配置的首次任务登记定义。
+         */
         private final Map<String, JobRegistrationDefinition> jobs = new LinkedHashMap<>();
 
-        /** @return 首次登记定义映射；管理端配置优先于后续心跳 */
+        /**
+         * @return 首次登记定义映射；管理端配置优先于后续心跳
+         */
         public Map<String, JobRegistrationDefinition> getJobs() {
             return jobs;
         }

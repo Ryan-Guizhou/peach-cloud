@@ -13,7 +13,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class SimpleRetryPolicy implements RetryPolicy{
 
-    /** 重试退避时间上限（毫秒）。 */
+    /**
+     * 重试退避时间上限（毫秒）。
+     */
     private static final long MAX_RETRY_DELAY_MILLIS = 300_000L;
 
     private final int maxAttempts;

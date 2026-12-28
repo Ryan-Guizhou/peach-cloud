@@ -25,7 +25,9 @@ import java.util.UUID;
 @Service
 public class AttachmentEmailExample {
 
-    /** 示例邮件所附指南的二进制内容。 */
+    /**
+     * 示例邮件所附指南的二进制内容。
+     */
     private static final byte[] GUIDE_BYTES = "peach-email quickstart guide".getBytes(StandardCharsets.UTF_8);
 
     private final EmailSendService emailSendService;

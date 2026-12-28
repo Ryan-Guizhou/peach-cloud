@@ -30,10 +30,14 @@ public class CaptchaServiceFactory {
         throw new IllegalStateException("Utility class");
     }
 
-    /** 按缓存类型索引的验证码缓存提供者。 */
+    /**
+     * 按缓存类型索引的验证码缓存提供者。
+     */
     protected static final Map<String, CaptchaCacheProvider> PROVIDERS = new ConcurrentHashMap<>();
 
-    /** 按验证方式索引的服务提供者。 */
+    /**
+     * 按验证方式索引的服务提供者。
+     */
     protected static final Map<String, CaptchaServiceProvider> INSTANCES = new ConcurrentHashMap<>();
 
     static {
@@ -57,6 +61,7 @@ public class CaptchaServiceFactory {
 
     /**
      * 获取缓存服务
+     *
      * @param type 缓存类型
      * @return 缓存服务
      */
@@ -83,6 +88,10 @@ public class CaptchaServiceFactory {
 
     /**
      * 每个 Spring 应用上下文创建新的服务实例，并绑定同一上下文的缓存 Bean。
+     *
+     * @param config
+     * @param cacheService
+     * @return
      */
     public static CaptchaService getCaptchaService(Properties config, CaptchaCacheService cacheService) {
         Objects.requireNonNull(config, "config");

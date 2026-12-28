@@ -23,7 +23,9 @@ public class PathContent implements UploadContent {
 
     private final List<InputStream> openedStreams = new ArrayList<>();
 
-    /** 只保护生命周期状态和流注册，不在监视器内做文件 I/O。 */
+    /**
+     * 只保护生命周期状态和流注册，不在监视器内做文件 I/O。
+     */
     private final Object lifecycleLock = new Object();
 
     private boolean closed;

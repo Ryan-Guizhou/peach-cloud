@@ -28,14 +28,20 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Slf4j
 public class SimpleIdempotencyStore implements ClaimingIdempotencyStore {
 
-    /** 邮件幂等记录默认容量。 */
+    /**
+     * 邮件幂等记录默认容量。
+     */
     private static final int DEFAULT_MAX_ENTRIES = 10_000;
 
-    /** 邮件幂等状态默认保留时长。 */
+    /**
+     * 邮件幂等状态默认保留时长。
+     */
     private static final Duration DEFAULT_RETENTION = Duration.ofHours(24);
 
     private final Map<String, Entry> store = new ConcurrentHashMap<>();
-    /** 仅新键占用许可；原键过期重领复用已有许可，不会突破容量。 */
+    /**
+     * 仅新键占用许可；原键过期重领复用已有许可，不会突破容量。
+     */
     private final Semaphore capacity;
     private final Duration retention;
     private final Clock clock;

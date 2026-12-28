@@ -33,7 +33,9 @@ public class SendResult {
      */
     private final String error;
 
-    /** 失败结果所处的外部投递边界；老构造器的失败默认为未知。 */
+    /**
+     * 失败结果所处的外部投递边界；老构造器的失败默认为未知。
+     */
     private final EmailFailureKind failureKind;
 
     public SendResult(String provider, String messageId, long durationMillis, boolean success, String error) {

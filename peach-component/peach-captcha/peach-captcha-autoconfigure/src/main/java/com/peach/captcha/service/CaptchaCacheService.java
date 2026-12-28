@@ -11,6 +11,7 @@ public interface CaptchaCacheService {
 
     /**
      * 设置
+     *
      * @param key 键
      * @param value 值
      * @param expiresInSeconds 过期时间
@@ -19,6 +20,7 @@ public interface CaptchaCacheService {
 
     /**
      * 是否存在
+     *
      * @param key 键
      * @return 结果
      * */
@@ -26,12 +28,14 @@ public interface CaptchaCacheService {
 
     /**
      * 删除
+     *
      * @param key 键
      * */
     void delete(String key);
 
     /**
      * 查询
+     *
      * @param key 键
      * @return 结果
      * */
@@ -40,6 +44,7 @@ public interface CaptchaCacheService {
 
     /***
      * 增加
+     *
      * @param key 键
      * @param val 值
      * @return 结果

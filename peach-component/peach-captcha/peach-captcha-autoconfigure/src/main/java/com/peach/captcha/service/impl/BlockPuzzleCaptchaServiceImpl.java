@@ -2,8 +2,6 @@ package com.peach.captcha.service.impl;
 
 import com.peach.captcha.key.CaptchaRedisKey;
 import com.peach.common.key.KeyBuilder;
-
-
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.model.PointVO;
 import com.peach.captcha.util.AesUtil;
@@ -27,7 +25,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
 import java.util.Objects;
-import java.util.Properties;
 
 /**
  * BlockPuzzle验证码服务实现类。

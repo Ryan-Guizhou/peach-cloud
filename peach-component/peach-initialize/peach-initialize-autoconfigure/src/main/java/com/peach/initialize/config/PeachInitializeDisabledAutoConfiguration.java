@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Bean;
 
 /**
  * 禁用执行器时检查仍然依赖启动回调的组件，防止消费者静默停用。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 10:55
@@ -22,6 +23,7 @@ public class PeachInitializeDisabledAutoConfiguration {
 
     /**
      * 等 Bean 定义就绪后拒绝与必要任务冲突的关闭配置。
+     *
      * @param context 当前上下文
      * @param properties 初始化开关
      * @return 容器启动期检查

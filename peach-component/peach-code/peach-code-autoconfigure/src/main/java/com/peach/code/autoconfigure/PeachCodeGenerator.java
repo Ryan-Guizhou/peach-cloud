@@ -28,21 +28,33 @@ import java.time.format.DateTimeFormatter;
  */
 public class PeachCodeGenerator implements CodeGenerator {
 
-    /** 业务编码分段允许的字符范围。 */
+    /**
+     * 业务编码分段允许的字符范围。
+     */
     private static final Pattern SAFE_PART = Pattern.compile("[A-Za-z0-9][A-Za-z0-9-]{0,31}");
-    /** 编码时间段的格式。 */
+    /**
+     * 编码时间段的格式。
+     */
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
-    /** 读取当前编码规则的语句。 */
+    /**
+     * 读取当前编码规则的语句。
+     */
     private static final String RULE_SELECT_SQL = "SELECT CODE_PREFIX, MAX_CODE_WIDTH, CURRENT_VALUE, STATUS "
             + "FROM PEACH_CODE_RULE WHERE CODE_TYPE = ? FOR UPDATE";
-    /** 查询已分配流水号上界的语句。 */
+    /**
+     * 查询已分配流水号上界的语句。
+     */
     private static final String LEDGER_MAX_SQL = "SELECT MAX(SEQUENCE_VALUE) FROM PEACH_CODE_ISSUED "
             + "WHERE CODE_TYPE = ?";
-    /** 推进编码规则状态的语句。 */
+    /**
+     * 推进编码规则状态的语句。
+     */
     private static final String RULE_UPDATE_SQL = "UPDATE PEACH_CODE_RULE SET CURRENT_VALUE = ?, "
             + "MODIFY_TIME = ? "
             + "WHERE CODE_TYPE = ? AND STATUS = 'ENABLE' AND CURRENT_VALUE = ?";
-    /** 登记新分配编码的语句。 */
+    /**
+     * 登记新分配编码的语句。
+     */
     private static final String LEDGER_INSERT_SQL = "INSERT INTO PEACH_CODE_ISSUED "
             + "(CODE_TYPE,CODE_VALUE,SEQUENCE_VALUE,CREATED_TIME) "
             + "VALUES (?,?,?,?)";

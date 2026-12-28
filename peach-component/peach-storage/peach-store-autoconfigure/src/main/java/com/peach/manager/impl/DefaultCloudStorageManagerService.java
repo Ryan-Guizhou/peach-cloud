@@ -45,10 +45,14 @@ import java.util.stream.Stream;
 public class DefaultCloudStorageManagerService implements CloudStorageManagerService {
 
 
-    /** 空目录占位对象名称。 */
+    /**
+     * 空目录占位对象名称。
+     */
     public static final String DIRECTORY_PLACEHOLDER_FILE = ".peach-dir";
 
-    /** 删除目录时每批处理的对象数。 */
+    /**
+     * 删除目录时每批处理的对象数。
+     */
     private static final int DIRECTORY_DELETE_BATCH_SIZE = 1000;
 
     private final RuntimeStorageProviderFactory runtimeStorageProviderFactory;

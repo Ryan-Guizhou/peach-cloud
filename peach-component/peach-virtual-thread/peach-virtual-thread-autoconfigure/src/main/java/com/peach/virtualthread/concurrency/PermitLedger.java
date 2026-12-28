@@ -20,9 +20,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class PermitLedger {
 
-    /** 标记已持有准入许可的位掩码。 */
+    /**
+     * 标记已持有准入许可的位掩码。
+     */
     private static final int ADMISSION = 1;
-    /** 标记已持有执行许可的位掩码。 */
+    /**
+     * 标记已持有执行许可的位掩码。
+     */
     private static final int EXECUTION = 1 << 1;
 
     private final Semaphore admissionSemaphore;

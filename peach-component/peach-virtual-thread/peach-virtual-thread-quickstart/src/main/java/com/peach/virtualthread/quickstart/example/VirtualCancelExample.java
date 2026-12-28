@@ -20,7 +20,9 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class VirtualCancelExample {
 
-    /** 取消示例等待任务响应的秒数。 */
+    /**
+     * 取消示例等待任务响应的秒数。
+     */
     private static final long AWAIT_SECONDS = 3L;
 
     private final VirtualExecutorService databaseExecutor;

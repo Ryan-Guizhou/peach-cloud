@@ -25,10 +25,14 @@ import java.io.Writer;
 @Slf4j
 public final class FileCopyUtil {
 
-    /** Default buffer size / 默认缓冲区大小 */
+    /**
+     * Default buffer size / 默认缓冲区大小
+     */
     private static final int BUFFER_SIZE = 4096;
 
-    /** Utility class: prevent instantiation / 工具类禁止实例化 */
+    /**
+     * Utility class: prevent instantiation / 工具类禁止实例化
+     */
     private FileCopyUtil() {
         throw new IllegalStateException("Utility class");
     }

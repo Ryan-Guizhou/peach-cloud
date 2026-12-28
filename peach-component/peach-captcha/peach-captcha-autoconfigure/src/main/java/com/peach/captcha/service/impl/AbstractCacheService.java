@@ -34,10 +34,14 @@ import java.util.Objects;
 @Slf4j
 public abstract class AbstractCacheService implements CaptchaService {
 
-    /** 未指定字体时加载的字体资源。 */
+    /**
+     * 未指定字体时加载的字体资源。
+     */
     private static final String DEFAULT_FONT_FILE = "WenQuanZhengHei.ttf";
 
-    /** 进程内验证码缓存的类型标识。 */
+    /**
+     * 进程内验证码缓存的类型标识。
+     */
     private static final String MEMORY_CACHE_TYPE = "MEMORY";
 
     /**
@@ -47,7 +51,9 @@ public abstract class AbstractCacheService implements CaptchaService {
 
     private CaptchaCacheService cacheService;
 
-    /** 图片资源属于当前 CaptchaService 实例，不共享跨应用配置。 */
+    /**
+     * 图片资源属于当前 CaptchaService 实例，不共享跨应用配置。
+     */
     protected CaptchaImageUtil.ImageSet images;
 
     /**
@@ -225,6 +231,7 @@ public abstract class AbstractCacheService implements CaptchaService {
 
     /**
      * 获取缓存服务 / Get cache service
+     *
      * @param type 缓存类型 / Cache type
      * @return 缓存服务 / Cache service
      */
@@ -253,6 +260,7 @@ public abstract class AbstractCacheService implements CaptchaService {
 
     /**
      * 验证请求结果 / Verify request result
+     *
      * @param resp 响应结果 / Response result
      * @return true:验证成功 / True:Verification successful
      */
@@ -262,6 +270,7 @@ public abstract class AbstractCacheService implements CaptchaService {
 
     /**
      * 解密前端坐标aes加密 / Decrypt front-end coordinate aes encryption
+     *
      * @param point 滑块坐标json / Slide block coordinate json
      * @return 解密后的string / Decrypted string
      * @throws Exception 抛出异常 / Throw an exception
@@ -276,6 +285,7 @@ public abstract class AbstractCacheService implements CaptchaService {
 
     /**
      * 验证失败处理 / Verification failure handling
+     *
      * @param data 验证失败数据 / Verification failure data
      */
     protected void afterValidateFail(CaptchaVO data) {
@@ -290,6 +300,7 @@ public abstract class AbstractCacheService implements CaptchaService {
 
     /**
      * 设置验证码缓存 / Set verification code cache
+     *
      * @param captchaKey 验证码缓存key / Captcha cache key
      * @param captchaValue 验证码缓存value / Captcha cache value
      */
@@ -300,6 +311,7 @@ public abstract class AbstractCacheService implements CaptchaService {
 
     /**
      * 验证码缓存是否存在 / Captcha cache exists
+     *
      * @param captchaKey 验证码缓存key / Captcha cache key
      * @return true:存在 / True:Exist
      */
@@ -310,6 +322,7 @@ public abstract class AbstractCacheService implements CaptchaService {
 
     /**
      * 删除验证码缓存 / Delete verification code cache
+     *
      * @param captchaKey 验证码缓存key / Captcha cache key
      */
     protected void deleteCaptchKey(String captchaKey) {

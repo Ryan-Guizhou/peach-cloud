@@ -28,17 +28,29 @@ import java.nio.charset.StandardCharsets;
 @ConditionalOnProperty(prefix = "quickstart.store.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class StorageDemoRunner implements ApplicationRunner {
 
-    /** 读写往返测试的对象键。 */
+    /**
+     * 读写往返测试的对象键。
+     */
     static final String PUT_GET_KEY = "quickstart/demo/put-get.txt";
-    /** 元信息查询测试的对象键。 */
+    /**
+     * 元信息查询测试的对象键。
+     */
     static final String HEAD_KEY = "quickstart/demo/head.txt";
-    /** 删除测试独占的对象键。 */
+    /**
+     * 删除测试独占的对象键。
+     */
     static final String DELETE_KEY = "quickstart/demo/delete.txt";
-    /** 读写一致性断言使用的原始内容。 */
+    /**
+     * 读写一致性断言使用的原始内容。
+     */
     static final String PUT_GET_PAYLOAD = "peach-store-put-get";
-    /** 查询元信息前写入的内容。 */
+    /**
+     * 查询元信息前写入的内容。
+     */
     static final String HEAD_PAYLOAD = "peach-store-head";
-    /** 验证删除前写入的内容。 */
+    /**
+     * 验证删除前写入的内容。
+     */
     static final String DELETE_PAYLOAD = "peach-store-delete";
 
     private final UploadDownloadExample uploadDownloadExample;

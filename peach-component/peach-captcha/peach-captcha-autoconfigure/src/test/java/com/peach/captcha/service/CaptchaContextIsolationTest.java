@@ -64,7 +64,9 @@ class CaptchaContextIsolationTest {
         assertThat(cache.getAndDelete("first")).isNull();
     }
 
-    /** 在同一缓存上下文中生成两类真实挑战，确认资源及响应字段均可用。 */
+    /**
+     * 在同一缓存上下文中生成两类真实挑战，确认资源及响应字段均可用。
+     */
     @Test
     void loginChallengesUseTheirOwnImages() {
         var cache = new MemoryCaptchaCacheService(20);
@@ -89,7 +91,9 @@ class CaptchaContextIsolationTest {
         }
     }
 
-    /** 使用固定坐标的测试夹具验证点选回执仅可消费一次且不能混用滑块。 */
+    /**
+     * 使用固定坐标的测试夹具验证点选回执仅可消费一次且不能混用滑块。
+     */
     @Test
     void clickReceiptIsSingleUseAndTypeBound() throws Exception {
         var cache = new MemoryCaptchaCacheService(20);

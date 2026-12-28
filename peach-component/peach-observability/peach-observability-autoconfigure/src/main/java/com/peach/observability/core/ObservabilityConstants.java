@@ -10,13 +10,19 @@ package com.peach.observability.core;
  */
 public final class ObservabilityConstants {
 
-    /** 默认请求 ID 请求头。 */
+    /**
+     * 默认请求 ID 请求头。
+     */
     public static final String REQUEST_ID_HEADER = "X-Request-Id";
 
-    /** 请求 ID 在 MDC 中的键。 */
+    /**
+     * 请求 ID 在 MDC 中的键。
+     */
     public static final String REQUEST_ID_MDC_KEY = "requestId";
 
-    /** 请求 ID 在 Servlet 请求属性中的键。 */
+    /**
+     * 请求 ID 在 Servlet 请求属性中的键。
+     */
     public static final String REQUEST_ID_ATTRIBUTE = ObservabilityConstants.class.getName() + ".requestId";
 
     private ObservabilityConstants() {

@@ -27,7 +27,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 @RequiredArgsConstructor
 public class ExecutorOrchestrationExample {
 
-    /** 编排示例的执行时限（毫秒）。 */
+    /**
+     * 编排示例的执行时限（毫秒）。
+     */
     private static final long TIMEOUT_MS = 5_000L;
 
     private final PeachJobExecutor peachJobExecutor;

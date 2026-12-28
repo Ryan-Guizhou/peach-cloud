@@ -25,7 +25,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class MockEmailTransportConfiguration {
 
-    /** 示例选择的邮件提供者名称。 */
+    /**
+     * 示例选择的邮件提供者名称。
+     */
     public static final String PROVIDER_NAME = "mock";
 
     private final ProviderRouter providerRouter;

@@ -18,9 +18,14 @@ import java.util.Objects;
  */
 public class MemoryCaptchaCacheService implements CaptchaCacheService {
 
-    /** 本地验证码缓存的默认条目上限。 */
+    /**
+     * 本地验证码缓存的默认条目上限。
+     */
     private static final int DEFAULT_MAX_ENTRIES = 1000;
-    /** 单条验证码缓存值的长度上限。 */
+
+    /**
+     * 单条验证码缓存值的长度上限。
+     */
     private static final int MAX_VALUE_LENGTH = 65536;
 
     private final Map<String, Entry> entries = new ConcurrentHashMap<>();
@@ -35,7 +40,12 @@ public class MemoryCaptchaCacheService implements CaptchaCacheService {
         this(maxEntries, Clock.systemUTC());
     }
 
-    /** 允许注入固定时钟以验证过期行为。 */
+    /**
+     * 以指定容量和时钟构造内存缓存，容量越界或时钟缺失时立即拒绝。
+     *
+     * @param maxEntries 允许缓存的最大条目数
+     * @param clock 过期判定使用的时钟
+     */
     MemoryCaptchaCacheService(int maxEntries, Clock clock) {
         if (maxEntries < 1 || maxEntries > 1_000_000) {
             throw new IllegalArgumentException("Captcha memory maxEntries must be 1..1000000");
@@ -98,7 +108,9 @@ public class MemoryCaptchaCacheService implements CaptchaCacheService {
         return current == null ? null : current.value();
     }
 
-    /** 清理过期键，只有内部显式调用和写入超限时才触发扫描。 */
+    /**
+     * 清理过期键，只有内部显式调用和写入超限时才触发扫描。
+     */
     public synchronized void cleanExpired() {
         Instant now = clock.instant();
         entries.entrySet().removeIf(entry -> !entry.getValue().expiresAt().isAfter(now));

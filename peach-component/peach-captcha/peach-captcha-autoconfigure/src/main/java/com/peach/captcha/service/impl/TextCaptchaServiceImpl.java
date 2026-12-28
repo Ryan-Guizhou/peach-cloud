@@ -21,7 +21,6 @@ import java.awt.image.BufferedImage;
 import com.peach.common.util.PeachSecureRandom;
 
 import java.security.SecureRandom;
-import java.util.Properties;
 
 /**
  * Text验证码服务实现类。
@@ -34,10 +33,14 @@ import java.util.Properties;
 @Slf4j
 public class TextCaptchaServiceImpl extends AbstractCacheService {
 
-    /** 验证底图宽度（像素）。 */
+    /**
+     * 验证底图宽度（像素）。
+     */
     private static final int IMAGE_WIDTH = 160;
 
-    /** 验证底图高度（像素）。 */
+    /**
+     * 验证底图高度（像素）。
+     */
     private static final int IMAGE_HEIGHT = 60;
 
     /**
@@ -160,6 +163,7 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
 
     /**
      * Generate image and answer / 生成图片和答案
+     *
      * @return Object[]{BufferedImage, String}
      */
     private Object[] generateImageAndAnswer() {
@@ -254,6 +258,7 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
 
     /**
      * Generate content (Math or Text) / 生成内容（算术或文字）
+     *
      * @return Object[]{displayText, answer}
      */
     private Object[] generateContent() {
@@ -297,6 +302,7 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
 
     /**
      * Draw interference lines / 绘制干扰线
+     *
      * @param g Graphics2D
      */
     private void drawInterference(Graphics2D g) {
@@ -312,6 +318,7 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
 
     /**
      * Draw noise pixels / 绘制噪点
+     *
      * @param image BufferedImage
      */
     private void drawNoise(BufferedImage image) {

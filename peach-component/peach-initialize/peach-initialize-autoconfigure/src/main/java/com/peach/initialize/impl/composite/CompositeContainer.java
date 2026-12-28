@@ -41,6 +41,7 @@ public class CompositeContainer<T>{
 
     /**
      * 执行初始化方法
+     *
      * @param type 组件类型
      * @param param 参数
      */
@@ -52,6 +53,7 @@ public class CompositeContainer<T>{
 
     /**
      * 构建组件树的辅助方法。
+     *
      * @param groupedByTier 按层级组织的组件映射。
      * @param currentTier 当前处理的层级。
      */
@@ -80,6 +82,7 @@ public class CompositeContainer<T>{
 
     /**
      * 根据提供的组件集合构建组件树，并返回根节点。
+     *
      * @param components 组件集合。
      * @return 根节点。
      */

@@ -32,7 +32,9 @@ import java.util.concurrent.TimeUnit;
 public final class VirtualExecutorRegistry implements DisposableBean {
 
     private static final Logger log = LoggerFactory.getLogger(VirtualExecutorRegistry.class);
-    /** 执行器关闭时默认等待时长。 */
+    /**
+     * 执行器关闭时默认等待时长。
+     */
     private static final Duration DEFAULT_SHUTDOWN_AWAIT = Duration.ofSeconds(30);
 
     private final Map<String, VirtualExecutorService> executors;

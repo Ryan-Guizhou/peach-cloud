@@ -21,10 +21,14 @@ import java.util.regex.Pattern;
  */
 public class InMemoryCodeGenerator implements CodeGenerator {
 
-    /** 编码分段的合法字符范围。 */
+    /**
+     * 编码分段的合法字符范围。
+     */
     private static final Pattern SAFE_PART = Pattern.compile("[A-Za-z0-9][A-Za-z0-9-]{0,31}");
 
-    /** 流水号默认补齐位数。 */
+    /**
+     * 流水号默认补齐位数。
+     */
     private static final int DEFAULT_WIDTH = 5;
 
     private final Map<String, AtomicLong> sequences = new ConcurrentHashMap<>();

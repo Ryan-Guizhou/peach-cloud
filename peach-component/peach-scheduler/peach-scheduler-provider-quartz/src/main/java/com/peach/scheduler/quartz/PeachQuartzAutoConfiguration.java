@@ -11,7 +11,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 
 /**
- * PeachQuartz自动配置。
+ * 基于 Quartz 的调度引擎装配，把平台调度定义映射到 Quartz 的触发器与任务。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -23,6 +23,7 @@ public class PeachQuartzAutoConfiguration {
 
     /**
      * 注册相关能力。
+     *
      * @param scheduler scheduler。
      * @param triggerHandler trigger Handler。
      * @return 执行结果。
@@ -35,6 +36,7 @@ public class PeachQuartzAutoConfiguration {
 
     /**
      * 创建实例。
+     *
      * @param scheduler scheduler。
      * @param properties properties。
      * @return 执行结果。

@@ -248,6 +248,7 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
 
     /**
      * Generate captcha image and related data / 生成验证码图片及相关数据
+     *
      * @param backgroundImage Background image / 底图
      * @return CaptchaVO
      */

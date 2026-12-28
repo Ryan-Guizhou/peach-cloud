@@ -26,7 +26,9 @@ import java.util.List;
  */
 public final class ExecutableSqlRenderer {
 
-    /** 日志中渲染日期时间参数的格式。 */
+    /**
+     * 日志中渲染日期时间参数的格式。
+     */
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private ExecutableSqlRenderer() {

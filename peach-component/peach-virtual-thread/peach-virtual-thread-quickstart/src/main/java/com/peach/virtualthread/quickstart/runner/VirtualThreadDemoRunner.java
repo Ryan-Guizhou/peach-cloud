@@ -24,7 +24,9 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "quickstart.virtual-thread.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class VirtualThreadDemoRunner implements ApplicationRunner {
 
-    /** 示例请求携带的业务内容。 */
+    /**
+     * 示例请求携带的业务内容。
+     */
     private static final String DEMO_PAYLOAD = "qs-virtual-thread";
 
     private final VirtualGroupSubmitExample submitExample;

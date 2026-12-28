@@ -13,7 +13,9 @@ import java.util.Objects;
  */
 public final class StorageValidationSupport {
 
-    /** 配置未指定存储类型时的诊断标签。 */
+    /**
+     * 配置未指定存储类型时的诊断标签。
+     */
     private static final String UNKNOWN_PROVIDER_LABEL = "unknown";
 
 
@@ -69,6 +71,7 @@ public final class StorageValidationSupport {
 
     /**
      * 在运行时检查某个 SDK 的核心类是否存在，如果不存在，就抛出一个带依赖提示的异常。
+     *
      * @param fqcn 全限定名
      * @param mavenCoordinate maven坐标
      * @param friendlyName
@@ -84,6 +87,7 @@ public final class StorageValidationSupport {
 
     /**
      * 检验某个字段是否必须有值, 没有 则抛出异常
+     *
      * @param name
      * @param value
      * @param fieldName
@@ -98,6 +102,7 @@ public final class StorageValidationSupport {
 
     /**
      * 判断某个属性是否有值
+     *
      * @param value
      * @return
      */

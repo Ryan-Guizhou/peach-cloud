@@ -32,13 +32,19 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 public final class CaptchaImageUtil {
 
-    /** 默认加载的验证图片数量。 */
+    /**
+     * 默认加载的验证图片数量。
+     */
     private static final Integer DEFAULT_IMAGE_COUNT = 6;
 
-    /** 图片资源文件的后缀约定。 */
+    /**
+     * 图片资源文件的后缀约定。
+     */
     private static final String IMAGES_SUFFIX = ".png";
 
-    /** 图片资源路径分隔符。 */
+    /**
+     * 图片资源路径分隔符。
+     */
     private static final String PATH_SEPARATOR = "/";
 
     private CaptchaImageUtil() {
@@ -79,6 +85,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 初始化图片缓存 / Initialize image cache
+     *
      * @param captchaOriginalPathJigsaw 滑块底图和滑块路径 / Sliding block original and sliding block path
      * @param captchaOriginalPathClick 点选文字路径 / Click-to-select text path
      * @param captchaOriginalPathRotate 旋转底图和旋转块路径 / Rotate original and rotate block path
@@ -228,6 +235,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取resource图片资源文件 / Retrieve image resource files
+     *
      * @param path 图片资源路径 / Image resource path
      * @return Map<String,String> 图片资源文件映射 / Image resource file map
      */
@@ -278,6 +286,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取自定义图片资源文件 / Retrieve custom image resource files
+     *
      * @param customPath 自定义图片资源路径 / Custom image resource path
      * @return Map<String,String> 自定义图片资源文件映射 / Custom image resource file map
      */
@@ -315,6 +324,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 将图片对象转换为base64字符串 / Convert image object to base64 string
+     *
      * @param templateImage 图片对象 / Image object
      * @return String base64字符串 / Base64 string
      */
@@ -331,6 +341,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 将base64字符串转换为图片 / Convert base64 string to image
+     *
      * @param base64String base64字符串 / Base64 string
      * @return BufferedImage 图片对象 / Image object
      */
@@ -345,6 +356,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取图片点击验证码图片 / Get image click verification code image
+     *
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getPicClickImage() {
@@ -353,6 +365,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取滑动验证码图片 / Get sliding verification code image
+     *
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getSlidingImage() {
@@ -361,6 +374,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取滑动验证码图片 / Get sliding verification code image
+     *
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getSlidingBlockImage() {
@@ -369,6 +383,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取旋转验证码图片 / Get rotation verification code image
+     *
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getRotateImage() {
@@ -377,6 +392,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取旋转验证码图片 / Get rotation verification code image
+     *
      * @return BufferedImage 图片对象 / Image object
      */
     public static BufferedImage getRotateBlockImage() {
@@ -385,6 +401,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取图片对象 / Get image object
+     *
      * @param cacheKey 验证码缓存枚举 / Captcha cache enum
      * @param cacheMap 验证码缓存映射 / Captcha cache map
      * @return BufferedImage 图片对象 / Image object
@@ -401,6 +418,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取滑动验证码图片名称 / Get sliding verification code image name
+     *
      * @return String 图片名称 / Image name
      */
     public static String getSlidingBlockString() {
@@ -414,6 +432,7 @@ public final class CaptchaImageUtil {
 
     /**
      * 获取旋转验证码图片名称 / Get rotation verification code image name
+     *
      * @return String 图片名称 / Image name
      */
     public static String getRotateBlockString() {

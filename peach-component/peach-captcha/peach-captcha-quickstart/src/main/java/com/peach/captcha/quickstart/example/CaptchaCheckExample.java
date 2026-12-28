@@ -28,7 +28,9 @@ import java.security.GeneralSecurityException;
 @RequiredArgsConstructor
 public class CaptchaCheckExample {
 
-    /** 演示验证码校验失败的固定输入。 */
+    /**
+     * 演示验证码校验失败的固定输入。
+     */
     private static final String WRONG_ANSWER = "not-the-captcha";
 
     private final CaptchaService captchaService;

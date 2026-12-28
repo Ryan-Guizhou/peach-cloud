@@ -42,7 +42,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -327,6 +326,7 @@ public class CosStorageProvider implements StorageProvider {
 
     /**
      * 创建腾讯云 COS 客户端。
+     *
      * @param config
      * @return
      */
@@ -340,6 +340,7 @@ public class CosStorageProvider implements StorageProvider {
 
     /**
      * 构建普通上传请求的对象元数据。
+     *
      * @param request
      * @return
      * @throws Exception
@@ -358,6 +359,7 @@ public class CosStorageProvider implements StorageProvider {
 
     /**
      * 构建分片上传初始化请求的对象元数据。
+     *
      * @param request
      * @return
      */
@@ -369,6 +371,7 @@ public class CosStorageProvider implements StorageProvider {
 
     /**
      * 填充通用对象元数据。
+     *
      * @param metadata
      * @param contentType
      * @param userMetadata
@@ -386,6 +389,7 @@ public class CosStorageProvider implements StorageProvider {
 
     /**
      * 构建分片上传完成所需的 PartETag 列表，并按分片序号排序。
+     *
      * @param parts
      * @return
      */

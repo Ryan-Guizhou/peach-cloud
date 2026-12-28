@@ -20,7 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = "quickstart.virtual-thread.demo.enabled=false")
 class VirtualThreadCapabilityTest {
 
-    /** 测试校验传递结果的载荷。 */
+    /**
+     * 测试校验传递结果的载荷。
+     */
     private static final String PAYLOAD = "it-virtual-thread";
 
     private final VirtualGroupSubmitExample submitExample;
@@ -29,7 +31,9 @@ class VirtualThreadCapabilityTest {
 
     private final VirtualRejectExample rejectExample;
 
-    /** 分别验证执行组接收、取消及容量耗尽后的拒绝行为。 */
+    /**
+     * 分别验证执行组接收、取消及容量耗尽后的拒绝行为。
+     */
     @Autowired
     VirtualThreadCapabilityTest(VirtualGroupSubmitExample submitExample,
             VirtualCancelExample cancelExample,

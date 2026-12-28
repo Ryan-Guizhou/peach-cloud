@@ -39,6 +39,7 @@ public final class RandomUtils {
 
     /**
      * 获取一个随机数 / Get a random number
+     *
      * @param startNum 开始数字 / Start number
      * @param endNum 结束数字 / End number
      * @return  int 随机数 / Random number
@@ -52,6 +53,7 @@ public final class RandomUtils {
 
     /**
      * 获取一个随机数 / Get a random number
+     *
      * @param num 随机数范围 / Random number range
      * @return  int 随机数 / Random number
      */
@@ -65,6 +67,7 @@ public final class RandomUtils {
 
     /**
      * 获取一个随机字符串(a-zA-z0-9) / Get a random string
+     *
      * @param length 字符串长度 / String length
      * @return  String 随机字符串 / Random string
      */
@@ -79,6 +82,7 @@ public final class RandomUtils {
 
     /**
      * 获取一个随机汉字 / Get a random Chinese character
+     *
      * @return  String 随机汉字 / Random Chinese character
      */
     public static String getRandomHan() {
@@ -107,6 +111,7 @@ public final class RandomUtils {
 
     /**
      * 获取一个随机汉字 / Get a random Chinese character
+     *
      * @param character 字符串 / String
      * @return  String 随机汉字 / Random Chinese character
      */

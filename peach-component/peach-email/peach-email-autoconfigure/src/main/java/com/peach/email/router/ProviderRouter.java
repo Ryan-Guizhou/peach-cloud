@@ -63,12 +63,16 @@ public class ProviderRouter {
         contexts.put(name, context);
     }
 
-    /** 设置提供商上下文（主机、端口、账号） */
+    /**
+     * 设置提供商上下文（主机、端口、账号）
+     */
     public void setContext(String name, EmailContext context) {
         contexts.put(name, context);
     }
 
-    /** 设置提供商优先级（越小越优先） */
+    /**
+     * 设置提供商优先级（越小越优先）
+     */
     public void setPriority(String name, int priority) {
         priorities.put(name, priority);
     }
@@ -81,7 +85,9 @@ public class ProviderRouter {
 
     public EmailContext getContext(String name) { return contexts.get(name); }
 
-    /** 按名称发送 */
+    /**
+     * 按名称发送
+     */
     public SendResult send(String name, EmailMessage message) {
         EmailTransport t = transports.get(name);
         EmailContext c = contexts.get(name);

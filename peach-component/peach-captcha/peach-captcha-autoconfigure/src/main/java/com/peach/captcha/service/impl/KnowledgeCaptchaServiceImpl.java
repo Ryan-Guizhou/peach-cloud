@@ -34,13 +34,19 @@ import java.util.Map;
 @Slf4j
 public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
 
-    /** 拼图底图宽度（像素）。 */
+    /**
+     * 拼图底图宽度（像素）。
+     */
     private static final int IMAGE_WIDTH = 200;
 
-    /** 拼图底图高度（像素）。 */
+    /**
+     * 拼图底图高度（像素）。
+     */
     private static final int IMAGE_HEIGHT = 60;
 
-    /** 生成题库题目与随机位置的密码学安全随机源。 */
+    /**
+     * 生成题库题目与随机位置的密码学安全随机源。
+     */
     private static final SecureRandom RANDOM = PeachSecureRandom.get();
     // 简单的内置题库
     private static Map<String, String> QUESTION_BANK = new HashMap<>();

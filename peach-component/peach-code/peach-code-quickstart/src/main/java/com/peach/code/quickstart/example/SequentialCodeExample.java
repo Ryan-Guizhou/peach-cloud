@@ -17,7 +17,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class SequentialCodeExample {
 
-    /** 示例申请流水号时使用的业务类型。 */
+    /**
+     * 示例申请流水号时使用的业务类型。
+     */
     public static final String CODE_TYPE = "MENU";
 
     private final CodeGenerator codeGenerator;

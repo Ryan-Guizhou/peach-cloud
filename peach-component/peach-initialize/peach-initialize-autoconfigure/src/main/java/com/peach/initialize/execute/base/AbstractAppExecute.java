@@ -26,13 +26,16 @@ public abstract class AbstractAppExecute {
         this.executor = executor;
     }
 
-    /** 通过同一执行器记录当前阶段的任务结果。 */
+    /**
+     * 通过同一执行器记录当前阶段的任务结果。
+     */
     protected void executeInit() {
         executor.execute(context, type());
     }
 
     /**
      * 确定本次回调负责的初始化阶段。
+     *
      * @return 与处理器匹配的阶段标识
      */
     public abstract String type();

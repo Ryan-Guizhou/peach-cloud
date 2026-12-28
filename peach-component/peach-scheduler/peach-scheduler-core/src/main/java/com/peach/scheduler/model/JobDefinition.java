@@ -46,7 +46,9 @@ public class JobDefinition {
         }
     }
 
-    /** 校验任务定义中的必填文本，异常只指出字段名。 */
+    /**
+     * 校验任务定义中的必填文本，异常只指出字段名。
+     */
     private static void requireText(String value, String field) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(field + " is required");

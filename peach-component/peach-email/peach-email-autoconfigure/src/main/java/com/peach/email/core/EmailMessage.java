@@ -284,7 +284,9 @@ public class EmailMessage {
             this.idempotencyKey = v;
             return this;
         }
-        /** 生成不可变的邮件对象 */
+        /**
+         * 生成不可变的邮件对象
+         */
         public EmailMessage build() {
             return new EmailMessage(this);
         }

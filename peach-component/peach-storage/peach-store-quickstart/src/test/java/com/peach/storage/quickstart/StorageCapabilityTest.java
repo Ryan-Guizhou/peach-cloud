@@ -28,17 +28,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = "quickstart.store.demo.enabled=false")
 class StorageCapabilityTest {
 
-    /** 读写往返测试的对象键。 */
+    /**
+     * 读写往返测试的对象键。
+     */
     private static final String PUT_GET_KEY = "quickstart/it/put-get.txt";
-    /** 元信息查询测试的对象键。 */
+    /**
+     * 元信息查询测试的对象键。
+     */
     private static final String HEAD_KEY = "quickstart/it/head.txt";
-    /** 删除测试独占的对象键。 */
+    /**
+     * 删除测试独占的对象键。
+     */
     private static final String DELETE_KEY = "quickstart/it/delete.txt";
-    /** 读写一致性断言使用的原始内容。 */
+    /**
+     * 读写一致性断言使用的原始内容。
+     */
     private static final String PUT_GET_PAYLOAD = "it-store-put-get";
-    /** 查询元信息前写入的内容。 */
+    /**
+     * 查询元信息前写入的内容。
+     */
     private static final String HEAD_PAYLOAD = "it-store-head";
-    /** 验证删除前写入的内容。 */
+    /**
+     * 验证删除前写入的内容。
+     */
     private static final String DELETE_PAYLOAD = "it-store-delete";
 
     @TempDir
@@ -67,7 +79,9 @@ class StorageCapabilityTest {
 
     private final DeleteObjectExample deleteObjectExample;
 
-    /** 上传、查询元数据和删除共享存储模板，以验证同一对象的完整生命周期。 */
+    /**
+     * 上传、查询元数据和删除共享存储模板，以验证同一对象的完整生命周期。
+     */
     @Autowired
     StorageCapabilityTest(StorageTemplate storageTemplate,
             UploadDownloadExample uploadDownloadExample,

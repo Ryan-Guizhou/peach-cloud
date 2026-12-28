@@ -21,7 +21,9 @@ import java.util.List;
 final class RedisCodeSequenceCoordinator implements CodeSequenceCoordinator {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RedisCodeSequenceCoordinator.class);
-    /** 原子分配编码的 Redis 脚本。 */
+    /**
+     * 原子分配编码的 Redis 脚本。
+     */
     private static final DefaultRedisScript<String> ALLOCATE = new DefaultRedisScript<>("""
             local value = redis.call('GET', KEYS[1])
             if not value or not string.match(value, '^%d+$') or #value > 18 then

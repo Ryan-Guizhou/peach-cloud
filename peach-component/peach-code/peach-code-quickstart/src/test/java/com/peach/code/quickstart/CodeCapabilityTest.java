@@ -29,7 +29,9 @@ class CodeCapabilityTest {
 
     private final InMemoryCodeGenerator codeGenerator;
 
-    /** 在同一生成器上对比连续取号和业务维度隔离。 */
+    /**
+     * 在同一生成器上对比连续取号和业务维度隔离。
+     */
     @Autowired
     CodeCapabilityTest(SequentialCodeExample sequentialCodeExample,
             IsolatedCodeExample isolatedCodeExample,

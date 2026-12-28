@@ -41,7 +41,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Testcontainers(disabledWithoutDocker = true)
 class MysqlCodeConcurrentIntegrationTest {
 
-    /** 验证数据库编码分配的 MySQL 容器。 */
+    /**
+     * 验证数据库编码分配的 MySQL 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>(DockerImageName.parse("mysql:8.4"))
@@ -51,7 +53,9 @@ class MysqlCodeConcurrentIntegrationTest {
             .withUsername("peach")
             .withPassword("peach-test");
 
-    /** 验证编码分配的独立 Redis 容器。 */
+    /**
+     * 验证编码分配的独立 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine"))

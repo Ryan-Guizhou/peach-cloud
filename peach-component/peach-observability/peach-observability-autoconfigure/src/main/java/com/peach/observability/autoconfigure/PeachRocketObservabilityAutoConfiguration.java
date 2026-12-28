@@ -13,7 +13,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 
 /**
- * PeachRocketMQObservability自动配置。
+ * 消息收发链路的可观测性装配，为生产与消费两端补充统一追踪上下文。
  * 仅当 RocketMQ 传播 SPI 和 Micrometer Tracing 同时存在时生效，不会让 RocketMQ 模块
  * 直接依赖 OpenTelemetry 或其他具体 Tracing 实现。
  *

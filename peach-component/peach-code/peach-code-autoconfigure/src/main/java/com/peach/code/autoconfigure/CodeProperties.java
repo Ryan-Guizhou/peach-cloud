@@ -15,14 +15,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "peach.code")
 public class CodeProperties {
 
-    /** 是否启用业务编码自动配置。 */
+    /**
+     * 是否启用业务编码发号能力。
+     */
     private boolean enabled = true;
 
-    /** 是否启用可选 Redis 水位同步。 */
+    /**
+     * 是否启用可选 Redis 水位同步。
+     */
 
     private boolean redisEnabled = true;
 
-    /** Redis 水位命名空间；与历史前缀发号键分离，不设置 TTL。 */
+    /**
+     * Redis 水位命名空间；与历史前缀发号键分离，不设置 TTL。
+     */
 
     private String redisKeyPrefix = "peach:code:sequence:v2:";
 
@@ -34,7 +40,9 @@ public class CodeProperties {
         this.enabled = enabled;
     }
 
-    /** @return Redis 水位同步开关。 */
+    /**
+     * @return Redis 水位同步开关。
+     */
 
     public boolean isRedisEnabled() {
         return redisEnabled;

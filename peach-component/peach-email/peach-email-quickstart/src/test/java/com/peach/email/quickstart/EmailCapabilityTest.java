@@ -33,7 +33,9 @@ class EmailCapabilityTest {
 
     private final MockEmailTransportConfiguration mockConfig;
 
-    /** 通过测试传输配置观察欢迎邮件、幂等发送和附件投递，避免外发。 */
+    /**
+     * 通过测试传输配置观察欢迎邮件、幂等发送和附件投递，避免外发。
+     */
     @Autowired
     EmailCapabilityTest(WelcomeEmailExample welcomeEmailExample,
             IdempotentSendExample idempotentSendExample,

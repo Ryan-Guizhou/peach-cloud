@@ -30,7 +30,7 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * 邮件自动配置。
+ * 邮件发送能力的自动装配，注册默认邮件客户端与模板渲染组件。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -95,6 +95,7 @@ public class EmailAutoConfiguration {
 
     /**
      * 指数退避重试策略：读取属性配置，默认最多3次，基准延迟200ms
+     *
      * @param props
      * @return
      */
@@ -141,7 +142,9 @@ public class EmailAutoConfiguration {
         return new TemplateManager(templateRenderer, resolvers);
     }
 
-    /** 注册内置提供商的默认主机端口与SSL */
+    /**
+     * 注册内置提供商的默认主机端口与SSL
+     */
     private void registerDefault(ProviderRouter router) {
         router.setContext("ali", new EmailContext(defaultHost("ali"), defaultPort("ali"), defaultSsl("ali"), null, null, new Properties()));
         router.setContext("163", new EmailContext(defaultHost("163"), defaultPort("163"), defaultSsl("163"), null, null, new Properties()));
@@ -149,7 +152,9 @@ public class EmailAutoConfiguration {
         router.setContext("gmail", new EmailContext(defaultHost("gmail"), defaultPort("gmail"), defaultSsl("gmail"), null, null, new Properties()));
     }
 
-    /** 默认主机名 */
+    /**
+     * 默认主机名
+     */
     private String defaultHost(String name) {
         if ("ali".equals(name)) {
             return "smtpdm.aliyun.com";
@@ -166,7 +171,9 @@ public class EmailAutoConfiguration {
         return "localhost";
     }
 
-    /** 默认端口（SSL 465），可按需改为 587/TLS */
+    /**
+     * 默认端口（SSL 465），可按需改为 587/TLS
+     */
     private int defaultPort(String name) {
         if ("gmail".equals(name)){
             return 465; // 可切换为587(TLS)
@@ -186,7 +193,9 @@ public class EmailAutoConfiguration {
     private boolean defaultSsl(String name) { return true; }
 
 
-    /** 基础校验：用户名域名匹配常见提供商规则 */
+    /**
+     * 基础校验：用户名域名匹配常见提供商规则
+     */
     private void validateCredentials(String name, EmailProperties.Provider p) {
         // 允许匿名作为占位
         if (p.getUsername() == null || p.getPassword() == null) {

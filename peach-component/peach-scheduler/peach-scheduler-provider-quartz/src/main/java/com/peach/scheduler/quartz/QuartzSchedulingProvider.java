@@ -47,7 +47,9 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
      */
     public static final String PROVIDER_ID = "quartz";
 
-    /** Quartz 适配器声明支持的调度能力。 */
+    /**
+     * Quartz 适配器声明支持的调度能力。
+     */
     private static final Set<SchedulerCapability> CAPABILITIES = Collections.unmodifiableSet(
             EnumSet.of(SchedulerCapability.DYNAMIC_SCHEDULE,
                     SchedulerCapability.PAUSE_RESUME,

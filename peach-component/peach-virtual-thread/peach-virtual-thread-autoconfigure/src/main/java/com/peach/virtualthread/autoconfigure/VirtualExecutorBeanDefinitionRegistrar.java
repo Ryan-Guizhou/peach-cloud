@@ -34,9 +34,13 @@ import java.util.regex.Pattern;
 public final class VirtualExecutorBeanDefinitionRegistrar
         implements ImportBeanDefinitionRegistrar, EnvironmentAware, BeanFactoryAware {
 
-    /** 执行组注册为 Bean 时的名称后缀。 */
+    /**
+     * 执行组注册为 Bean 时的名称后缀。
+     */
     public static final String BEAN_SUFFIX = "VirtualExecutor";
-    /** 执行组的名称标识。 */
+    /**
+     * 执行组的名称标识。
+     */
     private static final Pattern GROUP_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{0,63}");
 
     private Environment environment;

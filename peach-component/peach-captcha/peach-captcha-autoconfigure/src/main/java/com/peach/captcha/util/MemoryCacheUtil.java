@@ -21,7 +21,12 @@ public final class MemoryCacheUtil {
         throw new IllegalStateException("Utility class");
     }
 
-    /** 重建旧兼容实例；定时清理参数只保留签名，不启动后台任务。 */
+    /**
+     * 重建旧兼容实例；定时清理参数只保留签名，不启动后台任务。
+     *
+     * @param cacheMaxNumber
+     * @param second
+     */
     public static synchronized void init(int cacheMaxNumber, long second) {
         if (second < 0) {
             throw new IllegalArgumentException("Captcha cleaner interval must not be negative");

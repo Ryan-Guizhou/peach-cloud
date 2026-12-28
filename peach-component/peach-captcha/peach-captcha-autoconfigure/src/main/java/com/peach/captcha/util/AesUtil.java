@@ -22,13 +22,19 @@ import java.util.Base64;
  */
 public final class AesUtil {
 
-    /** 验证码加解密使用的算法标识。 */
+    /**
+     * 验证码加解密使用的算法标识。
+     */
     private static final String ALGORITHM = "AES/GCM/NoPadding";
 
-    /** GCM 初始化向量字节数。 */
+    /**
+     * GCM 初始化向量字节数。
+     */
     private static final int GCM_IV_LENGTH = 12;
 
-    /** GCM 认证标签长度。 */
+    /**
+     * GCM 认证标签长度。
+     */
     private static final int GCM_TAG_LENGTH = 128;
 
     private AesUtil() {
@@ -37,6 +43,7 @@ public final class AesUtil {
 
     /**
      * 获取随机key
+     *
      * @return
      */
     public static String getKey() {
@@ -46,6 +53,7 @@ public final class AesUtil {
 
     /**
      * 将byte[]转为各种进制的字符串
+     *
      * @param bytes byte[]
      * @param radix 可以转换进制的范围，从Character.MIN_RADIX到Character.MAX_RADIX，超出范围后变为10进制
      * @return 转换后的字符串
@@ -57,6 +65,7 @@ public final class AesUtil {
 
     /**
      * base 64 encode
+     *
      * @param bytes 待编码的byte[]
      * @return 编码后的base 64 code
      */
@@ -66,6 +75,7 @@ public final class AesUtil {
 
     /**
      * base 64 decode
+     *
      * @param base64Code 待解码的base 64 code
      * @return 解码后的byte[]
      */
@@ -77,6 +87,7 @@ public final class AesUtil {
 
     /**
      * AES加密
+     *
      * @param content 待加密的内容
      * @param encryptKey 加密密钥
      * @return 加密后的byte[]
@@ -99,6 +110,7 @@ public final class AesUtil {
 
     /**
      * AES加密为base 64 code
+     *
      * @param content 待加密的内容
      * @param encryptKey 加密密钥
      * @return 加密后的base 64 code
@@ -112,6 +124,7 @@ public final class AesUtil {
 
     /**
      * AES解密
+     *
      * @param encryptBytes 待解密的byte[]
      * @param decryptKey 解密密钥
      * @return 解密后的String
@@ -131,6 +144,7 @@ public final class AesUtil {
 
     /**
      * 将base 64 code AES解密
+     *
      * @param encryptStr 待解密的base 64 code
      * @param decryptKey 解密密钥
      * @return 解密后的string

@@ -114,6 +114,7 @@ public class DefaultFrequencyLimitHandler implements FrequencyLimitHandler {
     }
     /**
      * 获取客户端uid
+     *
      * @param captchaVO
      * @param type
      * @return
@@ -125,6 +126,7 @@ public class DefaultFrequencyLimitHandler implements FrequencyLimitHandler {
     }
     /**
      * 获取key对应的值，不存在则初始化
+     *
      * @param key
      * @param expireSeconds
      * @return
@@ -134,6 +136,7 @@ public class DefaultFrequencyLimitHandler implements FrequencyLimitHandler {
     }
     /**
      * 获取配置值，不存在则返回默认值
+     *
      * @param key
      * @param defaultValue
      * @return
@@ -143,6 +146,7 @@ public class DefaultFrequencyLimitHandler implements FrequencyLimitHandler {
     }
     /**
      * 校验参数是否合法
+     *
      * @param captchaVO
      * @return
      */

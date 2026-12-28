@@ -11,12 +11,14 @@ public interface RetryPolicy {
 
     /**
      * 获取最大尝试次数(含首次发送)
+     *
      * @return
      */
     int getMaxAttempts();
 
     /**
      * 按尝试次数计算延迟（毫秒）
+     *
      * @param attempt 尝试次数（从0开始）
      * @return 延迟毫秒数
      */

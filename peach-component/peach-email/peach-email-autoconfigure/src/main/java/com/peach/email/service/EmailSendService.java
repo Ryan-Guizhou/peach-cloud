@@ -36,12 +36,16 @@ public class EmailSendService {
 
     private final String defaultProvider;
 
-    /** 自动发送邮件允许的最大并发数。 */
+    /**
+     * 自动发送邮件允许的最大并发数。
+     */
     private static final int MAX_CONCURRENT_AUTO_SENDS = 256;
 
     private final Semaphore sendPermits = new Semaphore(MAX_CONCURRENT_AUTO_SENDS);
 
-    /** 本实例用于兼容旧 IdempotencyStore 的本地同键请求拦截；跨节点需 ClaimingIdempotencyStore。 */
+    /**
+     * 本实例用于兼容旧 IdempotencyStore 的本地同键请求拦截；跨节点需 ClaimingIdempotencyStore。
+     */
     private final ConcurrentMap<String, Object> inFlightKeys = new ConcurrentHashMap<>();
 
     /**

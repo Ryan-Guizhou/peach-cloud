@@ -28,7 +28,9 @@ class TemplateEmailCapabilityTest {
 
     private final MockEmailTransportConfiguration transport;
 
-    /** 从测试传输端读取渲染结果，核对模板管理与发送入口使用同一内容。 */
+    /**
+     * 从测试传输端读取渲染结果，核对模板管理与发送入口使用同一内容。
+     */
     @Autowired
     TemplateEmailCapabilityTest(TemplateManager templates,
             TemplateEmailExample example,

@@ -13,6 +13,7 @@ public interface IdempotencyStore {
 
     /**
      * 检查是否存在重复请求
+     *
      * @param key 幂等键
      * @return 是否存在重复请求
      */
@@ -20,6 +21,7 @@ public interface IdempotencyStore {
 
     /**
      * 保存幂等键
+     *
      * @param key 幂等键
      *
      * @param result 执行结果

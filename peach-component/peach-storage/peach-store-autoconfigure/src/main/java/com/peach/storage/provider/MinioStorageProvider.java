@@ -70,7 +70,9 @@ import java.util.concurrent.TimeUnit;
  */
 public class MinioStorageProvider implements StorageProvider {
 
-    /** 未知总长度的流上传分片大小。 */
+    /**
+     * 未知总长度的流上传分片大小。
+     */
     private static final long UNKNOWN_LENGTH_PART_SIZE = 10L * 1024L * 1024L;
 
     private final StorageProperties.StorageProvider config;

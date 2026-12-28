@@ -53,10 +53,14 @@ import java.util.Set;
  */
 public final class StorageProviderSupport {
 
-    /** SDK 退化递归操作的最大可物化键数量，超限显式失败并建议调用方分批处理。 */
+    /**
+     * SDK 退化递归操作的最大可物化键数量，超限显式失败并建议调用方分批处理。
+     */
     private static final int MAX_RECURSIVE_OBJECTS = 10000;
 
-    /** 列举对象时每页请求的条数。 */
+    /**
+     * 列举对象时每页请求的条数。
+     */
     private static final int LIST_PAGE_SIZE = 1000;
 
     private StorageProviderSupport() {

@@ -42,9 +42,13 @@ public final class CaptchaPropertiesConst {
      * 点选文字验证码的文字字体(宋体)
      */
     public static final String CAPTCHA_FONT_TYPE = "captcha.font.type";
-    /** 验证码字体样式配置键。 */
+    /**
+     * 验证码字体样式配置键。
+     */
     public static final String CAPTCHA_FONT_STYLE = "captcha.font.style";
-    /** 验证码字号配置键。 */
+    /**
+     * 验证码字号配置键。
+     */
     public static final String CAPTCHA_FONT_SIZE = "captcha.font.size";
 
     /**

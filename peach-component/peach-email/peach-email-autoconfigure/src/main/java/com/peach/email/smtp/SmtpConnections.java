@@ -15,7 +15,9 @@ public final class SmtpConnections {
         throw new IllegalStateException("Utility class");
     }
 
-    /** 邮件连接提供者标识。 */
+    /**
+     * 邮件连接提供者标识。
+     */
     private static final AtomicReference<SmtpConnectionProvider> PROVIDER =
             new AtomicReference<>(new SimpleSmtpConnectionProvider());
 

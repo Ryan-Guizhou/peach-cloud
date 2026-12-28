@@ -22,10 +22,14 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class VirtualRejectExample {
 
-    /** 演示背压拒绝的执行组。 */
+    /**
+     * 演示背压拒绝的执行组。
+     */
     public static final String GROUP = "burst";
 
-    /** 等待拒绝场景就绪的秒数。 */
+    /**
+     * 等待拒绝场景就绪的秒数。
+     */
     private static final long AWAIT_SECONDS = 3L;
 
     private final VirtualExecutorService burstExecutor;

@@ -54,9 +54,13 @@ public record Attachment(
      * @CreateTime 2026/3/20 16:58
      */
     public enum AttachmentType {
-        /** 内嵌资源（如邮件中的图片） */
+        /**
+         * 内嵌资源（如邮件中的图片）
+         */
         INLINE("inline", "内部嵌套"),
-        /** 普通附件 */
+        /**
+         * 普通附件
+         */
         ATTACHMENT("attachment", "附件");
 
         private final String type;

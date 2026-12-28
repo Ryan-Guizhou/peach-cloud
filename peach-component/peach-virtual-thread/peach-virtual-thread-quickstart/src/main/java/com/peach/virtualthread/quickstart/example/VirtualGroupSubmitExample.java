@@ -20,10 +20,14 @@ import java.util.concurrent.TimeoutException;
 @Service
 public class VirtualGroupSubmitExample {
 
-    /** 示例提交任务时选择的执行组。 */
+    /**
+     * 示例提交任务时选择的执行组。
+     */
     public static final String GROUP = "database";
 
-    /** 示例等待执行完成的秒数。 */
+    /**
+     * 示例等待执行完成的秒数。
+     */
     private static final long AWAIT_SECONDS = 3L;
 
     private final VirtualExecutorService databaseExecutor;

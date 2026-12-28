@@ -17,7 +17,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public class AppStartEventExecute extends AbstractAppExecute implements ApplicationListener<ApplicationStartedEvent> {
 
-    /** 每个应用上下文仅允许执行一次启动事件初始化，失败也不自动重放部分副作用。 */
+    /**
+     * 每个应用上下文仅允许执行一次启动事件初始化，失败也不自动重放部分副作用。
+     */
     private final AtomicBoolean invoked = new AtomicBoolean();
 
 

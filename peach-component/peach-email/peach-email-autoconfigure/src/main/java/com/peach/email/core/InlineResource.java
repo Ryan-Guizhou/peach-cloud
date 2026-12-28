@@ -1,7 +1,6 @@
 package com.peach.email.core;
 
 import java.util.Arrays;
-import java.util.Objects;
 
 /**
  * Inline 资源值对象。

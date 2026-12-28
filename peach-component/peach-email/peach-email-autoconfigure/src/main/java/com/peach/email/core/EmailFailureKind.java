@@ -9,12 +9,18 @@ package com.peach.email.core;
  */
 public enum EmailFailureKind {
 
-    /** 已明确尚未提交邮件，连接类临时故障允许重新尝试。 */
+    /**
+     * 已明确尚未提交邮件，连接类临时故障允许重新尝试。
+     */
     RETRYABLE_BEFORE_SEND,
 
-    /** 已明确尚未提交邮件，但参数或认证失败不应重试。 */
+    /**
+     * 已明确尚未提交邮件，但参数或认证失败不应重试。
+     */
     PERMANENT_BEFORE_SEND,
 
-    /** 已开始 SMTP 投递，异常无法证明服务器是否接收，必须停止自动重复发送。 */
+    /**
+     * 已开始 SMTP 投递，异常无法证明服务器是否接收，必须停止自动重复发送。
+     */
     DELIVERY_UNKNOWN
 }

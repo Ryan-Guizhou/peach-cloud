@@ -4,7 +4,6 @@ import com.peach.config.StorageProperties;
 import com.peach.enums.StorageType;
 import org.junit.jupiter.api.Test;
 
-
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**

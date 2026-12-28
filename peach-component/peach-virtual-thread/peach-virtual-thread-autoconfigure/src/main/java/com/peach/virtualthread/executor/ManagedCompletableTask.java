@@ -33,11 +33,6 @@ final class ManagedCompletableTask<T> implements Runnable, TaskOutcome {
     private final AtomicReference<Throwable> failure = new AtomicReference<>();
     private final ManagedCompletableFuture<T> future = new ManagedCompletableFuture<>();
 
-    /**
-     * 创建受管 CompletableFuture 任务。
-     *
-     * @param supplier 实际业务 Supplier
-     */
     ManagedCompletableTask(Supplier<T> supplier) {
         this.supplier = Objects.requireNonNull(supplier, "supplier");
     }

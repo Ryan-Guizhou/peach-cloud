@@ -44,9 +44,13 @@ public class SqlCostInterceptor implements Interceptor {
 
     private static final Logger log = LoggerFactory.getLogger("SQL_LOG");
 
-    /** SQL 日志默认截断长度。 */
+    /**
+     * SQL 日志默认截断长度。
+     */
     private static final int DEFAULT_MAX_SQL_LOG_LENGTH = 4000;
-    /** 防止单条 SQL 日志过大的硬上限。 */
+    /**
+     * 防止单条 SQL 日志过大的硬上限。
+     */
     private static final int HARD_MAX_SQL_LOG_LENGTH = 16384;
 
     private final PeachMybatisProperties properties;

@@ -24,7 +24,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class RedisCodeCoordinationIntegrationTest {
 
-    /** 集成测试独占的 Redis 实例。 */
+    /**
+     * 集成测试独占的 Redis 实例。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine"))

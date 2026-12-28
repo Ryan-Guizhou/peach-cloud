@@ -42,7 +42,9 @@ public class TemplateManager {
         resolvers.add(new DefaultTemplateResolver());
     }
 
-    /** 通过模板ID渲染 */
+    /**
+     * 通过模板ID渲染
+     */
     public String renderById(String templateId, Map<String,Object> data) {
         String path = resolve(templateId);
         if (path == null) {
@@ -52,7 +54,9 @@ public class TemplateManager {
         return renderer.render(path, data);
     }
 
-    /** 解析模板ID到路径 */
+    /**
+     * 解析模板ID到路径
+     */
     private String resolve(String templateId) {
         for (TemplateResolver r : resolvers) {
             String p = r.resolve(templateId);

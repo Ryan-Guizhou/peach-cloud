@@ -32,10 +32,14 @@ public class EmailProperties {
      */
     private Retry retry = new Retry();
 
-    /** 原子幂等存储容量与结果保留时间。 */
+    /**
+     * 原子幂等存储容量与结果保留时间。
+     */
     private Idempotency idempotency = new Idempotency();
 
-    /** 默认提供商名称，自动发送时优先尝试该提供商 */
+    /**
+     * 默认提供商名称，自动发送时优先尝试该提供商
+     */
     public String getDefaultProvider() {
         return defaultProvider;
     }

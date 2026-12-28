@@ -43,7 +43,9 @@ class SchedulerCapabilityTest {
 
     private final ExecutorOrchestrationExample executorExample;
 
-    /** 对照实际注册表和清理任务，分别验证领取门槛与执行器调用。 */
+    /**
+     * 对照实际注册表和清理任务，分别验证领取门槛与执行器调用。
+     */
     @Autowired
     SchedulerCapabilityTest(PeachJobExecutor peachJobExecutor,
             JobRegistry jobRegistry,

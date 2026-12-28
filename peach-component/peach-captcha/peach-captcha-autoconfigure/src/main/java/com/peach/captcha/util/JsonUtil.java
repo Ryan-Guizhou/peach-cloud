@@ -25,6 +25,7 @@ public final class JsonUtil {
     }
     /**
      * 解析json数组字符串为PointVO列表.
+     *
      * @param text json数组字符串
      * @param clazz 目标类型
      * @return PointVO列表
@@ -45,6 +46,7 @@ public final class JsonUtil {
 
     /**
      * 解析json字符串为PointVO.
+     *
      * @param text json字符串
      * @param clazz 目标类型
      * @return PointVO
