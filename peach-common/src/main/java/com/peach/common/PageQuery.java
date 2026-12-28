@@ -1,5 +1,6 @@
 package com.peach.common;
 
+import com.peach.common.constant.ValidationMessageKey;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -18,16 +19,16 @@ public abstract class PageQuery extends PeachEntity {
     private static final long serialVersionUID = 1L;
 
     @Override
-    @NotNull(message = "validation.page.number")
-    @Min(value = 1, message = "validation.page.number")
+    @NotNull(message = ValidationMessageKey.PAGE_NUMBER)
+    @Min(value = 1, message = ValidationMessageKey.PAGE_NUMBER)
     public Integer getPageNum() {
         return super.getPageNum();
     }
 
     @Override
-    @NotNull(message = "validation.page.size")
-    @Min(value = 1, message = "validation.page.size")
-    @Max(value = 100, message = "validation.page.size")
+    @NotNull(message = ValidationMessageKey.PAGE_SIZE)
+    @Min(value = 1, message = ValidationMessageKey.PAGE_SIZE)
+    @Max(value = 100, message = ValidationMessageKey.PAGE_SIZE)
     public Integer getPageSize() {
         return super.getPageSize();
     }
