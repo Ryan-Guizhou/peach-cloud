@@ -3,11 +3,13 @@ package com.peach.scheduled.vo;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
  * 调度 Handler 视图对象。
- * <p>该对象只用于接口响应和页面展示，不参与数据库持久化。</p>
+ * 该对象只用于接口响应和页面展示，不参与数据库持久化。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -15,7 +17,10 @@ import java.time.LocalDateTime;
  */
 @Data
 @Schema(description = "调度 Handler 视图对象")
-public class SchedulerHandlerVO {
+public class SchedulerHandlerVO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 7438214618001122320L;
 
     @Schema(description = "主键")
     private String id;

@@ -19,9 +19,7 @@ public class DemoExecutionLeaseClient implements ExecutionLeaseClient {
     private final AtomicBoolean allow = new AtomicBoolean(true);
     private final AtomicInteger claimAttempts = new AtomicInteger();
 
-    /**
-     * 按当前开关返回是否抢占成功；拒绝时执行器不得进入 Handler。
-     */
+    // 按当前开关返回是否抢占成功；拒绝时执行器不得进入 Handler。
     @Override
     public boolean claim(String executionId, String executorInstance) {
         int attempts = claimAttempts.incrementAndGet();

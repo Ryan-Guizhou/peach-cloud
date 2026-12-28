@@ -3,7 +3,8 @@
 <mapper namespace="com.peach.scheduler.dao.SchedulerStateLogDao">
     <insert id="insert">
         INSERT INTO PEACH_SCHEDULER_STATE_LOG (
-            AGGREGATE_TYPE, AGGREGATE_ID, FROM_STATE, EVENT, TO_STATE, OPERATOR_ID, REMARK, CREATED_TIME
+            AGGREGATE_TYPE, AGGREGATE_ID, FROM_STATE, EVENT,
+            TO_STATE, OPERATOR_ID, REMARK, CREATED_TIME
         ) VALUES (
             #{aggregateType,jdbcType=VARCHAR}, #{aggregateId,jdbcType=VARCHAR}, #{fromState,jdbcType=VARCHAR},
             #{event,jdbcType=VARCHAR}, #{toState,jdbcType=VARCHAR}, #{operatorId,jdbcType=VARCHAR},

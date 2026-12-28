@@ -8,6 +8,13 @@ import org.springframework.statemachine.config.StateMachineBuilder;
 import org.springframework.statemachine.support.DefaultStateMachineContext;
 
 
+/**
+ * 创建约束调度执行实例状态迁移的状态机。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/8/14 17:39
+ */
 public class ExecutionStateMachineFactory {
 
     /**

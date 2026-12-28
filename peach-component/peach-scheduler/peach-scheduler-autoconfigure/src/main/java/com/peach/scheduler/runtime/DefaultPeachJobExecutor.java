@@ -26,10 +26,10 @@ import org.slf4j.LoggerFactory;
 /**
  * Scheduler 默认任务执行编排器。
  *
- * <p>执行器先使用 {@link ExecutionLeaseClient} 抢占控制面下发的 execution 租约，成功后
+ * 执行器先使用 {@link ExecutionLeaseClient} 抢占控制面下发的 execution 租约，成功后
  * 将业务 Handler 提交到 {@code scheduler} 虚拟线程业务组执行，并把成功、失败、超时或中断
  * 结果通过 {@link ExecutionResultReporter} 回传。该类不负责 Quartz 触发、任务定义管理或
- * Handler 内部业务幂等。</p>
+ * Handler 内部业务幂等。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -37,6 +37,7 @@ import org.slf4j.LoggerFactory;
  */
 public class DefaultPeachJobExecutor implements PeachJobExecutor {
     private static final Logger log = LoggerFactory.getLogger(DefaultPeachJobExecutor.class);
+    /** 运行调度任务的执行组。 */
     private static final String SCHEDULER_EXECUTOR_GROUP = "scheduler";
 
     private final JobRegistry registry;
@@ -65,14 +66,9 @@ public class DefaultPeachJobExecutor implements PeachJobExecutor {
         this.virtualExecutorRegistry.get(SCHEDULER_EXECUTOR_GROUP);
     }
 
-    /**
-     * 执行控制面下发的单次任务命令。
-     *
-     * <p>该方法会同步等待 Handler 结果或超时，超时后会取消受管 Future。业务副作用是否能被
-     * 取消取决于 Handler 和底层 IO 对中断的响应能力。</p>
-     *
-     * @param command 任务执行命令
-     */
+    // 执行控制面下发的单次任务命令。
+    // 该方法会同步等待 Handler 结果或超时，超时后会取消受管 Future。业务副作用是否能被
+    // 取消取决于 Handler 和底层 IO 对中断的响应能力。
     @Override
     public void execute(JobExecutionCommand command) {
         validate(command);
@@ -149,6 +145,13 @@ public class DefaultPeachJobExecutor implements PeachJobExecutor {
                 command.executionId(), command.jobCode(), event.status(), instanceId);
     }
 
+    /**
+     * 在任务时限内等待执行完成。
+     *
+     * @param future 异步任务句柄
+     * @param commandTimeoutMs 命令超时毫秒数
+     * @return 任务执行结果
+     */
     private JobResult waitFor(Future<JobResult> future, long commandTimeoutMs)
             throws InterruptedException, ExecutionException, TimeoutException {
         long timeoutMs = commandTimeoutMs > 0 ? commandTimeoutMs : properties.getExecutor().getDefaultTimeoutMs();
@@ -158,6 +161,12 @@ public class DefaultPeachJobExecutor implements PeachJobExecutor {
         return future.get(timeoutMs, TimeUnit.MILLISECONDS);
     }
 
+    /**
+     * 校验调度执行请求。
+     *
+     * @param command 执行命令
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void validate(JobExecutionCommand command) {
         if (command == null || blank(command.executionId()) || blank(command.jobCode())
                 || blank(command.applicationName()) || blank(command.handlerName())) {
@@ -169,6 +178,11 @@ public class DefaultPeachJobExecutor implements PeachJobExecutor {
         }
     }
 
+    /**
+     * 确定当前执行器的实例标识。
+     *
+     * @return 执行器实例标识
+     */
     private String resolveInstanceId() {
         if (!blank(properties.getExecutor().getInstanceId())) {
             return properties.getExecutor().getInstanceId();

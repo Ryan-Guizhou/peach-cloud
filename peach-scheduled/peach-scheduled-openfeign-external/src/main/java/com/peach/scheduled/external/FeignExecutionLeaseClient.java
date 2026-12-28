@@ -23,15 +23,14 @@ public class FeignExecutionLeaseClient implements ExecutionLeaseClient {
         this.client = client;
     }
 
-    /**
-     * 接口实现。
-     */
     @Override
     public boolean claim(String executionId, String executorInstance) {
         ExecutionClaimDTO request = new ExecutionClaimDTO();
         request.setExecutorInstance(executorInstance);
         Response response = client.claim(executionId, request);
-        if (response == null || !response.isSuccess()) return false;
+        if (response == null || !response.isSuccess()) {
+            return false;
+        }
         Object data = response.getData();
         return Boolean.TRUE.equals(data) || "true".equalsIgnoreCase(String.valueOf(data));
     }

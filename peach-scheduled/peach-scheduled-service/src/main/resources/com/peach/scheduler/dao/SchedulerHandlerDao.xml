@@ -2,17 +2,20 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.scheduler.dao.SchedulerHandlerDao">
     <sql id="allColumnAlias">
-        ID as id, APPLICATION_NAME as applicationName, HANDLER_NAME as handlerName, DESCRIPTION as description,
-        STATUS as status, INSTANCE_ID as instanceId, LAST_HEARTBEAT_TIME as lastHeartbeatTime,
-        CREATED_TIME as createdTime, MODIFY_TIME as modifyTime
+        ID as id,                                         APPLICATION_NAME as applicationName,              HANDLER_NAME as handlerName,                      DESCRIPTION as description,
+        STATUS as status,                                 INSTANCE_ID as instanceId,                        LAST_HEARTBEAT_TIME as lastHeartbeatTime,         CREATED_TIME as createdTime,
+        MODIFY_TIME as modifyTime
     </sql>
 
     <insert id="upsert" parameterType="com.peach.scheduled.entity.SchedulerHandlerDO">
         INSERT INTO PEACH_SCHEDULER_HANDLER (
-            ID, APPLICATION_NAME, HANDLER_NAME, DESCRIPTION, STATUS, INSTANCE_ID, LAST_HEARTBEAT_TIME, CREATED_TIME, MODIFY_TIME
+            ID, APPLICATION_NAME, HANDLER_NAME, DESCRIPTION,
+            STATUS, INSTANCE_ID, LAST_HEARTBEAT_TIME, CREATED_TIME,
+            MODIFY_TIME
         ) VALUES (
             #{id,jdbcType=VARCHAR}, #{applicationName,jdbcType=VARCHAR}, #{handlerName,jdbcType=VARCHAR}, #{description,jdbcType=VARCHAR},
-            'ONLINE', #{instanceId,jdbcType=VARCHAR}, NOW(), NOW(), NOW()
+            'ONLINE', #{instanceId,jdbcType=VARCHAR}, NOW(), NOW(),
+            NOW()
         ) ON DUPLICATE KEY UPDATE
             DESCRIPTION = VALUES(DESCRIPTION),
             STATUS = 'ONLINE',

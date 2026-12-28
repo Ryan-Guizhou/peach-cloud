@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * 调度任务数据访问。
- * <p>基础 CRUD 继承 PeachDao，并发控制由 Redisson 分布式锁与乐观锁更新共同完成。</p>
+ * 基础 CRUD 继承 PeachDao，并发控制由 Redisson 分布式锁与乐观锁更新共同完成。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -29,9 +29,7 @@ public class DemoCleanupJob implements JobHandler {
     private final AtomicInteger executeCount = new AtomicInteger();
     private volatile String lastExecutionId;
 
-    /**
-     * 执行示例清理并记录次数，供 Claim 门闩与执行器编排断言。
-     */
+    // 执行示例清理并记录次数，供 Claim 门闩与执行器编排断言。
     @Override
     public JobResult execute(JobContext context) {
         lastExecutionId = context.executionId();

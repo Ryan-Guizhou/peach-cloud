@@ -24,9 +24,11 @@
         <result column="MODIFY_TIME" property="modifyTime" />
     </resultMap>
     <sql id="columns">
-        EXECUTION_ID, JOB_ID, JOB_CODE, OCCURRENCE_KEY, TRIGGER_TYPE, SCHEDULED_TIME, STATE, ATTEMPT,
-        EXECUTOR_INSTANCE, LEASE_UNTIL, NEXT_RETRY_TIME, START_TIME, FINISH_TIME, DURATION_MS, TRACE_ID,
-        ERROR_TYPE, ERROR_MESSAGE, VERSION, CREATED_TIME, MODIFY_TIME
+        EXECUTION_ID,                                     JOB_ID,                                           JOB_CODE,                                         OCCURRENCE_KEY,
+        TRIGGER_TYPE,                                     SCHEDULED_TIME,                                   STATE,                                            ATTEMPT,
+        EXECUTOR_INSTANCE,                                LEASE_UNTIL,                                      NEXT_RETRY_TIME,                                  START_TIME,
+        FINISH_TIME,                                      DURATION_MS,                                      TRACE_ID,                                         ERROR_TYPE,
+        ERROR_MESSAGE,                                    VERSION,                                          CREATED_TIME,                                     MODIFY_TIME
     </sql>
     <select id="selectById" resultMap="ExecutionMap">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION WHERE EXECUTION_ID = #{executionId}

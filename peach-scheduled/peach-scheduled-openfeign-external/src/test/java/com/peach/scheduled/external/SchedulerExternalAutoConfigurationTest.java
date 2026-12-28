@@ -19,6 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SchedulerExternalAutoConfigurationTest {
 
+    /**
+     * 验证使用生成的 Feign 客户端登记心跳。
+     */
     @Test
     void shouldRegisterHeartbeatWithFeignGeneratedClient() {
         new ApplicationContextRunner()

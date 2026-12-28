@@ -30,8 +30,8 @@ import jakarta.validation.Valid;
 
 /**
  * 调度任务管理。
- * <p>提供任务定义查询、创建、修改、生命周期操作、立即执行和 Cron 预览能力。
- * 所有写操作的操作人均从当前 Peach 安全上下文获取，禁止客户端伪造操作人标识。</p>
+ * 提供任务定义查询、创建、修改、生命周期操作、立即执行和 Cron 预览能力。
+ * 所有写操作的操作人均从当前 Peach 安全上下文获取，禁止客户端伪造操作人标识。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -190,6 +190,12 @@ public class SchedulerJobController {
         return Response.success(schedulerJobService.transition(id, event, currentUserId()));
     }
 
+    /**
+     * 获取任务管理操作的当前用户标识。
+     *
+     * @return 操作用户标识
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private String currentUserId() {
         UserContext context = SecurityContextHolder.get();
         String userId = context == null ? null : context.getUserId();

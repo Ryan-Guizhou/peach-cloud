@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @CreateTime 2025/12/29 17:42
  */
 public class SchedulerExecutionLifecycleService {
+    /** 调度执行实例的实体类型编码。 */
     private static final String ENTITY_TYPE_EXECUTION = "EXECUTION";
 
     private final SchedulerExecutionDao executionDao;
@@ -76,13 +77,17 @@ public class SchedulerExecutionLifecycleService {
     @Transactional
     public boolean claim(String executionId, String executorInstance, long leaseSeconds) {
         SchedulerExecutionDO execution = required(executionId);
-        if (execution.getState() != ExecutionState.QUEUED) return false;
+        if (execution.getState() != ExecutionState.QUEUED) {
+            return false;
+        }
         ExecutionState target = StateMachineTransitionResolver.transit(
                 stateMachineFactory.create(execution.getState()), ExecutionEvent.CLAIM);
         LocalDateTime start = LocalDateTime.now(ZoneId.systemDefault());
         int updated = executionDao.claim(
                 executionId, executorInstance, start.plusSeconds(leaseSeconds), execution.getVersion());
-        if (updated != 1) return false;
+        if (updated != 1) {
+            return false;
+        }
         executionAttemptDao.insertStart(executionId, execution.getAttempt(), executorInstance, start);
         stateLogDao.insert(ENTITY_TYPE_EXECUTION, executionId, execution.getState().name(),
                 ExecutionEvent.CLAIM.name(), target.name(), executorInstance, null);
@@ -112,7 +117,9 @@ public class SchedulerExecutionLifecycleService {
         int updated = executionDao.complete(new ExecutionCompletionCommand(
                 executionId, execution.getState().name(), target.name(), execution.getVersion(),
                 executorInstance, finish, durationMs, errorType, errorMessage));
-        if (updated != 1) throw new IllegalStateException("Execution completion rejected by optimistic lock");
+        if (updated != 1) {
+            throw new IllegalStateException("Execution completion rejected by optimistic lock");
+        }
         executionAttemptDao.complete(executionId, execution.getAttempt(), target.name(), finish, durationMs,
                 errorType, errorMessage);
         stateLogDao.insert(ENTITY_TYPE_EXECUTION, executionId, execution.getState().name(), event.name(),
@@ -135,7 +142,9 @@ public class SchedulerExecutionLifecycleService {
                 stateMachineFactory.create(execution.getState()), ExecutionEvent.FAIL);
         int updated = executionDao.scheduleRetry(executionId, execution.getVersion(), nextRetryTime,
                 errorType, errorMessage);
-        if (updated != 1) throw new IllegalStateException("Execution retry scheduling rejected by optimistic lock");
+        if (updated != 1) {
+            throw new IllegalStateException("Execution retry scheduling rejected by optimistic lock");
+        }
         LocalDateTime finish = LocalDateTime.now(ZoneId.systemDefault());
         long durationMs = execution.getStartTime() == null
                 ? 0L
@@ -156,11 +165,15 @@ public class SchedulerExecutionLifecycleService {
     @Transactional
     public boolean requeueRetry(String executionId) {
         SchedulerExecutionDO execution = required(executionId);
-        if (execution.getState() != ExecutionState.RETRY_WAIT) return false;
+        if (execution.getState() != ExecutionState.RETRY_WAIT) {
+            return false;
+        }
         ExecutionState target = StateMachineTransitionResolver.transit(
                 stateMachineFactory.create(execution.getState()), ExecutionEvent.RETRY);
         int updated = executionDao.requeueRetry(executionId, execution.getVersion());
-        if (updated != 1) return false;
+        if (updated != 1) {
+            return false;
+        }
         stateLogDao.insert(ENTITY_TYPE_EXECUTION, executionId, execution.getState().name(),
                 ExecutionEvent.RETRY.name(), target.name(), "system", null);
         return true;
@@ -182,14 +195,25 @@ public class SchedulerExecutionLifecycleService {
                 stateMachineFactory.create(execution.getState()), event);
         int updated = executionDao.updateState(executionId, execution.getState().name(), target.name(),
                 execution.getVersion(), errorType, errorMessage);
-        if (updated != 1) throw new IllegalStateException("Concurrent execution update detected");
+        if (updated != 1) {
+            throw new IllegalStateException("Concurrent execution update detected");
+        }
         stateLogDao.insert(ENTITY_TYPE_EXECUTION, executionId, execution.getState().name(), event.name(),
                 target.name(), operator, null);
     }
 
+    /**
+     * 按执行标识加载状态迁移所需的实例。
+     *
+     * @param executionId 执行实例标识
+     * @return 目标执行记录
+     * @throws IllegalArgumentException 未找到指定记录
+     */
     private SchedulerExecutionDO required(String executionId) {
         SchedulerExecutionDO execution = executionDao.selectById(executionId);
-        if (execution == null) throw new IllegalArgumentException("Execution not found: " + executionId);
+        if (execution == null) {
+            throw new IllegalArgumentException("Execution not found: " + executionId);
+        }
         return execution;
     }
 }

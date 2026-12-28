@@ -8,8 +8,8 @@ import java.util.Map;
 
 /**
  * SchedulingProvider解析器。
- * <p>该类是 Provider SPI 的关键边界。多个 Provider 可以同时存在于 Spring 容器中，但同一 Provider ID
- * 只允许注册一个实现。</p>
+ * 该类是 Provider SPI 的关键边界。多个 Provider 可以同时存在于 Spring 容器中，但同一 Provider ID
+ * 只允许注册一个实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -66,6 +66,12 @@ public class SchedulingProviderResolver {
         return Map.copyOf(providers);
     }
 
+    /**
+     * 规范化调度提供者的查找标识。
+     *
+     * @param providerId 提供者标识
+     * @return 标准提供者名称
+     */
     private String normalizeProviderId(String providerId) {
         if (providerId == null || providerId.isBlank()) {
             throw new SchedulerConfigurationException("Scheduler provider id must not be blank");

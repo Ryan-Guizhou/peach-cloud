@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 调度 Handler 注册管理。
- * <p>用于管理端查看业务服务上报的 Handler 能力和在线状态。</p>
+ * 用于管理端查看业务服务上报的 Handler 能力和在线状态。
  *
  * @Author Mr Shu
  * @Version 1.0.0

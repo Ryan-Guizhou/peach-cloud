@@ -11,7 +11,7 @@ import java.util.TimeZone;
 
 /**
  * QuartzCron预览桥接。
- * <p>Sonar S2143 已在根 {@code pom.xml} {@code sonar.issue.ignore.multicriteria} 中按文件忽略。</p>
+ * Sonar S2143 已在根 {@code pom.xml} {@code sonar.issue.ignore.multicriteria} 中按文件忽略。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -23,6 +23,14 @@ public final class QuartzCronPreviewBridge {
         throw new IllegalStateException("Utility class");
     }
 
+    /**
+     * 通过 Quartz 推算后续触发时间。
+     *
+     * @param expression 表达式
+     * @param timeZone 时区
+     * @param limit 数量限制
+     * @return 触发时刻列表
+     */
     public static List<Instant> preview(String expression, String timeZone, int limit) throws ParseException {
         CronExpression cron = new CronExpression(expression);
         cron.setTimeZone(TimeZone.getTimeZone(timeZone == null ? "Asia/Shanghai" : timeZone));

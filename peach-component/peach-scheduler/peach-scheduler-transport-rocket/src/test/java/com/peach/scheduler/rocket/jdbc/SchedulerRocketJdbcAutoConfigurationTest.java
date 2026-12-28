@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/8/24
+ * @CreateTime 2026/8/24 00:00
  */
 class SchedulerRocketJdbcAutoConfigurationTest {
 

@@ -1,12 +1,13 @@
 package com.peach.scheduled.qo;
 
+import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
-
 import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.io.Serial;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 
@@ -18,22 +19,26 @@ import java.time.format.DateTimeParseException;
  * @CreateTime 2025/12/29 17:42
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Schema(description = "调度执行实例列表查询条件")
-public class SchedulerExecutionQO {
+public class SchedulerExecutionQO extends PageQuery implements Serializable {
 
-    /** 执行实例标识。 */
+    @Serial
+    private static final long serialVersionUID = 8874475771206771148L;
+
+    @Schema(description = "执行实例标识")
     private String executionId;
 
-    /** 触发来源。 */
+    @Schema(description = "触发来源")
     private String triggerType;
 
-    /** 执行器实例。 */
+    @Schema(description = "执行器实例")
     private String executorInstance;
 
-    /** 计划时间下界，包含。 */
+    @Schema(description = "计划时间下界，包含")
     private String scheduledFrom;
 
-    /** 计划时间上界，包含。 */
+    @Schema(description = "计划时间上界，包含")
     private String scheduledTo;
 
     /** 解析计划时间下界。 @return 本地时间 */
@@ -58,17 +63,6 @@ public class SchedulerExecutionQO {
         }
     }
 
-    @Schema(description = "页码，从 1 开始")
-    @NotNull(message = "validation.page.number")
-    @Min(value = 1, message = "validation.page.number")
-    private Integer pageNum = 1;
-
-    @Schema(description = "每页数量")
-    @NotNull(message = "validation.page.size")
-    @Min(value = 1, message = "validation.page.size")
-    @Max(value = 100, message = "validation.page.size")
-    private Integer pageSize = 20;
-
     @Schema(description = "任务编码")
     private String jobCode;
 
@@ -81,6 +75,7 @@ public class SchedulerExecutionQO {
      * @return 从 0 开始的分页偏移量
      */
     public long getOffset() {
+        Integer pageNum = getPageNum();
         int safePageNum = pageNum == null || pageNum < 1 ? 1 : pageNum;
         return (safePageNum - 1L) * getSafePageSize();
     }
@@ -91,6 +86,7 @@ public class SchedulerExecutionQO {
      * @return 1 到 100 之间的每页数量
      */
     public int getSafePageSize() {
+        Integer pageSize = getPageSize();
         if (pageSize == null || pageSize < 1) {
             return 20;
         }

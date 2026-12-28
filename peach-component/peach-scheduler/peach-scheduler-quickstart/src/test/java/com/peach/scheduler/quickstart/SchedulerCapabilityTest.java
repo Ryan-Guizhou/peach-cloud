@@ -31,29 +31,42 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class SchedulerCapabilityTest {
 
-    @Autowired
-    private PeachJobExecutor peachJobExecutor;
+    private final PeachJobExecutor peachJobExecutor;
 
-    @Autowired
-    private JobRegistry jobRegistry;
+    private final JobRegistry jobRegistry;
 
-    @Autowired
-    private DemoCleanupJob demoCleanupJob;
+    private final DemoCleanupJob demoCleanupJob;
 
-    @Autowired
-    private JobHandlerExecuteExample handlerExample;
+    private final JobHandlerExecuteExample handlerExample;
 
-    @Autowired
-    private ClaimGateExample claimExample;
+    private final ClaimGateExample claimExample;
 
+    private final ExecutorOrchestrationExample executorExample;
+
+    /** 对照实际注册表和清理任务，分别验证领取门槛与执行器调用。 */
     @Autowired
-    private ExecutorOrchestrationExample executorExample;
+    SchedulerCapabilityTest(PeachJobExecutor peachJobExecutor,
+            JobRegistry jobRegistry,
+            DemoCleanupJob demoCleanupJob,
+            JobHandlerExecuteExample handlerExample,
+            ClaimGateExample claimExample,
+            ExecutorOrchestrationExample executorExample) {
+        this.peachJobExecutor = peachJobExecutor;
+        this.jobRegistry = jobRegistry;
+        this.demoCleanupJob = demoCleanupJob;
+        this.handlerExample = handlerExample;
+        this.claimExample = claimExample;
+        this.executorExample = executorExample;
+    }
 
     @BeforeEach
     void resetHandler() {
         demoCleanupJob.reset();
     }
 
+    /**
+     * 验证任务注册后可调用对应处理器。
+     */
     @Test
     void shouldRegisterPeachJobAndExecuteHandler() {
         assertThat(peachJobExecutor).isInstanceOf(DefaultPeachJobExecutor.class);
@@ -69,6 +82,9 @@ class SchedulerCapabilityTest {
         assertThat(demoCleanupJob.lastExecutionId()).isEqualTo("it-handler-1");
     }
 
+    /**
+     * 验证执行认领先允许后拒绝。
+     */
     @Test
     void claimShouldAllowThenReject() {
         ClaimGateExample.ClaimObservation observed = claimExample.evaluateAllowThenReject();
@@ -77,6 +93,9 @@ class SchedulerCapabilityTest {
         assertThat(observed.isSecondGranted()).isFalse();
     }
 
+    /**
+     * 验证只有认领通过才调用处理器。
+     */
     @Test
     void executorShouldRunHandlerAfterClaimAndSkipWhenRejected() {
         ExecutorOrchestrationExample.OrchestrationObservation claimed =

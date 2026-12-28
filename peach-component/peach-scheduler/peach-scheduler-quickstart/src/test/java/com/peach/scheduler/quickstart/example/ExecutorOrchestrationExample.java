@@ -15,7 +15,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 /**
  * 走完整执行侧：{@code command -> PeachJobExecutor -> claim -> handler -> reporter}。
  *
- * <p>不投递真实 MQ；Consumer 仅在 {@code peach.rocket.enabled=true} 时作为生产接线样例存在。</p>
+ * 不投递真实 MQ；Consumer 仅在 {@code peach.rocket.enabled=true} 时作为生产接线样例存在。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -27,6 +27,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 @RequiredArgsConstructor
 public class ExecutorOrchestrationExample {
 
+    /** 编排示例的执行时限（毫秒）。 */
     private static final long TIMEOUT_MS = 5_000L;
 
     private final PeachJobExecutor peachJobExecutor;
@@ -54,6 +55,13 @@ public class ExecutorOrchestrationExample {
         return execute(executionId, false);
     }
 
+    /**
+     * 执行一次任务认领与处理流程。
+     *
+     * @param executionId 执行实例标识
+     * @param allowClaim 是否允许认领
+     * @return 任务编排观测值
+     */
     private OrchestrationObservation execute(String executionId, boolean allowClaim) {
         leaseClient.setAllow(allowClaim);
         demoCleanupJob.reset();
@@ -71,6 +79,12 @@ public class ExecutorOrchestrationExample {
         return observed;
     }
 
+    /**
+     * 创建示例任务执行命令。
+     *
+     * @param executionId 执行实例标识
+     * @return 执行命令
+     */
     private static JobExecutionCommand command(String executionId) {
         return new JobExecutionCommand(
                 executionId,
@@ -98,6 +112,15 @@ public class ExecutorOrchestrationExample {
         private final ExecutionResultStatus status;
         private final String resultCode;
 
+        /**
+         * 保存编排过程的观测数据。
+         *
+         * @param handlerRuns 处理器执行次数
+         * @param lastExecutionId 最近执行标识
+         * @param reportCount 上报次数
+         * @param status 当前状态
+         * @param resultCode 结果编码
+         */
         public OrchestrationObservation(int handlerRuns, String lastExecutionId, int reportCount,
                                         ExecutionResultStatus status, String resultCode) {
             this.handlerRuns = handlerRuns;

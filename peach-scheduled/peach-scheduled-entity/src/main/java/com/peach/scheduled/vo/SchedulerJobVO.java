@@ -5,11 +5,13 @@ import com.peach.scheduled.common.SyncStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
  * 调度任务视图对象。
- * <p>该对象只用于接口响应和页面展示，不参与数据库持久化。</p>
+ * 该对象只用于接口响应和页面展示，不参与数据库持久化。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -17,7 +19,10 @@ import java.time.LocalDateTime;
  */
 @Data
 @Schema(description = "调度任务视图对象")
-public class SchedulerJobVO {
+public class SchedulerJobVO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 7442446588340152273L;
 
     @Schema(description = "任务主键")
     private String id;
@@ -46,8 +51,7 @@ public class SchedulerJobVO {
     @Schema(description = "固定周期秒数")
     private Long intervalSeconds;
 
-    /** 一次性任务或固定调度的起始时间。 */
-    @Schema(description = "调度起始时间")
+    @Schema(description = "一次性任务或固定调度的起始时间")
     private LocalDateTime startAt;
 
     @Schema(description = "调度时区")
@@ -62,8 +66,7 @@ public class SchedulerJobVO {
     @Schema(description = "单次执行超时时间，单位毫秒")
     private Long timeoutMs;
 
-    /** 最大执行次数，包含首次执行。 */
-    @Schema(description = "最大执行次数")
+    @Schema(description = "最大执行次数，包含首次执行")
     private Integer maxAttempts;
 
     @Schema(description = "重试间隔秒数")

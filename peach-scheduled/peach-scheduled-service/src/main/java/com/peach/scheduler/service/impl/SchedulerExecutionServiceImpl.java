@@ -24,8 +24,8 @@ import java.util.List;
 
 /**
  * 调度执行服务实现类。
- * <p>负责执行租约抢占、结果收敛、失败重试、人工重试、人工取消和 DO 到 VO 的边界转换。
- * 所有状态变更委托给执行生命周期服务，避免绕过状态机和乐观锁。</p>
+ * 负责执行租约抢占、结果收敛、失败重试、人工重试、人工取消和 DO 到 VO 的边界转换。
+ * 所有状态变更委托给执行生命周期服务，避免绕过状态机和乐观锁。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -33,6 +33,7 @@ import java.util.List;
  */
 public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService {
 
+    /** 操作原因的长度上限。 */
     private static final int MAX_REASON_LENGTH = 500;
 
     private final SchedulerExecutionDao executionDao;
@@ -62,13 +63,6 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
         this.operationLogDao = operationLogDao;
     }
 
-    /**
-     * 尝试执行相关操作。
-     *
-     * @param executionId execution Id。
-     * @param executorInstance executor Instance。
-     * @return 执行结果。
-     */
     @Override
     public boolean claim(String executionId, String executorInstance) {
         SchedulerExecutionDO execution = required(executionId);
@@ -78,11 +72,6 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
         return lifecycleService.claim(executionId, executorInstance, leaseSeconds);
     }
 
-    /**
-     * 处理相关数据。
-     *
-     * @param event event。
-     */
     @Override
     public void processResult(JobExecutionResultEvent event) {
         SchedulerExecutionDO execution = required(event.executionId());
@@ -117,19 +106,10 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
         }
     }
 
-    /**
-     * 调度模块说明。
-     *
-     * <p>调度模块说明。
-     * 调度模块说明。
-     * 调度模块说明。</p>
-     *
-     * @param executionId execution Id。
-     * @param operatorId operator Id。
-     * @param reason reason。
-     * @return 执行结果。
-     * @throws IllegalStateException 异常说明
-     */
+    // 调度模块说明。
+    // 调度模块说明。
+    // 调度模块说明。
+    // 调度模块说明。
     @Transactional
     @Override
     public boolean retry(String executionId, String operatorId, String reason) {
@@ -146,19 +126,10 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
         return true;
     }
 
-    /**
-     * 调度模块说明。
-     *
-     * <p>调度模块说明。
-     * 调度模块说明。
-     * 调度模块说明。</p>
-     *
-     * @param executionId execution Id。
-     * @param operatorId operator Id。
-     * @param reason reason。
-     * @return 执行结果。
-     * @throws IllegalStateException 异常说明
-     */
+    // 调度模块说明。
+    // 调度模块说明。
+    // 调度模块说明。
+    // 调度模块说明。
     @Transactional
     @Override
     public SchedulerExecutionVO cancel(String executionId, String operatorId, String reason) {
@@ -175,12 +146,6 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
         return toVO(required(executionId));
     }
 
-    /**
-     * 获取相关数据。
-     *
-     * @param query query。
-     * @return 执行结果。
-     */
     @Override
     public List<SchedulerExecutionVO> list(SchedulerExecutionQO query) {
         if (query.getScheduledFromValue() != null && query.getScheduledToValue() != null
@@ -190,23 +155,29 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
         return toVOList(executionDao.selectPage(query));
     }
 
-    /**
-     * 获取相关数据。
-     *
-     * @param executionId execution Id。
-     * @return 执行结果。
-     */
     @Override
     public SchedulerExecutionVO get(String executionId) {
         return toVO(required(executionId));
     }
 
+    /**
+     * 生成执行实例的展示数据。
+     *
+     * @param execution 执行实例
+     * @return 执行实例视图
+     */
     private SchedulerExecutionVO toVO(SchedulerExecutionDO execution) {
         SchedulerExecutionVO vo = new SchedulerExecutionVO();
         BeanUtils.copyProperties(execution, vo);
         return vo;
     }
 
+    /**
+     * 批量转换执行实例列表。
+     *
+     * @param executions 执行实例集合
+     * @return 执行实例列表
+     */
     private List<SchedulerExecutionVO> toVOList(List<SchedulerExecutionDO> executions) {
         ArrayList<SchedulerExecutionVO> result = new ArrayList<SchedulerExecutionVO>(executions.size());
         for (SchedulerExecutionDO execution : executions) {
@@ -215,12 +186,25 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
         return result;
     }
 
+    /**
+     * 判断执行实例是否已结束。
+     *
+     * @param state 当前状态
+     * @return 是否已进入终态
+     */
     private boolean isTerminal(ExecutionState state) {
         return state == ExecutionState.SUCCEEDED || state == ExecutionState.TIMED_OUT
                 || state == ExecutionState.DEAD || state == ExecutionState.CANCELLED
                 || state == ExecutionState.SKIPPED;
     }
 
+    /**
+     * 校验人工操作是否填写原因。
+     *
+     * @param reason 操作原因
+     * @return 有效操作原因
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private String requireReason(String reason) {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("Operation reason is required");
@@ -232,6 +216,13 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
         return normalized;
     }
 
+    /**
+     * 按执行标识查找待操作的实例。
+     *
+     * @param executionId 执行实例标识
+     * @return 指定执行实例
+     * @throws IllegalArgumentException 未找到指定记录
+     */
     private SchedulerExecutionDO required(String executionId) {
         SchedulerExecutionDO execution = executionDao.selectById(executionId);
         if (execution == null) {

@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * Peach Scheduler Quickstart 启动入口。
  *
- * <p>连接真实控制面与 RocketMQ，Claim 与结果上报复用现有执行链；内存桩仅在测试源码中。</p>
+ * 连接真实控制面与 RocketMQ，Claim 与结果上报复用现有执行链；内存桩仅在测试源码中。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 调度执行管理。
- * <p>提供执行历史查询、详情查询、人工重试和人工取消能力。
- * 人工操作必须携带原因并由服务层写入操作审计；RUNNING 状态不提供伪取消。</p>
+ * 提供执行历史查询、详情查询、人工重试和人工取消能力。
+ * 人工操作必须携带原因并由服务层写入操作审计；RUNNING 状态不提供伪取消。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -85,6 +85,12 @@ public class SchedulerExecutionController {
         return Response.success(schedulerExecutionService.cancel(id, currentUserId(), reason));
     }
 
+    /**
+     * 获取执行实例操作的当前用户标识。
+     *
+     * @return 操作用户标识
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private String currentUserId() {
         UserContext context = SecurityContextHolder.get();
         String userId = context == null ? null : context.getUserId();

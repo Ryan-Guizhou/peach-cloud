@@ -38,9 +38,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * 调度服务配置类。
- * <p>调度模块说明。
  * 调度模块说明。
- * 调度模块说明。</p>
+ * 调度模块说明。
+ * 调度模块说明。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -30,9 +30,6 @@ public class SchedulerExecutionResultConsumer implements MqMessageHandler<JobExe
 
     private final ISchedulerExecutionService executionService;
 
-    /**
-     * 接口实现。
-     */
     @Override
     public void handle(JobExecutionResultEvent message, MqConsumeContext context) {
         executionService.processResult(message);

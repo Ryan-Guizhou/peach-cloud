@@ -1,7 +1,7 @@
 package com.peach.scheduled.common;
 
 /**
- * SyncStatus枚举。
+ * 表示任务定义向调度端同步的进度与结果。
  *
  * @Author Mr Shu
  * @Version 1.0.0

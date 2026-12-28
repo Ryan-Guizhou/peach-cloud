@@ -18,6 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SchedulerSliceTest {
 
+    /**
+     * 验证处理器声明任务且能成功执行。
+     */
     @Test
     void handlerShouldSucceedAndDeclarePeachJob() {
         DemoCleanupJob job = new DemoCleanupJob();
@@ -39,6 +42,9 @@ class SchedulerSliceTest {
                 .isEqualTo(DemoCleanupJob.HANDLER_NAME);
     }
 
+    /**
+     * 验证示例认领客户端依次接受和拒绝请求。
+     */
     @Test
     void claimClientShouldAllowThenReject() {
         DemoExecutionLeaseClient leaseClient = new DemoExecutionLeaseClient();

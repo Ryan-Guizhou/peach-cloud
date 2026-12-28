@@ -25,9 +25,6 @@ public class RocketJobDispatcher implements JobDispatcher {
         this.outboxPublisher = outboxPublisher;
     }
 
-    /**
-     * 接口实现。
-     */
     @Override
     public void dispatch(JobExecutionCommand command) {
         MqSendOptions options = MqSendOptions.builder()

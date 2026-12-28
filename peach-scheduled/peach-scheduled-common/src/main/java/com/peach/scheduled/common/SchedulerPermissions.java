@@ -2,8 +2,8 @@ package com.peach.scheduled.common;
 
 /**
  * SchedulerPermissions相关类。
- * <p>常量用于前端路由、权限资源初始化以及后续接入统一接口鉴权；
- * 平台侧 `scheduler:*` 资源由权限模块维护，编码以本类为准。</p>
+ * 常量用于前端路由、权限资源初始化以及后续接入统一接口鉴权；
+ * 平台侧 `scheduler:*` 资源由权限模块维护，编码以本类为准。
  *
  * @Author Mr Shu
  * @Version 1.0.0

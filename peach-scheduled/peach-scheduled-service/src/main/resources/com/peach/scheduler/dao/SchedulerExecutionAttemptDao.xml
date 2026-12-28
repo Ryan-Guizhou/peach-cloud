@@ -3,7 +3,8 @@
 <mapper namespace="com.peach.scheduler.dao.SchedulerExecutionAttemptDao">
     <insert id="insertStart">
         INSERT INTO PEACH_SCHEDULER_EXECUTION_ATTEMPT (
-            EXECUTION_ID, ATTEMPT_NO, EXECUTOR_INSTANCE, STATE, START_TIME, CREATED_TIME
+            EXECUTION_ID, ATTEMPT_NO, EXECUTOR_INSTANCE, STATE,
+            START_TIME, CREATED_TIME
         ) VALUES (
             #{executionId,jdbcType=VARCHAR}, #{attemptNo,jdbcType=INTEGER}, #{executorInstance,jdbcType=VARCHAR},
             'RUNNING', #{startTime,jdbcType=TIMESTAMP}, NOW(3)

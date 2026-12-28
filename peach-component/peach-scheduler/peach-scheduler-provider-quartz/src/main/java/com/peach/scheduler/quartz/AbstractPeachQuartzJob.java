@@ -34,9 +34,7 @@ public abstract class AbstractPeachQuartzJob implements Job {
     protected AbstractPeachQuartzJob() {
     }
 
-    /**
-     * 处理 Quartz 触发并委托给 Peach 调度触发处理器。
-     */
+    // 处理 Quartz 触发并委托给 Peach 调度触发处理器。
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
         try {

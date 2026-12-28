@@ -19,8 +19,8 @@ import jakarta.validation.Valid;
 
 /**
  * 调度Internal控制器。
- * <p>用于业务执行器原子抢占 execution 租约以及上报 Handler 能力。
- * 这些接口不依赖用户登录态，但每次调用都会显式校验 Peach Same-Token，禁止匿名调用。</p>
+ * 用于业务执行器原子抢占 execution 租约以及上报 Handler 能力。
+ * 这些接口不依赖用户登录态，但每次调用都会显式校验 Peach Same-Token，禁止匿名调用。
  *
  * @Author Mr Shu
  * @Version 1.0.0

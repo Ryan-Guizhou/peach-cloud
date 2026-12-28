@@ -24,9 +24,6 @@ public class RocketJobExecutionMessageHandler implements MqMessageHandler<JobExe
         this.executor = executor;
     }
 
-    /**
-     * 接收 RocketMQ 执行命令并触发本地任务执行。
-     */
     @Override
     public void handle(JobExecutionCommand message, MqConsumeContext context) {
         executor.execute(message);

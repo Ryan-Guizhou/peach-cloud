@@ -56,6 +56,11 @@ public class SchedulerReconciler {
         }
     }
 
+    /**
+     * 将任务定义变更同步到调度端。
+     *
+     * @param job 任务记录
+     */
     private void apply(SchedulerJobDO job) {
         if (job.getState() == JobState.DRAFT) {
             return;
@@ -79,6 +84,12 @@ public class SchedulerReconciler {
         }
     }
 
+    /**
+     * 从任务记录构造调度定义。
+     *
+     * @param job 任务记录
+     * @return 调度端任务定义
+     */
     private JobDefinition toDefinition(SchedulerJobDO job) {
         JobDefinition definition = new JobDefinition();
         definition.setJobCode(job.getJobCode());

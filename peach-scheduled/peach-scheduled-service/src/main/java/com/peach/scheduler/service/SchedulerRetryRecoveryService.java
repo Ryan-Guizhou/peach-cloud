@@ -26,8 +26,10 @@ import org.springframework.scheduling.annotation.Scheduled;
  * @CreateTime 2025/12/29 17:42
  */
 public class SchedulerRetryRecoveryService {
+    /** 执行租约过期的错误说明。 */
     private static final String ERROR_MESSAGE_LEASE_EXPIRED = "Executor lease expired";
 
+    /** 区分执行租约失效的错误类型。 */
     private static final String ERROR_TYPE_LEASE_EXPIRED = "LEASE_EXPIRED";
 
     private static final Logger log = LoggerFactory.getLogger(SchedulerRetryRecoveryService.class);
@@ -63,6 +65,11 @@ public class SchedulerRetryRecoveryService {
         dispatchDeferred(100);
     }
 
+    /**
+     * 派发延后处理的执行请求。
+     *
+     * @param limit 数量限制
+     */
     private void dispatchDeferred(int limit) {
         List<SchedulerExecutionDO> deferred = executionDao.selectDeferredCreated(limit);
         for (SchedulerExecutionDO execution : deferred) {
@@ -75,6 +82,11 @@ public class SchedulerRetryRecoveryService {
         }
     }
 
+    /**
+     * 恢复已超过租约的执行实例。
+     *
+     * @param limit 数量限制
+     */
     private void recoverExpired(int limit) {
         List<SchedulerExecutionDO> expired = executionDao.selectExpiredRunning(LocalDateTime.now(ZoneId.systemDefault()), limit);
         Map<String, SchedulerJobDO> jobs = loadJobs(expired);
@@ -101,6 +113,11 @@ public class SchedulerRetryRecoveryService {
         }
     }
 
+    /**
+     * 派发到期的重试任务。
+     *
+     * @param limit 数量限制
+     */
     private void dispatchDueRetries(int limit) {
         List<SchedulerExecutionDO> due = executionDao.selectDueRetries(LocalDateTime.now(ZoneId.systemDefault()), limit);
         Map<String, SchedulerJobDO> jobs = loadJobs(due);

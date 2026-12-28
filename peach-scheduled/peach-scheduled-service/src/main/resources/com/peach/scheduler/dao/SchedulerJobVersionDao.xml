@@ -3,9 +3,12 @@
 <mapper namespace="com.peach.scheduler.dao.SchedulerJobVersionDao">
     <insert id="insertSnapshot" parameterType="com.peach.scheduled.entity.SchedulerJobDO">
         INSERT INTO PEACH_SCHEDULER_JOB_VERSION (
-            JOB_ID, SCHEDULE_VERSION, JOB_CODE, APPLICATION_NAME, HANDLER_NAME, SCHEDULE_TYPE, CRON_EXPRESSION,
-            INTERVAL_SECONDS, START_AT, TIME_ZONE, MISFIRE_POLICY, CONCURRENCY_POLICY, TIMEOUT_MS, MAX_ATTEMPTS,
-            RETRY_INTERVAL_SECONDS, PARAMETERS_JSON, STATE, CREATED_TIME, CREATOR_ID
+            JOB_ID, SCHEDULE_VERSION, JOB_CODE, APPLICATION_NAME,
+            HANDLER_NAME, SCHEDULE_TYPE, CRON_EXPRESSION,
+            INTERVAL_SECONDS, START_AT, TIME_ZONE, MISFIRE_POLICY,
+            CONCURRENCY_POLICY, TIMEOUT_MS, MAX_ATTEMPTS,
+            RETRY_INTERVAL_SECONDS, PARAMETERS_JSON, STATE, CREATED_TIME,
+            CREATOR_ID
         ) VALUES (
             #{id,jdbcType=VARCHAR}, #{scheduleVersion,jdbcType=BIGINT}, #{jobCode,jdbcType=VARCHAR},
             #{applicationName,jdbcType=VARCHAR}, #{handlerName,jdbcType=VARCHAR}, #{scheduleType,jdbcType=VARCHAR},

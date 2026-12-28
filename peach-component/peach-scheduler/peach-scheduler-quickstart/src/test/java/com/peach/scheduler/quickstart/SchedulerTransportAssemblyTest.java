@@ -27,6 +27,9 @@ import static org.mockito.Mockito.mock;
  */
 class SchedulerTransportAssemblyTest {
 
+    /**
+     * 验证传输组件就绪后创建执行器。
+     */
     @Test
     void shouldCreateExecutorAfterTransportBeansBecomeAvailable() throws ClassNotFoundException {
         List<Class<?>> configurations = new ArrayList<>();

@@ -1,18 +1,20 @@
 package com.peach.scheduled.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
-
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 调度任务新增或修改请求。
- * <p>只承载控制面允许用户配置的任务定义字段，不允许客户端提交内部状态、
- * 乐观锁版本、执行租约等运行时字段。</p>
+ * 只承载控制面允许用户配置的任务定义字段，不允许客户端提交内部状态、
+ * 乐观锁版本、执行租约等运行时字段。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -20,7 +22,10 @@ import jakarta.validation.constraints.Size;
  */
 @Data
 @Schema(description = "调度任务新增或修改请求")
-public class SchedulerJobSaveDTO {
+public class SchedulerJobSaveDTO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 2807251448382400475L;
 
     @NotBlank(message = "validation.field.required")
     @Size(max = 64, message = "validation.field.length")
@@ -58,9 +63,8 @@ public class SchedulerJobSaveDTO {
     @Schema(description = "固定周期秒数")
     private Long intervalSeconds;
 
-    /** 调度起始时间，使用 ISO 日期时间字符串。 */
     @Size(max = 64, message = "validation.field.length")
-    @Schema(description = "调度起始时间")
+    @Schema(description = "调度起始时间，使用 ISO 日期时间字符串")
     private String startAt;
 
     @NotBlank(message = "validation.field.required")

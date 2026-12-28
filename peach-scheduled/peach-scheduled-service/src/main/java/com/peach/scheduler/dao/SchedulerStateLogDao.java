@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.Param;
 
 /**
  * 调度State日志数据访问。
- * <p>记录 Job 和 Execution 每次状态机迁移的前后状态、事件和操作人。</p>
+ * 记录 Job 和 Execution 每次状态机迁移的前后状态、事件和操作人。
  *
  * @Author Mr Shu
  * @Version 1.0.0

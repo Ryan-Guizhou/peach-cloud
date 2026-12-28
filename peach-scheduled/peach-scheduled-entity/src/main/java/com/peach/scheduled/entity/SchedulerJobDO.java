@@ -15,8 +15,8 @@ import java.time.LocalDateTime;
 
 /**
  * 调度任务定义数据库对象。
- * <p>该对象与 PEACH_SCHEDULER_JOB 表一一对应，仅承载持久化字段，
- * 不在 DO 中放置调度、重试、状态迁移等业务逻辑。</p>
+ * 该对象与 PEACH_SCHEDULER_JOB 表一一对应，仅承载持久化字段，
+ * 不在 DO 中放置调度、重试、状态迁移等业务逻辑。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -68,9 +68,8 @@ public class SchedulerJobDO implements Serializable {
     @Schema(description = "固定周期秒数")
     private Long intervalSeconds;
 
-    /** 一次性任务或固定调度的起始时间。 */
     @Column(name = "START_AT")
-    @Schema(description = "调度起始时间")
+    @Schema(description = "一次性任务或固定调度的起始时间")
     private LocalDateTime startAt;
 
     @Column(name = "TIME_ZONE")
@@ -89,9 +88,8 @@ public class SchedulerJobDO implements Serializable {
     @Schema(description = "单次执行超时时间，单位毫秒")
     private Long timeoutMs;
 
-    /** 最大执行次数，包含首次执行。 */
     @Column(name = "MAX_ATTEMPTS")
-    @Schema(description = "最大执行次数")
+    @Schema(description = "最大执行次数，包含首次执行")
     private Integer maxAttempts;
 
     @Column(name = "RETRY_INTERVAL_SECONDS")

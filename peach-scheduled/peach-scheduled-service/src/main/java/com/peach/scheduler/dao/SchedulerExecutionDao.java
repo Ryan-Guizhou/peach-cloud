@@ -11,8 +11,8 @@ import java.util.List;
 
 /**
  * 调度执行数据访问。
- * <p>执行实例包含原子 Claim、租约、恢复和状态机更新等并发语义，
- * 所有状态写入均使用受限 SQL 和乐观锁，不通过通用 CRUD 直接修改。</p>
+ * 执行实例包含原子 Claim、租约、恢复和状态机更新等并发语义，
+ * 所有状态写入均使用受限 SQL 和乐观锁，不通过通用 CRUD 直接修改。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -82,6 +82,8 @@ public interface SchedulerExecutionDao extends PeachDao<SchedulerExecutionDO, Sc
      * @param errorType 失败类型
      * @param errorMessage 脱敏后的失败摘要
      * @return 受影响行数
+     *
+     * @param command 执行命令
      */
     int complete(ExecutionCompletionCommand command);
 

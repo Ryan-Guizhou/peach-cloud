@@ -24,9 +24,6 @@ public class RocketExecutionResultReporter implements ExecutionResultReporter {
         this.outboxPublisher = outboxPublisher;
     }
 
-    /**
-     * 将执行结果事件发布到调度结果 topic。
-     */
     @Override
     public void report(JobExecutionResultEvent event) {
         MqSendOptions options = MqSendOptions.builder()

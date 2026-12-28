@@ -1,35 +1,29 @@
 package com.peach.scheduled.qo;
 
+import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
-
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 调度任务列表查询条件。
- * <p>分页偏移量在 Java 中计算并通过 MyBatis 参数绑定，禁止使用原始 SQL 字符串替换。</p>
+ * 分页偏移量在 Java 中计算并通过 MyBatis 参数绑定，禁止使用原始 SQL 字符串替换。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @Schema(description = "调度任务列表查询条件")
-public class SchedulerJobQO {
+public class SchedulerJobQO extends PageQuery implements Serializable {
 
-    @Schema(description = "页码，从 1 开始")
-    @NotNull(message = "validation.page.number")
-    @Min(value = 1, message = "validation.page.number")
-    private Integer pageNum = 1;
-
-    @Schema(description = "每页数量")
-    @NotNull(message = "validation.page.size")
-    @Min(value = 1, message = "validation.page.size")
-    @Max(value = 100, message = "validation.page.size")
-    private Integer pageSize = 20;
+    @Serial
+    private static final long serialVersionUID = 1200964969271239489L;
 
     @Schema(description = "任务编码或任务名称模糊查询关键字")
     @Size(max = 256, message = "validation.keyword.length")
@@ -47,6 +41,7 @@ public class SchedulerJobQO {
      * @return 从 0 开始的分页偏移量
      */
     public long getOffset() {
+        Integer pageNum = getPageNum();
         int safePageNum = pageNum == null || pageNum < 1 ? 1 : pageNum;
         return (safePageNum - 1L) * getSafePageSize();
     }
@@ -57,6 +52,7 @@ public class SchedulerJobQO {
      * @return 1 到 100 之间的每页数量
      */
     public int getSafePageSize() {
+        Integer pageSize = getPageSize();
         if (pageSize == null || pageSize < 1) {
             return 20;
         }

@@ -34,6 +34,9 @@ import static org.mockito.Mockito.*;
  * @CreateTime 2026/11/21 14:40
  */
 class SchedulerTaskRegistrationTest {
+    /**
+     * 验证缺少任务定义时只更新心跳。
+     */
     @Test
     void missingDefinitionShouldOnlyRefreshHeartbeat() {
         var jobs = mock(SchedulerJobDao.class);
@@ -46,6 +49,9 @@ class SchedulerTaskRegistrationTest {
         verifyNoInteractions(jobs);
     }
 
+    /**
+     * 验证未配置草稿不能启用或参与调度。
+     */
     @Test
     void unconfiguredDraftMustNotBeEnabledOrScheduled() {
         SchedulerJobDao jobs = mock(SchedulerJobDao.class);
@@ -66,6 +72,9 @@ class SchedulerTaskRegistrationTest {
         verifyNoInteractions(provider);
     }
 
+    /**
+     * 验证心跳只创建一次草稿且保留管理端修改。
+     */
     @Test
     void heartbeatShouldCreateDraftOnceAndPreserveAdministrativeChanges() {
         SchedulerJobDao jobs = mock(SchedulerJobDao.class);
@@ -103,6 +112,12 @@ class SchedulerTaskRegistrationTest {
         verify(versions, times(2)).insertSnapshot(any());
     }
 
+    /**
+     * 构造处理器注册请求。
+     *
+     * @param application 应用实例
+     * @return 注册请求
+     */
     private HandlerRegistrationDTO request(String application) {
         var request = new HandlerRegistrationDTO();
         request.setApplicationName(application);

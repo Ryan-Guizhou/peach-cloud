@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * 调度处理器服务实现类。
- * <p>负责接收业务实例 Handler 能力上报、刷新心跳状态并向管理端提供 VO 列表。</p>
+ * 负责接收业务实例 Handler 能力上报、刷新心跳状态并向管理端提供 VO 列表。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -53,11 +53,6 @@ public class SchedulerHandlerServiceImpl implements ISchedulerHandlerService {
         this.objectMapper = objectMapper;
     }
 
-    /**
-     * 注册相关能力。
-     *
-     * @param request request。
-     */
     @Transactional
     @Override
     public void register(HandlerRegistrationDTO request) {
@@ -74,9 +69,18 @@ public class SchedulerHandlerServiceImpl implements ISchedulerHandlerService {
         }
     }
 
+    /**
+     * 根据注册信息创建缺失的默认任务。
+     *
+     * @param applicationName 应用名称
+     * @param item 当前条目
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void registerDefaultJob(String applicationName, HandlerRegistrationDTO.Item item) {
         var definition = item.getTask();
-        if (definition == null) return;
+        if (definition == null) {
+            return;
+        }
         if (!applicationName.equals(definition.getApplicationName())
                 || !item.getHandlerName().equals(definition.getHandlerName())) {
             throw new IllegalArgumentException("Registered task identity must match its Handler");
@@ -114,9 +118,6 @@ public class SchedulerHandlerServiceImpl implements ISchedulerHandlerService {
         }
     }
 
-    /**
-     * 更新相关状态。
-     */
     @Scheduled(fixedDelayString = "${peach.scheduler.service.handler-offline-scan-ms:60000}")
     @Override
     public void markStaleHandlersOffline() {

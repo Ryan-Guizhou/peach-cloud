@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * 调度处理器数据访问。
- * <p>用于维护业务服务上报的 Handler 能力、实例标识和心跳状态。</p>
+ * 用于维护业务服务上报的 Handler 能力、实例标识和心跳状态。
  *
  * @Author Mr Shu
  * @Version 1.0.0

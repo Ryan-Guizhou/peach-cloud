@@ -13,6 +13,13 @@ public final class JobResult {
     private final String code;
     private final String message;
 
+    /**
+     * 记录本次调度执行结果。
+     *
+     * @param success 成功标志
+     * @param code 业务代码
+     * @param message 消息内容
+     */
     private JobResult(boolean success, String code, String message) {
         this.success = success;
         this.code = code;
@@ -39,29 +46,14 @@ public final class JobResult {
         return new JobResult(false, code, message);
     }
 
-    /**
-     * 判断任务是否执行成功。
-     *
-     * @return 成功返回 {@code true}。
-     */
     public boolean isSuccess() {
         return success;
     }
 
-    /**
-     * 获取结果编码。
-     *
-     * @return 结果编码。
-     */
     public String getCode() {
         return code;
     }
 
-    /**
-     * 获取结果摘要。
-     *
-     * @return 结果摘要。
-     */
     public String getMessage() {
         return message;
     }

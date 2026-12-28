@@ -41,9 +41,6 @@ public class SchedulerHandlerRegistrationInitializer implements SmartInitializin
         this.properties = properties;
     }
 
-    /**
-     * 注册相关能力。
-     */
     @Override
     public void afterSingletonsInstantiated() {
         register();
@@ -57,6 +54,11 @@ public class SchedulerHandlerRegistrationInitializer implements SmartInitializin
         register();
     }
 
+    /**
+     * 向调度平台登记当前处理器。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void register() {
         HandlerRegistrationDTO request = new HandlerRegistrationDTO();
         request.setApplicationName(properties.getExecutor().getApplicationName());
@@ -105,10 +107,19 @@ public class SchedulerHandlerRegistrationInitializer implements SmartInitializin
         }
     }
 
+    /**
+     * 确定上报心跳的执行器标识。
+     *
+     * @return 执行器实例标识
+     */
     private String resolveInstanceId() {
         String configured = properties.getExecutor().getInstanceId();
-        if (configured != null && !configured.isBlank()) return configured;
-        try { return InetAddress.getLocalHost().getHostName(); }
+        if (configured != null && !configured.isBlank()) {
+            return configured;
+        }
+        try {
+            return InetAddress.getLocalHost().getHostName();
+        }
         catch (Exception ex) {
             return "unknown-instance";
         }

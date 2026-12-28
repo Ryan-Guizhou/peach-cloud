@@ -7,8 +7,8 @@ import org.springframework.cloud.openfeign.FallbackFactory;
 
 /**
  * 调度处理器外部客户端降级工厂。
- * <p>调度模块说明。
- * 调度模块说明。</p>
+ * 调度模块说明。
+ * 调度模块说明。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -19,9 +19,6 @@ public class SchedulerHandlerExternalClientFallbackFactory
 
     private static final Logger log = LoggerFactory.getLogger(SchedulerHandlerExternalClientFallbackFactory.class);
 
-    /**
-     * 接口实现。
-     */
     @Override
     public SchedulerHandlerExternalClient create(Throwable cause) {
         final String errorType = cause == null ? "unknown" : cause.getClass().getName();

@@ -26,9 +26,7 @@ public class QuartzTriggerHandlerRegistrar implements InitializingBean {
         this.triggerHandler = triggerHandler;
     }
 
-    /**
-     * 在属性设置完成后写入 Quartz SchedulerContext。
-     */
+    // 在属性设置完成后写入 Quartz SchedulerContext。
     @Override
     public void afterPropertiesSet() throws Exception {
         scheduler.getContext().put(AbstractPeachQuartzJob.CONTEXT_TRIGGER_HANDLER, triggerHandler);

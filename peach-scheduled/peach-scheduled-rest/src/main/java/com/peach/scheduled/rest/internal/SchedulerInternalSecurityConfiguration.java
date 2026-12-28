@@ -12,9 +12,9 @@ import java.util.List;
 
 /**
  * 调度Internal安全配置类。
- * <p>Claim 和 Handler 注册属于服务间调用，没有终端用户登录上下文，因此需要跳过
+ * Claim 和 Handler 注册属于服务间调用，没有终端用户登录上下文，因此需要跳过
  * UserContextFilter 的用户登录恢复；接口本身仍由 SchedulerInternalController 显式校验 Same-Token。
- * 这里只解决无用户上下文的调用模型，不把内部接口降级为匿名接口。</p>
+ * 这里只解决无用户上下文的调用模型，不把内部接口降级为匿名接口。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -51,6 +51,13 @@ public class SchedulerInternalSecurityConfiguration {
         };
     }
 
+    /**
+     * 仅在缺失时补充调度内部访问规则。
+     *
+     * @param rules 规则集合
+     * @param method 调用方法
+     * @param path 路径
+     */
     private void addRuleIfMissing(List<SatokenEndpointRule> rules, String method, String path) {
         for (SatokenEndpointRule rule : rules) {
             if (method.equalsIgnoreCase(rule.getMethod()) && path.equals(rule.getPath())) {

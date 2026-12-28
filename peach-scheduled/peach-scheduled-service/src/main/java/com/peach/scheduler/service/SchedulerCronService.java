@@ -19,6 +19,15 @@ public class SchedulerCronService {
         // Intentionally empty.
     }
 
+    /**
+     * 预览表达式对应的后续触发时间。
+     *
+     * @param expression 表达式
+     * @param timeZone 时区
+     * @param count 数量
+     * @return 预期触发时刻列表
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public List<Instant> preview(String expression, String timeZone, int count) {
         try {
             int limit = Math.clamp(count, 1, 20);

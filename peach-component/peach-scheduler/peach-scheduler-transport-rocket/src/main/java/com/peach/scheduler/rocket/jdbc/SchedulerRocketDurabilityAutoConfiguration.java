@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Bean;
 /**
  * 调度 RocketMQ 可靠性校验自动配置。
  *
- * <p>启用 JDBC 可靠投递要求时，启动阶段校验 outbox 与幂等存储不能退回内存实现。</p>
+ * 启用 JDBC 可靠投递要求时，启动阶段校验 outbox 与幂等存储不能退回内存实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0

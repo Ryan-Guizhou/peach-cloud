@@ -31,8 +31,8 @@ import java.util.TimeZone;
 
 /**
  * QuartzScheduling提供者。
- * <p>该实现负责将统一 {@link JobDefinition} 映射为 Quartz JobDetail/Trigger，并提供动态创建、
- * 更新、暂停、恢复、删除和手动触发能力。</p>
+ * 该实现负责将统一 {@link JobDefinition} 映射为 Quartz JobDetail/Trigger，并提供动态创建、
+ * 更新、暂停、恢复、删除和手动触发能力。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -47,6 +47,7 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
      */
     public static final String PROVIDER_ID = "quartz";
 
+    /** Quartz 适配器声明支持的调度能力。 */
     private static final Set<SchedulerCapability> CAPABILITIES = Collections.unmodifiableSet(
             EnumSet.of(SchedulerCapability.DYNAMIC_SCHEDULE,
                     SchedulerCapability.PAUSE_RESUME,
@@ -66,25 +67,16 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
         this.properties = properties;
     }
 
-    /**
-     * 获取 Quartz provider 标识。
-     */
     @Override
     public String getProviderId() {
         return PROVIDER_ID;
     }
 
-    /**
-     * 获取 Quartz provider 支持的调度能力。
-     */
     @Override
     public Set<SchedulerCapability> getCapabilities() {
         return CAPABILITIES;
     }
 
-    /**
-     * 在 Quartz 中新建调度任务。
-     */
     @Override
     public void schedule(JobDefinition definition) {
         definition.validate();
@@ -105,9 +97,6 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
         }
     }
 
-    /**
-     * 在 Quartz 中更新调度任务和触发器。
-     */
     @Override
     public void reschedule(JobDefinition definition) {
         definition.validate();
@@ -140,33 +129,21 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
         }
     }
 
-    /**
-     * 暂停 Quartz 任务。
-     */
     @Override
     public void pause(String jobCode) {
         call(jobCode, () -> scheduler.pauseJob(jobKey(jobCode)), "pause");
     }
 
-    /**
-     * 恢复 Quartz 任务。
-     */
     @Override
     public void resume(String jobCode) {
         call(jobCode, () -> scheduler.resumeJob(jobKey(jobCode)), "resume");
     }
 
-    /**
-     * 删除 Quartz 任务。
-     */
     @Override
     public void delete(String jobCode) {
         call(jobCode, () -> scheduler.deleteJob(jobKey(jobCode)), "delete");
     }
 
-    /**
-     * 立即触发 Quartz 任务。
-     */
     @Override
     public void trigger(String jobCode, String parameters) {
         try {
@@ -179,9 +156,6 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
         }
     }
 
-    /**
-     * 判断 Quartz 任务是否存在。
-     */
     @Override
     public boolean exists(String jobCode) {
         try {
@@ -191,6 +165,12 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
         }
     }
 
+    /**
+     * 构造 Quartz 任务及关联数据。
+     *
+     * @param definition 任务定义
+     * @return 任务描述
+     */
     private JobDetail buildJobDetail(JobDefinition definition) {
         Class<? extends Job> jobClass =
                 definition.getConcurrencyPolicy() == ConcurrencyPolicy.DISALLOW
@@ -205,6 +185,12 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
                 .build();
     }
 
+    /**
+     * 根据调度规则构造触发器。
+     *
+     * @param definition 任务定义
+     * @return 触发器定义
+     */
     private Trigger buildTrigger(JobDefinition definition) {
         TriggerBuilder<Trigger> builder = TriggerBuilder.newTrigger()
                 .withIdentity(triggerKey(definition.getJobCode()))
@@ -247,6 +233,13 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
         return new TriggerKey(jobCode, properties.getGroup());
     }
 
+    /**
+     * 统一执行 Quartz 调用并处理调度异常。
+     *
+     * @param jobCode 任务编码
+     * @param call 调度调用
+     * @param action 操作名称
+     */
     private void call(String jobCode, QuartzCall call, String action) {
         try {
             call.run();
@@ -257,7 +250,7 @@ public class QuartzSchedulingProvider implements SchedulingProvider {
     }
 
     /**
-     * QuartzCall接口。
+     * 封装可能抛出调度异常的 Quartz 调用。
      *
      * @Author Mr Shu
      * @Version 1.0.0

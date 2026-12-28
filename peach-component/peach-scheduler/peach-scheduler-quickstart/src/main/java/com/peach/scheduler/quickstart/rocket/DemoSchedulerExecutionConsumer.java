@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 /**
  * 生产接线样例：消费控制面执行命令并交给 {@link PeachJobExecutor}。
  *
- * <p>运行入口使用真实 RocketMQ；此 Bean 在 {@code peach.rocket.enabled=true} 时装配，
- * Topic 必须与控制面的 {@code scheduler-execute-{app}} 对齐。</p>
+ * 运行入口使用真实 RocketMQ；此 Bean 在 {@code peach.rocket.enabled=true} 时装配，
+ * Topic 必须与控制面的 {@code scheduler-execute-{app}} 对齐。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -30,9 +30,7 @@ public class DemoSchedulerExecutionConsumer implements MqMessageHandler<JobExecu
 
     private final PeachJobExecutor executor;
 
-    /**
-     * 接收执行命令并委托给调度任务执行器；重复消息仍须先过 Claim。
-     */
+    // 接收执行命令并委托给调度任务执行器；重复消息仍须先过 Claim。
     @Override
     public void handle(JobExecutionCommand message, MqConsumeContext context) {
         log.info("demo consumer received command, executionId={}, jobCode={}",

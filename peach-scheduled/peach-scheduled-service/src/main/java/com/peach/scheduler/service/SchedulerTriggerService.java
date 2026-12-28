@@ -25,17 +25,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 调度Trigger服务类。
- * <p>调度模块说明。
  * 调度模块说明。
- * 调度模块说明。</p>
+ * 调度模块说明。
+ * 调度模块说明。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
 public class SchedulerTriggerService implements ScheduleTriggerHandler {
+    /** 自动执行调度操作时的审计身份。 */
     private static final String SYSTEM_OPERATOR = "system";
 
+    /** 调度任务写操作的锁标识。 */
     private static final String SCHEDULER_JOB_LOCK = "SCHEDULER_JOB";
 
     private static final Logger log = LoggerFactory.getLogger(SchedulerTriggerService.class);
@@ -71,9 +73,6 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
         this.distributedLockTemplate = distributedLockTemplate;
     }
 
-    /**
-     * 接口实现。
-     */
     @Override
     @Transactional
     public void onTrigger(ScheduleTriggerContext context) {
@@ -165,6 +164,15 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
         });
     }
 
+    /**
+     * 为一次触发创建执行实例。
+     *
+     * @param sourceJob 来源任务
+     * @param triggerType 触发类型
+     * @param scheduledTime 计划执行时间
+     * @param occurrenceKey 触发唯一键
+     * @return 执行实例标识
+     */
     private String createOccurrence(SchedulerJobDO sourceJob, TriggerType triggerType,
                                     Instant scheduledTime, String occurrenceKey) {
         return distributedLockTemplate.call(SCHEDULER_JOB_LOCK, sourceJob.getId(), () -> {
@@ -212,6 +220,13 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
         });
     }
 
+    /**
+     * 解析任务的并发执行策略。
+     *
+     * @param job 任务记录
+     * @return 并发策略
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private ConcurrencyPolicy concurrencyPolicy(SchedulerJobDO job) {
         try {
             return ConcurrencyPolicy.valueOf(job.getConcurrencyPolicy());
@@ -220,6 +235,13 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
         }
     }
 
+    /**
+     * 构造发给执行器的任务命令。
+     *
+     * @param job 任务记录
+     * @param execution 执行实例
+     * @return 执行命令
+     */
     private JobExecutionCommand command(SchedulerJobDO job, SchedulerExecutionDO execution) {
         return new JobExecutionCommand(
                 execution.getExecutionId(),

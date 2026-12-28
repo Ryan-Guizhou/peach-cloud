@@ -16,6 +16,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @CreateTime 2026/11/21 21:50
  */
 class SchedulerGovernanceMapperTest {
+    /**
+     * 验证处理器筛选条件可选且使用绑定参数。
+     */
     @Test
     void handlerFiltersShouldBeOptionalAndBound() throws Exception {
         var configuration = load("SchedulerHandlerDao");
@@ -31,6 +34,12 @@ class SchedulerGovernanceMapperTest {
                 .contains("applicationName", "status", "keyword");
     }
 
+    /**
+     * 加载调度映射供参数核验。
+     *
+     * @param name 配置名称
+     * @return 映射配置
+     */
     private Configuration load(String name) throws Exception {
         Configuration configuration = new Configuration();
         String resource = "com/peach/scheduler/dao/" + name + ".xml";
@@ -40,6 +49,9 @@ class SchedulerGovernanceMapperTest {
         return configuration;
     }
 
+    /**
+     * 验证执行查询绑定解析后的时间及其他筛选值。
+     */
     @Test
     void executionFiltersShouldBindValuesIncludingParsedDates() throws Exception {
         var configuration = load("SchedulerExecutionDao");

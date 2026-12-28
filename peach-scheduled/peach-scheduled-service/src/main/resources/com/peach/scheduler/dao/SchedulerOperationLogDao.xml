@@ -3,7 +3,8 @@
 <mapper namespace="com.peach.scheduler.dao.SchedulerOperationLogDao">
     <insert id="insertSuccess">
         INSERT INTO PEACH_SCHEDULER_OPERATION_LOG (
-            OPERATION, TARGET_TYPE, TARGET_ID, OPERATOR_ID, REASON, RESULT, CREATED_TIME
+            OPERATION, TARGET_TYPE, TARGET_ID, OPERATOR_ID,
+            REASON, RESULT, CREATED_TIME
         ) VALUES (
             #{operation,jdbcType=VARCHAR}, #{targetType,jdbcType=VARCHAR}, #{targetId,jdbcType=VARCHAR},
             #{operatorId,jdbcType=VARCHAR}, #{reason,jdbcType=VARCHAR}, 'SUCCESS', NOW(3)

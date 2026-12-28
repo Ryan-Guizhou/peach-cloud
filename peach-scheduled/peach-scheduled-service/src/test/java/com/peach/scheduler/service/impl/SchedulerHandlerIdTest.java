@@ -21,6 +21,9 @@ import static org.mockito.Mockito.verify;
  * @CreateTime 2026/11/21 13:20
  */
 class SchedulerHandlerIdTest {
+    /**
+     * 验证处理器标识为正的有符号长整数。
+     */
     @Test
     void shouldGeneratePositiveSignedLongId() {
         SchedulerHandlerDao dao = mock(SchedulerHandlerDao.class);

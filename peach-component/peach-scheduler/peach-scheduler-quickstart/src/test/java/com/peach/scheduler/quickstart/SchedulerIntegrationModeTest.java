@@ -19,6 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SchedulerIntegrationModeTest {
 
+    /**
+     * 验证集成模式排除本地替身和相关示例。
+     */
     @Test
     void integrationModeShouldExcludeLocalStubsAndTheirExamples() {
         new ApplicationContextRunner()

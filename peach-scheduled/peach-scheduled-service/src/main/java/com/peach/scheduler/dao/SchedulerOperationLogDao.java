@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.Param;
 
 /**
  * 调度Operation日志数据访问。
- * <p>记录人工重试、人工取消等高风险管理操作及操作原因。</p>
+ * 记录人工重试、人工取消等高风险管理操作及操作原因。
  *
  * @Author Mr Shu
  * @Version 1.0.0

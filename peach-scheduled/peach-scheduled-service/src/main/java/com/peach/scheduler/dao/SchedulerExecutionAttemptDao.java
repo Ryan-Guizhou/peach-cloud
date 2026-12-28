@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 
 /**
  * 调度执行Attempt数据访问。
- * <p>每次实际业务执行对应一条 attempt 记录，用于保留重试历史和失败摘要。</p>
+ * 每次实际业务执行对应一条 attempt 记录，用于保留重试历史和失败摘要。
  *
  * @Author Mr Shu
  * @Version 1.0.0

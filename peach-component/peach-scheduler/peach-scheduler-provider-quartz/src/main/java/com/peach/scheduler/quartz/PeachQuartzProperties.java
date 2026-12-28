@@ -25,20 +25,10 @@ public class PeachQuartzProperties {
         // Intentionally empty.
     }
 
-    /**
-     * 获取 Quartz group。
-     *
-     * @return 执行结果。
-     */
     public String getGroup() {
         return group;
     }
 
-    /**
-     * 设置 Quartz group。
-     *
-     * @param group group。
-     */
     public void setGroup(String group) {
         this.group = group;
     }

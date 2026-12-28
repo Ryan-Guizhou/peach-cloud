@@ -9,7 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 /**
  * 证明 {@code ExecutionLeaseClient.claim} 可允许或拒绝，且拒绝与 Handler 执行解耦。
  *
- * <p>Claim 不能替代业务幂等；本样例只验证门闩开关本身。</p>
+ * Claim 不能替代业务幂等；本样例只验证门闩开关本身。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -36,15 +36,17 @@ import java.util.Set;
 
 /**
  * 调度任务服务实现类。
- * <p>负责任务定义校验、Handler 在线校验、参数安全校验、版本快照、
- * 生命周期调用以及 DO 到 VO 的边界转换。</p>
+ * 负责任务定义校验、Handler 在线校验、参数安全校验、版本快照、
+ * 生命周期调用以及 DO 到 VO 的边界转换。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
 public class SchedulerJobServiceImpl implements ISchedulerJobService {
+    /** 调度参数允许的最大长度。 */
     private static final int MAX_PARAMETER_LENGTH = 16384;
+    /** 不允许出现在调度参数中的字段名。 */
     private static final Set<String> DENIED_PARAMETER_NAMES = new HashSet<String>(Arrays.asList(
             "password", "passwd", "token", "secret", "accesskey", "access_key",
             "secretkey", "secret_key", "privatekey", "private_key", "credential", "credentials"));
@@ -78,12 +80,6 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         this.operationLogDao = operationLogDao;
     }
 
-    /**
-     * 创建实例。
-     * @param data 任务定义请求
-     * @param operatorId 操作人 ID
-     * @return 创建后的任务定义
-     */
     @Transactional
     @Override
     public SchedulerJobVO create(SchedulerJobSaveDTO data, String operatorId) {
@@ -106,13 +102,6 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         return toVO(job);
     }
 
-    /**
-     * 更新相关数据。
-     * @param jobId 任务 ID
-     * @param data 任务定义请求
-     * @param operatorId 操作人 ID
-     * @return 更新后的任务定义
-     */
     @Transactional
     @Override
     public SchedulerJobVO update(String jobId, SchedulerJobSaveDTO data, String operatorId) {
@@ -132,36 +121,16 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         return toVO(refreshed);
     }
 
-    /**
-     * 获取相关数据。
-     *
-     * @return 执行结果。
-     * @param query 查询条件
-     */
     @Override
     public List<SchedulerJobVO> list(SchedulerJobQO query) {
         return toVOList(jobDao.selectPage(query));
     }
 
-    /**
-     * 获取相关数据。
-     *
-     * @return 执行结果。
-     * @param jobId 任务 ID
-     */
     @Override
     public SchedulerJobVO get(String jobId) {
         return toVO(required(jobId));
     }
 
-    /**
-     * 执行相关状态处理。
-     *
-     * @return 执行结果。
-     * @param jobId 任务 ID
-     * @param event 状态机事件
-     * @param operatorId 操作人 ID
-     */
     @Transactional
     @Override
     public SchedulerJobVO transition(String jobId, JobEvent event, String operatorId) {
@@ -170,12 +139,24 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         return toVO(job);
     }
 
+    /**
+     * 生成任务详情展示数据。
+     *
+     * @param job 任务记录
+     * @return 任务视图
+     */
     private SchedulerJobVO toVO(SchedulerJobDO job) {
         SchedulerJobVO vo = new SchedulerJobVO();
         BeanUtils.copyProperties(job, vo);
         return vo;
     }
 
+    /**
+     * 批量转换调度任务列表。
+     *
+     * @param jobs 任务集合
+     * @return 任务视图列表
+     */
     private List<SchedulerJobVO> toVOList(List<SchedulerJobDO> jobs) {
         ArrayList<SchedulerJobVO> result = new ArrayList<SchedulerJobVO>(jobs.size());
         for (SchedulerJobDO job : jobs) {
@@ -184,6 +165,13 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         return result;
     }
 
+    /**
+     * 检查调度类型及其触发参数。
+     *
+     * @param data 业务数据
+     * @param type 目标类型
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void validateScheduleType(SchedulerJobSaveDTO data, ScheduleType type) {
         if (type == ScheduleType.CRON && !CronExpression.isValidExpression(data.getCronExpression())) {
             throw new IllegalArgumentException("Invalid Quartz cron expression");
@@ -196,6 +184,12 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         }
     }
 
+    /**
+     * 校验超时、重试与并发策略。
+     *
+     * @param data 业务数据
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void validateExecutionPolicy(SchedulerJobSaveDTO data) {
         if (data.getTimeoutMs() == null || data.getTimeoutMs() < 1000L || data.getTimeoutMs() > 86400000L) {
             throw new IllegalArgumentException("timeoutMs must be between 1000 and 86400000");
@@ -210,6 +204,12 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         }
     }
 
+    /**
+     * 核验调度任务定义的完整性。
+     *
+     * @param data 业务数据
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void validate(SchedulerJobSaveDTO data) {
         SchedulerHandlerDO handler = handlerDao.selectOne(data.getApplicationName(), data.getHandlerName());
         if (handler == null || !"ONLINE".equals(handler.getStatus())) {
@@ -235,12 +235,23 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         validateExecutionPolicy(data);
         MisfirePolicy.valueOf(data.getMisfirePolicy());
         ConcurrencyPolicy.valueOf(data.getConcurrencyPolicy());
-        if (data.getStartAt() != null && !data.getStartAt().isBlank()) LocalDateTime.parse(data.getStartAt());
+        if (data.getStartAt() != null && !data.getStartAt().isBlank()) {
+            LocalDateTime.parse(data.getStartAt());
+        }
         validateParameters(data.getParametersJson(), objectMapper);
     }
 
+    /**
+     * 检查任务参数格式及长度。
+     *
+     * @param parametersJson 任务参数文本
+     * @param objectMapper 对象映射器
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void validateParameters(String parametersJson, ObjectMapper objectMapper) {
-        if (parametersJson == null || parametersJson.isBlank()) return;
+        if (parametersJson == null || parametersJson.isBlank()) {
+            return;
+        }
         if (parametersJson.length() > MAX_PARAMETER_LENGTH) {
             throw new IllegalArgumentException("parametersJson exceeds 16 KiB limit");
         }
@@ -254,8 +265,16 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         }
     }
 
+    /**
+     * 递归拒绝参数中的敏感键。
+     *
+     * @param node 当前节点
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void rejectSensitiveKeys(JsonNode node) {
-        if (node == null) return;
+        if (node == null) {
+            return;
+        }
         if (node.isObject()) {
             Iterator<Map.Entry<String, JsonNode>> fields = node.properties().iterator();
             while (fields.hasNext()) {
@@ -266,10 +285,19 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
                 rejectSensitiveKeys(field.getValue());
             }
         } else if (node.isArray()) {
-            for (JsonNode child : node) rejectSensitiveKeys(child);
+            for (JsonNode child : node) {
+                rejectSensitiveKeys(child);
+            }
         }
     }
 
+    /**
+     * 映射任务定义中的可写属性。
+     *
+     * @param data 业务数据
+     * @param job 任务记录
+     * @return 待写入的任务记录
+     */
     private SchedulerJobDO map(SchedulerJobSaveDTO data, SchedulerJobDO job) {
         job.setJobCode(data.getJobCode());
         job.setJobName(data.getJobName());
@@ -291,9 +319,18 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         return job;
     }
 
+    /**
+     * 按标识查找待管理的任务。
+     *
+     * @param jobId 任务标识
+     * @return 指定任务
+     * @throws IllegalArgumentException 未找到指定记录
+     */
     private SchedulerJobDO required(String jobId) {
         SchedulerJobDO job = jobDao.selectById(jobId);
-        if (job == null) throw new IllegalArgumentException("Scheduler job not found: " + jobId);
+        if (job == null) {
+            throw new IllegalArgumentException("Scheduler job not found: " + jobId);
+        }
         return job;
     }
 }

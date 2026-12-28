@@ -20,9 +20,6 @@ public class DemoExecutionResultReporter implements ExecutionResultReporter {
 
     private final List<JobExecutionResultEvent> events = Collections.synchronizedList(new ArrayList<>());
 
-    /**
-     * 记录执行结果；错误摘要由执行器侧完成脱敏后再传入。
-     */
     @Override
     public void report(JobExecutionResultEvent event) {
         events.add(event);

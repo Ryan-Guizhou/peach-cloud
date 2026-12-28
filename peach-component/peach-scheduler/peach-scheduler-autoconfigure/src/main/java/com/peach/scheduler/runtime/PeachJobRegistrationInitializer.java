@@ -27,11 +27,10 @@ public class PeachJobRegistrationInitializer implements SmartInitializingSinglet
         this.handlers = handlers;
     }
 
-    /**
-     * 注册容器中声明的全部任务处理器。
-     */
     @Override
     public void afterSingletonsInstantiated() {
-        for (JobHandler handler : handlers) registry.register(handler);
+        for (JobHandler handler : handlers) {
+            registry.register(handler);
+        }
     }
 }

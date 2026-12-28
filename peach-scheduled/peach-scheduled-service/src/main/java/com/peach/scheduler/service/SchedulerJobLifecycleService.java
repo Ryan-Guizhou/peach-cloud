@@ -77,9 +77,18 @@ public class SchedulerJobLifecycleService {
         return refreshed;
     }
 
+    /**
+     * 按任务标识加载状态迁移所需的定义。
+     *
+     * @param jobId 任务标识
+     * @return 目标任务记录
+     * @throws IllegalArgumentException 未找到指定记录
+     */
     private SchedulerJobDO required(String jobId) {
         SchedulerJobDO job = jobDao.selectById(jobId);
-        if (job == null) throw new IllegalArgumentException("Scheduler job not found: " + jobId);
+        if (job == null) {
+            throw new IllegalArgumentException("Scheduler job not found: " + jobId);
+        }
         return job;
     }
 }

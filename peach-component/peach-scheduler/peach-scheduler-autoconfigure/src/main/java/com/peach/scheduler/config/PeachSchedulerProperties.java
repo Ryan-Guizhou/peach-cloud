@@ -8,8 +8,8 @@ import java.util.Map;
 
 /**
  * Peach调度配置属性。
- * <p>该配置只描述业务应用接入 Scheduler Executor Runtime 所需的通用参数，不包含中央控制面的
- * Quartz、JDBC 或任务定义管理配置。</p>
+ * 该配置只描述业务应用接入 Scheduler Executor Runtime 所需的通用参数，不包含中央控制面的
+ * Quartz、JDBC 或任务定义管理配置。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -35,29 +35,14 @@ public class PeachSchedulerProperties {
         // Intentionally empty.
     }
 
-    /**
-     * 判断是否启用 Scheduler 执行器自动配置。
-     *
-     * @return 启用时返回 {@code true}
-     */
     public boolean isEnabled() {
         return enabled;
     }
 
-    /**
-     * 设置是否启用 Scheduler 执行器自动配置。
-     *
-     * @param enabled 是否启用
-     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }
 
-    /**
-     * 获取业务执行器配置。
-     *
-     * @return 业务执行器配置
-     */
     public Executor getExecutor() {
         return executor;
     }
@@ -105,38 +90,18 @@ public class PeachSchedulerProperties {
             // Intentionally empty.
         }
 
-        /**
-         * 获取当前业务应用名称。
-         *
-         * @return 当前业务应用名称
-         */
         public String getApplicationName() {
             return applicationName;
         }
 
-        /**
-         * 设置当前业务应用名称。
-         *
-         * @param applicationName 当前业务应用名称
-         */
         public void setApplicationName(String applicationName) {
             this.applicationName = applicationName;
         }
 
-        /**
-         * 获取当前执行器实例标识。
-         *
-         * @return 当前执行器实例标识
-         */
         public String getInstanceId() {
             return instanceId;
         }
 
-        /**
-         * 设置当前执行器实例标识。
-         *
-         * @param instanceId 当前执行器实例标识
-         */
         public void setInstanceId(String instanceId) {
             this.instanceId = instanceId;
         }

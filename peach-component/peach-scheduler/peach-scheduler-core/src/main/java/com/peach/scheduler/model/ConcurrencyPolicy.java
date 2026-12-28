@@ -2,7 +2,7 @@ package com.peach.scheduler.model;
 
 /**
  * Concurrency策略。
- * <p>生产环境的最终并发事实由 Scheduler JDBC 执行记录控制，Quartz Bridge 的并发行为不作为业务并发依据。</p>
+ * 生产环境的最终并发事实由 Scheduler JDBC 执行记录控制，Quartz Bridge 的并发行为不作为业务并发依据。
  *
  * @Author Mr Shu
  * @Version 1.0.0

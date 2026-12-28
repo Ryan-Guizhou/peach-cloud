@@ -16,8 +16,8 @@ import org.springframework.stereotype.Component;
 /**
  * 启动后演示 JobHandler、Claim 门闩与 {@code PeachJobExecutor} 编排。
  *
- * <p>默认关闭：装配虚拟线程 {@code scheduler} 组后启动成本高于纯 Handler 切片。
- * 需要本地日志演示时设置 {@code quickstart.scheduler.demo.enabled=true}。</p>
+ * 默认关闭：装配虚拟线程 {@code scheduler} 组后启动成本高于纯 Handler 切片。
+ * 需要本地日志演示时设置 {@code quickstart.scheduler.demo.enabled=true}。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -41,6 +41,9 @@ public class SchedulerDemoRunner implements ApplicationRunner {
         log.info("scheduler demo finished");
     }
 
+    /**
+     * 演示直接调用任务处理器。
+     */
     private void runHandlerDemo() {
         log.info("=== JobHandler / @PeachJob demo ===");
         JobResult result = handlerExample.executeOnce("qs-demo-handler");
@@ -50,6 +53,9 @@ public class SchedulerDemoRunner implements ApplicationRunner {
         log.info("handler demo ok, handler={}, code={}", handlerExample.handlerName(), result.getCode());
     }
 
+    /**
+     * 演示调度任务认领。
+     */
     private void runClaimDemo() {
         log.info("=== Claim gate demo ===");
         ClaimGateExample.ClaimObservation observed = claimExample.evaluateAllowThenReject();
@@ -57,6 +63,9 @@ public class SchedulerDemoRunner implements ApplicationRunner {
                 observed.isFirstGranted(), observed.isSecondGranted());
     }
 
+    /**
+     * 演示经执行器调度任务。
+     */
     private void runExecutorDemo() {
         log.info("=== PeachJobExecutor orchestration demo ===");
         ExecutorOrchestrationExample.OrchestrationObservation claimed =

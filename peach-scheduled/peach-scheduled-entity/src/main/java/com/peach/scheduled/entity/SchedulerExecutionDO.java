@@ -14,8 +14,8 @@ import java.time.LocalDateTime;
 
 /**
  * 调度执行实例数据库对象。
- * <p>一条记录表示任务的一次逻辑触发。分布式执行采用至少一次投递语义，
- * 因此业务 Handler 仍必须具备幂等能力。</p>
+ * 一条记录表示任务的一次逻辑触发。分布式执行采用至少一次投递语义，
+ * 因此业务 Handler 仍必须具备幂等能力。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -59,9 +59,8 @@ public class SchedulerExecutionDO implements Serializable {
     @Schema(description = "执行生命周期状态")
     private ExecutionState state;
 
-    /** 当前尝试次数，从 1 开始。 */
     @Column(name = "ATTEMPT")
-    @Schema(description = "当前尝试次数")
+    @Schema(description = "当前尝试次数，从 1 开始")
     private Integer attempt;
 
     @Column(name = "EXECUTOR_INSTANCE")

@@ -21,6 +21,9 @@ import static org.mockito.Mockito.*;
  * @CreateTime 2026/11/21 15:00
  */
 class SchedulerRegistrationPayloadTest {
+    /**
+     * 验证缺少配置中心任务定义时明确失败。
+     */
     @Test
     void declaredTaskWithoutNacosDefinitionMustFailClearly() {
         var registry = mock(JobRegistry.class);
@@ -34,6 +37,9 @@ class SchedulerRegistrationPayloadTest {
         verifyNoInteractions(client);
     }
 
+    /**
+     * 验证上报完整任务定义而非占位数据。
+     */
     @Test
     void shouldReportCompleteDefinitionInsteadOfPlaceholder() {
         var registry = mock(JobRegistry.class);

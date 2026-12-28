@@ -1,10 +1,12 @@
 package com.peach.scheduled.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.Data;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.Data;
+
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * 调度执行实例租约抢占请求。
@@ -15,7 +17,10 @@ import jakarta.validation.constraints.Size;
  */
 @Data
 @Schema(description = "调度执行实例租约抢占请求")
-public class ExecutionClaimDTO {
+public class ExecutionClaimDTO implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 7226638043390910679L;
 
     @NotBlank(message = "validation.field.required")
     @Size(max = 160, message = "validation.field.length")
