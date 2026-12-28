@@ -22,14 +22,15 @@ public class SpelParse {
 
     }
 
+    /**
+     * 创建锁键表达式解析上下文。
+     *
+     * @return 表达式解析实例
+     */
     public static SpelParse create(){
         SpelParse spelParse = new SpelParse();
-        spelParse.init();
+        spelParse.context = new StandardEvaluationContext();
         return spelParse;
-    }
-
-    private void init(){
-        context = new StandardEvaluationContext();
     }
 
     public void setVariable(String name,Object value){

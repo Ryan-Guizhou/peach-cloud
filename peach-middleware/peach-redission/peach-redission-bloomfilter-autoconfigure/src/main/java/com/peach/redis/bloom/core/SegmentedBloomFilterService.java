@@ -43,6 +43,16 @@ public class SegmentedBloomFilterService implements BloomFilterService {
     // Local caches to reduce Redis round-trips
     private final Map<String, RBloomFilter<Object>> bfCache;
 
+    /**
+     * 绑定分段存储、命名及扩容策略。
+     *
+     * @param redisson Redisson实例
+     * @param props 配置属性
+     * @param codecProvider 编解码器提供者
+     * @param keyNaming 键命名策略
+     * @param scalePolicy 扩容策略
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public SegmentedBloomFilterService(RedissonClient redisson,
                                        BloomFilterProperties props,
                                        CodecProvider codecProvider,
@@ -90,7 +100,9 @@ public class SegmentedBloomFilterService implements BloomFilterService {
 
     @Override
     public void addAll(String namespace, Collection<?> values) {
-        if (values == null || values.isEmpty()) return;
+        if (values == null || values.isEmpty()) {
+            return;
+        }
         String ns = resolveNamespace(namespace);
         RBloomFilter<Object> tail = getOrCreateTail(ns);
         long addedCount = 0L;
@@ -105,7 +117,9 @@ public class SegmentedBloomFilterService implements BloomFilterService {
 
     @Override
     public boolean mightContainAll(String namespace, Collection<?> values) {
-        if (values == null || values.isEmpty()) return true;
+        if (values == null || values.isEmpty()) {
+            return true;
+        }
         String ns = resolveNamespace(namespace);
         List<RBloomFilter<Object>> segments = allSegments(ns);
         for (Object v : values) {
@@ -205,6 +219,13 @@ public class SegmentedBloomFilterService implements BloomFilterService {
         ensureScaleIfNeeded(ns);
     }
 
+    /**
+     * 累计过滤器分段的写入计数。
+     *
+     * @param ns 命名空间
+     * @param segmentName 分段名称
+     * @param delta 变更量
+     */
     private void incrementCount(String ns, String segmentName, long delta) {
         if (delta <= 0L) {
             return;
@@ -246,7 +267,9 @@ public class SegmentedBloomFilterService implements BloomFilterService {
     private void ensureScaleIfNeeded(String ns) {
         String segmentsKey = keyNaming.segmentsKey(props.getKeyPrefix(), ns);
         RList<String> segs = redisson.getList(segmentsKey);
-        if (segs.isEmpty()) return;
+        if (segs.isEmpty()) {
+            return;
+        }
         String tailName = segs.get(segs.size() - 1);
         // read real capacity from capacity map
         RMap<String, Long> capMap = redisson.getMap(keyNaming.capacityMapKey(props.getKeyPrefix(), ns));
@@ -265,7 +288,10 @@ public class SegmentedBloomFilterService implements BloomFilterService {
                 // re-read to avoid race
                 segs = redisson.getList(segmentsKey);
                 String currentTail = segs.get(segs.size() - 1);
-                if (!Objects.equals(currentTail, tailName)) return; // another scaling happened
+                // 加锁前已有其他实例完成扩容。
+                if (!Objects.equals(currentTail, tailName)) {
+                    return;
+                }
 
                 long nextCapacity = scalePolicy.nextCapacity(capacity, props.getScaleFactor());
                 String nextName = keyNaming.segmentName(props.getKeyPrefix(), ns, segs.size());

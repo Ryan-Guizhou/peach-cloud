@@ -29,10 +29,17 @@ import static org.mockito.Mockito.*;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class DistributedLockContractTest {
 
+    /**
+     * 提供锁注解解析的示例方法。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/10 18:43
+     */
     @DistrbutedLock(name = "class-rule", keys = {"class"})
     static class Example {
         public String inherited() {
@@ -45,6 +52,9 @@ class DistributedLockContractTest {
         }
     }
 
+    /**
+     * 验证方法注解覆盖类级锁配置。
+     */
     @Test
     void classAnnotationAppliesAndMethodAnnotationOverrides() throws Throwable {
         LockInfoHandleFactory handles = mock(LockInfoHandleFactory.class);
@@ -66,6 +76,9 @@ class DistributedLockContractTest {
         verify(handle, times(1)).getLockName(any(), eq("method-rule"), any(String[].class));
     }
 
+    /**
+     * 验证取锁对象不会直接加锁且中断标志保留。
+     */
     @Test
     void writeGetLockDoesNotAcquireAndInterruptedTryLockPreservesFlag() throws Exception {
         RedissonClient client = mock(RedissonClient.class);
@@ -81,6 +94,12 @@ class DistributedLockContractTest {
         assertThat(Thread.interrupted()).isTrue();
     }
 
+    /**
+     * 获取分布式锁切点用于匹配断言。
+     *
+     * @param method 调用方法
+     * @return 测试连接点
+     */
     private ProceedingJoinPoint pointcut(Method method) throws Throwable {
         ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
         MethodSignature signature = mock(MethodSignature.class);

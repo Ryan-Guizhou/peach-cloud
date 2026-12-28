@@ -41,7 +41,7 @@ import java.util.function.Consumer;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Slf4j
 @AutoConfiguration(before = RedisAutoConfiguration.class)
@@ -50,6 +50,12 @@ import java.util.function.Consumer;
 @EnableConfigurationProperties(PeachRedisProperties.class)
 public class PeachRedisAutoConfiguration {
 
+    /**
+     * 构建 Redis 连接池配置。
+     *
+     * @param props 配置属性
+     * @return 连接池参数
+     */
     @Bean(name = "redisPoolConfigs")
     @ConditionalOnMissingBean(JedisPoolConfig.class)
     public JedisPoolConfig redisPoolConfigs(PeachRedisProperties props) {
@@ -65,6 +71,14 @@ public class PeachRedisAutoConfiguration {
         return pool;
     }
 
+    /**
+     * 按目标拓扑创建 Jedis 连接工厂。
+     *
+     * @param jedisPoolConfigs 连接池配置
+     * @param props 配置属性
+     * @return 连接工厂
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     @Bean(name = "jedisConnectionFactory")
     @ConditionalOnMissingBean(RedisConnectionFactory.class)
     public JedisConnectionFactory jedisConnectionFactory(JedisPoolConfig jedisPoolConfigs, PeachRedisProperties props) {
@@ -90,6 +104,12 @@ public class PeachRedisAutoConfiguration {
         };
     }
 
+    /**
+     * 配置业务对象读写模板。
+     *
+     * @param factory 实例工厂
+     * @return 对象读写模板
+     */
     @Bean(name = "redisTemplate")
     @ConditionalOnMissingBean(RedisTemplate.class)
     public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory factory) {
@@ -110,6 +130,12 @@ public class PeachRedisAutoConfiguration {
         return template;
     }
 
+    /**
+     * 配置字符串读写模板。
+     *
+     * @param factory 实例工厂
+     * @return 字符串模板
+     */
     @Bean(name = "stringRedisTemplate")
     @ConditionalOnMissingBean(StringRedisTemplate.class)
     public StringRedisTemplate stringRedisTemplate(RedisConnectionFactory factory) {

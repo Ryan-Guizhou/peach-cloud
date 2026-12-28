@@ -21,6 +21,12 @@ public class DistrbutedLockerFactory {
         this.distrbutedLockerManager = distrbutedLockerManager;
     }
 
+    /**
+     * 按锁类型选择互斥实现。
+     *
+     * @param lockType 锁类型
+     * @return 分布式锁实例
+     */
     public DistributedLocker getDistrbutedLocker(LockType lockType) {
         return switch (lockType) {
             case FAIR -> distrbutedLockerManager.getFairLocker();

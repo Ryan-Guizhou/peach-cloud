@@ -13,11 +13,12 @@ import java.util.Set;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 @Component("scopedCacheResolver")
 public class ScopedCacheResolver extends SimpleCacheResolver {
 
+    /** 允许参与缓存路由的业务范围。 */
     private static final Set<String> SCOPES = Set.of("catalog", "inventory");
 
     public ScopedCacheResolver(MultiCacheManager cacheManager) {

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.cache.Cache;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -37,15 +38,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:40
  */
-@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.multicache.demo.enabled=false")
+// 先关闭 Spring 监听器，再由容器扩展释放 Redis，避免停机期间持续重连。
 @Testcontainers(disabledWithoutDocker = true)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.multicache.demo.enabled=false")
 class MulticacheCapabilityTest {
 
+    /** 验证多级缓存的 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
             .withExposedPorts(6379);
 
+    /**
+     * 绑定缓存示例的 Redis 配置。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
         registry.add("peach.redis.mode", () -> "standalone");
@@ -85,6 +94,9 @@ class MulticacheCapabilityTest {
         this.scopedCacheManager = scopedCacheManager;
     }
 
+    /**
+     * 准备多级缓存测试环境。
+     */
     @BeforeEach
     void setUp() {
         managerExample.evict("P1001");
@@ -93,6 +105,9 @@ class MulticacheCapabilityTest {
         productStore.resetLoadCount();
     }
 
+    /**
+     * 验证强引用模式正常建缓存。
+     */
     @Test
     void strongReferenceConfigurationShouldCreateCacheWithoutException() {
         MultiCacheConfig config = new MultiCacheConfig();
@@ -102,6 +117,9 @@ class MulticacheCapabilityTest {
         assertThat(cacheManager.getCache("strong-reference")).isNotNull();
     }
 
+    /**
+     * 验证加载失败保留原始原因。
+     */
     @Test
     void loaderExceptionShouldPreserveOriginalCause() {
         MultiCacheConfig config = new MultiCacheConfig();
@@ -114,6 +132,9 @@ class MulticacheCapabilityTest {
         })).isInstanceOf(Cache.ValueRetrievalException.class).hasCauseInstanceOf(IOException.class);
     }
 
+    /**
+     * 验证编程式写入、读取和失效后重载。
+     */
     @Test
     void cacheManagerShouldPutGetAndReloadAfterEvict() {
         Product cached = managerExample.putThenGet("P1001");
@@ -134,6 +155,9 @@ class MulticacheCapabilityTest {
         assertThat(productStore.loadCount()).isEqualTo(1);
     }
 
+    /**
+     * 验证清除本地后从 Redis 命中并回填。
+     */
     @Test
     void shouldHitRedisAndRefillLocalAfterClearLocal() {
         Product restored = managerExample.proveLocalMissHitsRedis("P1001");
@@ -142,6 +166,9 @@ class MulticacheCapabilityTest {
         assertThat(productStore.loadCount()).isZero();
     }
 
+    /**
+     * 验证注解缓存失效后重新加载。
+     */
     @Test
     void annotationShouldCacheAndReloadAfterEvict() {
         Product first = annotationExample.getById("P1001");
@@ -156,6 +183,9 @@ class MulticacheCapabilityTest {
         assertThat(afterEvict).isNotNull();
         assertThat(productStore.loadCount()).isEqualTo(1);
     }
+    /**
+     * 验证同一作用域内手动和注解失效使用相同键。
+     */
     @Test
     void shouldShareAnnotationAndManualEvictionKeysWithinScope() {
         String id = "scoped-" + UUID.randomUUID();

@@ -13,15 +13,19 @@ import static org.mockito.Mockito.mock;
 
 /**
  * 验证 Redisson-only 自动装配在外部客户端或关闭开关存在时不会创建额外连接。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class PeachRedissonAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(PeachRedissonAutoConfiguration.class));
 
+    /**
+     * 验证业务提供的 Redisson 客户端优先。
+     */
     @Test
     void userSuppliedRedissonClientTakesPrecedence() {
         RedissonClient existing = mock(RedissonClient.class);
@@ -34,6 +38,9 @@ class PeachRedissonAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证禁用后不创建客户端。
+     */
     @Test
     void disablingRedissonMustNotCreateClient() {
         runner.withPropertyValues("peach.redis.redisson.enabled=false")
@@ -43,6 +50,9 @@ class PeachRedissonAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证哨兵认证与数据节点认证相互独立。
+     */
     @Test
     void sentinelAuthIsSeparateFromDataNodeAuth() {
         PeachRedissonProperties properties = new PeachRedissonProperties();
@@ -61,6 +71,9 @@ class PeachRedissonAutoConfigurationTest {
         assertThat(sentinel.getSentinelPassword()).isEqualTo("monitor-secret");
     }
 
+    /**
+     * 验证连接集群前拒绝非零数据库。
+     */
     @Test
     void redissonClusterRejectsNonzeroDatabaseBeforeClientConnect() {
         PeachRedissonProperties properties = new PeachRedissonProperties();

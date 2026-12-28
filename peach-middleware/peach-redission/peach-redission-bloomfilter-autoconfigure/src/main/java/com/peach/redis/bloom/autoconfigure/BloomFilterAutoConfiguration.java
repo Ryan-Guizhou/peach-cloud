@@ -39,6 +39,13 @@ import java.util.ServiceLoader;
 public class BloomFilterAutoConfiguration {
 
 
+    /**
+     * 装配分段布隆过滤器服务。
+     *
+     * @param redissonClient Redisson客户端
+     * @param properties 组件配置
+     * @return 分段过滤器服务
+     */
     @Bean
     @Primary
     @ConditionalOnMissingBean(BloomFilterService.class)

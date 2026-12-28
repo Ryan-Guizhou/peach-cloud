@@ -9,6 +9,8 @@ import java.lang.annotation.Target;
 
 
 /**
+ * 为业务方法指定防重复提交策略。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/22 11:11

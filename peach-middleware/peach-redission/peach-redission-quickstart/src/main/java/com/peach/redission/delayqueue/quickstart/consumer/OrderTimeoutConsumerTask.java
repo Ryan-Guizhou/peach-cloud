@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @Component
 public class OrderTimeoutConsumerTask implements ConsumerTask {
 
+    /** 示例发布和订阅的主题。 */
     public static final String TOPIC = "order-timeout";
 
     private final AtomicReference<CountDownLatch> latchRef = new AtomicReference<>(new CountDownLatch(0));
@@ -56,6 +57,12 @@ public class OrderTimeoutConsumerTask implements ConsumerTask {
         return TOPIC;
     }
 
+    /**
+     * 重置超时任务回调的预期状态。
+     *
+     * @param expected 预期值
+     * @param contentContains 待匹配的内容
+     */
     public void resetForExpect(int expected, String contentContains) {
         lastContent.set(null);
         received.clear();

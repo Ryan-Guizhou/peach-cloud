@@ -7,8 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Redis 工具配置，绑定 peach.redis.tool 命名空间。
  *
- * <p>扫描数量和遍历时间预算同时约束 key、Hash、Set 和 ZSet 扫描。
- * 超出任一预算会明确失败，不向调用方返回截断结果。</p>
+ * 扫描数量和遍历时间预算同时约束 key、Hash、Set 和 ZSet 扫描。
+ * 超出任一预算会明确失败，不向调用方返回截断结果。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -25,8 +25,8 @@ public class RedisToolProperties {
     /**
      * 单次扫描预算；Cluster 的全部主节点共享同一次键扫描预算。
      *
-     * <p>结果数量按去重后的键或成员计算。遍历时间在本地检查，
-     * 不能中断已阻塞的驱动调用，也不替代连接或命令超时。</p>
+     * 结果数量按去重后的键或成员计算。遍历时间在本地检查，
+     * 不能中断已阻塞的驱动调用，也不替代连接或命令超时。
      *
      * @Author Mr Shu
      * @Version 1.0.0

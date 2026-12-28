@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
 @SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = {
@@ -29,12 +29,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class RedisOnlyServerIntegrationTest {
 
-    @Autowired
-    private ApplicationContext context;
+    private final ApplicationContext context;
+
+    private final StringRedisTemplate redis;
 
     @Autowired
-    private StringRedisTemplate redis;
+    RedisOnlyServerIntegrationTest(ApplicationContext context,
+            StringRedisTemplate redis) {
+        this.context = context;
+        this.redis = redis;
+    }
 
+    /**
+     * 验证单客户端模式持久化且不创建 Redisson。
+     */
     @Test
     void redisOnlyStarterShouldPersistWithoutCreatingRedisson() {
         assertThat(context.getBeansOfType(RedisConnectionFactory.class)).hasSize(1);

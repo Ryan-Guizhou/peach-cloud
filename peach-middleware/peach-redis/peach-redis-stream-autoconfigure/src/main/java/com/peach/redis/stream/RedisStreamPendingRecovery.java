@@ -28,21 +28,23 @@ import java.util.concurrent.TimeUnit;
 /**
  * Stream Consumer Group Pending 任务恢复器。
  *
- * <p>通过 XPENDING + XCLAIM 从其他实例的未确认记录中认领超时任务。
+ * 通过 XPENDING + XCLAIM 从其他实例的未确认记录中认领超时任务。
  * 原业务回调成功才 XACK；持续失败时写入 DLQ 后再 ACK。业务回调可能
- * 在 ACK 丢失后重复执行，因此业务侧持久化幂等是必要条件。</p>
+ * 在 ACK 丢失后重复执行，因此业务侧持久化幂等是必要条件。
  *
- * <p>DLQ XADD 与原消息 XACK 非跨键事务，崩溃可产生重复死信但不会
- * 主动确认尚未成功写入 DLQ 的记录。不得声称 exactly-once。</p>
+ * DLQ XADD 与原消息 XACK 非跨键事务，崩溃可产生重复死信但不会
+ * 主动确认尚未成功写入 DLQ 的记录。不得声称 exactly-once。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Slf4j
 public final class RedisStreamPendingRecovery {
 
+    /** 死信保存原消息字段时使用的前缀。 */
     private static final String ORIGINAL_FIELD_PREFIX = "originalField:";
+    /** 标记死信中包含原始字段的键。 */
     private static final String ORIGINAL_FIELDS_MARKER = "originalFieldsStored";
 
     private final StringRedisTemplate redis;
@@ -54,6 +56,14 @@ public final class RedisStreamPendingRecovery {
     // XPENDING range 轮转，避免前 N 条不可认领记录永久饿死后续消息。
     private String pendingCursor;
 
+    /**
+     * 注入待处理消息恢复所需的连接与策略。
+     *
+     * @param redis Redis操作入口
+     * @param streamProperties 消息流配置
+     * @param recoveryProperties 恢复策略
+     * @param messageConsumer 消息消费者
+     */
     public RedisStreamPendingRecovery(StringRedisTemplate redis,
                                       RedisStreamProperties streamProperties,
                                       RedisStreamRecoveryProperties recoveryProperties,
@@ -103,6 +113,9 @@ public final class RedisStreamPendingRecovery {
         }
     }
 
+    /**
+     * 隔离单次恢复失败以便下轮继续。
+     */
     private void recoverSafely() {
         try {
             recoverOnce();
@@ -169,6 +182,12 @@ public final class RedisStreamPendingRecovery {
         return completed;
     }
 
+    /**
+     * 计算本次重领前的最短空闲时间。
+     *
+     * @param deliveries 投递次数
+     * @return 最短空闲时长
+     */
     private Duration minIdleForAttempt(long deliveries) {
         long baseMillis = recoveryProperties.getMinIdle().toMillis();
         long capMillis = recoveryProperties.getMaxRetryDelay().toMillis();
@@ -265,11 +284,18 @@ public final class RedisStreamPendingRecovery {
      *
      * @Author Mr Shu
      * @Version 1.0.0
-     * @CreateTime 2026/11/10
+     * @CreateTime 2026/11/10 00:00
      */
     public record DeadLetterTransferState(String sourceId, boolean pending, boolean sourceAvailable) {
     }
 
+    /**
+     * 定位待处理消息转入的死信记录。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/10 11:58
+     */
     private record DeadLetterReference(String sourceId, Map<String, Object> metadata) {
     }
 
@@ -351,6 +377,12 @@ public final class RedisStreamPendingRecovery {
     public record StreamBacklog(long pending, long deadLetters) {
     }
 
+    /**
+     * 确定当前流对应的死信流。
+     *
+     * @return 死信流名称
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private String deadLetterStream() {
         String source = streamProperties.getStreamName();
         String dlq = recoveryProperties.getDeadLetterStream();
@@ -363,6 +395,14 @@ public final class RedisStreamPendingRecovery {
         return dlq;
     }
 
+    /**
+     * 保存耗尽重试次数的原始消息。
+     *
+     * @param ops 操作入口
+     * @param record 消息记录
+     * @param pending 待处理信息
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void sendDeadLetter(StreamOperations<String, Object, Object> ops,
                                 MapRecord<String, Object, Object> record,
                                 PendingMessage pending) {
@@ -394,6 +434,15 @@ public final class RedisStreamPendingRecovery {
         log.warn("Redis Stream dead letter persisted, sourceId={}, dlqId={}", record.getId(), dlqId);
     }
 
+    /**
+     * 向消费组确认已处理记录。
+     *
+     * @param ops 操作入口
+     * @param stream 消息流
+     * @param group 所属分组
+     * @param id 目标标识
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static void acknowledge(StreamOperations<String, Object, Object> ops,
                                     String stream, String group, RecordId id) {
         Long acknowledged = ops.acknowledge(stream, group, id);

@@ -27,11 +27,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
 class MultiCacheTwoClientServerIntegrationTest {
 
+    /**
+     * 验证其他节点更新后本地失效且重新读取新值。
+     */
     @Test
     void peerUpdateInvalidatesLocalL1AndNextReadFindsNewValue() throws Exception {
         JedisConnectionFactory firstFactory = factory();
@@ -105,6 +108,9 @@ class MultiCacheTwoClientServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证重新订阅清除漏收通知的本地副本。
+     */
     @Test
     void resubscriptionClearsL1ValuesThatMissedPubSubMessages() throws Exception {
         JedisConnectionFactory publisherFactory = factory();
@@ -185,6 +191,9 @@ class MultiCacheTwoClientServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证本地写入不会超过较短的远端有效期。
+     */
     @Test
     void localWriteCannotOutliveShortRedisTtl() throws Exception {
         JedisConnectionFactory connectionFactory = factory();
@@ -212,6 +221,9 @@ class MultiCacheTwoClientServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证回填按远端剩余期限而非初始期限计时。
+     */
     @Test
     void lateRedisRefillUsesActualRemainingTtlRatherThanBaseTtl() throws Exception {
         JedisConnectionFactory connectionFactory = factory();
@@ -244,6 +256,11 @@ class MultiCacheTwoClientServerIntegrationTest {
         }
     }
 
+    /**
+     * 建立独立缓存节点的连接工厂。
+     *
+     * @return 独立连接工厂
+     */
     private static JedisConnectionFactory factory() {
         RedisStandaloneConfiguration configuration =
                 new RedisStandaloneConfiguration("127.0.0.1", 6379);

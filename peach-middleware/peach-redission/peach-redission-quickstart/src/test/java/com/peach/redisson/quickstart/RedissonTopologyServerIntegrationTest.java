@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_TOPOLOGY_IT", matches = "true")
 @SpringBootTest(classes = com.peach.redisson.quickstart.PeachRedissonQuickstartApplication.class, properties = {
@@ -32,12 +32,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class RedissonTopologyServerIntegrationTest {
 
-    @Autowired
-    private ApplicationContext context;
+    private final ApplicationContext context;
+
+    private final RedissonClient redisson;
 
     @Autowired
-    private RedissonClient redisson;
+    RedissonTopologyServerIntegrationTest(ApplicationContext context,
+            RedissonClient redisson) {
+        this.context = context;
+        this.redisson = redisson;
+    }
 
+    /**
+     * 验证指定拓扑下的 Redisson 读写。
+     */
     @Test
     void redissonOnlyStarterPersistsOnConfiguredTopology() {
         assertThat(context.getBeansOfType(RedissonClient.class)).hasSize(1);

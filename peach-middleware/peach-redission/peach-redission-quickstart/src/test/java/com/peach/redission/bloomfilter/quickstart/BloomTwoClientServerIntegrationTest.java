@@ -22,11 +22,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
 class BloomTwoClientServerIntegrationTest {
 
+    /**
+     * 验证第二个客户端能读取新分段及独立计数。
+     */
     @Test
     void secondClientSeesNewSegmentsAndIndependentCounters() {
         RedissonClient firstClient = client();
@@ -71,6 +74,11 @@ class BloomTwoClientServerIntegrationTest {
         }
     }
 
+    /**
+     * 构造独立的过滤器访问客户端。
+     *
+     * @return 独立客户端
+     */
     private static RedissonClient client() {
         Config config = new Config();
         config.useSingleServer().setAddress("redis://127.0.0.1:6379").setDatabase(0);

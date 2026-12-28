@@ -18,10 +18,13 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 class BloomSpiCapabilityTest {
 
+    /**
+     * 验证发现所有自定义 SPI 实现。
+     */
     @Test
     void shouldDiscoverAllCustomProviders() {
         assertThat(ServiceLoader.load(BloomScalePolicy.class).stream().map(ServiceLoader.Provider::type))
@@ -32,6 +35,9 @@ class BloomSpiCapabilityTest {
                 .contains(CustomKeyNamingStrategy.class);
     }
 
+    /**
+     * 验证业务命名空间相互隔离。
+     */
     @Test
     void shouldKeepBusinessNamespacesDistinct() {
         CustomKeyNamingStrategy naming = new CustomKeyNamingStrategy();

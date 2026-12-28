@@ -44,7 +44,7 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_DELAYQUEUE_IT", matches = "true")
 class DelayQueueServerIntegrationTest {
@@ -52,6 +52,9 @@ class DelayQueueServerIntegrationTest {
     private static RedissonClient redisson;
     private static RedisDelayQueue queue;
 
+    /**
+     * 建立真实队列测试环境。
+     */
     @BeforeAll
     static void setUp() {
         String host = System.getenv().getOrDefault("REDIS_IT_HOST", "127.0.0.1");
@@ -68,6 +71,9 @@ class DelayQueueServerIntegrationTest {
         queue = new RedisDelayQueue(redisson, properties);
     }
 
+    /**
+     * 关闭队列并清理测试数据。
+     */
     @AfterAll
     static void tearDown() {
         if (queue != null) {
@@ -78,6 +84,9 @@ class DelayQueueServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证原子入队且只有当前持有者可确认。
+     */
     @Test
     void atomicallyEnqueuesOnceAndOnlyCurrentOwnerCanAcknowledge() {
         String topic = newTopic();
@@ -93,6 +102,9 @@ class DelayQueueServerIntegrationTest {
         assertThat(queue.status(topic).completed()).isEqualTo(1);
     }
 
+    /**
+     * 验证重试转死信再重放保持标识。
+     */
     @Test
     void retriesThenDeadLettersAndReplaysUsingStableId() throws InterruptedException {
         String topic = newTopic();
@@ -112,6 +124,9 @@ class DelayQueueServerIntegrationTest {
         assertThat(queue.acknowledge(topic, replay.id(), replay.fencingToken())).isTrue();
     }
 
+    /**
+     * 验证拒绝被重领任务的旧令牌。
+     */
     @Test
     void reclaimRejectsTheStaleWorkerFencingToken() {
         String topic = newTopic();
@@ -128,6 +143,9 @@ class DelayQueueServerIntegrationTest {
         assertThat(queue.acknowledge(topic, next.id(), next.fencingToken())).isTrue();
     }
 
+    /**
+     * 验证轮询先调用业务再确认。
+     */
     @Test
     void pollingExecutesBusinessCallbackThenAcknowledges() {
         String topic = newTopic();
@@ -152,6 +170,9 @@ class DelayQueueServerIntegrationTest {
     }
 
 
+    /**
+     * 验证原工作进程未确认退出后可重领。
+     */
     @Test
     void independentWorkerCanReclaimAfterOwnerStopsWithoutAcknowledging() throws Exception {
         String topic = newTopic();
@@ -185,6 +206,9 @@ class DelayQueueServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证独立进程批量消费不丢失也不重复完成。
+     */
     @Test
     void twoIndependentWorkersProcessBoundedBatchWithoutLostOrDuplicateCompletions() throws Exception {
         String topic = newTopic();
@@ -238,6 +262,9 @@ class DelayQueueServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证强制终止进程后任务仍能重领。
+     */
     @Test
     void forciblyKilledIndependentJvmLeavesMessageReclaimableByAnotherWorker() throws Exception {
         String topic = newTopic();
@@ -320,6 +347,9 @@ class DelayQueueServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证调度器并行回调不超额领取。
+     */
     @Test
     void scheduledDispatcherRunsCallbacksConcurrentlyWithoutOverclaiming() throws Exception {
         String topic = newTopic();
@@ -419,6 +449,11 @@ class DelayQueueServerIntegrationTest {
         assertThat(queue.cancelScheduled(legacyTopic, "accepted")).isTrue();
     }
 
+    /**
+     * 构造多进程队列集成配置。
+     *
+     * @return 集成测试配置
+     */
     private static DelayQueueProperties integrationProperties() {
         DelayQueueProperties properties = new DelayQueueProperties();
         properties.setEnabled(true);

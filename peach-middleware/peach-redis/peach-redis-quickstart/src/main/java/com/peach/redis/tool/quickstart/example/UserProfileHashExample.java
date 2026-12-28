@@ -26,6 +26,13 @@ public class UserProfileHashExample {
 
     private final RedisToolDemoContext context;
 
+    /**
+     * 按字段保存用户资料。
+     *
+     * @param userId 用户标识
+     * @param nickname 用户昵称
+     * @param city 所在城市
+     */
     public void saveProfile(String userId, String nickname, String city) {
         String key = context.key(RedisToolKey.PROFILE, userId);
         Map<Object, Object> fields = new LinkedHashMap<>();
@@ -35,6 +42,12 @@ public class UserProfileHashExample {
         log.info("profile save, userId={}", userId);
     }
 
+    /**
+     * 读取用户昵称字段。
+     *
+     * @param userId 用户标识
+     * @return 昵称字段
+     */
     public String getNickname(String userId) {
         Object value = redisDao.hmGet(context.key(RedisToolKey.PROFILE, userId), "nickname");
         String nickname = value == null ? null : String.valueOf(value);

@@ -22,12 +22,13 @@ import java.util.function.Supplier;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 17:13
- * @Description 缓存工具类，提供统一的缓存操作方法，支持多级缓存管理
  */
 public class MultiCacheManagerService {
 
+    /** 未明确指定时使用的缓存名称。 */
     private static final String DEFAULT_CACHE_NAME = "default";
 
+    /** 异步清理缓存所用的执行组。 */
     private static final String ASYNC_CLEAR_GROUP = "multicache-clear";
 
 
@@ -54,9 +55,6 @@ public class MultiCacheManagerService {
         this.virtualExecutorRegistry = virtualExecutorRegistry;
     }
 
-    /**
-     * 获取缓存管理器
-     */
     public CacheManager getCacheManager() {
         return cacheManager;
     }

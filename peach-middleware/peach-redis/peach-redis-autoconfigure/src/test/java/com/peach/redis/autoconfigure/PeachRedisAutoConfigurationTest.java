@@ -19,13 +19,16 @@ import static org.mockito.Mockito.mock;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class PeachRedisAutoConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(PeachRedisAutoConfiguration.class));
 
+    /**
+     * 验证保留应用提供的连接工厂。
+     */
     @Test
     void respectsExistingRedisConnectionFactory() {
         RedisConnectionFactory userFactory = mock(RedisConnectionFactory.class);
@@ -38,6 +41,9 @@ class PeachRedisAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证禁用 Redis 时不创建工厂。
+     */
     @Test
     void disabledRedisDoesNotCreateFactory() {
         runner.withPropertyValues("peach.redis.enabled=false")
@@ -47,6 +53,9 @@ class PeachRedisAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证数据节点与哨兵分别绑定凭证。
+     */
     @Test
     void mapsDataAndSentinelCredentialsToDistinctJedisFields() {
         PeachRedisProperties properties = new PeachRedisProperties();
@@ -63,6 +72,9 @@ class PeachRedisAutoConfigurationTest {
         assertThat(new String(config.getSentinelPassword().get())).isEqualTo("monitor-secret");
     }
 
+    /**
+     * 验证集群用户名映射且拒绝非零库。
+     */
     @Test
     void mapsClusterAclUsernameAndRejectsNonzeroDatabase() {
         PeachRedisProperties properties = new PeachRedisProperties();

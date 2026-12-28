@@ -11,9 +11,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class RedissionDataHandleTest {
+    /**
+     * 验证时长转换保留亚秒精度。
+     */
     @Test
     void conversionPreservesSubsecondPrecision() {
         RedissionDataHandle handler = new RedissionDataHandle(null);

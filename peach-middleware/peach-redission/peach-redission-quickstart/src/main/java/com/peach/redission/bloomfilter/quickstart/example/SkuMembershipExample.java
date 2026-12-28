@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class SkuMembershipExample {
 
+    /** 隔离商品成员关系的命名空间。 */
     public static final String NAMESPACE = "qs-sku-member";
 
     private final BloomFilterService bloomFilterService;

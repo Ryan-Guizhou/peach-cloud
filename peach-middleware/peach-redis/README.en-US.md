@@ -46,6 +46,8 @@ Redis Cluster requires database `0`; invalid values fail during startup. Both Na
 | `peach-redis-multicache-starter` | `MultiCacheManager`, `MultiCacheManagerService`, Spring Cache | Caffeine L1 and Redis L2; TTL jitter; manual and annotation APIs; Pub/Sub invalidation | Product detail, configuration and dictionary caching | Best-effort invalidation, not strong consistency; `clear()` uses bounded deletion; over-limit scans throw and still evict local L1, but Redis L2 may remain; no cross-node strong consistency |
 | `peach-redis-stream-starter` | `RedisStreamPushHandler`, `RedisStreamHandler`, `MessageConsumer` | Produce Stream records, group/broadcast consumption, consumer callbacks | Lightweight event messages | Group consumers ACK only on success and retain failures in PEL; opt-in scheduled reclaim, backoff and DLQ are implemented but disabled by default and require fault-injection acceptance |
 
+After the Stream listener stops, the default executor waits up to seven seconds for pending reads to return. A timeout logs a warning without interrupting business handlers. Applications providing their own executor under the same name manage its shutdown policy.
+
 ### Which module should I use?
 
 - Use `RedisTextDao` for raw UTF-8 protocols. It is registered when a `StringRedisTemplate` is available and no custom implementation exists. It provides exact reads, text publication and scripts with string arguments, separate from `RedisDao` object serialization to avoid double-encoding JSON. The subscriber count does not confirm business processing.

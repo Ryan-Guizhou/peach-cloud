@@ -19,16 +19,22 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @SpringBootTest(classes = com.peach.redisson.quickstart.PeachRedissonQuickstartApplication.class, properties = "quickstart.redisson.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class RedissonOnlyCapabilityTest {
+    /** 测试专用 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(
             DockerImageName.parse("redis:7.2-alpine")).withExposedPorts(6379);
 
+    /**
+     * 准备仅启用 Redisson 的连接配置。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void redisConfig(DynamicPropertyRegistry registry) {
         registry.add("peach.redis.host",
@@ -37,12 +43,20 @@ class RedissonOnlyCapabilityTest {
         registry.add("peach.redis.database", () -> "0");
     }
 
-    @Autowired
-    ApplicationContext context;
+    private final ApplicationContext context;
+
+    private final RedissonClient redissonClient;
 
     @Autowired
-    RedissonClient redissonClient;
+    RedissonOnlyCapabilityTest(ApplicationContext context,
+            RedissonClient redissonClient) {
+        this.context = context;
+        this.redissonClient = redissonClient;
+    }
 
+    /**
+     * 验证独立 Redisson 不创建其他客户端。
+     */
     @Test
     void redissonOnlyStarterShouldNotCreateSpringDataRedisOrJedisBeans() {
         assertThat(context.getBeansOfType(RedissonClient.class)).hasSize(1);

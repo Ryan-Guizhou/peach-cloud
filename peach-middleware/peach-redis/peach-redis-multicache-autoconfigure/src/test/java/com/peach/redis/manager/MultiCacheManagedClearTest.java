@@ -23,6 +23,9 @@ import static org.mockito.Mockito.when;
  */
 class MultiCacheManagedClearTest {
 
+    /**
+     * 验证拒绝未配置的清理执行组。
+     */
     @Test
     void shouldRejectUnconfiguredManagedGroup() {
         MultiCacheManager manager = mock(MultiCacheManager.class);
@@ -32,6 +35,9 @@ class MultiCacheManagedClearTest {
                 .hasMessageContaining("multicache-clear");
     }
 
+    /**
+     * 验证通过受管执行组清理并传播拒绝结果。
+     */
     @Test
     void shouldSubmitToManagedGroupAndPropagateRejection() {
         MultiCacheManager manager = mock(MultiCacheManager.class);

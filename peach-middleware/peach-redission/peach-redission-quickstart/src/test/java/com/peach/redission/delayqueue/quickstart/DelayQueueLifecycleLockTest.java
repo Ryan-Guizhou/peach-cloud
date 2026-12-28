@@ -24,10 +24,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class DelayQueueLifecycleLockTest {
 
+    /**
+     * 验证关闭不会被 Redis 预检锁阻塞。
+     */
     @Test
     void closeMustNotWaitForRedisPreflightMonitor() throws Exception {
         RedissonClient redisson = mock(RedissonClient.class);

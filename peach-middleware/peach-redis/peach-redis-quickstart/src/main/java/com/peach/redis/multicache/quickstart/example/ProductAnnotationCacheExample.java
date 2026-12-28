@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ProductAnnotationCacheExample {
 
+    /** 注解示例使用的商品缓存名。 */
     public static final String CACHE_NAME = "product-annotation";
 
     private final InMemoryProductStore productStore;

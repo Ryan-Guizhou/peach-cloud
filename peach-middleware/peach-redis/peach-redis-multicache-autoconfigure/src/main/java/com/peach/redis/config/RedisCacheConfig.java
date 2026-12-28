@@ -13,7 +13,6 @@ import java.util.Map;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 16:08
- * @Description redis 缓存配置
  */
 @Data
 public class RedisCacheConfig {

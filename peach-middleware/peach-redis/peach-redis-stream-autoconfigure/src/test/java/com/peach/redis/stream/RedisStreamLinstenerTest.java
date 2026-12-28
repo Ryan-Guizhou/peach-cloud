@@ -14,10 +14,13 @@ import static org.mockito.Mockito.*;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class RedisStreamLinstenerTest {
 
+    /**
+     * 验证消费成功后确认消息。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void successfulConsumerShouldAcknowledgeRecord() {
@@ -35,6 +38,9 @@ class RedisStreamLinstenerTest {
         verify(operations).acknowledge("order-status", "orders", record.getId());
     }
 
+    /**
+     * 验证消费失败不确认消息。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void failedConsumerMustNotAcknowledgeRecord() {

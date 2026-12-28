@@ -26,14 +26,15 @@ import java.util.concurrent.TimeUnit;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 17:29
- * @Description 防重放切面
  */
 @Slf4j
 @Aspect
 public class RepeatExecuteLimitAspect {
 
+    /** 区分防重复提交记录的前缀。 */
     public static final String PREFIX_NAME = "repeat_flag";
 
+    /** 标记本次执行成功的值。 */
     public static final String SUCCESS_FLAG = "success";
 
     private final RedissionDataHandle redissionDataHandle;
@@ -42,6 +43,14 @@ public class RepeatExecuteLimitAspect {
 
     private final DistrbutedLockerFactory distrbutedLockerFactory;
 
+    /**
+     * 绑定防重复操作的执行依赖。
+     *
+     * @param lockInfoHandleFactory 锁信息工厂
+     * @param redissionDataHandle 锁数据适配器
+     * @param localCacheLock 本地缓存锁
+     * @param distrbutedLockerFactory 分布式锁工厂
+     */
     public RepeatExecuteLimitAspect(LockInfoHandleFactory lockInfoHandleFactory, RedissionDataHandle redissionDataHandle, LocalCacheLock localCacheLock, DistrbutedLockerFactory distrbutedLockerFactory) {
         this.lockInfoHandleFactory = lockInfoHandleFactory;
         this.redissionDataHandle = redissionDataHandle;

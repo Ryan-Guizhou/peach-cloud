@@ -13,7 +13,6 @@ import java.util.Set;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 16:06
- * @Description 多级缓存配置
  */
 @Data
 @ConfigurationProperties(prefix = "peach.multicache")

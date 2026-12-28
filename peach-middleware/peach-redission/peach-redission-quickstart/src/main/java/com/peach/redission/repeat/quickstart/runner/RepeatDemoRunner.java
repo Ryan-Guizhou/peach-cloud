@@ -30,6 +30,11 @@ public class RepeatDemoRunner implements ApplicationRunner {
         log.info("repeat demo finished");
     }
 
+    /**
+     * 演示相同键重复提交被拒绝。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runSameKeyRejected() {
         log.info("=== Same key rejected on second submit ===");
         String requestId = "req-same-" + System.nanoTime();
@@ -49,6 +54,9 @@ public class RepeatDemoRunner implements ApplicationRunner {
         log.info("second submit blocked, message={}", message);
     }
 
+    /**
+     * 演示不同防重键互不阻塞。
+     */
     private void runDifferentKeysIndependent() {
         log.info("=== Different keys do not interfere ===");
         long nano = System.nanoTime();

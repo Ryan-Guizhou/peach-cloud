@@ -37,11 +37,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class BloomFilterCapabilityTest {
 
+    /** 测试专用 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
             .withExposedPorts(6379);
 
+    /**
+     * 配置布隆过滤器测试连接。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
         registry.add("peach.redis.mode", () -> "standalone");
@@ -51,18 +57,29 @@ class BloomFilterCapabilityTest {
         registry.add("peach.redis.bloom.enabled", () -> "true");
     }
 
-    @Autowired
-    private RedissonClient redissonClient;
+    private final RedissonClient redissonClient;
 
-    @Autowired
-    private SkuMembershipExample skuMembershipExample;
+    private final SkuMembershipExample skuMembershipExample;
 
-    @Autowired
-    private SkuBatchExample skuBatchExample;
+    private final SkuBatchExample skuBatchExample;
 
-    @Autowired
-    private SkuStatusClearExample skuStatusClearExample;
+    private final SkuStatusClearExample skuStatusClearExample;
 
+    /** 使用 Redisson 客户端核对单条、批量成员判断及清理后的过滤器状态。 */
+    @Autowired
+    BloomFilterCapabilityTest(RedissonClient redissonClient,
+            SkuMembershipExample skuMembershipExample,
+            SkuBatchExample skuBatchExample,
+            SkuStatusClearExample skuStatusClearExample) {
+        this.redissonClient = redissonClient;
+        this.skuMembershipExample = skuMembershipExample;
+        this.skuBatchExample = skuBatchExample;
+        this.skuStatusClearExample = skuStatusClearExample;
+    }
+
+    /**
+     * 清理示例过滤器分段。
+     */
     @BeforeEach
     void clean() {
         skuMembershipExample.clear();
@@ -70,6 +87,9 @@ class BloomFilterCapabilityTest {
         skuStatusClearExample.clear();
     }
 
+    /**
+     * 验证能区分已加入和未加入的商品。
+     */
     @Test
     void membershipShouldDetectPresentAndAbsentSku() {
         skuMembershipExample.resetAndInit();
@@ -79,6 +99,9 @@ class BloomFilterCapabilityTest {
         assertThat(skuMembershipExample.mightContain("sku-missing")).isFalse();
     }
 
+    /**
+     * 验证批量成员判断要求全部存在。
+     */
     @Test
     void batchShouldRequireEveryValueToBePresent() {
         skuBatchExample.resetAndInit();
@@ -89,6 +112,9 @@ class BloomFilterCapabilityTest {
         assertThat(skuBatchExample.mightContainAll(List.of("sku-batch-1", "sku-absent"))).isFalse();
     }
 
+    /**
+     * 验证分段状态可查且清空后成员消失。
+     */
     @Test
     void statusShouldReportSegmentsAndClearShouldRemoveValues() {
         skuStatusClearExample.resetInitAndAdd("sku-status-1");
@@ -103,6 +129,9 @@ class BloomFilterCapabilityTest {
         assertThat(skuStatusClearExample.mightContain("sku-status-1")).isFalse();
         assertThat(skuStatusClearExample.segments()).isZero();
     }
+    /**
+     * 验证其他实例能看到新分段和独立计数。
+     */
     @Test
     void anotherServiceShouldSeeNewSegmentsAndIndependentCounters() {
         String namespace = "bloom-recovery-27";
@@ -139,6 +168,9 @@ class BloomFilterCapabilityTest {
         }
     }
 
+    /**
+     * 验证新分段不继承历史共享计数。
+     */
     @Test
     void legacySharedCountMustNotBeReusedForNewSegments() {
         String namespace = "bloom-legacy-27";

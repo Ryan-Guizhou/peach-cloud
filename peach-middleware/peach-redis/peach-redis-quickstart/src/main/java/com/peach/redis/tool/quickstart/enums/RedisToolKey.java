@@ -33,6 +33,13 @@ public enum RedisToolKey implements KeyDefinition {
 
     private final String author;
 
+    /**
+     * 保存示例键模板与用途。
+     *
+     * @param pattern 匹配模式
+     * @param keyIntroduce 键用途说明
+     * @param valueIntroduce 值用途说明
+     */
     RedisToolKey(String pattern, String keyIntroduce, String valueIntroduce) {
         this.pattern = pattern;
         this.moduleCode = "QUICKSTART-TOOL";

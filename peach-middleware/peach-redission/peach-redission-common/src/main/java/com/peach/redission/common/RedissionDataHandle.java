@@ -10,15 +10,15 @@ import java.util.concurrent.TimeUnit;
 /**
  * RedissionData处理器。
  *
- * <p>对 {@link RedissonClient} 的轻量封装，提供基于 Redis Bucket（字符串/对象存储）
- * 的常用 KV 操作：设置、获取、删除、存在性判断、过期时间设置等。</p>
+ * 对 {@link RedissonClient} 的轻量封装，提供基于 Redis Bucket（字符串/对象存储）
+ * 的常用 KV 操作：设置、获取、删除、存在性判断、过期时间设置等。
  *
- * <p>说明：</p>
- * <ul>
- *     <li>所有操作均直接委托给 Redisson 的 {@code RBucket}，本身不做本地缓存。</li>
- *     <li>{@link #get(String)} 统一把结果转成 String，非字符串类型会丢失原始类型信息。</li>
- *     <li>本类无状态，线程安全，可作为单例 Bean 注入使用。</li>
- * </ul>
+ * 说明：
+ *
+ *     - 所有操作均直接委托给 Redisson 的 {@code RBucket}，本身不做本地缓存。
+ *     - {@link #get(String)} 统一把结果转成 String，非字符串类型会丢失原始类型信息。
+ *     - 本类无状态，线程安全，可作为单例 Bean 注入使用。
+ *
  *
  * @Author Mr Shu
  * @Version 1.0.0

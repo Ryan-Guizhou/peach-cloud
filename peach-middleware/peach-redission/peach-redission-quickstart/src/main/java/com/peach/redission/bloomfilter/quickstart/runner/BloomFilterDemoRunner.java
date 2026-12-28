@@ -38,6 +38,9 @@ public class BloomFilterDemoRunner implements ApplicationRunner {
         log.info("bloomfilter demo finished");
     }
 
+    /**
+     * 演示单个成员存在性判断。
+     */
     private void runMembershipDemo() {
         log.info("=== SKU membership init/add/mightContain demo ===");
         skuMembershipExample.resetAndInit();
@@ -48,6 +51,9 @@ public class BloomFilterDemoRunner implements ApplicationRunner {
         skuMembershipExample.clear();
     }
 
+    /**
+     * 演示批量查询成员。
+     */
     private void runBatchDemo() {
         log.info("=== SKU batch addAll/mightContainAll demo ===");
         skuBatchExample.resetAndInit();
@@ -59,6 +65,9 @@ public class BloomFilterDemoRunner implements ApplicationRunner {
         skuBatchExample.clear();
     }
 
+    /**
+     * 演示查看状态并清空过滤器。
+     */
     private void runStatusClearDemo() {
         log.info("=== SKU status/segments/clear demo ===");
         skuStatusClearExample.resetInitAndAdd("sku-status-1");

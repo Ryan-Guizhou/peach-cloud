@@ -18,8 +18,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 /**
  * 在 Redis 底座之后装配默认 RedisDao，并绑定工具扫描配置。
  *
- * <p>仅在应用存在 RedisTemplate 且未提供 RedisDao 时创建默认实现。
- * 使用名为 redisTemplate 的统一模板，不创建或关闭额外连接工厂。</p>
+ * 仅在应用存在 RedisTemplate 且未提供 RedisDao 时创建默认实现。
+ * 使用名为 redisTemplate 的统一模板，不创建或关闭额外连接工厂。
  *
  * @Author Mr Shu
  * @Version 1.0.0

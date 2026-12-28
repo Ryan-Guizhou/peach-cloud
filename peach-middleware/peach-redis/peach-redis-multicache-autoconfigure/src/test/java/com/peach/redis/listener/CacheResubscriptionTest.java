@@ -15,10 +15,13 @@ import static org.mockito.Mockito.verify;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class CacheResubscriptionTest {
 
+    /**
+     * 验证每次确认订阅都清理本地缓存且不写远端。
+     */
     @Test
     void eachSubscriptionConfirmationInvalidatesLocalCachesWithoutRedisWrites() {
         MultiCacheManager manager = mock(MultiCacheManager.class);

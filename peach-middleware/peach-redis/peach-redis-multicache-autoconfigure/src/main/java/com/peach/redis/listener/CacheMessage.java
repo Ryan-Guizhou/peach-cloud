@@ -14,7 +14,6 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 16:09
- * @Description 多节点缓存通知消息
  */
 public record CacheMessage(String cacheName, Object key, Integer sender) implements Serializable {
 
@@ -25,6 +24,13 @@ public record CacheMessage(String cacheName, Object key, Integer sender) impleme
         return new SerializedForm(cacheName, sender);
     }
 
+    /**
+     * 保存跨节点传输时重建缓存消息所需的字段。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2025/12/9 23:10
+     */
     private static final class SerializedForm implements Serializable {
 
         @Serial

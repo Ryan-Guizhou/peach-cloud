@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Data
 @ConfigurationProperties(prefix = "peach.redis")
@@ -30,7 +30,7 @@ public class PeachRedisProperties {
      *
      * @Author Mr Shu
      * @Version 1.0.0
-     * @CreateTime 2026/11/10
+     * @CreateTime 2026/11/10 00:00
      */
     @Data
     public static class JedisPool {

@@ -15,12 +15,13 @@ import java.util.function.Supplier;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/9/1
+ * @CreateTime 2026/9/1 00:00
  */
 @Slf4j
 @RequiredArgsConstructor
 public class DistributedLockTemplate {
 
+    /** 获取分布式锁默认等待秒数。 */
     private static final long DEFAULT_WAIT_SECONDS = 10L;
 
     private final DistrbutedLockerFactory distrbutedLockerFactory;

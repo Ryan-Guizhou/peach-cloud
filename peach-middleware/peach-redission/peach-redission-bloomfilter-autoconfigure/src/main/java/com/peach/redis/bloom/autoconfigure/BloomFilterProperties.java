@@ -128,6 +128,12 @@ public class BloomFilterProperties {
         return localCacheMaximumSize;
     }
 
+    /**
+     * 设置本地过滤器句柄缓存容量。
+     *
+     * @param localCacheMaximumSize 本地缓存容量上限
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public void setLocalCacheMaximumSize(int localCacheMaximumSize) {
         if (localCacheMaximumSize <= 0) {
             throw new IllegalArgumentException("Bloom localCacheMaximumSize must be positive");

@@ -25,6 +25,9 @@ class BloomFilterStarterTest {
             .withConfiguration(AutoConfigurations.of(BloomFilterAutoConfiguration.class,
                     PeachRedissonAutoConfiguration.class));
 
+    /**
+     * 验证应用可自行命名客户端。
+     */
     @Test
     void clientCanHaveApplicationDefinedName() {
         RedissonClient client = mock(RedissonClient.class);
@@ -36,6 +39,9 @@ class BloomFilterStarterTest {
                 });
     }
 
+    /**
+     * 验证业务提供的过滤器服务优先。
+     */
     @Test
     void userBloomServiceTakesPrecedence() {
         BloomFilterService service = mock(BloomFilterService.class);
@@ -47,6 +53,9 @@ class BloomFilterStarterTest {
                 });
     }
 
+    /**
+     * 验证同时禁用过滤器与客户端时不创建运行组件。
+     */
     @Test
     void disabledBloomAndClientCreateNoRuntime() {
         runner.withPropertyValues("peach.redis.bloom.enabled=false", "peach.redis.redisson.enabled=false")

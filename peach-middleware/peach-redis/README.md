@@ -58,6 +58,8 @@ Redis Cluster 只支持数据库 `0`，非法值启动时直接失败。两份 N
 | `peach-redis-multicache-starter` | `MultiCacheManager`、`MultiCacheManagerService`、Spring Cache | Caffeine L1 + Redis L2、TTL 抖动、CacheManager/注解接入、Pub/Sub 失效广播 | 商品详情、相对稳定的配置/字典缓存 | Pub/Sub 是尽力失效而非强一致；`clear()` 使用有界模式删除；扫描超限直接失败并清理本地 L1，不能承诺 Redis L2 已全部删除；跨实例无强一致保证 |
 | `peach-redis-stream-starter` | `RedisStreamPushHandler`、`RedisStreamHandler`、`MessageConsumer` | Stream 生产、group/broadcast 消费、消费者回调 | 轻量业务消息、事件处理 | 消费组仅在业务成功后显式 ACK；失败保留 PEL；可选定时认领、指数退避及 DLQ（默认关闭，仍需故障注入） |
 
+停止 Stream 监听器后，默认线程池最多等待 7 秒，让阻塞读取返回。超时会记录告警，正在处理的业务消息不会被强制中断。自定义同名线程池的关闭策略由提供方负责。
+
 ### 如何选择
 
 - 原始 UTF-8 文本协议使用 `RedisTextDao`。在已有 `StringRedisTemplate` 且没有自定义实现时自动装配，提供精确读取、文本发布和字符串参数脚本执行。与 `RedisDao` 的对象序列化契约分开，避免 JSON 重复编码。发布返回订阅者数量，不能据此判断业务已完成。

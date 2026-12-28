@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
 class RedisStreamRecoveryServerIntegrationTest {
@@ -43,6 +43,9 @@ class RedisStreamRecoveryServerIntegrationTest {
     private JedisConnectionFactory connectionFactory;
     private StringRedisTemplate redis;
 
+    /**
+     * 建立消息恢复测试连接。
+     */
     @BeforeEach
     void connect() {
         RedisStandaloneConfiguration configuration = new RedisStandaloneConfiguration("127.0.0.1", 6379);
@@ -53,6 +56,9 @@ class RedisStreamRecoveryServerIntegrationTest {
         redis.afterPropertiesSet();
     }
 
+    /**
+     * 释放恢复测试的资源。
+     */
     @AfterEach
     void disconnect() {
         if (connectionFactory != null) {
@@ -60,6 +66,9 @@ class RedisStreamRecoveryServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证回调成功后才确认重新领取的消息。
+     */
     @Test
     void abandonedPendingRecordIsClaimedAndAckedOnlyAfterSuccessfulCallback() throws InterruptedException {
         String stream = streamName();
@@ -84,6 +93,9 @@ class RedisStreamRecoveryServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证回调失败保留待处理记录。
+     */
     @Test
     void callbackFailureRetainsPendingWithoutFalseAcknowledgment() throws InterruptedException {
         String stream = streamName();
@@ -125,6 +137,9 @@ class RedisStreamRecoveryServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证耗尽重试后先写死信再确认原消息。
+     */
     @Test
     void exhaustedDeliveryIsStoredInDlqBeforeSourceAck() throws InterruptedException {
         String stream = streamName();
@@ -152,6 +167,9 @@ class RedisStreamRecoveryServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证查看并重放死信时保留原始字段。
+     */
     @Test
     void operatorCanInspectAndReplayDeadLetterWithoutLosingOriginalFields() throws InterruptedException {
         String stream = streamName();
@@ -208,6 +226,13 @@ class RedisStreamRecoveryServerIntegrationTest {
         }
     }
 
+    /**
+     * 构造未确认的消费记录。
+     *
+     * @param stream 消息流
+     * @param group 所属分组
+     * @return 待处理消息标识
+     */
     private RecordId preparePending(String stream, String group) {
         StreamOperations<String, Object, Object> ops = redis.opsForStream();
         RecordId id = ops.add(StreamRecords.newRecord().in(stream).ofObject("order:paid"));
@@ -223,6 +248,15 @@ class RedisStreamRecoveryServerIntegrationTest {
         return id;
     }
 
+    /**
+     * 组装消息恢复组件。
+     *
+     * @param stream 消息流
+     * @param group 所属分组
+     * @param maxAttempts 最大尝试次数
+     * @param consumer 消费者
+     * @return 消息恢复组件
+     */
     private RedisStreamPendingRecovery recovery(String stream, String group, int maxAttempts,
                                                MessageConsumer consumer) {
         RedisStreamProperties streamProperties = new RedisStreamProperties();

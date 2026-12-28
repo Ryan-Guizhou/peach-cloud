@@ -8,7 +8,6 @@ import lombok.Data;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 16:09
- * @Description caffeine 缓存配置
  */
 @Data
 public class CaffeineCacheConfig {
@@ -49,7 +48,7 @@ public class CaffeineCacheConfig {
     private CaffeineStrength valueStrength = CaffeineStrength.STRONG;
 
     /**
-     * CaffeineStrength枚举。
+     * 指定本地缓存条目所用的引用强度。
      *
      * @Author Mr Shu
      * @Version 1.0.0

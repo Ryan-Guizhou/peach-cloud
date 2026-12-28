@@ -27,11 +27,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class DelayQueueCapabilityTest {
 
+    /** 测试专用 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
             .withExposedPorts(6379);
 
+    /**
+     * 配置延迟队列测试连接。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
         registry.add("peach.redis.mode", () -> "standalone");
@@ -42,8 +48,12 @@ class DelayQueueCapabilityTest {
         registry.add("peach.delay.queue.enabled", () -> "true");
     }
 
+    private final OrderTimeoutDelayExample orderTimeoutDelayExample;
+
     @Autowired
-    private OrderTimeoutDelayExample orderTimeoutDelayExample;
+    DelayQueueCapabilityTest(OrderTimeoutDelayExample orderTimeoutDelayExample) {
+        this.orderTimeoutDelayExample = orderTimeoutDelayExample;
+    }
 
     @Test
     void shouldSendAndConsumeSingleMessage() {
@@ -51,6 +61,9 @@ class DelayQueueCapabilityTest {
         assertThat(content).contains("ord-test-1");
     }
 
+    /**
+     * 验证批量任务可以发送并消费。
+     */
     @Test
     void shouldSendAndConsumeMultipleMessages() {
         List<String> received = orderTimeoutDelayExample.sendMultipleAndAwait("ord-test-multi", 3);

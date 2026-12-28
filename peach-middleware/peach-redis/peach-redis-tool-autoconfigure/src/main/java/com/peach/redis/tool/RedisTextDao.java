@@ -16,20 +16,23 @@ import java.util.Set;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/27
+ * @CreateTime 2026/12/27 00:00
  */
 @RequiredArgsConstructor
 public class RedisTextDao {
+    /** 整体替换集合内容的脚本。 */
     private static final RedisScript<Long> REPLACE_SET = new DefaultRedisScript<>("""
             redis.call('DEL', KEYS[1])
             for i = 1, #ARGV do redis.call('SADD', KEYS[1], ARGV[i]) end
             return #ARGV
             """, Long.class);
+    /** 只更新已有哈希的脚本。 */
     private static final RedisScript<Long> UPDATE_EXISTING_HASH = new DefaultRedisScript<>("""
             if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
             redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
             return 1
             """, Long.class);
+    /** 整体替换哈希内容的脚本。 */
     private static final RedisScript<Long> REPLACE_HASH = new DefaultRedisScript<>("""
             redis.call('DEL', KEYS[1])
             for i = 1, #ARGV, 2 do redis.call('HSET', KEYS[1], ARGV[i], ARGV[i+1]) end
@@ -75,6 +78,14 @@ public class RedisTextDao {
         replace(REPLACE_HASH, key, arguments);
     }
 
+    /**
+     * 按文本键替换已有内容。
+     *
+     * @param script 脚本文本
+     * @param key 业务键
+     * @param arguments 脚本参数
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void replace(RedisScript<Long> script, String key, String[] arguments) {
         for (String argument : arguments) {
             Objects.requireNonNull(argument, "Redis text argument is required");

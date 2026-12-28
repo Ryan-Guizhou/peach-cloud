@@ -28,10 +28,13 @@ import static org.mockito.Mockito.*;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class RepeatExecuteLimitAspectTest {
 
+    /**
+     * 验证业务成功后标记保存失败可被感知。
+     */
     @Test
     void markerPersistenceFailureAfterBusinessSuccessMustBeVisible() throws Throwable {
         LockInfoHandleFactory infoFactory = mock(LockInfoHandleFactory.class);
@@ -65,6 +68,13 @@ class RepeatExecuteLimitAspectTest {
         verify(locker).unlock("order:1");
     }
 
+    /**
+     * 为切面测试提供带限次注解的方法。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/10 11:22
+     */
     @RepeatLimit(name = "class-rule", keys = {"class"}, durationTime = 0)
     static class AnnotatedExample {
         public String inherited() { return "ok"; }
@@ -73,6 +83,9 @@ class RepeatExecuteLimitAspectTest {
         public String overridden() { return "ok"; }
     }
 
+    /**
+     * 验证方法防重优先且不会执行两次。
+     */
     @Test
     void resolvesClassLevelAndPrefersMethodLevelWithoutDoubleExecution() throws Throwable {
         LockInfoHandleFactory infoFactory = mock(LockInfoHandleFactory.class);
@@ -100,6 +113,12 @@ class RepeatExecuteLimitAspectTest {
         verify(info, times(1)).getLockName(any(), eq("method-rule"), any(String[].class));
     }
 
+    /**
+     * 获取防重切点用于匹配断言。
+     *
+     * @param method 调用方法
+     * @return 测试连接点
+     */
     private static ProceedingJoinPoint pointcut(Method method) throws Throwable {
         ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
         MethodSignature signature = mock(MethodSignature.class);

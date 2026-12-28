@@ -13,12 +13,12 @@ import java.util.concurrent.TimeUnit;
 /**
  * 延迟队列业务生产入口，所有消息均写入统一可靠队列。
  *
- * <p>旧 sendMessage 签名保持不变；需要跨请求去重的业务应传入稳定 messageId。
- * 同一 messageId 固定映射到同一隔离分区，避免并发生产时重复 ID 跨分区。</p>
+ * 旧 sendMessage 签名保持不变；需要跨请求去重的业务应传入稳定 messageId。
+ * 同一 messageId 固定映射到同一隔离分区，避免并发生产时重复 ID 跨分区。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 public class DelayQueueContext {
 

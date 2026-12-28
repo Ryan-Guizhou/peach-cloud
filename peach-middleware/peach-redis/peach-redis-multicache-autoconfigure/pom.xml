@@ -16,6 +16,10 @@
     <description>peach-redis-multicache</description>
 
     <dependencies>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-core</artifactId>
+        </dependency>
         <!-- CacheMessageCodec directly uses Jackson; do not rely on another Starter's transitive dependencies. -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

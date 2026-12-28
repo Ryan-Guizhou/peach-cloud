@@ -24,6 +24,13 @@ public class Product implements Serializable {
     public Product() {
     }
 
+    /**
+     * 构造商品缓存示例数据。
+     *
+     * @param id 目标标识
+     * @param name 配置名称
+     * @param price 商品价格
+     */
     public Product(String id, String name, BigDecimal price) {
         this.id = id;
         this.name = name;

@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @SpringBootApplication(scanBasePackages = {"com.peach.redis.quickstart", "com.peach.redis.tool.quickstart",
         "com.peach.redis.multicache.quickstart", "com.peach.redis.stream.quickstart"})

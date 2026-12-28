@@ -35,6 +35,9 @@ public class MulticacheDemoRunner implements ApplicationRunner {
         log.info("multicache demo finished");
     }
 
+    /**
+     * 演示编程式缓存读写。
+     */
     private void runManagerDemo() {
         productStore.resetLoadCount();
         log.info("=== CacheManager API demo ===");
@@ -56,6 +59,9 @@ public class MulticacheDemoRunner implements ApplicationRunner {
         log.info("cacheManager layered proof result={}", layered);
     }
 
+    /**
+     * 演示注解驱动的缓存读写。
+     */
     private void runAnnotationDemo() {
         productStore.resetLoadCount();
         log.info("=== Annotation API demo ===");

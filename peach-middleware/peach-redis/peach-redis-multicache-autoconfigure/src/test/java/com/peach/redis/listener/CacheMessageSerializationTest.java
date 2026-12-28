@@ -20,6 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CacheMessageSerializationTest {
 
+    /**
+     * 验证 Java 序列化往返省略业务键。
+     */
     @Test
     void shouldOmitKeyAfterJavaSerializationRoundTrip() throws Exception {
         CacheMessage original = new CacheMessage("userCache", "user-42", 3);
@@ -42,6 +45,9 @@ class CacheMessageSerializationTest {
         assertThat(restored.key()).isNull();
     }
 
+    /**
+     * 验证发布内容不暴露键且使整组缓存失效。
+     */
     @Test
     void jsonPubSubMustNotExposeBusinessKeyAndInvalidatesEntireCache() {
         String sensitive = "private:user@example.invalid";

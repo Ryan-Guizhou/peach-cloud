@@ -28,6 +28,7 @@ import java.util.concurrent.TimeUnit;
 @Component
 @RequiredArgsConstructor
 public class RedisToolOperationsExample {
+    /** 示例键的存活时长。 */
     private static final Duration TTL = Duration.ofMinutes(30);
     private final RedisDao redisDao;
     private final RedisToolDemoContext context;
@@ -43,6 +44,9 @@ public class RedisToolOperationsExample {
         }
     }
 
+    /**
+     * 执行各类 Redis 数据操作示例。
+     */
     public void run() throws Exception {
         stringAndTtl();
         hash();
@@ -57,6 +61,9 @@ public class RedisToolOperationsExample {
         return context.key(definition, id);
     }
 
+    /**
+     * 演示字符串读写与到期时间。
+     */
     private void stringAndTtl() {
         String key = key(RedisToolKey.VALUE, "main");
         String other = key(RedisToolKey.VALUE, "other");
@@ -84,6 +91,9 @@ public class RedisToolOperationsExample {
         check(((Number) redisDao.vGet(other)).longValue() == 1L, "counter serializer");
     }
 
+    /**
+     * 演示按字段更新哈希。
+     */
     private void hash() {
         String key = key(RedisToolKey.HASH, "main");
         redisDao.hmSet(key, "name", "Peach");
@@ -100,6 +110,9 @@ public class RedisToolOperationsExample {
         check(redisDao.hmDelete(key, "level", "missing") == 1, "hmDelete");
     }
 
+    /**
+     * 演示列表元素的读写。
+     */
     private void list() {
         String key = key(RedisToolKey.LIST, "main");
         redisDao.lLeftPush(key, "a");
@@ -126,6 +139,9 @@ public class RedisToolOperationsExample {
 
     }
 
+    /**
+     * 演示集合成员管理。
+     */
     private void set() {
         String key = key(RedisToolKey.SET, "main");
         String other = key(RedisToolKey.SET, "other");
@@ -144,6 +160,9 @@ public class RedisToolOperationsExample {
         redisDao.sAddAll(key, "retained");
     }
 
+    /**
+     * 演示有序集合的排序访问。
+     */
     private void sortedSet() {
         String key = key(RedisToolKey.ZSET, "main");
         redisDao.zAdd(key, "a", 1);
@@ -165,6 +184,9 @@ public class RedisToolOperationsExample {
         redisDao.zAdd(key, "retained", 1);
     }
 
+    /**
+     * 演示按键模式扫描。
+     */
     private void keyAndScan() {
         String first = key(RedisToolKey.DELETE, "main");
         String second = key(RedisToolKey.DELETE, "other");
@@ -181,6 +203,9 @@ public class RedisToolOperationsExample {
         check(redisDao.delete((Object) third), "delete Object");
     }
 
+    /**
+     * 演示订阅和发布通知。
+     */
     private void publishAndSubscribe() throws Exception {
         CountDownLatch received = new CountDownLatch(2);
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
@@ -197,6 +222,13 @@ public class RedisToolOperationsExample {
         }
     }
 
+    /**
+     * 校验示例操作的返回值。
+     *
+     * @param result 执行结果
+     * @param operation 操作类型
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static void check(boolean result, String operation) {
         if (!result) {
             throw new IllegalStateException("Redis tool demo verification failed: " + operation);

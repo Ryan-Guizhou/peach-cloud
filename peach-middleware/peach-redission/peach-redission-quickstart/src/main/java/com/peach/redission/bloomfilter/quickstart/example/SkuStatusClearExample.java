@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class SkuStatusClearExample {
 
+    /** 隔离示例业务键的命名空间。 */
     public static final String NAMESPACE = "qs-sku-status";
 
     private final BloomFilterService bloomFilterService;

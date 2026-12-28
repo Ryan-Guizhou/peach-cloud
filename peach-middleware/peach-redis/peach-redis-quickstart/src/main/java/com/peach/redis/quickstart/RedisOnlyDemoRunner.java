@@ -13,7 +13,7 @@ import java.time.Duration;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Component
 @ConditionalOnProperty(prefix = "quickstart.redis.demo", name = "enabled",

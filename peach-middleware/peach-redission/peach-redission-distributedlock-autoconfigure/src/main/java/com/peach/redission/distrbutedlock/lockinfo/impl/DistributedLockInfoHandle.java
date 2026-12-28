@@ -11,6 +11,7 @@ import com.peach.redission.common.AbstractLockInfoHandle;
  */
 public class DistributedLockInfoHandle extends AbstractLockInfoHandle {
 
+    /** 方法互斥锁键的前缀。 */
     public static final String LOCK_PREFIX_NAME = "DISTRIBUTED_LOCK";
 
     @Override

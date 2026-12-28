@@ -27,14 +27,21 @@ import static org.mockito.Mockito.*;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @SuppressWarnings("unchecked")
 class RedisStreamPendingRecoveryTest {
 
+    /** 待处理消息恢复测试的流名称。 */
     private static final String STREAM = "orders";
+    /** 验证待处理列表的消费组。 */
     private static final String GROUP = "workers";
 
+    /**
+     * 创建消息恢复策略测试配置。
+     *
+     * @return 恢复策略
+     */
     private RedisStreamRecoveryProperties recoveryProperties() {
         RedisStreamRecoveryProperties properties = new RedisStreamRecoveryProperties();
         properties.setMinIdle(Duration.ofMillis(10));
@@ -44,6 +51,9 @@ class RedisStreamPendingRecoveryTest {
         return properties;
     }
 
+    /**
+     * 验证重领后先处理再确认。
+     */
     @Test
     void successfulReclaimShouldProcessThenAcknowledge() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
@@ -72,6 +82,9 @@ class RedisStreamPendingRecoveryTest {
         ordered.verify(operations).acknowledge(STREAM, GROUP, id);
     }
 
+    /**
+     * 验证处理失败仍留在待处理列表。
+     */
     @Test
     void failedReclaimShouldLeaveMessagePending() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
@@ -98,6 +111,9 @@ class RedisStreamPendingRecoveryTest {
         verify(operations, never()).acknowledge(STREAM, GROUP, id);
     }
 
+    /**
+     * 验证重试耗尽时先持久化死信。
+     */
     @Test
     void exhaustedAttemptsShouldPersistToDlqBeforeAcknowledge() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
@@ -126,6 +142,9 @@ class RedisStreamPendingRecoveryTest {
         verifyNoInteractions(consumer);
     }
 
+    /**
+     * 验证死信写入失败不确认原消息。
+     */
     @Test
     void failedDlqWriteMustNotAcknowledgeSource() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
@@ -150,6 +169,9 @@ class RedisStreamPendingRecoveryTest {
         verify(operations, never()).acknowledge(STREAM, GROUP, id);
     }
 
+    /**
+     * 验证非法恢复配置启动即失败。
+     */
     @Test
     void invalidRecoveryConfigurationShouldFailFast() {
         RedisStreamRecoveryProperties bad = recoveryProperties();
@@ -160,6 +182,11 @@ class RedisStreamPendingRecoveryTest {
         assertThatThrownBy(bad::validate).isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * 构造消息流测试配置。
+     *
+     * @return 消息流配置
+     */
     private RedisStreamProperties streamProperties() {
         RedisStreamProperties properties = new RedisStreamProperties();
         properties.setStreamName(STREAM);

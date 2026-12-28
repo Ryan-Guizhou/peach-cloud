@@ -71,6 +71,9 @@ public class RedisToolDemoRunner implements ApplicationRunner {
         }
     }
 
+    /**
+     * 演示会话保存与过期。
+     */
     private void runSessionDemo() {
         log.info("=== Session String + TTL demo ===");
         sessionStringExample.save("s-1001", "token-abc", Duration.ofMinutes(30));
@@ -79,6 +82,9 @@ public class RedisToolDemoRunner implements ApplicationRunner {
                 sessionStringExample.exists("s-1001"), token != null, token == null ? 0 : token.length());
     }
 
+    /**
+     * 演示资料哈希的字段操作。
+     */
     private void runProfileDemo() {
         log.info("=== User Profile Hash demo ===");
         userProfileHashExample.saveProfile("u-2001", "Peach", "Shanghai");
@@ -88,6 +94,9 @@ public class RedisToolDemoRunner implements ApplicationRunner {
         log.info("Profile field count after removal={}", userProfileHashExample.getAll("u-2001").size());
     }
 
+    /**
+     * 演示用户标签集合操作。
+     */
     private void runTagDemo() {
         log.info("=== User Tag Set demo ===");
         userTagSetExample.addTags("u-2001", "vip", "beta", "cn");

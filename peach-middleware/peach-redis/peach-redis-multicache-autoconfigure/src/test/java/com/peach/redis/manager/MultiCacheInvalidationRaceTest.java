@@ -25,6 +25,9 @@ import static org.mockito.Mockito.when;
  */
 class MultiCacheInvalidationRaceTest {
 
+    /**
+     * 验证并发失效后旧值不会重新进入一级缓存。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldNotRepopulateL1AfterConcurrentInvalidation() throws InterruptedException {

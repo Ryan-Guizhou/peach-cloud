@@ -26,11 +26,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Testcontainers(disabledWithoutDocker = true)
 class RepeatCapabilityTest {
 
+    /** 测试专用 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
             .withExposedPorts(6379);
 
+    /**
+     * 配置防重复提交测试连接。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
         registry.add("peach.redis.mode", () -> "standalone");
@@ -39,9 +45,16 @@ class RepeatCapabilityTest {
         registry.add("peach.redis.database", () -> "0");
     }
 
-    @Autowired
-    private OrderSubmitRepeatExample orderSubmitRepeatExample;
+    private final OrderSubmitRepeatExample orderSubmitRepeatExample;
 
+    @Autowired
+    RepeatCapabilityTest(OrderSubmitRepeatExample orderSubmitRepeatExample) {
+        this.orderSubmitRepeatExample = orderSubmitRepeatExample;
+    }
+
+    /**
+     * 验证相同键拒绝第二次提交。
+     */
     @Test
     void sameKeyShouldRejectSecondSubmit() {
         String requestId = "req-same-" + System.nanoTime();
@@ -51,6 +64,9 @@ class RepeatCapabilityTest {
                 .hasMessageContaining("Duplicate");
     }
 
+    /**
+     * 验证不同防重键互不干扰。
+     */
     @Test
     void differentKeysShouldNotInterfere() {
         long nano = System.nanoTime();

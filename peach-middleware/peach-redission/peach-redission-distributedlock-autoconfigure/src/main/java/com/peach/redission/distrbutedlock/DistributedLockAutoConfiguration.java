@@ -18,12 +18,12 @@ import org.springframework.context.annotation.Bean;
 
 /**
  * Distributed锁Auto自动配置。
- * <p>注册 {@link LockInfoHandle} Bean 名 {@value LockInfoType#DISTRIBUTE}，供
- * {@link LockInfoHandleFactory#getLockHandle(String)} 按类型字符串解析。</p>
+ * 注册 {@link LockInfoHandle} Bean 名 {@value LockInfoType#DISTRIBUTE}，供
+ * {@link LockInfoHandleFactory#getLockHandle(String)} 按类型字符串解析。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2025/12/26
+ * @CreateTime 2025/12/26 00:00
  */
 @Slf4j
 @AutoConfiguration

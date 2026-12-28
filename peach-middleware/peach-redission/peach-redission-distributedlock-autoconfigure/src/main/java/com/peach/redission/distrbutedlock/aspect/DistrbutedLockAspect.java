@@ -47,6 +47,7 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
 
     private ApplicationContext applicationContext;
 
+    /** 解析反射参数时的基本类型与包装类型映射。 */
     private static final Map<Class<?>, Class<?>> PRIMITIVE_WRAPPER_MAP = new ConcurrentHashMap<>();
 
     static {
@@ -233,6 +234,14 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
         }
     }
 
+    /**
+     * 按方法名和实参查找兼容回调。
+     *
+     * @param clazz 目标类型
+     * @param methodName 方法名
+     * @param parameterTypes 参数类型集合
+     * @return 可匹配的方法
+     */
     private Method findCompatibleMethod(Class<?> clazz, String methodName, Class<?>[] parameterTypes) {
         for (Method method : clazz.getDeclaredMethods()) {
             if (!method.getName().equals(methodName)) {
@@ -250,6 +259,13 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
         return null;
     }
 
+    /**
+     * 判断参数类型是否可以接收当前值。
+     *
+     * @param methodParameterTypes 方法声明的参数类型
+     * @param parameterTypes 参数类型集合
+     * @return 参数类型是否兼容
+     */
     private boolean isParameterCompatible(Class<?>[] methodParameterTypes, Class<?>[] parameterTypes) {
         for (int i = 0; i < methodParameterTypes.length; i++) {
             if (!methodParameterTypes[i].isAssignableFrom(parameterTypes[i])

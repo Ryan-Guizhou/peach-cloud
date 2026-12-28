@@ -28,11 +28,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 在真实 Redis 7.2 上验证旧 RedisConfig 序列化配置快照与独立 Jedis 底座的存储兼容。
  *
- * <p>历史配置按删除前 RedisConfig 原样复现；不代表真实旧发行版 SaSession 二进制夹具或滚动升级验收。</p>
+ * 历史配置按删除前 RedisConfig 原样复现；不代表真实旧发行版 SaSession 二进制夹具或滚动升级验收。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
 class LegacyCodecCompatibilityServerIntegrationTest {
@@ -42,6 +42,9 @@ class LegacyCodecCompatibilityServerIntegrationTest {
     private RedisTemplate<String, Object> modern;
     private final List<String> keys = new ArrayList<>();
 
+    /**
+     * 连接新旧编解码测试客户端。
+     */
     @BeforeEach
     void connect() {
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration("127.0.0.1", 6379);
@@ -72,6 +75,9 @@ class LegacyCodecCompatibilityServerIntegrationTest {
         return template;
     }
 
+    /**
+     * 释放连接并清理兼容性测试键。
+     */
     @AfterEach
     void cleanUp() {
         if (modern != null) {
@@ -84,6 +90,9 @@ class LegacyCodecCompatibilityServerIntegrationTest {
         }
     }
 
+    /**
+     * 验证字节格式一致且可读取历史值。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void valueBytesMatchAndCurrentReaderCanReadLegacyData() {
@@ -99,6 +108,9 @@ class LegacyCodecCompatibilityServerIntegrationTest {
         assertThat(modern.getExpire(key)).isBetween(1L, 60L);
     }
 
+    /**
+     * 验证旧模板可读取新哈希值且保留有效期。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void newHashValueIsReadableByLegacyTemplateAndPreservesTtl() {
@@ -115,12 +127,23 @@ class LegacyCodecCompatibilityServerIntegrationTest {
         assertThat(legacy.getExpire(key)).isBetween(1L, 60L);
     }
 
+    /**
+     * 生成本次兼容测试的隔离键。
+     *
+     * @param suffix 名称后缀
+     * @return 测试专用键
+     */
     private String uniqueKey(String suffix) {
         String key = "redis:codec:compat:it:" + UUID.randomUUID() + ":" + suffix;
         keys.add(key);
         return key;
     }
 
+    /**
+     * 构造近似会话结构的测试值。
+     *
+     * @return 模拟会话数据
+     */
     private static Map<String, Object> sessionLikePayload() {
         Map<String, Object> result = new HashMap<>();
         result.put("token", "fixture-not-a-real-token");

@@ -12,5 +12,10 @@ import org.springframework.data.redis.connection.stream.ObjectRecord;
 @FunctionalInterface
 public interface MessageConsumer {
 
+    /**
+     * 处理订阅端收到的消息。
+     *
+     * @param message 消息内容
+     */
     void accept(ObjectRecord<String, String> message);
 }

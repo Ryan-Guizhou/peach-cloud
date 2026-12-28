@@ -26,6 +26,11 @@ public class DistrbutedLockerManager {
 
     private final Map<LockType, DistributedLocker> lockerCache;
 
+    /**
+     * 绑定当前管理器独享的锁客户端。
+     *
+     * @param redissonClient Redisson客户端
+     */
     public DistrbutedLockerManager(RedissonClient redissonClient){
         this.lockerCache = Map.of(
                 FAIR, new RedissionFairLocker(redissonClient),

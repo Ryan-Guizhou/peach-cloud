@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_TOPOLOGY_IT", matches = "true")
 @SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = {
@@ -58,6 +58,9 @@ class RedisToolTopologyServerIntegrationTest {
         RedisToolScenarioAssertions.verify(dao, connectionFactory);
     }
 
+    /**
+     * 验证跨槽扫描删除不影响无关键。
+     */
     @Test
     void scansAndDeletesAcrossHashSlotsWithoutAffectingUnrelatedKeys() {
         String prefix = "topology:tool:" + UUID.randomUUID() + ":";

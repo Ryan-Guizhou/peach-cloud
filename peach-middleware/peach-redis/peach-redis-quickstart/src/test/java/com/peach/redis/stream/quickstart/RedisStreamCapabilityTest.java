@@ -6,6 +6,7 @@ import com.peach.redis.stream.quickstart.example.OrderStreamExample;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -25,15 +26,23 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:50
  */
-@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.stream.demo.enabled=false")
+// 先关闭 Spring 监听器，再由容器扩展释放 Redis，避免停机期间持续重连。
 @Testcontainers(disabledWithoutDocker = true)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.stream.demo.enabled=false")
 class RedisStreamCapabilityTest {
 
+    /** 验证消息流的 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
             .withExposedPorts(6379);
 
+    /**
+     * 绑定消息流示例的连接配置。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
         registry.add("peach.redis.mode", () -> "standalone");
@@ -47,15 +56,25 @@ class RedisStreamCapabilityTest {
         registry.add("peach.redis.stream.consumer-type", () -> "group");
     }
 
-    @Autowired
-    private OrderStreamExample orderStreamExample;
+    private final OrderStreamExample orderStreamExample;
 
-    @Autowired
-    private RedisStreamHandler streamHandler;
+    private final RedisStreamHandler streamHandler;
 
-    @Autowired
-    private StringRedisTemplate stringRedisTemplate;
+    private final StringRedisTemplate stringRedisTemplate;
 
+    /** 通过消费处理器和原始 Redis 数据交叉检查订单消息的交付。 */
+    @Autowired
+    RedisStreamCapabilityTest(OrderStreamExample orderStreamExample,
+            RedisStreamHandler streamHandler,
+            StringRedisTemplate stringRedisTemplate) {
+        this.orderStreamExample = orderStreamExample;
+        this.streamHandler = streamHandler;
+        this.stringRedisTemplate = stringRedisTemplate;
+    }
+
+    /**
+     * 验证已有消息流的消费组绑定可重复执行。
+     */
     @Test
     void groupBindingMustBeIdempotentOnExistingStream() {
         String stream = "order-status";

@@ -14,10 +14,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class DistributedLockerIsolationTest {
 
+    /**
+     * 验证各锁管理器独立绑定客户端。
+     */
     @Test
     void shouldKeepEachManagerBoundToItsOwnClient() {
         RedissonClient firstClient = mock(RedissonClient.class);

@@ -7,7 +7,7 @@ import com.peach.redis.bloom.spi.BloomScalePolicy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 public class CustomScalePolicy implements BloomScalePolicy {
     @Override

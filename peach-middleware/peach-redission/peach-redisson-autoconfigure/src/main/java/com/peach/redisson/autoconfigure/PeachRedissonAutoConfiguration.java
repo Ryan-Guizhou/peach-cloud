@@ -20,10 +20,11 @@ import java.util.Arrays;
 /**
  * Redisson-only 自动装配。
  *
- * <p>独立提供 RedissonClient，用户自定义 RedissonClient Bean 优先。</p>
+ * 独立提供 RedissonClient，用户自定义 RedissonClient Bean 优先。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Slf4j
 @AutoConfiguration
@@ -32,6 +33,13 @@ import java.util.Arrays;
 @EnableConfigurationProperties(PeachRedissonProperties.class)
 public class PeachRedissonAutoConfiguration {
 
+    /**
+     * 按部署拓扑创建 Redisson 客户端。
+     *
+     * @param props 配置属性
+     * @return 受管客户端
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     @Bean(name = "redissonClient", destroyMethod = "shutdown")
     @ConditionalOnMissingBean(RedissonClient.class)
     public RedissonClient redissonClient(PeachRedissonProperties props) {
@@ -74,6 +82,14 @@ public class PeachRedissonAutoConfiguration {
         return Redisson.create(config);
     }
 
+    /**
+     * 规范化 Redis 节点连接地址。
+     *
+     * @param scheme 协议前缀
+     * @param hostPort 主机及端口
+     * @return 规范化节点地址
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static String normalizedAddress(String scheme, String hostPort) {
         int separator = hostPort.lastIndexOf(':');
         if (separator <= 0 || separator == hostPort.length() - 1) {
@@ -91,6 +107,15 @@ public class PeachRedissonAutoConfiguration {
         return scheme + hostPort;
     }
 
+    /**
+     * 应用单机节点连接配置。
+     *
+     * @param config 运行配置
+     * @param props 配置属性
+     * @param p 连接选项
+     * @param addresses 节点地址集合
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void configureStandalone(Config config, PeachRedissonProperties props,
                                             PeachRedissonProperties.RedissonOptions p, String[] addresses) {
         if (addresses.length != 1) {
@@ -109,10 +134,22 @@ public class PeachRedissonAutoConfiguration {
                 .setRetryInterval(p.getRetryInterval())
                 .setIdleConnectionTimeout(p.getIdleConnectionTimeout())
                 .setPingConnectionInterval(p.getPingTimeout());
-        if (props.getPassword() != null && !props.getPassword().isBlank()) server.setPassword(props.getPassword());
-        if (props.getUsername() != null && !props.getUsername().isBlank()) server.setUsername(props.getUsername());
+        if (props.getPassword() != null && !props.getPassword().isBlank()) {
+            server.setPassword(props.getPassword());
+        }
+        if (props.getUsername() != null && !props.getUsername().isBlank()) {
+            server.setUsername(props.getUsername());
+        }
     }
 
+    /**
+     * 分别应用哨兵及数据节点参数。
+     *
+     * @param config 运行配置
+     * @param props 配置属性
+     * @param p 连接选项
+     * @param addresses 节点地址集合
+     */
     static void configureSentinel(Config config, PeachRedissonProperties props,
                                           PeachRedissonProperties.RedissonOptions p, String[] addresses) {
         SentinelServersConfig server = config.useSentinelServers()
@@ -130,8 +167,12 @@ public class PeachRedissonAutoConfiguration {
                 .setIdleConnectionTimeout(p.getIdleConnectionTimeout())
                 .setPingConnectionInterval(p.getPingTimeout())
                 .setSubscriptionsPerConnection(p.getSubscriptionsPerConnection());
-        if (props.getPassword() != null && !props.getPassword().isBlank()) server.setPassword(props.getPassword());
-        if (props.getUsername() != null && !props.getUsername().isBlank()) server.setUsername(props.getUsername());
+        if (props.getPassword() != null && !props.getPassword().isBlank()) {
+            server.setPassword(props.getPassword());
+        }
+        if (props.getUsername() != null && !props.getUsername().isBlank()) {
+            server.setUsername(props.getUsername());
+        }
         if (props.getSentinelUsername() != null && !props.getSentinelUsername().isBlank()) {
             server.setSentinelUsername(props.getSentinelUsername());
         }
@@ -140,6 +181,15 @@ public class PeachRedissonAutoConfiguration {
         }
     }
 
+    /**
+     * 设置集群节点与认证参数。
+     *
+     * @param config 运行配置
+     * @param props 配置属性
+     * @param p 连接选项
+     * @param addresses 节点地址集合
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     static void configureCluster(Config config, PeachRedissonProperties props,
                                          PeachRedissonProperties.RedissonOptions p, String[] addresses) {
         if (props.getDatabase() != 0) {
@@ -159,7 +209,11 @@ public class PeachRedissonAutoConfiguration {
                 .setIdleConnectionTimeout(p.getIdleConnectionTimeout())
                 .setPingConnectionInterval(p.getPingTimeout())
                 .setSubscriptionsPerConnection(p.getSubscriptionsPerConnection());
-        if (props.getPassword() != null && !props.getPassword().isBlank()) server.setPassword(props.getPassword());
-        if (props.getUsername() != null && !props.getUsername().isBlank()) server.setUsername(props.getUsername());
+        if (props.getPassword() != null && !props.getPassword().isBlank()) {
+            server.setPassword(props.getPassword());
+        }
+        if (props.getUsername() != null && !props.getUsername().isBlank()) {
+            server.setUsername(props.getUsername());
+        }
     }
 }

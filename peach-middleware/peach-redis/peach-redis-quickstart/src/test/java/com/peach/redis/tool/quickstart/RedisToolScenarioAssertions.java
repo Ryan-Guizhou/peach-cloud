@@ -31,6 +31,12 @@ final class RedisToolScenarioAssertions {
     private RedisToolScenarioAssertions() {
     }
 
+    /**
+     * 核验 Redis 示例各场景的实际效果。
+     *
+     * @param delegate 被代理对象
+     * @param factory 实例工厂
+     */
     static void verify(RedisDao delegate, RedisConnectionFactory factory) throws Exception {
         Set<Method> invoked = new HashSet<>();
         RedisDao tracked = (RedisDao) Proxy.newProxyInstance(RedisDao.class.getClassLoader(),

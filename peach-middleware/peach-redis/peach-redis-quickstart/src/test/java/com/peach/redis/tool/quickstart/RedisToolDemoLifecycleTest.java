@@ -27,6 +27,9 @@ import static org.mockito.Mockito.*;
  * @CreateTime 2026/11/12 16:00
  */
 class RedisToolDemoLifecycleTest {
+    /**
+     * 验证预清理失败会阻止业务执行。
+     */
     @Test
     void preCleanupFailureMustStopBusiness() throws Exception {
         RedisDao dao = mock(RedisDao.class);
@@ -42,6 +45,9 @@ class RedisToolDemoLifecycleTest {
         verifyNoInteractions(sessions);
     }
 
+    /**
+     * 验证清理异常不掩盖业务异常。
+     */
     @Test
     void cleanupMustNotMaskBusinessFailure() throws Exception {
         RedisDao dao = mock(RedisDao.class);
@@ -60,6 +66,9 @@ class RedisToolDemoLifecycleTest {
         assertThat(business.getSuppressed()).containsExactly(cleanup);
     }
 
+    /**
+     * 验证按定义构造数据键且拒绝模式作为数据键。
+     */
     @Test
     void contextMustUseDefinitionsAndRejectPatternsAsDataKeys() {
         RedisDao dao = mock(RedisDao.class);
@@ -78,6 +87,15 @@ class RedisToolDemoLifecycleTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * 创建用于生命周期测试的示例执行器。
+     *
+     * @param context 调用上下文
+     * @param properties 组件配置
+     * @param operations 数据操作入口
+     * @param sessions 会话集合
+     * @return 示例执行器
+     */
     private RedisToolDemoRunner runner(RedisToolDemoContext context, RedisToolDemoProperties properties,
                                       RedisToolOperationsExample operations, SessionStringExample sessions) {
         UserProfileHashExample profiles = mock(UserProfileHashExample.class);

@@ -108,6 +108,12 @@ public class InventoryTemplateLockExample {
         }
     }
 
+    /**
+     * 判断异常是否源于未取得锁。
+     *
+     * @param ex 原始异常
+     * @return 是否为获取锁失败
+     */
     private static boolean isLockAcquisitionFailure(Throwable ex) {
         return ex instanceof IllegalStateException
                 && ex.getMessage() != null

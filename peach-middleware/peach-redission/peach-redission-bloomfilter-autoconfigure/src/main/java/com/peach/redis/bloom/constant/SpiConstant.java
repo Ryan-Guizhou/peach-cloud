@@ -18,7 +18,9 @@ public final class SpiConstant {
      */
     public static final String SCALE_POLICY_SPI_NAME = "BloomScalePolicy";
 
+    /** 选择编码器实现的 SPI 名称。 */
     public static final String CODEC_SPI_NAME = "CodecProvider";
 
+    /** 选择键命名策略的 SPI 名称。 */
     public static final String KEY_NAMING_SPI_NAME = "KeyNamingStrategy";
 }

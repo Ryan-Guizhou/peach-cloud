@@ -21,6 +21,13 @@ public class InventoryAnnotationLockExample {
 
     private final InventoryStockStore stockStore;
 
+    /**
+     * 在注解锁保护下扣减库存。
+     *
+     * @param sku 商品编码
+     * @param amount 扣减量
+     * @return 扣减后的库存
+     */
     @DistrbutedLock(name = "inventory-annotation", keys = {"#p0"}, waitTime = 5, lockType = LockType.FAIR)
     public int deduct(String sku, int amount) {
         int remain = stockStore.deduct(sku, amount);

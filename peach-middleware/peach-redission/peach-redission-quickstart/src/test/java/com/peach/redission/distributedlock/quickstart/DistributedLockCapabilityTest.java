@@ -29,11 +29,17 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 @Testcontainers(disabledWithoutDocker = true)
 class DistributedLockCapabilityTest {
 
+    /** 测试专用 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
             .withExposedPorts(6379);
 
+    /**
+     * 配置分布式锁测试连接。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
         registry.add("peach.redis.mode", () -> "standalone");
@@ -42,18 +48,29 @@ class DistributedLockCapabilityTest {
         registry.add("peach.redis.database", () -> "0");
     }
 
-    @Autowired
-    private ApplicationContext applicationContext;
+    private final ApplicationContext applicationContext;
 
-    @Autowired
-    private InventoryStockStore stockStore;
+    private final InventoryStockStore stockStore;
 
-    @Autowired
-    private InventoryAnnotationLockExample annotationLockExample;
+    private final InventoryAnnotationLockExample annotationLockExample;
 
-    @Autowired
-    private InventoryTemplateLockExample templateLockExample;
+    private final InventoryTemplateLockExample templateLockExample;
 
+    /** 注解和模板操作同一个库存，便于核对互斥效果与代理装配。 */
+    @Autowired
+    DistributedLockCapabilityTest(ApplicationContext applicationContext,
+            InventoryStockStore stockStore,
+            InventoryAnnotationLockExample annotationLockExample,
+            InventoryTemplateLockExample templateLockExample) {
+        this.applicationContext = applicationContext;
+        this.stockStore = stockStore;
+        this.annotationLockExample = annotationLockExample;
+        this.templateLockExample = templateLockExample;
+    }
+
+    /**
+     * 验证锁组件可脱离 Jedis 和模板使用。
+     */
     @Test
     void independentStarterShouldNotRequireJedisOrRedisTemplate() {
         assertThat(applicationContext.containsBean("redissonClient")).isTrue();
@@ -61,6 +78,9 @@ class DistributedLockCapabilityTest {
         assertThat(applicationContext.containsBean("redisTemplate")).isFalse();
     }
 
+    /**
+     * 验证注解锁保护库存扣减。
+     */
     @Test
     void annotationShouldProtectDeduct() {
         stockStore.reset("sku-anno-t", 10);
@@ -68,6 +88,9 @@ class DistributedLockCapabilityTest {
         assertThat(stockStore.get("sku-anno-t")).isEqualTo(7);
     }
 
+    /**
+     * 验证编程式锁保护库存扣减。
+     */
     @Test
     void templateShouldProtectDeduct() {
         stockStore.reset("sku-tpl-t", 5);
@@ -75,6 +98,9 @@ class DistributedLockCapabilityTest {
         assertThat(stockStore.get("sku-tpl-t")).isEqualTo(3);
     }
 
+    /**
+     * 验证并发争抢时串行执行。
+     */
     @Test
     void templateShouldSerializeConcurrentCompete() {
         assertThatCode(() -> templateLockExample.competeOnce("sku-race-t"))

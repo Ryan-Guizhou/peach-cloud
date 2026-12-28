@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -36,8 +37,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @Version 1.0.0
  * @CreateTime 2026/9/11 17:50
  */
-@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.redis-tool.demo.enabled=false")
+// 先关闭 Spring 监听器，再由容器扩展释放 Redis，避免停机期间持续重连。
 @Testcontainers(disabledWithoutDocker = true)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.redis-tool.demo.enabled=false")
 class RedisToolCapabilityTest {
 
     private final RedisConnectionFactory connectionFactory;
@@ -86,11 +89,17 @@ class RedisToolCapabilityTest {
         RedisToolScenarioAssertions.verify(redisDao, connectionFactory);
     }
 
+    /** 验证键值操作的 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
             .withExposedPorts(6379);
 
+    /**
+     * 绑定 Redis 工具示例的配置。
+     *
+     * @param registry 注册表
+     */
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
         registry.add("peach.redis.mode", () -> "standalone");
@@ -99,6 +108,9 @@ class RedisToolCapabilityTest {
         registry.add("peach.redis.database", () -> "0");
     }
 
+    /**
+     * 清理工具测试使用的键。
+     */
     @BeforeEach
     void clean() {
         sessionStringExample.delete("s-1001");
@@ -106,6 +118,9 @@ class RedisToolCapabilityTest {
         userTagSetExample.clear("u-2001");
     }
 
+    /**
+     * 验证会话字符串保存、读取和删除。
+     */
     @Test
     void sessionStringShouldSaveGetAndDelete() {
         sessionStringExample.save("s-1001", "token-abc", Duration.ofMinutes(10));
@@ -117,6 +132,9 @@ class RedisToolCapabilityTest {
         assertThat(sessionStringExample.get("s-1001")).isNull();
     }
 
+    /**
+     * 验证带有效期写入具有原子性且最终过期。
+     */
     @Test
     void ttlWriteShouldBeAtomicAndExpire() {
         String key = "test:redisdao:ttl";
@@ -128,6 +146,9 @@ class RedisToolCapabilityTest {
         }
     }
 
+    /**
+     * 验证集合扫描使用实际键并限制数量。
+     */
     @Test
     void collectionScansShouldUseActualKeysAndEnforceLimits() {
         String prefix = "test:collection:scan:" + UUID.randomUUID();
@@ -149,7 +170,7 @@ class RedisToolCapabilityTest {
                     .containsEntry("first", 1.0).containsEntry("second", 2.0);
 
             RedisDaoImpl bounded = new RedisDaoImpl(
-                    (RedisTemplate<?, ?>) redisDaoTemplate());
+                    redisTemplate);
             ReflectionTestUtils.setField(bounded, "scanMaxResults", 1);
             assertThatThrownBy(() -> bounded.hmScan(hash, 1))
                     .isInstanceOf(IllegalStateException.class).hasMessageContaining("result limit");
@@ -164,10 +185,9 @@ class RedisToolCapabilityTest {
         }
     }
 
-    private RedisTemplate<?, ?> redisDaoTemplate() {
-        return redisTemplate;
-    }
-
+    /**
+     * 验证缺失键不会报告续期成功。
+     */
     @Test
     void missingKeyShouldNotReportSuccessfulTtlUpdate() {
         String key = "test:redisdao:missing:" + UUID.randomUUID();
@@ -177,6 +197,9 @@ class RedisToolCapabilityTest {
         redisDao.delete(key);
     }
 
+    /**
+     * 验证扫描和按模式删除不影响无关键。
+     */
     @Test
     void scanShouldFindKeysAndDeletePatternWithoutTouchingOtherKeys() {
         String prefix = "test:scan:23:";
@@ -200,6 +223,9 @@ class RedisToolCapabilityTest {
         }
     }
 
+    /**
+     * 验证资料哈希支持读写与字段删除。
+     */
     @Test
     void profileHashShouldWriteReadAndFieldDelete() {
         userProfileHashExample.saveProfile("u-2001", "Peach", "Shanghai");
@@ -212,6 +238,9 @@ class RedisToolCapabilityTest {
         assertThat(userProfileHashExample.getAll("u-2001")).containsKey("nickname").doesNotContainKey("city");
     }
 
+    /**
+     * 验证标签集合可添加、列举和移除。
+     */
     @Test
     void tagSetShouldAddListAndRemove() {
         userTagSetExample.addTags("u-2001", "vip", "beta", "cn");

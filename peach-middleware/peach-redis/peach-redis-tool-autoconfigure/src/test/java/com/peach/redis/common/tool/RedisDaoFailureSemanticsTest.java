@@ -22,10 +22,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class RedisDaoFailureSemanticsTest {
 
+    /**
+     * 验证拒绝缺少结果的读写操作。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldRejectMissingReadAndWriteConfirmation() {
@@ -43,6 +46,9 @@ class RedisDaoFailureSemanticsTest {
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("DEL");
     }
 
+    /**
+     * 验证写入和发布订阅向上传播连接异常。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldPropagateConnectionFailureFromWritesAndPubSub() {
@@ -60,6 +66,9 @@ class RedisDaoFailureSemanticsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * 验证列表删除和计数更新需要确认。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldRejectUnconfirmedListRemovalAndCounterUpdates() {
@@ -82,6 +91,9 @@ class RedisDaoFailureSemanticsTest {
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("DECRBY");
     }
 
+    /**
+     * 验证发布需返回结果且允许零订阅者。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldRejectUnconfirmedPublishButAllowZeroSubscribers() {

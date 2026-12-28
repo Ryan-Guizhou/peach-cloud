@@ -13,6 +13,13 @@ import java.util.stream.Collectors;
  */
 public class BloomStatus {
 
+    /**
+     * 描述布隆过滤器单个分段的运行情况。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2025/12/18 16:02
+     */
     public static class SegmentStatus {
         public String name;
         public int index;
@@ -31,8 +38,12 @@ public class BloomStatus {
 
         @Override
         public boolean equals(Object o) {
-            if (this == o) return true;
-            if (o == null || getClass() != o.getClass()) return false;
+            if (this == o) {
+                return true;
+            }
+            if (o == null || getClass() != o.getClass()) {
+                return false;
+            }
             SegmentStatus that = (SegmentStatus) o;
             return index == that.index &&
                     capacity == that.capacity &&
@@ -75,6 +86,11 @@ public class BloomStatus {
     }
 
     // 简洁版本，适合日志输出
+    /**
+     * 生成过滤器概要状态。
+     *
+     * @return 状态概要
+     */
     public String toSimpleString() {
         return String.format(
                 "BloomStatus[%s]: %d segments, %,d/%,d items (%.1f%%), FPP=%.4f%%",
@@ -85,6 +101,11 @@ public class BloomStatus {
     }
 
     // 详细版本，包含所有段信息
+    /**
+     * 展开各过滤器分段的状态。
+     *
+     * @return 各分段状态明细
+     */
     public String toDetailedString() {
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("Bloom Status for '%s'%n", namespace));
@@ -111,8 +132,12 @@ public class BloomStatus {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         BloomStatus that = (BloomStatus) o;
         return segments == that.segments &&
                 totalCapacity == that.totalCapacity &&

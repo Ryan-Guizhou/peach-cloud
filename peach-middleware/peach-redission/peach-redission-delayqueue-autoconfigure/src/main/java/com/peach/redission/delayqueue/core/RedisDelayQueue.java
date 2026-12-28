@@ -35,22 +35,25 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 可靠延迟队列：在同一 Redis Cluster hash slot 内使用 Lua 原子状态转换。
  *
- * <p>仅有当前可靠实现。旧 RDelayedQueue 数据结构不兼容，必须在切换前排空。
+ * 仅有当前可靠实现。旧 RDelayedQueue 数据结构不兼容，必须在切换前排空。
  * 消费为 at-least-once；租约与 fencing token 只保护 Redis ACK，不替代
- * 外部数据库/接口的幂等、fencing 校验或事务提交。</p>
+ * 外部数据库/接口的幂等、fencing 校验或事务提交。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Slf4j
 public final class RedisDelayQueue implements AutoCloseable {
 
+    /** 查找队列 Lua 脚本的资源目录。 */
     private static final String SCRIPT_ROOT = "lua/delayqueue/";
 
     /** 业务回调唯一受管虚拟线程组，调度心跳保留独立基础设施线程。 */
     public static final String WORKER_GROUP = "delayqueue-worker";
+    /** 队列主题名允许的格式。 */
     private static final String TOPIC_PATTERN = "[a-zA-Z0-9._:-]{1,96}";
+    /** 队列消息标识允许的格式。 */
     private static final String ID_PATTERN = "[a-zA-Z0-9._:-]{1,128}";
 
     private final RedissonClient redisson;
@@ -77,18 +80,30 @@ public final class RedisDelayQueue implements AutoCloseable {
 
     /**
      * 任务由 Redis Lua 操作原子认领，fencingToken 单调递增。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/10 18:10
      */
     public record ClaimedMessage(String id, String payload, long fencingToken, long attempts) {
     }
 
     /**
      * 每个主题的当前状态，不包括已经过保留期的完成记录。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/10 18:10
      */
     public record QueueStatus(long scheduled, long processing, long deadLetters, long completed) {
     }
 
     /**
      * 旧 Redisson 队列的只读积压统计，用于发布切换与回滚评估。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/10 18:10
      */
     public record LegacyQueueBacklog(long delayed, long ready, long processing, long deadLetters) {
         public boolean drained() {
@@ -96,10 +111,24 @@ public final class RedisDelayQueue implements AutoCloseable {
         }
     }
 
+    /**
+     * 区分延迟任务处理失败后的处置结果。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/10 18:10
+     */
     public enum FailureOutcome {
         STALE_LEASE, RETRY_SCHEDULED, DEAD_LETTER
     }
 
+    /**
+     * 将已领取消息与本次消费租约绑定。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/10 18:10
+     */
     private record LeasedMessage(String topic, ClaimedMessage message) {
     }
 
@@ -240,6 +269,14 @@ public final class RedisDelayQueue implements AutoCloseable {
                 properties.getBatchSize(), properties.getCompletedRetention().toMillis());
     }
 
+    /**
+     * 为当前持有的任务续租。
+     *
+     * @param topic 消息主题
+     * @param id 目标标识
+     * @param fencingToken 租约隔离令牌
+     * @return 续租是否成功
+     */
     public boolean renewLease(String topic, String id, long fencingToken) {
         ensureOpen();
         validateTopic(topic);
@@ -266,6 +303,13 @@ public final class RedisDelayQueue implements AutoCloseable {
                 id, delayMillis) == 1L;
     }
 
+    /**
+     * 读取死信任务的原始载荷。
+     *
+     * @param topic 消息主题
+     * @param id 目标标识
+     * @return 死信载荷
+     */
     public String deadLetterPayload(String topic, String id) {
         ensureOpen();
         validateTopic(topic);
@@ -274,6 +318,13 @@ public final class RedisDelayQueue implements AutoCloseable {
         return dlq.get(id);
     }
 
+    /**
+     * 汇总主题内各状态任务数量。
+     *
+     * @param topic 消息主题
+     * @return 主题任务统计
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     public QueueStatus status(String topic) {
         ensureOpen();
         validateTopic(topic);
@@ -316,6 +367,11 @@ public final class RedisDelayQueue implements AutoCloseable {
         }
     }
 
+    /**
+     * 对旧版队列执行一次只读检查。
+     *
+     * @param topic 消息主题
+     */
     private void inspectLegacyOnce(String topic) {
         inspectedLegacyTopics.computeIfAbsent(topic, name -> {
             assertLegacyDrained(name);
@@ -373,6 +429,11 @@ public final class RedisDelayQueue implements AutoCloseable {
         }
     }
 
+    /**
+     * 停止任务分发并处理在途工作。
+     *
+     * @param topic 消息主题
+     */
     public void stop(String topic) {
         ScheduledFuture<?> future;
         synchronized (lifecycleLock) {
@@ -479,6 +540,13 @@ public final class RedisDelayQueue implements AutoCloseable {
         }
     }
 
+    /**
+     * 核验延迟任务的必需信息。
+     *
+     * @param topic 消息主题
+     * @param task 待执行任务
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void validateTask(String topic, ConsumerTask task) {
         Objects.requireNonNull(task, "task");
         if (!topic.equals(task.topic())) {
@@ -490,6 +558,12 @@ public final class RedisDelayQueue implements AutoCloseable {
         return lease.topic() + "/" + lease.message().id();
     }
 
+    /**
+     * 隔离单轮轮询失败。
+     *
+     * @param topic 消息主题
+     * @param task 待执行任务
+     */
     private void pollSafely(String topic, ConsumerTask task) {
         try {
             dispatchOnce(topic, task);
@@ -500,6 +574,9 @@ public final class RedisDelayQueue implements AutoCloseable {
         }
     }
 
+    /**
+     * 处理续租过程中的异常。
+     */
     private void renewSafely() {
         for (LeasedMessage lease : active.values()) {
             try {
@@ -515,6 +592,12 @@ public final class RedisDelayQueue implements AutoCloseable {
         }
     }
 
+    /**
+     * 计算下次重试的退避毫秒数。
+     *
+     * @param attempt 尝试序号
+     * @return 退避毫秒数
+     */
     private long backoffMillis(long attempt) {
         int exponent = (int) Math.min(20, Math.max(0, attempt - 1));
         long factor = 1L << exponent;
@@ -523,6 +606,13 @@ public final class RedisDelayQueue implements AutoCloseable {
         return base > max / factor ? max : base * factor;
     }
 
+    /**
+     * 构造同一主题使用的队列键。
+     *
+     * @param topic 消息主题
+     * @param suffixes 键后缀集合
+     * @return 队列键列表
+     */
     private List<Object> keys(String topic, String... suffixes) {
         List<Object> keys = new ArrayList<>(suffixes.length);
         for (String suffix : suffixes) {
@@ -535,18 +625,38 @@ public final class RedisDelayQueue implements AutoCloseable {
         return "peach:dq2:{" + topic + "}:" + suffix;
     }
 
+    /**
+     * 检查队列主题符合命名限制。
+     *
+     * @param topic 消息主题
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void validateTopic(String topic) {
         if (topic == null || !topic.matches(TOPIC_PATTERN)) {
             throw new IllegalArgumentException("Invalid delay queue topic");
         }
     }
 
+    /**
+     * 校验任务标识格式。
+     *
+     * @param id 目标标识
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void validateId(String id) {
         if (id == null || !id.matches(ID_PATTERN)) {
             throw new IllegalArgumentException("Invalid delay queue stable message ID");
         }
     }
 
+    /**
+     * 检查数值不小于零。
+     *
+     * @param duration 等待时长
+     * @param name 配置名称
+     * @return 非负数值
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static long positiveOrZero(Duration duration, String name) {
         if (duration == null || duration.isNegative()) {
             throw new IllegalArgumentException(name + " must be nonnegative");
@@ -554,12 +664,26 @@ public final class RedisDelayQueue implements AutoCloseable {
         return duration.toMillis();
     }
 
+    /**
+     * 拒绝队列关闭后的访问。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void ensureOpen() {
         if (closed) {
             throw new IllegalStateException("Delay queue has been closed");
         }
     }
 
+    /**
+     * 执行返回整数的队列脚本。
+     *
+     * @param name 配置名称
+     * @param keys 目标键集合
+     * @param args 调用参数
+     * @return 脚本整数结果
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private long evaluateLong(String name, List<Object> keys, Object... args) {
         Long result = redisScripts.eval(RScript.Mode.READ_WRITE, scripts.get(name),
                 RScript.ReturnType.INTEGER, keys, stringifyArgs(args));
@@ -569,12 +693,26 @@ public final class RedisDelayQueue implements AutoCloseable {
         return result;
     }
 
+    /**
+     * 执行返回列表的队列脚本。
+     *
+     * @param name 配置名称
+     * @param keys 目标键集合
+     * @param args 调用参数
+     * @return 脚本列表结果
+     */
     private List<Object> evaluateList(String name, List<Object> keys, Object... args) {
         List<Object> result = redisScripts.eval(RScript.Mode.READ_WRITE, scripts.get(name),
                 RScript.ReturnType.MULTI, keys, stringifyArgs(args));
         return result == null ? List.of() : result;
     }
 
+    /**
+     * 将队列脚本参数转换为文本。
+     *
+     * @param args 调用参数
+     * @return 文本参数数组
+     */
     private static Object[] stringifyArgs(Object[] args) {
         Object[] strings = new Object[args.length];
         for (int i = 0; i < args.length; i++) {
@@ -587,6 +725,13 @@ public final class RedisDelayQueue implements AutoCloseable {
         return number instanceof Number n ? n.longValue() : Long.parseLong(String.valueOf(number));
     }
 
+    /**
+     * 加载指定的队列脚本资源。
+     *
+     * @param resource 目标资源
+     * @return 脚本内容
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static String script(String resource) {
         try (InputStream in = new ClassPathResource(SCRIPT_ROOT + resource).getInputStream()) {
             return StreamUtils.copyToString(in, StandardCharsets.UTF_8);

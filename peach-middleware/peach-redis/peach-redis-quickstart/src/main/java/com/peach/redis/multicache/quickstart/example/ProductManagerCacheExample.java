@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ProductManagerCacheExample {
 
+    /** 编程式示例使用的商品缓存名。 */
     public static final String CACHE_NAME = "product-manager";
 
     private final CacheManager cacheManager;
@@ -88,6 +89,12 @@ public class ProductManagerCacheExample {
         log.info("cacheManager evict, id={}", productId);
     }
 
+    /**
+     * 获取示例必须存在的缓存。
+     *
+     * @return 必需的缓存实例
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private Cache requiredCache() {
         Cache cache = cacheManager.getCache(CACHE_NAME);
         if (cache == null) {
@@ -96,6 +103,13 @@ public class ProductManagerCacheExample {
         return cache;
     }
 
+    /**
+     * 检查缓存是否支持多级操作。
+     *
+     * @param cache 目标缓存
+     * @return 多级缓存实例
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static MultiCache asMultiCache(Cache cache) {
         if (!(cache instanceof MultiCache multiCache)) {
             throw new IllegalStateException("expected MultiCache instance, actual=" + cache.getClass().getName());
@@ -103,6 +117,13 @@ public class ProductManagerCacheExample {
         return multiCache;
     }
 
+    /**
+     * 查询指定商品及其缓存值。
+     *
+     * @param cache 目标缓存
+     * @param productId 商品标识
+     * @return 商品信息
+     */
     private static Product getProduct(Cache cache, String productId) {
         Cache.ValueWrapper wrapper = cache.get(productId);
         if (wrapper == null) {

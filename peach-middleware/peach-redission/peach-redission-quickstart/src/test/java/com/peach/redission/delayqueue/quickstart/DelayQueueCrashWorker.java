@@ -14,18 +14,23 @@ import java.time.Duration;
 /**
  * 测试专用的独立 JVM Worker：认领消息、写入就绪标记后等待父进程强制终止。
  *
- * <p>不在应用生产组件内注册，也不执行消息 ACK 或优雅退出；
- * 仅允许独立 GitHub Actions Redis 7.2 服务容器使用。</p>
+ * 不在应用生产组件内注册，也不执行消息 ACK 或优雅退出；
+ * 仅允许独立 GitHub Actions Redis 7.2 服务容器使用。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 public final class DelayQueueCrashWorker {
 
     private DelayQueueCrashWorker() {
     }
 
+    /**
+     * 启动用于模拟进程中断的队列工作进程。
+     *
+     * @param args 调用参数
+     */
     public static void main(String[] args) throws Exception {
         if (args.length != 2 || !"true".equals(System.getenv("RUN_REDIS_DELAYQUEUE_IT"))) {
             throw new IllegalArgumentException("Crash worker is restricted to opt-in Redis CI");

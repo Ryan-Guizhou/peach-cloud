@@ -26,6 +26,14 @@ public class InventoryStockStore {
         return stock == null ? 0 : stock.get();
     }
 
+    /**
+     * 更新示例库存的剩余数量。
+     *
+     * @param sku 商品编码
+     * @param amount 扣减量
+     * @return 扣减后的库存
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     public int deduct(String sku, int amount) {
         AtomicInteger stock = stocks.computeIfAbsent(sku, ignored -> new AtomicInteger(0));
         int current = stock.get();

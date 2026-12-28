@@ -7,6 +7,7 @@ import com.peach.redis.tool.RedisDao;
 import com.peach.redis.listener.CacheMessage;
 import com.peach.redis.listener.CacheMessageCodec;
 import com.peach.redis.config.MultiCacheConfig;
+import io.micrometer.core.instrument.Metrics;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.cache.support.AbstractValueAdaptingCache;
@@ -29,12 +30,11 @@ import java.util.concurrent.TimeUnit;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 17:13
- * @Description 多级缓存
  */
 @Slf4j
 public class MultiCache extends AbstractValueAdaptingCache {
 
-    // 固定数量的锁条带，避免每个历史缓存 Key 都永久保留 ReentrantLock。
+    /** 固定数量的锁条带，避免每个历史缓存键都永久保留锁。 */
     private static final int LOCK_STRIPES = 256;
     private final ReentrantLock[] keyLocks = IntStream.range(0, LOCK_STRIPES)
             .mapToObj(ignored -> new ReentrantLock())
@@ -84,6 +84,15 @@ public class MultiCache extends AbstractValueAdaptingCache {
 
     private final Duration randomJitter;
 
+    /**
+     * 绑定本地缓存与远程存储。
+     *
+     * @param cacheName 缓存名称
+     * @param redisTemplate Redis操作模板
+     * @param caffeineCache 本地缓存
+     * @param config 运行配置
+     * @param redisDao 远程读写接口
+     */
     protected MultiCache(String cacheName, RedisTemplate redisTemplate, Cache<Object, Object> caffeineCache, MultiCacheConfig config, RedisDao redisDao) {
         super(config.isCacheNullValues());
         this.cacheName = cacheName;
@@ -108,7 +117,7 @@ public class MultiCache extends AbstractValueAdaptingCache {
             Long deadline = l2Deadlines.getIfPresent(key);
             if (deadline != null
                     && (deadline == Long.MAX_VALUE || System.nanoTime() - deadline < 0)) {
-                log.debug("get cache from caffeine, the key is : {}", cacheKey);
+                Metrics.counter("peach.cache.lookup", "result", "l1").increment();
                 return value;
             }
             // Missing TTL metadata is treated as expired. Never serve an unverified L1.
@@ -117,8 +126,10 @@ public class MultiCache extends AbstractValueAdaptingCache {
         long revision = invalidationRevision.get();
         value = this.redisTemplate.opsForValue().get(cacheKey);
         if (value != null) {
-            log.debug("get cache from redis and put in caffeine, the key is : {}", cacheKey);
+            Metrics.counter("peach.cache.lookup", "result", "l2").increment();
             cacheLocalWithRemainingRedisTtl(key, cacheKey, value, revision);
+        } else {
+            Metrics.counter("peach.cache.lookup", "result", "miss").increment();
         }
         // 通知在 Redis 读取期间到达时，旧结果不得直接返回或重新发布到 L1。
         if (invalidationRevision.get() != revision) {
@@ -170,10 +181,8 @@ public class MultiCache extends AbstractValueAdaptingCache {
         doPut(key, value);
     }
 
-    /**
-     * 使用 Redis SET NX 保证跨实例写入原子性；本地缓存仅缓存获胜的值。
-     * 返回值沿用 Spring Cache 语义：原值为 null 表示本次成功写入。
-     */
+    // 使用 Redis SET NX 保证跨实例写入原子性；本地缓存仅缓存获胜的值。
+    // 返回值沿用 Spring Cache 语义：原值为 null 表示本次成功写入。
     @Override
     public ValueWrapper putIfAbsent(Object key, Object value) {
         if (!super.isAllowNullValues() && value == null) {
@@ -207,13 +216,13 @@ public class MultiCache extends AbstractValueAdaptingCache {
         // 先清除redis中缓存数据，然后清除caffeine中的缓存，
         // 避免短时间内如果先清除caffeine缓存后其他请求会再从redis里加载到caffeine中
         redisTemplate.delete(buildCacheKey(key));
-        log.info("clear cache in redis, the key is : {}", buildCacheKey(key));
+        log.debug("Redis cache entry evicted, cache={}", cacheName);
         try {
             push(new CacheMessage(this.cacheName, key, this.caffeineCache.hashCode()));
         } finally {
             clearLocal(key);
         }
-        log.info("clear cache in caffeine, the key is : {}", key);
+        log.debug("Caffeine cache entry evicted, cache={}", cacheName);
     }
 
     @Override
@@ -369,7 +378,7 @@ public class MultiCache extends AbstractValueAdaptingCache {
      * @description 清理本地缓存
      */
     public void clearLocal(Object key) {
-        log.debug("clear local cache, the key is : {}", key);
+        log.debug("Local cache invalidated, cache={}", cacheName);
         synchronized (localPublicationLock) {
             invalidationRevision.incrementAndGet();
             if (key == null) {

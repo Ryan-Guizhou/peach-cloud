@@ -6,14 +6,13 @@ package com.peach.redission.delayqueue.core;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/17 16:53
- * @Description 消费者任务顶级抽象接口
  */
 public interface ConsumerTask {
 
     /**
      * 执行消费者任务
      * 当延迟时间到达后，此方法会被调用以处理消息内容
-     * 
+     *
      * @param content 消息内容，通常是JSON格式的字符串
      */
     void execute(String content);

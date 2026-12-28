@@ -25,6 +25,12 @@ public class UserTagSetExample {
 
     private final RedisToolDemoContext context;
 
+    /**
+     * 向用户标签集合加入成员。
+     *
+     * @param userId 用户标识
+     * @param tags 标签集合
+     */
     public void addTags(String userId, String... tags) {
         String key = context.key(RedisToolKey.TAGS, userId);
         for (String tag : tags) {
@@ -33,6 +39,12 @@ public class UserTagSetExample {
         log.info("tag add, userId={}, count={}", userId, tags.length);
     }
 
+    /**
+     * 读取用户标签成员。
+     *
+     * @param userId 用户标识
+     * @return 标签集合
+     */
     public Set<Object> listTags(String userId) {
         Set<Object> tags = redisDao.sMembers(context.key(RedisToolKey.TAGS, userId));
         log.info("tag list, userId={}, size={}", userId, tags == null ? 0 : tags.size());

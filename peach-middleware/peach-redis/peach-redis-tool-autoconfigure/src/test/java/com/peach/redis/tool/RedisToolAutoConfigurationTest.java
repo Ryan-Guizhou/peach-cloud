@@ -25,6 +25,9 @@ class RedisToolAutoConfigurationTest {
             .withUserConfiguration(RedisDaoAutoConfiguration.class)
             .withBean("redisTemplate", RedisTemplate.class, () -> mock(RedisTemplate.class));
 
+    /**
+     * 验证沿用扫描属性并在自定义装配时退让。
+     */
     @Test
     void shouldBindExistingScanPropertiesAndBackOff() {
         runner.withPropertyValues("peach.redis.tool.scan.max-results=23",
@@ -45,6 +48,9 @@ class RedisToolAutoConfigurationTest {
                 assertThat(context).hasFailed());
     }
 
+    /**
+     * 验证条件写拒绝非法时长和未知结果。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void conditionalWritesMustRejectInvalidTtlAndUnknownResult() {

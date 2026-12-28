@@ -26,6 +26,13 @@ public class OrderStreamExample {
     private final OrderStatusMessageConsumer messageConsumer;
     private final String streamName;
 
+    /**
+     * 绑定订单事件流操作入口。
+     *
+     * @param redisStreamPushHandler 消息流发布器
+     * @param messageConsumer 消息消费者
+     * @param streamName 流名称
+     */
     public OrderStreamExample(RedisStreamPushHandler redisStreamPushHandler, OrderStatusMessageConsumer messageConsumer,
                               @Value("${peach.redis.stream.stream-name}") String streamName) {
         this.redisStreamPushHandler = redisStreamPushHandler;

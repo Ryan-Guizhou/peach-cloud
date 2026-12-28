@@ -33,6 +33,9 @@ class DistributedLockStarterTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withPropertyValues("peach.redis.mode=standalone", "peach.redis.host=127.0.0.1:6379");
 
+    /**
+     * 验证锁组件不依赖 Jedis 或 Spring Data Redis。
+     */
     @Test
     void lockStarterDoesNotRequireJedisOrSpringDataRedis() {
         assertThat(ClassUtils.isPresent("redis.clients.jedis.Jedis", getClass().getClassLoader())).isFalse();
@@ -40,6 +43,9 @@ class DistributedLockStarterTest {
                 .isFalse();
     }
 
+    /**
+     * 复现显式扫描导致模板缺失的装配路径。
+     */
     @Test
     void explicitComponentScanReproducesMissingTemplateDespiteClientBeingPresent() {
         RedissonClient client = mock(RedissonClient.class);
@@ -52,6 +58,9 @@ class DistributedLockStarterTest {
         }
     }
 
+    /**
+     * 验证默认扫描装配完整锁链并关闭客户端。
+     */
     @Test
     void bootScanCreatesCompleteLockChainAndClosesItsClient() {
         RedissonClient client = mock(RedissonClient.class);
@@ -70,6 +79,9 @@ class DistributedLockStarterTest {
         }
     }
 
+    /**
+     * 验证自定义客户端和模板优先。
+     */
     @Test
     void userClientAndTemplateTakePrecedence() {
         RedissonClient client = mock(RedissonClient.class);
@@ -85,6 +97,9 @@ class DistributedLockStarterTest {
                 });
     }
 
+    /**
+     * 验证关闭默认客户端后仍使用业务客户端。
+     */
     @Test
     void disablingDefaultClientStillAllowsUserClient() {
         runner.withUserConfiguration(BootApplication.class)
@@ -93,6 +108,9 @@ class DistributedLockStarterTest {
                 .run(context -> assertThat(context).hasNotFailed().hasSingleBean(DistributedLockTemplate.class));
     }
 
+    /**
+     * 验证缺少客户端时阻止无保护启动。
+     */
     @Test
     void disablingClientWithoutReplacementFailsInsteadOfSilentlyRemovingLockProtection() {
         runner.withUserConfiguration(BootApplication.class)

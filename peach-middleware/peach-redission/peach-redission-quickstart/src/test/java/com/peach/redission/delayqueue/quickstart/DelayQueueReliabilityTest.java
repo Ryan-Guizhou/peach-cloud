@@ -26,11 +26,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Testcontainers(disabledWithoutDocker = true)
 class DelayQueueReliabilityTest {
 
+    /** 测试专用 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(
@@ -39,6 +40,9 @@ class DelayQueueReliabilityTest {
     private RedissonClient redisson;
     private RedisDelayQueue queue;
 
+    /**
+     * 建立队列可靠性测试上下文。
+     */
     @BeforeEach
     void setUp() {
         Config config = new Config();
@@ -54,6 +58,9 @@ class DelayQueueReliabilityTest {
         queue = new RedisDelayQueue(redisson, options);
     }
 
+    /**
+     * 清理当前队列测试状态。
+     */
     @AfterEach
     void tearDown() {
         if (queue != null) {
@@ -64,6 +71,9 @@ class DelayQueueReliabilityTest {
         }
     }
 
+    /**
+     * 验证只入队一次且拒绝过期确认。
+     */
     @Test
     void shouldEnqueueOnceAndRejectStaleAcknowledgment() {
         String topic = uniqueTopic();
@@ -81,6 +91,9 @@ class DelayQueueReliabilityTest {
         assertThat(queue.status(topic).completed()).isEqualTo(1);
     }
 
+    /**
+     * 验证转死信和重放保留稳定标识。
+     */
     @Test
     void shouldMoveToDlqAndReplayStableId() throws Exception {
         String topic = uniqueTopic();
@@ -103,6 +116,9 @@ class DelayQueueReliabilityTest {
         assertThat(queue.acknowledge(topic, replay.id(), replay.fencingToken())).isTrue();
     }
 
+    /**
+     * 验证重新领取使旧租约令牌失效。
+     */
     @Test
     void reclaimShouldInvalidatePreviousFencingToken() {
         String topic = uniqueTopic();

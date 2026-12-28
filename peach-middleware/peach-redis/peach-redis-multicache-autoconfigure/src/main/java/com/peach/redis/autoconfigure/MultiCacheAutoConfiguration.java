@@ -30,7 +30,6 @@ import java.util.Objects;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 17:29
- * @Description 多级缓存自动注入
  */
 @Slf4j
 @AutoConfiguration
@@ -48,6 +47,14 @@ public class MultiCacheAutoConfiguration<K, V>{
     }
 
 
+    /**
+     * 注册节点间缓存失效监听容器。
+     *
+     * @param cacheConfig 缓存策略
+     * @param redisTemplate Redis操作模板
+     * @param cacheManager 缓存管理器
+     * @return 缓存通知监听容器
+     */
     @Bean
     @DependsOn("redisTemplate")
     @ConditionalOnMissingBean(name = "cacheListenerContainer")

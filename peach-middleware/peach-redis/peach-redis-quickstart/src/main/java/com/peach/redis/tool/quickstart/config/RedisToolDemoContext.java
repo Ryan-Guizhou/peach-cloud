@@ -22,6 +22,13 @@ public class RedisToolDemoContext {
     private final RedisDao redisDao;
     private final Set<String> keys = new LinkedHashSet<>();
 
+    /**
+     * 准备示例操作使用的独立键空间。
+     *
+     * @param properties 组件配置
+     * @param redisDao 远程读写接口
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public RedisToolDemoContext(RedisToolDemoProperties properties, RedisDao redisDao) {
         this.runId = properties.getRunId();
         if (runId == null || !runId.matches("[A-Za-z0-9_-]{1,64}")) {

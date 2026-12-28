@@ -31,9 +31,9 @@ import java.util.function.Supplier;
 /**
  * 基于应用统一 RedisTemplate 的同步数据访问实现。
  *
- * <p>配置在构造时读取，实例不持有请求级业务状态；连接工厂与模板由 Spring 管理。
+ * 配置在构造时读取，实例不持有请求级业务状态；连接工厂与模板由 Spring 管理。
  * 扫描方法在本地限制结果数量及遍历时间，并关闭自行取得的游标和 Cluster 连接。
- * 多键删除在 Cluster 中逐键执行，支持跨槽但不提供整体事务。</p>
+ * 多键删除在 Cluster 中逐键执行，支持跨槽但不提供整体事务。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -42,12 +42,16 @@ import java.util.function.Supplier;
 @Slf4j
 public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implements RedisDao {
 
+    /** 识别集群部署的模式标识。 */
     private static final String REDIS_CLUSTER_MODE = "cluster";
 
+    /** 扫描默认返回条数上限。 */
     private static final int DEFAULT_SCAN_MAX_RESULTS = 10_000;
 
+    /** 扫描默认总时限（毫秒）。 */
     private static final long DEFAULT_SCAN_TIMEOUT_MILLIS = 10_000L;
 
+    /** 限制单次 SCAN 的数量提示。 */
     private static final int SCAN_BATCH_MAX_HINT = 1_000;
 
     private final String redisMode;
@@ -65,6 +69,13 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
         this(redisTemplate, new RedisToolProperties(), "standalone");
     }
 
+    /**
+     * 初始化 Redis 读写模板与扫描限制。
+     *
+     * @param redisTemplate Redis操作模板
+     * @param properties 组件配置
+     * @param mode 运行模式
+     */
     public RedisDaoImpl(RedisTemplate<?, ?> redisTemplate, RedisToolProperties properties, String mode) {
         super(toObjectTemplate(redisTemplate));
         Objects.requireNonNull(properties, "properties");

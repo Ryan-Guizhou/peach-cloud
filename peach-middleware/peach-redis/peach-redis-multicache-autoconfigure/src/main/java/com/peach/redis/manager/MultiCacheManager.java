@@ -46,6 +46,14 @@ public class MultiCacheManager implements CacheManager {
         this(redisTemplate, cacheConfig, new RedisDaoImpl(redisTemplate));
     }
 
+    /**
+     * 初始化多级缓存实例管理依赖。
+     *
+     * @param redisTemplate Redis操作模板
+     * @param cacheConfig 缓存策略
+     * @param redisDao 远程读写接口
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public MultiCacheManager(RedisTemplate redisTemplate, MultiCacheConfig cacheConfig, RedisDao redisDao) {
         this.redisTemplate = Objects.requireNonNull(redisTemplate, "redisTemplate");
         this.cacheConfig = Objects.requireNonNull(cacheConfig, "cacheConfig");
@@ -173,6 +181,13 @@ public class MultiCacheManager implements CacheManager {
         }
     }
 
+    /**
+     * 按缓存名清除本地副本。
+     *
+     * @param cacheName 缓存名称
+     * @param key 业务键
+     * @param sender 发送方
+     */
     public void clearLocal(String cacheName, Object key, Integer sender) {
         Cache cache = cacheMap.get(cacheName);
         if (cache == null) {

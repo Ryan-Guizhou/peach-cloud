@@ -11,6 +11,7 @@ import com.peach.redission.common.AbstractLockInfoHandle;
  */
 public class RepeatExecuteLimitHandle extends AbstractLockInfoHandle {
 
+    /** 防重复操作的互斥锁键前缀。 */
     public static final String LOCK_PREFIX_NAME = "REPEAT_EXECUTE_LIMIT";
 
     @Override

@@ -10,16 +10,35 @@ package com.peach.redis.bloom.spi;
 public interface BloomScalePolicy {
     /**
      * 返回当前尾段的容量，用于估算负载；默认使用初始容量按段指数增长
+     *
+     * @param segmentName 分段名称
+     * @param initialCapacity 初始容量
+     * @param segmentIndex 分段序号
+     * @return 指定分段容量
      */
     long capacityOf(String segmentName, long initialCapacity, int segmentIndex);
 
     /**
      * 计算下一段容量
+     *
+     * @param currentCapacity 当前容量
+     * @param scaleFactor 扩容倍数
+     * @return 下一分段容量
      */
     long nextCapacity(long currentCapacity, double scaleFactor);
 
+    /**
+     * 取得分段扩容策略的注册名称。
+     *
+     * @return 策略注册名
+     */
     String getName();
 
+    /**
+     * 选择布隆过滤器默认扩容策略。
+     *
+     * @return 默认扩容策略
+     */
     static BloomScalePolicy defaultPolicy() {
         return new DefaultBloomScalePolicy();
     }

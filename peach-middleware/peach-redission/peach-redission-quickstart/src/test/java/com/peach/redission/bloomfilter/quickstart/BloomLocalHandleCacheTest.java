@@ -32,6 +32,9 @@ import static org.mockito.Mockito.when;
  */
 class BloomLocalHandleCacheTest {
 
+    /**
+     * 验证本地句柄达到容量后淘汰旧项。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldEvictOldHandlesWhenLocalCacheIsFull() {
@@ -56,6 +59,9 @@ class BloomLocalHandleCacheTest {
         verify(client, times(2)).getBloomFilter(eq("segment-a"), any(Codec.class));
     }
 
+    /**
+     * 验证拒绝非正缓存容量。
+     */
     @Test
     void shouldRejectNonPositiveCapacity() {
         BloomFilterProperties props = new BloomFilterProperties();

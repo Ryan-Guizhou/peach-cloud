@@ -10,10 +10,11 @@ import java.util.stream.IntStream;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 public class LocalCacheLock {
 
+    /** 本地锁分片数量。 */
     private static final int LOCK_STRIPES = 256;
 
     private final ReentrantLock[] locks = IntStream.range(0, LOCK_STRIPES)

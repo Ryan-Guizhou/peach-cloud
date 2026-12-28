@@ -22,6 +22,9 @@ import static org.mockito.Mockito.mock;
  */
 class MultiCacheInstanceLimitTest {
 
+    /**
+     * 验证并发动态建缓存仍受容量限制。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldBoundConcurrentDynamicCacheCreation() throws InterruptedException {
@@ -55,6 +58,9 @@ class MultiCacheInstanceLimitTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    /**
+     * 验证延迟创建前保留配置中的缓存名。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void shouldPreserveConfiguredNamesBeforeLazyInstantiation() {

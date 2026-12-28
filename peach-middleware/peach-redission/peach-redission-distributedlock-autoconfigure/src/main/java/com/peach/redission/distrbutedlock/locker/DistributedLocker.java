@@ -12,21 +12,21 @@ import java.util.concurrent.TimeUnit;
  * @CreateTime 2025/12/22 11:38
  */
 public interface DistributedLocker {
-    
+
     /**
      * 获取锁
      * @param lockKey 锁的key
      * @return 结果
      * */
     RLock getLock(String lockKey);
-    
+
     /**
      * 加锁
      * @param lockKey 锁的key
      * @return 结果
      * */
     RLock lock(String lockKey);
-    
+
     /**
      * 加锁
      * @param lockKey 锁的key
@@ -34,7 +34,7 @@ public interface DistributedLocker {
      * @return 结果
      * */
     RLock lock(String lockKey, long leaseTime);
-    
+
     /**
      * 加锁
      * @param lockKey 锁的key
@@ -43,7 +43,7 @@ public interface DistributedLocker {
      * @return 结果
      * */
     RLock lock(String lockKey, TimeUnit unit, long leaseTime);
-    
+
     /**
      * 加锁
      * @param lockKey 锁的key
@@ -52,7 +52,7 @@ public interface DistributedLocker {
      * @return 结果
      * */
     boolean tryLock(String lockKey, TimeUnit unit, long waitTime);
-    
+
     /**
      * 加锁
      * @param lockKey 锁的key
@@ -62,13 +62,13 @@ public interface DistributedLocker {
      * @return 结果
      * */
     boolean tryLock(String lockKey, TimeUnit unit, long waitTime, long leaseTime);
-    
+
     /**
      * 解锁
      * @param lockKey 锁的key
      * */
     void unlock(String lockKey);
-    
+
     /**
      * 解锁
      * @param lock 锁

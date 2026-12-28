@@ -6,17 +6,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Redisson 客户端配置。
  *
- * <p>配置前缀为 {@code peach.redis}，保持与现有 {@code peach.redis.*} 及旧
+ * 配置前缀为 {@code peach.redis}，保持与现有 {@code peach.redis.*} 及旧
  * {@code RedisConfig} 属性的兼容。本类只负责 Redisson 客户端本身的参数，
- * 不依赖 Spring Data Redis，也不要求引入 Jedis。</p>
+ * 不依赖 Spring Data Redis，也不要求引入 Jedis。
  *
- * <p>模式约定：{@link #mode} 支持 {@code standalone}、{@code sentinel}、
+ * 模式约定：{@link #mode} 支持 {@code standalone}、{@code sentinel}、
  * {@code cluster}、{@code replicated} 等 Redisson 原生模式字符串，
- * 具体由自动配置类解析后决定构建哪种 Redisson 配置。</p>
+ * 具体由自动配置类解析后决定构建哪种 Redisson 配置。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Data
 @ConfigurationProperties(prefix = "peach.redis")
@@ -73,9 +73,13 @@ public class PeachRedissonProperties {
     /**
      * Redisson 客户端细粒度参数。
      *
-     * <p>字段名与 Redisson 的 {@code Config} 及其子配置基本一一对应，
+     * 字段名与 Redisson 的 {@code Config} 及其子配置基本一一对应，
      * 单位除特别标注外均为毫秒。默认值面向一般业务场景，
-     * 高并发或弱网环境需按实际情况调大连接池、超时和重试相关参数。</p>
+     * 高并发或弱网环境需按实际情况调大连接池、超时和重试相关参数。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/10 11:18
      */
     @Data
     public static class RedissonOptions {

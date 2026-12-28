@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Bean;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Slf4j
 @AutoConfiguration
@@ -29,6 +29,15 @@ import org.springframework.context.annotation.Bean;
         name = "enabled", havingValue = "true", matchIfMissing = true)
 public class DelayQueueAutoConfiguration {
 
+    /**
+     * 装配基于 Redis 的延迟队列。
+     *
+     * @param redissonClient Redisson客户端
+     * @param properties 组件配置
+     * @param workerRegistry 工作线程注册表
+     * @return 延迟队列实例
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean(RedisDelayQueue.class)
     public RedisDelayQueue redisDelayQueue(RedissonClient redissonClient, DelayQueueProperties properties,

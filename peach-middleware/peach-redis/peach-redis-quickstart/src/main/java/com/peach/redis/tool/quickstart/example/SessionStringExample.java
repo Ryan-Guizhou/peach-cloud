@@ -30,6 +30,12 @@ public class SessionStringExample {
         log.info("session save, sessionId={}, ttl={}", sessionId, ttl);
     }
 
+    /**
+     * 读取会话字符串。
+     *
+     * @param sessionId 会话标识
+     * @return 会话值
+     */
     public String get(String sessionId) {
         String realKey = getRealKey(sessionId);
         Object value = redisDao.vGet(realKey);

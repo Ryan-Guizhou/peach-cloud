@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_TOPOLOGY_IT", matches = "true")
 @SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = {
@@ -34,12 +34,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 class RedisTopologyServerIntegrationTest {
 
-    @Autowired
-    private ApplicationContext context;
+    private final ApplicationContext context;
+
+    private final StringRedisTemplate redis;
 
     @Autowired
-    private StringRedisTemplate redis;
+    RedisTopologyServerIntegrationTest(ApplicationContext context,
+            StringRedisTemplate redis) {
+        this.context = context;
+        this.redis = redis;
+    }
 
+    /**
+     * 验证指定拓扑下的真实读写。
+     */
     @Test
     void redisOnlyStarterPersistsOnConfiguredTopology() {
         assertThat(context.getBeansOfType(RedisConnectionFactory.class)).hasSize(1);

@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
 @SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = {
@@ -35,23 +35,34 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 })
 class RedisToolServerIntegrationTest {
 
-    @Autowired
-    private RedisConnectionFactory connectionFactory;
+    private final RedisConnectionFactory connectionFactory;
 
     @Test
     void allOperationsAndCleanupModesShouldWork() throws Exception {
         RedisToolScenarioAssertions.verify(redisDao, connectionFactory);
     }
 
-    @Autowired
-    private RedisDao redisDao;
+    private final RedisDao redisDao;
 
-    @Autowired
-    private StringRedisTemplate strings;
+    private final StringRedisTemplate strings;
 
-    @Autowired
-    private ApplicationContext context;
+    private final ApplicationContext context;
 
+    /** 用真实连接核对工具封装和字符串模板读写的数据是否一致。 */
+    @Autowired
+    RedisToolServerIntegrationTest(RedisConnectionFactory connectionFactory,
+            RedisDao redisDao,
+            StringRedisTemplate strings,
+            ApplicationContext context) {
+        this.connectionFactory = connectionFactory;
+        this.redisDao = redisDao;
+        this.strings = strings;
+        this.context = context;
+    }
+
+    /**
+     * 验证无历史客户端组件时工具仍可用。
+     */
     @Test
     void toolStarterShouldWorkWithoutLegacyClientBeans() {
         assertThat(context.getBeansOfType(RedisConnectionFactory.class)).hasSize(1);

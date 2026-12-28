@@ -22,16 +22,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 在测试容器中停止真实 Sentinel master，验证既有 Jedis 和 Redisson 实例原位恢复。
  *
- * <p>只在 CI 专用 `RUN_REDIS_SENTINEL_LIVE_IT` 标志为 true 时执行，严禁在
- * 生产 Redis/Nacos 上执行。停止操作只针对 CI 创建的 peach-it-master 容器。</p>
+ * 只在 CI 专用 `RUN_REDIS_SENTINEL_LIVE_IT` 标志为 true 时执行，严禁在
+ * 生产 Redis/Nacos 上执行。停止操作只针对 CI 创建的 peach-it-master 容器。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_SENTINEL_LIVE_IT", matches = "true")
 class SentinelLiveClientFailoverServerIntegrationTest {
 
+    /**
+     * 验证哨兵切主后已创建的客户端重新连接。
+     */
     @Test
     void existingClientInstancesReconnectToPromotedMasterAfterActualContainerOutage() throws Exception {
         String sentinels = System.getenv("REDIS_TOPOLOGY_HOSTS");

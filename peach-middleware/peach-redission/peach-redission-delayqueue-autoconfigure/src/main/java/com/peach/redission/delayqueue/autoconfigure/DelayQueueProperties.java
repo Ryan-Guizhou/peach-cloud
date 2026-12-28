@@ -8,17 +8,18 @@ import java.time.Duration;
 /**
  * 当前唯一可靠延迟队列的运行参数。
  *
- * <p>沿用 peach.delay.queue 配置域，使用同槽 Lua 原子认领、租约与 fencing。
- * 已有 Redisson delayed-queue 消息必须在发布切换前排空，不会自动消费旧协议。</p>
+ * 沿用 peach.delay.queue 配置域，使用同槽 Lua 原子认领、租约与 fencing。
+ * 已有 Redisson delayed-queue 消息必须在发布切换前排空，不会自动消费旧协议。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @Data
 @ConfigurationProperties(prefix = DelayQueueProperties.PREFIX)
 public class DelayQueueProperties {
 
+    /** 延迟队列配置属性前缀。 */
     public static final String PREFIX = "peach.delay.queue";
 
     private boolean enabled = true;
