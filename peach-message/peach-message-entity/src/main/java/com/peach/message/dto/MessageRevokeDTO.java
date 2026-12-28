@@ -7,9 +7,10 @@ import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
- * 消息撤销DTO。
+ * 站内信撤回入参，仅允许撤回本人有权操作的消息。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,6 +27,6 @@ public class MessageRevokeDTO implements Serializable {
     private String sourceType;
 
     @Schema(description = "来源编码")
-    @NotBlank(message = "来源编码不能为空")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
     private String sourceCode;
 }

@@ -25,7 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
  * @CreateTime 2025/12/29 17:42
  */
 public class SchedulerExecutionLifecycleService {
-    /** 调度执行实例的实体类型编码。 */
+    /**
+     * 调度执行实例的实体类型编码。
+     */
     private static final String ENTITY_TYPE_EXECUTION = "EXECUTION";
 
     private final SchedulerExecutionDao executionDao;
@@ -96,6 +98,7 @@ public class SchedulerExecutionLifecycleService {
 
     /**
      * 完成相关处理。
+     *
      * @param executionId 执行实例 ID
      * @param event 状态机事件
      * @param executorInstance 执行器实例标识
@@ -128,6 +131,7 @@ public class SchedulerExecutionLifecycleService {
 
     /**
      * 执行相关状态迁移。
+     *
      * @param executionId 执行实例 ID
      * @param executorInstance 执行器实例标识
      * @param nextRetryTime 下一次允许重试时间
@@ -159,6 +163,7 @@ public class SchedulerExecutionLifecycleService {
 
     /**
      * 重新入队相关执行。
+     *
      * @param executionId 执行实例 ID
      * @return 成功重新入队返回 {@code true}
      */
@@ -181,6 +186,7 @@ public class SchedulerExecutionLifecycleService {
 
     /**
      * 调度模块说明。
+     *
      * @param executionId 执行实例 ID
      * @param event 状态机事件
      * @param errorType 错误类型

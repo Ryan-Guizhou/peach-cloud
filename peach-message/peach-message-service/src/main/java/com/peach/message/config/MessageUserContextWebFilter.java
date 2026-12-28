@@ -30,6 +30,7 @@ public class MessageUserContextWebFilter implements WebFilter {
 
     /**
      * 注入用户缓存读取入口，并保证线程上下文访问器先于请求注册。
+     *
      * @param contextSupport 用户上下文读取入口
      * @param accessor 响应式上下文访问器
      */
@@ -57,6 +58,7 @@ public class MessageUserContextWebFilter implements WebFilter {
 
     /**
      * 凭证 Session 是机构范围的事实来源；用户缓存仅补充身份，不能替代凭证机构。
+     *
      * @param token 当前请求凭证
      * @return 完整上下文，凭证或身份缓存缺失时返回空
      */

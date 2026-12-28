@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * 调度External自动配置。
+ * 调度服务的 Feign 客户端装配，注册执行与处理器的远程调用入口。
  *
  * @Author Mr Shu
  * @Version 1.0.0

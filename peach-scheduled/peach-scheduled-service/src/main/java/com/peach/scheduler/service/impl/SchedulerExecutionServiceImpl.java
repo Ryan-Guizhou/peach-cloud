@@ -33,7 +33,9 @@ import java.util.List;
  */
 public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService {
 
-    /** 操作原因的长度上限。 */
+    /**
+     * 操作原因的长度上限。
+     */
     private static final int MAX_REASON_LENGTH = 500;
 
     private final SchedulerExecutionDao executionDao;

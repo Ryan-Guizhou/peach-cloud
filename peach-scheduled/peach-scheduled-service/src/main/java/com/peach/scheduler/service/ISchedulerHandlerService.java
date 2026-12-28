@@ -7,7 +7,7 @@ import com.peach.scheduled.vo.SchedulerHandlerVO;
 import java.util.List;
 
 /**
- * IScheduler处理器服务类。
+ * 调度处理器的注册与查询契约，处理器的实际执行由执行器负责。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,6 +29,7 @@ public interface ISchedulerHandlerService {
 
     /**
      * 筛选 Handler 注册记录。
+     *
      * @param query 查询条件
      * @return 匹配的 Handler
      */

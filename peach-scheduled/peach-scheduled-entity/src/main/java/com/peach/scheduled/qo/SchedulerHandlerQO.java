@@ -1,5 +1,6 @@
 package com.peach.scheduled.qo;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -29,6 +30,6 @@ public class SchedulerHandlerQO extends PeachEntity implements Serializable {
     @Schema(description = "心跳状态")
     private String status;
     @Schema(description = "名称或说明关键字")
-    @Size(max = 256, message = "validation.keyword.length")
+    @Size(max = 256, message = ValidationMessageKey.KEYWORD_LENGTH)
     private String keyword;
 }

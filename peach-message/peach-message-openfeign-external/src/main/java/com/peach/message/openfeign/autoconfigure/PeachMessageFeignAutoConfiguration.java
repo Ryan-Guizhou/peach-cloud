@@ -12,7 +12,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.context.annotation.Bean;
 
 /**
- * 消息服务Feign自动配置。
+ * 消息服务的 Feign 客户端装配，注册远程调用与降级工厂。
  *
  * @Author Mr Shu
  * @Version 1.0.0

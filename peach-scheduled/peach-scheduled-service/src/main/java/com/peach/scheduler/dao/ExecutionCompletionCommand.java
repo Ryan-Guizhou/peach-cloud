@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
  * @param durationMs 执行耗时，单位毫秒
  * @param errorType 失败类型
  * @param errorMessage 脱敏后的失败摘要
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/3/20 16:58

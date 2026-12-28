@@ -31,7 +31,9 @@ import static org.mockito.Mockito.*;
  */
 class MessageUserContextWebFilterTest {
 
-    /** 验证并发请求在线程切换后保持各自机构，完成后不泄漏线程身份。 */
+    /**
+     * 验证并发请求在线程切换后保持各自机构，完成后不泄漏线程身份。
+     */
     @Test void concurrentRequestsRetainTheirOwnOrganizationAndClearWorkerState() {
         var accessor = new MessageUserContextAccessor();
         var worker = Schedulers.newSingle("message-context-test");
@@ -68,7 +70,9 @@ class MessageUserContextWebFilterTest {
         }
     }
 
-    /** 验证身份无法恢复时，消息接口不会进入业务处理。 */
+    /**
+     * 验证身份无法恢复时，消息接口不会进入业务处理。
+     */
     @Test void missingLoginContextNeverReachesBusinessCode() {
         var filter = spy(new MessageUserContextWebFilter(mock(UserContextSupport.class), new MessageUserContextAccessor()));
         doReturn(null).when(filter).loadContext("invalid");
@@ -80,7 +84,9 @@ class MessageUserContextWebFilterTest {
         }).block());
     }
 
-    /** 验证凭证绑定的机构优先于用户共享档案中的机构。 */
+    /**
+     * 验证凭证绑定的机构优先于用户共享档案中的机构。
+     */
     @Test void tokenSessionOrganizationOverridesSharedUserProfile() {
         var support = mock(UserContextSupport.class);
         var logic = mock(StpLogic.class);

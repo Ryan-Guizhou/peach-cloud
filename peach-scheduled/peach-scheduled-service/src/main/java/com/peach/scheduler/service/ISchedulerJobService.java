@@ -8,7 +8,7 @@ import com.peach.scheduled.qo.SchedulerJobQO;
 import java.util.List;
 
 /**
- * IScheduler任务服务类。
+ * 调度任务的维护契约，承载定义、启停与手动触发。
  *
  * @Author Mr Shu
  * @Version 1.0.0

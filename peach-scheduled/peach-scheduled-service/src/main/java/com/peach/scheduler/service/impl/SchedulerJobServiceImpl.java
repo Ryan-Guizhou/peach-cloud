@@ -44,9 +44,13 @@ import java.util.Set;
  * @CreateTime 2025/12/29 17:42
  */
 public class SchedulerJobServiceImpl implements ISchedulerJobService {
-    /** 调度参数允许的最大长度。 */
+    /**
+     * 调度参数允许的最大长度。
+     */
     private static final int MAX_PARAMETER_LENGTH = 16384;
-    /** 不允许出现在调度参数中的字段名。 */
+    /**
+     * 不允许出现在调度参数中的字段名。
+     */
     private static final Set<String> DENIED_PARAMETER_NAMES = new HashSet<String>(Arrays.asList(
             "password", "passwd", "token", "secret", "accesskey", "access_key",
             "secretkey", "secret_key", "privatekey", "private_key", "credential", "credentials"));
@@ -59,6 +63,7 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
 
     /**
      * 创建实例。
+     *
      * @param jobDao 任务定义数据访问对象
      * @param handlerDao Handler 注册数据访问对象
      * @param jobVersionDao 任务定义版本快照数据访问对象
@@ -218,7 +223,9 @@ public class SchedulerJobServiceImpl implements ISchedulerJobService {
         validateDefinition(data, objectMapper);
     }
 
-    /** 校验管理端与服务注册端共用的调度定义。 */
+    /**
+     * 校验管理端与服务注册端共用的调度定义。
+     */
     static void validateDefinition(SchedulerJobSaveDTO data, ObjectMapper objectMapper) {
         ScheduleType type;
         try {

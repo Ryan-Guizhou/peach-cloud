@@ -23,6 +23,7 @@ class MessageQueryMappingTest {
 
     /**
      * 验证站内信的空字符串更新进入赋值 SQL，未传字段不被清空。
+     *
      * @throws Exception 映射资源读取或解析失败
      */
     @Test
@@ -45,6 +46,7 @@ class MessageQueryMappingTest {
 
     /**
      * 验证站内信接收人列别名和批量插入属性保持一致。
+     *
      * @throws Exception 映射资源读取或解析失败
      */
     @Test void receiverColumnAndBatchPropertyRemainIntact() throws Exception {

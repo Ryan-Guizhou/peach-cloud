@@ -7,6 +7,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 调度执行实例租约抢占请求。
@@ -22,8 +23,8 @@ public class ExecutionClaimDTO implements Serializable {
     @Serial
     private static final long serialVersionUID = 7226638043390910679L;
 
-    @NotBlank(message = "validation.field.required")
-    @Size(max = 160, message = "validation.field.length")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+    @Size(max = 160, message = ValidationMessageKey.FIELD_LENGTH)
     @Schema(description = "执行器实例唯一标识")
     private String executorInstance;
 }

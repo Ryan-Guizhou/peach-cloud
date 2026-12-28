@@ -1,5 +1,6 @@
 package com.peach.scheduled.qo;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
@@ -26,7 +27,7 @@ public class SchedulerJobQO extends PageQuery implements Serializable {
     private static final long serialVersionUID = 1200964969271239489L;
 
     @Schema(description = "任务编码或任务名称模糊查询关键字")
-    @Size(max = 256, message = "validation.keyword.length")
+    @Size(max = 256, message = ValidationMessageKey.KEYWORD_LENGTH)
     private String keyword;
 
     @Schema(description = "目标业务应用名称")

@@ -26,10 +26,14 @@ import org.springframework.scheduling.annotation.Scheduled;
  * @CreateTime 2025/12/29 17:42
  */
 public class SchedulerRetryRecoveryService {
-    /** 执行租约过期的错误说明。 */
+    /**
+     * 执行租约过期的错误说明。
+     */
     private static final String ERROR_MESSAGE_LEASE_EXPIRED = "Executor lease expired";
 
-    /** 区分执行租约失效的错误类型。 */
+    /**
+     * 区分执行租约失效的错误类型。
+     */
     private static final String ERROR_TYPE_LEASE_EXPIRED = "LEASE_EXPIRED";
 
     private static final Logger log = LoggerFactory.getLogger(SchedulerRetryRecoveryService.class);
@@ -40,6 +44,7 @@ public class SchedulerRetryRecoveryService {
 
     /**
      * 创建实例。
+     *
      * @param executionDao 执行实例数据访问对象
      * @param jobDao 任务定义数据访问对象
      * @param lifecycleService 生命周期服务

@@ -18,7 +18,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class MessageUserContextAccessor implements ThreadLocalAccessor<UserContext>, InitializingBean, DisposableBean {
 
-    /** Reactor 上下文中保存本次请求身份的独立键。 */
+    /**
+     * Reactor 上下文中保存本次请求身份的独立键。
+     */
     static final String KEY = "peach.message.user-context";
 
     @Override

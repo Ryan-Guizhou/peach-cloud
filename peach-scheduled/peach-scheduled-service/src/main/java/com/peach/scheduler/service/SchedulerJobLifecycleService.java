@@ -25,6 +25,7 @@ public class SchedulerJobLifecycleService {
 
     /**
      * 创建实例。
+     *
      * @param jobDao 任务定义数据访问对象
      * @param jobVersionDao 任务定义版本快照数据访问对象
      * @param stateLogDao 状态迁移审计日志数据访问对象

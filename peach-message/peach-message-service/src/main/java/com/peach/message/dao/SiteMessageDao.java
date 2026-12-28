@@ -42,6 +42,7 @@ public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
 
     /**
      * 按可信机构统计接收人的未读消息。
+     *
      * @param receiverId 接收用户
      * @param messageTypeList 分类允许的类型
      * @param messageType 可选具体类型
@@ -78,6 +79,7 @@ public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
 
     /**
      * 只在当前机构内批量标记接收人的有效消息。
+     *
      * @param receiverId 接收用户
      * @param messageTypeList 分类允许的类型
      * @param messageType 可选具体类型

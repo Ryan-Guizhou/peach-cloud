@@ -72,6 +72,7 @@ public class MessageServiceImpl implements IMessageService {
 
     /**
      * 校验当前支持的接收人类型和接收人集合，失败返回业务响应。
+     *
      * @param data 当前业务发布命令
      * @return 校验失败响应；命令合法时为空
      */
@@ -89,6 +90,7 @@ public class MessageServiceImpl implements IMessageService {
 
     /**
      * 仅在要求持久化时为有效接收人构造站内信，跳过空接收人。
+     *
      * @param data 当前业务发布命令
      * @param persistent 是否要求持久化
      * @return 待持久化的消息集合，非持久化请求返回空集合
@@ -108,6 +110,7 @@ public class MessageServiceImpl implements IMessageService {
 
     /**
      * 按已持久化消息通知接收人并刷新未读数，临时消息仅发送在线提醒。
+     *
      * @param data 当前业务发布命令
      * @param messages 已构造的接收人消息
      */
@@ -240,6 +243,7 @@ public class MessageServiceImpl implements IMessageService {
 
     /**
      * 仅为未指定的来源与消息类型填充当前业务分类的默认值。
+     *
      * @param data 当前业务发布命令
      * @param messageCategory 业务消息分类
      * @param sourceType 业务来源类型
@@ -260,6 +264,7 @@ public class MessageServiceImpl implements IMessageService {
 
     /**
      * 从发布命令创建未读且已发送的站内信，审计归属取当前上下文。
+     *
      * @param data 当前业务发布命令
      * @param receiverId 目标接收人用户ID
      * @return 待持久化的接收人消息
@@ -282,6 +287,7 @@ public class MessageServiceImpl implements IMessageService {
 
     /**
      * 构造新消息的在线提醒，持久化消息附带可回查的消息标识。
+     *
      * @param receiverId 目标接收人用户ID
      * @param data 当前业务发布命令
      * @param message 可选的持久化消息
@@ -304,6 +310,7 @@ public class MessageServiceImpl implements IMessageService {
 
     /**
      * 按当前机构统计指定接收人的未读消息并发送计数变更提醒。
+     *
      * @param receiverId 目标接收人用户ID
      * @param messageCategory 业务消息分类
      * @param messageType 消息类型过滤
@@ -323,6 +330,7 @@ public class MessageServiceImpl implements IMessageService {
 
     /**
      * 将已知消息分类转换为类型集合，空值或未知分类返回空集合。
+     *
      * @param messageCategory 业务消息分类
      * @return 当前分类对应的消息类型集合
      */

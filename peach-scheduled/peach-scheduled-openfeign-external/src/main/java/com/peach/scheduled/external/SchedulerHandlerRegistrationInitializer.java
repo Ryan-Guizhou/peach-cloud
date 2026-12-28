@@ -29,6 +29,7 @@ public class SchedulerHandlerRegistrationInitializer implements SmartInitializin
 
     /**
      * 创建实例。
+     *
      * @param registry 本地 Job Handler 注册表
      * @param client Scheduler 控制面 Feign Client
      * @param properties Scheduler 执行器配置

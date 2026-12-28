@@ -46,12 +46,14 @@ public interface SchedulerHandlerDao extends PeachDao<SchedulerHandlerDO, Schedu
 
     /**
      * 查询全部注册记录，包括离线 Handler。
+     *
      * @return Handler 列表
      */
     List<SchedulerHandlerDO> selectAll();
 
     /**
      * 按管理条件查询全量注册记录。
+     *
      * @param query 查询条件
      * @return 匹配的 Handler
      */

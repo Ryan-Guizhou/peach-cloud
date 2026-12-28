@@ -11,6 +11,7 @@ import java.util.List;
 
 /**
  * 已建立连接复核当前发布的IP策略，不使用过期规则降级。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:59
@@ -22,6 +23,7 @@ public class MessageIpPolicy {
     private volatile Snapshot cached;
     /**
      * 读取当前已发布IP策略复核连接，策略缺失或无匹配规则时拒绝访问。
+     *
      * @param session 当前WebSocket连接
      * @return 当前连接是否仍被已发布策略允许
      */
@@ -48,6 +50,7 @@ public class MessageIpPolicy {
     }
     /**
      * 解析后的策略快照。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/12/12 20:59

@@ -11,6 +11,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 业务服务调度 Handler 注册请求。
@@ -29,18 +30,18 @@ public class HandlerRegistrationDTO implements Serializable {
     @Serial
     private static final long serialVersionUID = 4545540714613220605L;
 
-    @NotBlank(message = "validation.field.required")
-    @Size(max = 128, message = "validation.field.length")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+    @Size(max = 128, message = ValidationMessageKey.FIELD_LENGTH)
     @Schema(description = "业务应用名称")
     private String applicationName;
 
-    @NotBlank(message = "validation.field.required")
-    @Size(max = 160, message = "validation.field.length")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+    @Size(max = 160, message = ValidationMessageKey.FIELD_LENGTH)
     @Schema(description = "当前业务服务实例标识")
     private String instanceId;
 
     @Valid
-    @NotEmpty(message = "validation.field.required")
+    @NotEmpty(message = ValidationMessageKey.FIELD_REQUIRED)
     @Schema(description = "当前实例支持的 Handler 列表")
     private List<Item> handlers = new ArrayList<Item>();
 
@@ -58,12 +59,12 @@ public class HandlerRegistrationDTO implements Serializable {
         @Valid
         private SchedulerJobSaveDTO task;
 
-        @NotBlank(message = "validation.field.required")
-        @Size(max = 128, message = "validation.field.length")
+        @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+        @Size(max = 128, message = ValidationMessageKey.FIELD_LENGTH)
         @Schema(description = "Handler 名称")
         private String handlerName;
 
-        @Size(max = 500, message = "validation.field.length")
+        @Size(max = 500, message = ValidationMessageKey.FIELD_LENGTH)
         @Schema(description = "Handler 说明")
         private String description;
     }

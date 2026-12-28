@@ -7,7 +7,7 @@ import com.peach.scheduler.transport.JobExecutionResultEvent;
 import java.util.List;
 
 /**
- * IScheduler执行服务类。
+ * 调度执行记录的查询契约，包含执行明细与重试结果。
  *
  * @Author Mr Shu
  * @Version 1.0.0

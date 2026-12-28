@@ -16,6 +16,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * 验证注册载荷使用任务注解身份及配置中心调度定义。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/21 15:00

@@ -27,6 +27,7 @@ public final class StateMachineTransitionResolver {
      * @param event event。
      * 调度模块说明。
      * 调度模块说明。
+     *
      * @return 执行结果。
      * @throws IllegalStateException 异常说明
      */

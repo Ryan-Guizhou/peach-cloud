@@ -3,6 +3,7 @@ package com.peach.message.rest.internal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.response.Response;
 
 import com.peach.message.common.MessageCategoryConfig;
@@ -39,7 +40,9 @@ import jakarta.validation.constraints.NotBlank;
 @RequiredArgsConstructor
 public class MessageController {
 
-    /** 连接缺少登录身份时的提示。 */
+    /**
+     * 连接缺少登录身份时的提示。
+     */
     private static final String USER_NOT_LOGGED_IN_MESSAGE = "当前用户未登录";
 
     private final IMessageService messageService;
@@ -126,9 +129,15 @@ public class MessageController {
         return queryUnreadCountByCategory(MessageEnum.MessageCategory.TODO.getCode(), messageType);
     }
 
+    /**
+     * 标记当前用户接收的站内信为已读，未登录时返回统一业务响应。
+     *
+     * @param messageId 站内信 ID
+     * @return 标记结果
+     */
     @PostMapping("/{messageId}/read")
     @Operation(summary = "标记站内信已读")
-    public Response read(@NotBlank(message = "消息ID不能为空") @PathVariable String messageId) {
+    public Response read(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String messageId) {
         String userId = SecurityContextHolder.currentUserId();
         if (StringUtils.isBlank(userId)) {
             return Response.businessResponse(USER_NOT_LOGGED_IN_MESSAGE);

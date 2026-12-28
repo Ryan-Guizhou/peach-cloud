@@ -7,9 +7,10 @@ import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
- * 消息已读DTO。
+ * 站内信已读标记入参，接收人由登录上下文确定。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -23,7 +24,7 @@ public class MessageReadDTO implements Serializable {
     private static final long serialVersionUID = 2536997030690148829L;
 
     @Schema(description = "消息ID")
-    @NotBlank(message = "消息ID不能为空")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
     private String messageId;
 
     @Schema(description = "接收人ID")

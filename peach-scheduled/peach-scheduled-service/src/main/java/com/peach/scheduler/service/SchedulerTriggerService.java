@@ -34,10 +34,14 @@ import org.springframework.transaction.annotation.Transactional;
  * @CreateTime 2025/12/29 17:42
  */
 public class SchedulerTriggerService implements ScheduleTriggerHandler {
-    /** 自动执行调度操作时的审计身份。 */
+    /**
+     * 自动执行调度操作时的审计身份。
+     */
     private static final String SYSTEM_OPERATOR = "system";
 
-    /** 调度任务写操作的锁标识。 */
+    /**
+     * 调度任务写操作的锁标识。
+     */
     private static final String SCHEDULER_JOB_LOCK = "SCHEDULER_JOB";
 
     private static final Logger log = LoggerFactory.getLogger(SchedulerTriggerService.class);

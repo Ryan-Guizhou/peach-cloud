@@ -1,5 +1,6 @@
 package com.peach.scheduled.qo;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PageQuery;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
@@ -41,18 +42,24 @@ public class SchedulerExecutionQO extends PageQuery implements Serializable {
     @Schema(description = "计划时间上界，包含")
     private String scheduledTo;
 
-    /** 解析计划时间下界。 @return 本地时间 */
+    /**
+     * 解析计划时间下界。 @return 本地时间
+     */
     public LocalDateTime getScheduledFromValue() {
         return scheduledFrom == null || scheduledFrom.isBlank() ? null : LocalDateTime.parse(scheduledFrom);
     }
 
-    /** 解析计划时间上界。 @return 本地时间 */
+    /**
+     * 解析计划时间上界。 @return 本地时间
+     */
     public LocalDateTime getScheduledToValue() {
         return scheduledTo == null || scheduledTo.isBlank() ? null : LocalDateTime.parse(scheduledTo);
     }
 
-    /** 解析和查询使用相同的时间格式，允许只传一个边界。 */
-    @AssertTrue(message = "validation.time.range")
+    /**
+     * 解析和查询使用相同的时间格式，允许只传一个边界。
+     */
+    @AssertTrue(message = ValidationMessageKey.TIME_RANGE)
     public boolean isTimeRangeValid() {
         try {
             LocalDateTime start = getScheduledFromValue();

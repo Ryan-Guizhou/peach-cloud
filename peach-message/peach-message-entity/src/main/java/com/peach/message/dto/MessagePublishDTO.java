@@ -2,6 +2,7 @@ package com.peach.message.dto;
 
 import java.io.Serial;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.message.common.enums.MessageEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
@@ -12,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 消息发布DTO。
+ * 站内信发布入参，受众范围与消息类型由服务端校验。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -32,7 +33,7 @@ public class MessagePublishDTO implements Serializable {
     private MessageEnum.ReceiverType receiverType;
 
     @Schema(description = "接收人ID列表")
-    @NotEmpty(message = "接收人ID列表不能为空")
+    @NotEmpty(message = ValidationMessageKey.FIELD_REQUIRED)
     private List<String> receiverIds;
 
     @Schema(description = "消息标题")

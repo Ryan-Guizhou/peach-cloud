@@ -13,14 +13,18 @@ import java.util.List;
  */
 public class MessageCategoryConfig {
 
-    /** 归入普通消息的业务类型。 */
+    /**
+     * 归入普通消息的业务类型。
+     */
     private static final List<String> MESSAGE_TYPES = List.of(
             MessageEnum.MessageType.SYSTEM.getCode(),
             MessageEnum.MessageType.NOTICE.getCode(),
             MessageEnum.MessageType.CUSTOM.getCode()
     );
 
-    /** 归入公告的业务类型。 */
+    /**
+     * 归入公告的业务类型。
+     */
     private static final List<String> ANNOUNCEMENT_TYPES = List.of(
             "INFO",
             "WARNING",
@@ -28,7 +32,9 @@ public class MessageCategoryConfig {
             "PROMOTION"
     );
 
-    /** 归入待办的业务类型。 */
+    /**
+     * 归入待办的业务类型。
+     */
     private static final List<String> TODO_TYPES = List.of(
             MessageEnum.MessageType.APPROVAL.getCode(),
             MessageEnum.MessageType.TASK.getCode()

@@ -10,13 +10,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 验证公告经过 Redis 消息编解码后仍保留机构和发布标识。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/13 13:40
  */
 class WebSocketMessageSerializationTest {
 
-    /** 验证两次 JSON 编解码均保留客户端回查所需的发布和机构范围。 */
+    /**
+     * 验证两次 JSON 编解码均保留客户端回查所需的发布和机构范围。
+     */
     @Test
     void shouldRetainPublicationScopeThroughRedisAndClientSerialization() {
         var event = new WebSocketMessageDTO();
