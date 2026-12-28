@@ -36,8 +36,10 @@ public class MimeMessageBuilder {
         throw new IllegalStateException("Utility class");
     }
 
+    /** HTML 邮件正文的媒体类型和字符集。 */
     private static final String HTML_UTF8_CONTENT_TYPE = "text/html; charset=UTF-8";
 
+    /** 构造邮件时指定的字符集。 */
     private static final String UTF8_CHARSET = "UTF-8";
 
 
@@ -50,6 +52,12 @@ public class MimeMessageBuilder {
         return mime;
     }
 
+    /**
+     * 将邮件扩展头写入 MIME 消息。
+     *
+     * @param mime MIME消息
+     * @param message 消息内容
+     */
     private static void applyHeaders(MimeMessage mime, EmailMessage message) throws MessagingException {
         mime.setFrom(new InternetAddress(message.getFrom()));
 
@@ -73,6 +81,12 @@ public class MimeMessageBuilder {
         }
     }
 
+    /**
+     * 按正文与附件类型选择 MIME 结构。
+     *
+     * @param mime MIME消息
+     * @param message 消息内容
+     */
     private static void applyBody(MimeMessage mime, EmailMessage message) throws MessagingException {
         boolean hasAttachments = message.getAttachments() != null && !message.getAttachments().isEmpty();
         boolean hasInline = message.getInlineResources() != null && !message.getInlineResources().isEmpty();
@@ -86,6 +100,16 @@ public class MimeMessageBuilder {
         applySimpleBody(mime, message, hasHtml, hasText);
     }
 
+    /**
+     * 构建含附件的混合正文。
+     *
+     * @param message 消息内容
+     * @param hasAttachments 是否带附件
+     * @param hasInline 是否含内嵌资源
+     * @param hasHtml 是否含富文本
+     * @param hasText 是否含纯文本
+     * @return 混合邮件内容
+     */
     private static MimeMultipart buildMixedContent(EmailMessage message, boolean hasAttachments,
                                                    boolean hasInline, boolean hasHtml, boolean hasText)
             throws MessagingException {
@@ -99,6 +123,15 @@ public class MimeMessageBuilder {
         return mixed;
     }
 
+    /**
+     * 组合纯文本和 HTML 两种候选正文。
+     *
+     * @param message 消息内容
+     * @param hasInline 是否含内嵌资源
+     * @param hasHtml 是否含富文本
+     * @param hasText 是否含纯文本
+     * @return 可替代的正文格式
+     */
     private static MimeMultipart buildAlternativeContent(EmailMessage message, boolean hasInline,
                                                          boolean hasHtml, boolean hasText) throws MessagingException {
         MimeMultipart alternative = new MimeMultipart("alternative");
@@ -126,6 +159,14 @@ public class MimeMessageBuilder {
         return alternative;
     }
 
+    /**
+     * 写入无需多部件封装的邮件正文。
+     *
+     * @param mime MIME消息
+     * @param message 消息内容
+     * @param hasHtml 是否含富文本
+     * @param hasText 是否含纯文本
+     */
     private static void applySimpleBody(MimeMessage mime, EmailMessage message, boolean hasHtml, boolean hasText)
             throws MessagingException {
         if (hasHtml && hasText) {
@@ -174,7 +215,9 @@ public class MimeMessageBuilder {
 
     /** 添加内嵌资源到 related 部分（通过 CID 引用） */
     private static void addInlineResources(MimeMultipart related, List<InlineResource> inlineResources) throws MessagingException {
-        if (inlineResources == null) return;
+        if (inlineResources == null) {
+            return;
+        }
         for (InlineResource r : inlineResources) {
             if (r == null) {
                 throw new MessagingException("Inline resource must not be null");

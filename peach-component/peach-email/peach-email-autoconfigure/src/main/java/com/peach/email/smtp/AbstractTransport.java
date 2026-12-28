@@ -23,7 +23,6 @@ import org.slf4j.LoggerFactory;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 15:47
- * @Description 抽象的SMTP传输实现 子类可重写
  */
 public abstract class AbstractTransport implements EmailTransport {
 
@@ -38,6 +37,13 @@ public abstract class AbstractTransport implements EmailTransport {
     public String getName() { return name; }
 
 
+    /**
+     * 通过当前传输通道发送邮件。
+     *
+     * @param emailMessage 待发邮件
+     * @param context 调用上下文
+     * @return 通道发送回执
+     */
     public SendResult send(EmailMessage emailMessage, EmailContext context){
         long start = System.currentTimeMillis();
         SmtpConnectionProvider connectionProvider = SmtpConnections.getProvider();

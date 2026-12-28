@@ -3,8 +3,8 @@ package com.peach.virtualthread.executor;
 /**
  * 执行器内部任务结果探针。
  *
- * <p>FutureTask 和 Starter 便捷 CompletableFuture 任务通过该接口向执行器暴露失败/取消结果，
- * 避免为了观测状态改变 JDK Future 的异常传播语义。</p>
+ * FutureTask 和 Starter 便捷 CompletableFuture 任务通过该接口向执行器暴露失败/取消结果，
+ * 避免为了观测状态改变 JDK Future 的异常传播语义。
  *
  * @Author Mr Shu
  * @Version 1.0.0

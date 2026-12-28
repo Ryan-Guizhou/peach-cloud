@@ -15,6 +15,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ExecutableSqlRendererTest {
 
+    /**
+     * 验证将参数填入 SQL 占位符。
+     */
     @Test
     void shouldInlineParameters() {
         String sql = ExecutableSqlRenderer.render(
@@ -25,6 +28,9 @@ class ExecutableSqlRendererTest {
         assertThat(sql).doesNotContain("?");
     }
 
+    /**
+     * 验证保留字面量和注释中的问号。
+     */
     @Test
     void shouldKeepPlaceholderInsideLiteralAndComment() {
         String sql = ExecutableSqlRenderer.render(

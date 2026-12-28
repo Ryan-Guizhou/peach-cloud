@@ -67,8 +67,8 @@ public class PeachMybatisProperties {
 
     /**
      * SQL 日志格式与告警。
-     * <p>{@code executable=false} 时只输出带 {@code ?} 的语句和 Parameters。
-     * {@code executable=true} 时只输出参数已替换的可执行语句。两种格式不会同时出现。</p>
+     * {@code executable=false} 时只输出带 {@code ?} 的语句和 Parameters。
+     * {@code executable=true} 时只输出参数已替换的可执行语句。两种格式不会同时出现。
      *
      * @Author Mr Shu
      * @Version 1.0.0

@@ -2,7 +2,7 @@ package com.peach.observability.core;
 
 /**
  * Observability常量。
- * <p>这些常量只描述稳定的技术协议，不包含任何业务域语义。</p>
+ * 这些常量只描述稳定的技术协议，不包含任何业务域语义。
  *
  * @Author Mr Shu
  * @Version 1.0.0

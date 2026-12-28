@@ -13,6 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DatabaseIdsTest {
 
+    /**
+     * 验证识别支持的数据库产品。
+     */
     @Test
     void shouldMatchKnownProducts() {
         var mappings = DatabaseIds.defaults();

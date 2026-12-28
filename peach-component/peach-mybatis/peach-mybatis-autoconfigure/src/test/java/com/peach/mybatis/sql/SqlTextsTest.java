@@ -13,6 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SqlTextsTest {
 
+    /**
+     * 验证检测无过滤条件的写语句。
+     */
     @Test
     void shouldDetectWriteWithoutWhere() {
         assertThat(SqlTexts.missingWhere("update t set name = 'where'")).isTrue();

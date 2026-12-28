@@ -12,12 +12,12 @@ import java.util.concurrent.TimeUnit;
 /**
  * 单个业务组的静态并发控制器。
  *
- * <p>准入容量（Admission）等于 {@code maxConcurrency + maxPending}，用于在创建虚拟线程之前
+ * 准入容量（Admission）等于 {@code maxConcurrency + maxPending}，用于在创建虚拟线程之前
  * 限制进入当前业务组的活动任务总数；执行容量（Execution）等于 {@code maxConcurrency}，用于
- * 限制真正进入业务逻辑的任务数量。无法立即获得执行许可的已准入任务进入 Pending 状态。</p>
+ * 限制真正进入业务逻辑的任务数量。无法立即获得执行许可的已准入任务进入 Pending 状态。
  *
- * <p>控制器只负责许可获取，不直接释放许可。所有许可统一由任务对应的 {@link PermitLedger}
- * exactly-once 归还，避免成功、取消、中断和关闭等竞态路径导致信号量漂移。</p>
+ * 控制器只负责许可获取，不直接释放许可。所有许可统一由任务对应的 {@link PermitLedger}
+ * exactly-once 归还，避免成功、取消、中断和关闭等竞态路径导致信号量漂移。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -179,6 +179,13 @@ public final class GroupConcurrencyController {
         return executionSemaphore.availablePermits();
     }
 
+    /**
+     * 将等待准入的超时换算为纳秒。
+     *
+     * @param acquireTimeout 准入等待时长
+     * @return 等待纳秒数
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static long toAcquireTimeoutNanos(Duration acquireTimeout) {
         if (acquireTimeout == null) {
             return 0L;

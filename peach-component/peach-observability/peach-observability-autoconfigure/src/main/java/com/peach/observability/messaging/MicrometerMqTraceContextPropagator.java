@@ -9,8 +9,8 @@ import java.util.Map;
 
 /**
  * MicrometerMQ追踪上下文传播器。
- * <p>生产端通过当前 Tracer 和 Propagator 注入标准传播字段；消费端从消息头提取父上下文，
- * 创建 {@link Span.Kind#CONSUMER} Span，并在作用域结束时可靠关闭。</p>
+ * 生产端通过当前 Tracer 和 Propagator 注入标准传播字段；消费端从消息头提取父上下文，
+ * 创建 {@link Span.Kind#CONSUMER} Span，并在作用域结束时可靠关闭。
  *
  * @Author Mr Shu
  * @Version 1.0.0

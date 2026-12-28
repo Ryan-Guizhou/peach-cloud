@@ -7,8 +7,18 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 验证集合工具对输入集合的处理。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/9 18:55
+ */
 class PeachCollectionUtilTest {
 
+    /**
+     * 验证集合与映射的判空规则。
+     */
     @Test
     void shouldCheckCollectionAndMapEmptiness() {
         assertThat(PeachCollectionUtil.isEmpty((List<?>) null)).isTrue();

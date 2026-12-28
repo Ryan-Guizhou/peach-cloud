@@ -23,20 +23,30 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest(properties = "quickstart.code.demo.enabled=false")
 class CodeCapabilityTest {
 
-    @Autowired
-    private SequentialCodeExample sequentialCodeExample;
+    private final SequentialCodeExample sequentialCodeExample;
 
-    @Autowired
-    private IsolatedCodeExample isolatedCodeExample;
+    private final IsolatedCodeExample isolatedCodeExample;
 
+    private final InMemoryCodeGenerator codeGenerator;
+
+    /** 在同一生成器上对比连续取号和业务维度隔离。 */
     @Autowired
-    private InMemoryCodeGenerator codeGenerator;
+    CodeCapabilityTest(SequentialCodeExample sequentialCodeExample,
+            IsolatedCodeExample isolatedCodeExample,
+            InMemoryCodeGenerator codeGenerator) {
+        this.sequentialCodeExample = sequentialCodeExample;
+        this.isolatedCodeExample = isolatedCodeExample;
+        this.codeGenerator = codeGenerator;
+    }
 
     @BeforeEach
     void reset() {
         codeGenerator.reset();
     }
 
+    /**
+     * 验证相同类型的编码依次分配。
+     */
     @Test
     void shouldAllocateSequentialCodesForTheSameType() {
         String first = sequentialCodeExample.nextMenu();
@@ -46,6 +56,9 @@ class CodeCapabilityTest {
         assertThat(second).isEqualTo("M00002");
     }
 
+    /**
+     * 验证不同类型分别维护序列。
+     */
     @Test
     void shouldIsolateSequencesByType() {
         String menu = isolatedCodeExample.next("MENU");
@@ -55,6 +68,9 @@ class CodeCapabilityTest {
         assertThat(role).isEqualTo("R00001");
     }
 
+    /**
+     * 验证非法业务类型被拒绝。
+     */
     @Test
     void shouldRejectIllegalType() {
         assertThatThrownBy(() -> isolatedCodeExample.next("MENU*"))

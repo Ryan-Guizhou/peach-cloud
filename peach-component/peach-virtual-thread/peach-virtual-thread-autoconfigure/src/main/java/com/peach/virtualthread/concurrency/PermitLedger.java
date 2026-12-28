@@ -7,12 +7,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 单任务 Permit 所有权账本。
  *
- * <p>账本只跟踪 Admission 与 Execution 两种许可。任务成功获取许可后先写入账本，
+ * 账本只跟踪 Admission 与 Execution 两种许可。任务成功获取许可后先写入账本，
  * 释放时通过 CAS 清除所有权位，只有成功清除的线程才能调用 {@link Semaphore#release()}。
- * 该约束用于防止 success、cancel、interrupt、shutdown 等竞态路径重复归还许可导致并发上限漂移。</p>
+ * 该约束用于防止 success、cancel、interrupt、shutdown 等竞态路径重复归还许可导致并发上限漂移。
  *
- * <p>注意：Future 完成或取消本身不能提前释放 Execution Permit；只有实际运行该任务的线程
- * 退出执行路径后才能归还真实执行容量。</p>
+ * 注意：Future 完成或取消本身不能提前释放 Execution Permit；只有实际运行该任务的线程
+ * 退出执行路径后才能归还真实执行容量。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -20,7 +20,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class PermitLedger {
 
+    /** 标记已持有准入许可的位掩码。 */
     private static final int ADMISSION = 1;
+    /** 标记已持有执行许可的位掩码。 */
     private static final int EXECUTION = 1 << 1;
 
     private final Semaphore admissionSemaphore;
@@ -101,6 +103,13 @@ public final class PermitLedger {
         return false;
     }
 
+    /**
+     * 登记本次持有的许可。
+     *
+     * @param bit 许可位掩码
+     * @param message 消息内容
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void markOwned(int bit, String message) {
         while (true) {
             int current = owned.get();
@@ -113,6 +122,12 @@ public final class PermitLedger {
         }
     }
 
+    /**
+     * 清除已释放许可的占用标记。
+     *
+     * @param bit 许可位掩码
+     * @return 是否成功清除持有标记
+     */
     private boolean clearOwned(int bit) {
         while (true) {
             int current = owned.get();

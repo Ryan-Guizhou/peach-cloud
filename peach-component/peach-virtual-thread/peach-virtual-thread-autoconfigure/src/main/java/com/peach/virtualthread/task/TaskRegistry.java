@@ -9,8 +9,8 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * 单个业务组的活动任务注册表。
  *
- * <p>只保存已经通过 Admission 的活动任务，任务 runner 完成资源清理后立即移除。由于 Admission
- * 总容量受 maxConcurrency + maxPending 限制，因此该注册表天然有界。</p>
+ * 只保存已经通过 Admission 的活动任务，任务 runner 完成资源清理后立即移除。由于 Admission
+ * 总容量受 maxConcurrency + maxPending 限制，因此该注册表天然有界。
  *
  * @Author Mr Shu
  * @Version 1.0.0

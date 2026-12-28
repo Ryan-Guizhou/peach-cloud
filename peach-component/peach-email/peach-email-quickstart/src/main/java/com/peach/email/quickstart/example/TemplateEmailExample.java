@@ -17,7 +17,7 @@ import java.util.Map;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 @Service
 public class TemplateEmailExample {
@@ -27,6 +27,14 @@ public class TemplateEmailExample {
     private final String from;
     private final String to;
 
+    /**
+     * 注入模板渲染与发送依赖。
+     *
+     * @param templates 模板集合
+     * @param sender 发送方
+     * @param from 来源地址
+     * @param to 目标地址
+     */
     public TemplateEmailExample(TemplateManager templates, EmailSendService sender,
                                @Value("${quickstart.email.demo.from}") String from,
                                @Value("${quickstart.email.demo.to}") String to) {

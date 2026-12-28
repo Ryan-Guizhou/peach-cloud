@@ -4,8 +4,8 @@ import com.peach.observability.config.PeachObservabilityProperties;
 
 /**
  * 请求Id解析器。
- * <p>仅接受 ASCII 字母、数字、下划线和连字符，防止控制字符和日志注入。公网入口可以关闭
- * 上游信任，此时无论客户端是否传值都生成新的可信请求 ID。</p>
+ * 仅接受 ASCII 字母、数字、下划线和连字符，防止控制字符和日志注入。公网入口可以关闭
+ * 上游信任，此时无论客户端是否传值都生成新的可信请求 ID。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -73,6 +73,12 @@ public final class RequestIdResolver {
         return true;
     }
 
+    /**
+     * 核验请求标识解析所需配置。
+     *
+     * @param properties 组件配置
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void validateProperties(PeachObservabilityProperties.RequestId properties) {
         if (properties == null) {
             throw new IllegalArgumentException("Request ID properties must not be null");

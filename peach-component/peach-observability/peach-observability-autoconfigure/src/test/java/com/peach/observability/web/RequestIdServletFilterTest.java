@@ -22,6 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RequestIdServletFilterTest {
 
+    /**
+     * 验证异步再次分派保留标识且恢复线程日志上下文。
+     */
     @Test
     void asyncRedispatchPreservesOriginalRequestIdAndRestoresThreadMdc() throws Exception {
         PeachObservabilityProperties.RequestId properties = new PeachObservabilityProperties.RequestId();
@@ -49,6 +52,9 @@ class RequestIdServletFilterTest {
         MDC.clear();
     }
 
+    /**
+     * 验证请求标识可见且结束后恢复上下文。
+     */
     @Test
     void shouldExposeRequestIdAndRestoreMdc() throws Exception {
         PeachObservabilityProperties.RequestId properties = new PeachObservabilityProperties.RequestId();

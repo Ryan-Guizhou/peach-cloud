@@ -23,17 +23,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = "quickstart.initialize.demo.enabled=false")
 class InitializeCapabilityTest {
 
-    @Autowired
-    private WarmupStatusExample warmupStatusExample;
+    private final WarmupStatusExample warmupStatusExample;
 
-    @Autowired
-    private HandlerOrderExample handlerOrderExample;
+    private final HandlerOrderExample handlerOrderExample;
 
-    @Autowired
-    private CacheWarmupInitializeHandler cacheWarmupInitializeHandler;
+    private final CacheWarmupInitializeHandler cacheWarmupInitializeHandler;
 
+    private final InitializeStatus initializeStatus;
+
+    /** 使用应用启动后的预热处理器和状态记录核对执行次序。 */
     @Autowired
-    private InitializeStatus initializeStatus;
+    InitializeCapabilityTest(WarmupStatusExample warmupStatusExample,
+            HandlerOrderExample handlerOrderExample,
+            CacheWarmupInitializeHandler cacheWarmupInitializeHandler,
+            InitializeStatus initializeStatus) {
+        this.warmupStatusExample = warmupStatusExample;
+        this.handlerOrderExample = handlerOrderExample;
+        this.cacheWarmupInitializeHandler = cacheWarmupInitializeHandler;
+        this.initializeStatus = initializeStatus;
+    }
 
     @Test
     void shouldObserveAllFourLifecycleStagesAfterStartup() {
@@ -41,6 +49,9 @@ class InitializeCapabilityTest {
                 "APP_INITIALIZING_BEAN", "APP_POSTCONSTRUCT", "APP_EVENT_LISTENER", "APP_COMMAND_LINE_RUNNER");
     }
 
+    /**
+     * 验证启动后可观测预热成功状态。
+     */
     @Test
     void shouldMarkWarmupSuccessAfterStartedEvent() {
         assertThat(cacheWarmupInitializeHandler.type()).isEqualTo(InitializeHandlerType.APP_EVENT_LISTENER);
@@ -48,6 +59,9 @@ class InitializeCapabilityTest {
         assertThat(warmupStatusExample.warmupPayload()).isEqualTo(InitializeStatus.WARMUP_PAYLOAD);
     }
 
+    /**
+     * 验证同类型处理器按配置顺序运行。
+     */
     @Test
     void shouldExecuteSameTypeHandlersByExecuteOrder() {
         assertThat(handlerOrderExample.warmupOrder()).isLessThan(handlerOrderExample.resourceCheckOrder());

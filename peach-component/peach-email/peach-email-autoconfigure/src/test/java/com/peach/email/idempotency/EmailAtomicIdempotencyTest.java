@@ -46,6 +46,9 @@ import static org.mockito.Mockito.when;
  */
 class EmailAtomicIdempotencyTest {
 
+    /**
+     * 验证首次投递未结束时同键请求不能再次发送。
+     */
     @Test
     void sameKeyMustNotSendTwiceWhileFirstCallIsInFlight() throws InterruptedException {
         ProviderRouter router = mock(ProviderRouter.class);
@@ -81,6 +84,9 @@ class EmailAtomicIdempotencyTest {
         verify(transport, times(1)).send(any(), any());
     }
 
+    /**
+     * 验证结果未知时保留占用直到过期且容量受限。
+     */
     @Test
     void unknownStateShouldBlockReclaimUntilExpiryAndCapacityShouldBeBounded() {
         MutableClock clock = new MutableClock();
@@ -98,6 +104,9 @@ class EmailAtomicIdempotencyTest {
         assertThat(store.tryClaim("mail-two")).isNotNull();
     }
 
+    /**
+     * 验证过时令牌无法完成新一次认领。
+     */
     @Test
     void staleTokenCannotCompleteAnotherClaim() {
         SimpleIdempotencyStore store = new SimpleIdempotencyStore();
@@ -109,6 +118,9 @@ class EmailAtomicIdempotencyTest {
         assertThat(store.exists("key")).isTrue();
     }
 
+    /**
+     * 验证不同键并发时遵守容量并释放令牌。
+     */
     @Test
     void independentKeysShouldRespectCapacityAndReleaseClaimTokensConcurrently() throws Exception {
         SimpleIdempotencyStore store = new SimpleIdempotencyStore(Duration.ofMinutes(10), 16);
@@ -149,12 +161,25 @@ class EmailAtomicIdempotencyTest {
         assertThat(store.tryClaim("after-release")).isNotNull();
     }
 
+    /**
+     * 构造指定幂等场景的邮件。
+     *
+     * @param key 业务键
+     * @return 幂等场景邮件
+     */
     private static EmailMessage message(String key) {
         return EmailMessage.builder().from("sender@example.invalid")
                 .to(List.of("receiver@example.invalid"))
                 .subject("Test").text("Test").idempotencyKey(key).build();
     }
 
+    /**
+     * 允许测试推进当前时间以复现租约或保留期到期。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/10 18:43
+     */
     private static final class MutableClock extends Clock {
         private Instant current = Instant.parse("2026-11-11T00:00:00Z");
 

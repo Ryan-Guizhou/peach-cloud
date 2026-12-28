@@ -26,6 +26,12 @@ import java.util.Properties;
 @EnableConfigurationProperties(PeachMybatisProperties.class)
 public class PeachMybatisPageHelperAutoConfiguration {
 
+    /**
+     * 配置 MyBatis 分页拦截器。
+     *
+     * @param properties 组件配置
+     * @return 分页拦截器
+     */
     @Bean
     @Order(0)
     @ConditionalOnMissingBean(PageInterceptor.class)

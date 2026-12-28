@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * 内存版 {@link CodeGenerator}：在无 MySQL/Redis 时复现公开契约——按类型隔离、顺序递增、
  * 规则默认前缀补零格式，以及类型字符校验。
  *
- * <p>不替代默认 {@code PeachCodeGenerator}；生产必须使用 MySQL 单一发号权威的自动配置实现。</p>
+ * 不替代默认 {@code PeachCodeGenerator}；生产必须使用 MySQL 单一发号权威的自动配置实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -21,19 +21,14 @@ import java.util.regex.Pattern;
  */
 public class InMemoryCodeGenerator implements CodeGenerator {
 
+    /** 编码分段的合法字符范围。 */
     private static final Pattern SAFE_PART = Pattern.compile("[A-Za-z0-9][A-Za-z0-9-]{0,31}");
 
+    /** 流水号默认补齐位数。 */
     private static final int DEFAULT_WIDTH = 5;
 
     private final Map<String, AtomicLong> sequences = new ConcurrentHashMap<>();
 
-    /**
-     * 为指定类型分配下一个业务编码。
-     *
-     * @param codeType 稳定业务类型，只允许字母、数字和连字符
-     * @return 格式为“前缀补零数字”的编码，例如 {@code M00001}
-     * @throws CodeGeneratorException 类型非法、类型未配置或序号溢出时抛出
-     */
     @Override
     public String next(String codeType) {
         validatePart(codeType, "codeType");
@@ -59,6 +54,14 @@ public class InMemoryCodeGenerator implements CodeGenerator {
         sequences.clear();
     }
 
+    /**
+     * 按示例规则拼接业务编码。
+     *
+     * @param prefix 名称前缀
+     * @param value 待处理的值
+     * @param width 编码位宽
+     * @return 按规则组合的编码
+     */
     private static String format(String prefix, long value, int width) {
         String number = Long.toString(value);
         StringBuilder result = new StringBuilder(width);
@@ -69,6 +72,12 @@ public class InMemoryCodeGenerator implements CodeGenerator {
         return prefix + result;
     }
 
+    /**
+     * 排除非法编码片段。
+     *
+     * @param value 待处理的值
+     * @param name 配置名称
+     */
     private static void validatePart(String value, String name) {
         if (value == null || !SAFE_PART.matcher(value).matches()) {
             throw new CodeGeneratorException(name + " contains unsupported characters");

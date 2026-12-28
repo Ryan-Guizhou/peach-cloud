@@ -11,11 +11,6 @@ import java.util.UUID;
  */
 public final class UuidRequestIdGenerator implements RequestIdGenerator {
 
-    /**
-     * 生成移除连字符的随机 UUID。
-     *
-     * @return 长度为 32 的小写十六进制请求 ID
-     */
     @Override
     public String generate() {
         return UUID.randomUUID().toString().replace("-", "");

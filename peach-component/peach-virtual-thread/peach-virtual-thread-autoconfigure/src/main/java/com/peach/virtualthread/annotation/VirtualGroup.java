@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 /**
  * 按业务组注入 {@code VirtualExecutorService} 的限定注解。
  *
- * <p>业务代码应优先通过该注解表达资源组语义，而不是直接依赖 Spring Bean 名称。</p>
+ * 业务代码应优先通过该注解表达资源组语义，而不是直接依赖 Spring Bean 名称。
  *
  * @Author Mr Shu
  * @Version 1.0.0

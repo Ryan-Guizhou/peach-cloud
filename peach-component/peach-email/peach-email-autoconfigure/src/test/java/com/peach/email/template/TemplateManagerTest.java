@@ -14,10 +14,13 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 class TemplateManagerTest {
 
+    /**
+     * 验证优先使用首个非空模板路径。
+     */
     @Test
     void shouldRenderFirstNonBlankResolvedPath() {
         AtomicReference<String> renderedPath = new AtomicReference<>();
@@ -30,6 +33,9 @@ class TemplateManagerTest {
         assertThat(renderedPath.get()).isEqualTo("notice.ftl");
     }
 
+    /**
+     * 验证模板回退到内置资源。
+     */
     @Test
     void shouldFallBackToBuiltInTemplate() {
         TemplateManager manager = new TemplateManager((templatePath, data) -> templatePath,
@@ -38,6 +44,9 @@ class TemplateManagerTest {
         assertThat(manager.renderById("birthday", Map.of())).isEqualTo("template-birthday.ftl");
     }
 
+    /**
+     * 验证渲染前拒绝未知模板。
+     */
     @Test
     void shouldRejectUnknownTemplateBeforeRendering() {
         TemplateManager manager = new TemplateManager((templatePath, data) -> {

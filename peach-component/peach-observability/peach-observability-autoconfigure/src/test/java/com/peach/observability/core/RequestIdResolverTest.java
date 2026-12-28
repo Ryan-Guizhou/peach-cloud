@@ -16,6 +16,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RequestIdResolverTest {
 
+    /**
+     * 验证复用来源可信且合法的请求标识。
+     */
     @Test
     void shouldReuseTrustedValidRequestId() {
         PeachObservabilityProperties.RequestId properties = new PeachObservabilityProperties.RequestId();
@@ -24,6 +27,9 @@ class RequestIdResolverTest {
         assertThat(resolver.resolve(" upstream_123 ")).isEqualTo("upstream_123");
     }
 
+    /**
+     * 验证不信任传入值时重新生成标识。
+     */
     @Test
     void shouldGenerateRequestIdWhenIncomingValueIsUntrusted() {
         PeachObservabilityProperties.RequestId properties = new PeachObservabilityProperties.RequestId();
@@ -33,6 +39,9 @@ class RequestIdResolverTest {
         assertThat(resolver.resolve("upstream_123")).isEqualTo("generated-request-id");
     }
 
+    /**
+     * 验证拒绝生成器产生的不安全值。
+     */
     @Test
     void shouldRejectGeneratorWithUnsafeValue() {
         PeachObservabilityProperties.RequestId properties = new PeachObservabilityProperties.RequestId();

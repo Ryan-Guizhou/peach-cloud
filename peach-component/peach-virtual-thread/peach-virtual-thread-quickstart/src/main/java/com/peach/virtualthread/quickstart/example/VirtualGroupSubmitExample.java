@@ -20,8 +20,10 @@ import java.util.concurrent.TimeoutException;
 @Service
 public class VirtualGroupSubmitExample {
 
+    /** 示例提交任务时选择的执行组。 */
     public static final String GROUP = "database";
 
+    /** 示例等待执行完成的秒数。 */
     private static final long AWAIT_SECONDS = 3L;
 
     private final VirtualExecutorService databaseExecutor;
@@ -58,6 +60,10 @@ public class VirtualGroupSubmitExample {
 
     /**
      * {@link VirtualExecutorService#submit(java.util.concurrent.Callable)} 的执行观察结果。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/11 19:11
      */
     public static final class SubmitObservation {
 
@@ -65,6 +71,13 @@ public class VirtualGroupSubmitExample {
         private final String threadName;
         private final String groupName;
 
+        /**
+         * 记录分组提交的观测值。
+         *
+         * @param payload 业务载荷
+         * @param threadName 线程名称
+         * @param groupName 执行组名称
+         */
         public SubmitObservation(String payload, String threadName, String groupName) {
             this.payload = payload;
             this.threadName = threadName;

@@ -19,10 +19,13 @@ import java.util.concurrent.atomic.AtomicReference;
 @Component
 public class InitializeStatus {
 
+    /** 执行缓存预热的处理器名称。 */
     public static final String HANDLER_CACHE_WARMUP = "cache-warmup";
 
+    /** 执行资源检查的处理器名称。 */
     public static final String HANDLER_RESOURCE_CHECK = "resource-check";
 
+    /** 示例预热任务输入。 */
     public static final String WARMUP_PAYLOAD = "cache-ready";
 
     private final AtomicBoolean warmedUp = new AtomicBoolean(false);

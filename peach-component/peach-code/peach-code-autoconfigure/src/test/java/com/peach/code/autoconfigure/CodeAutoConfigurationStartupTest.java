@@ -16,17 +16,20 @@ import static org.mockito.Mockito.mock;
 /**
  * 验证纯 JDBC 编码 Starter 在无 Redis、无数据源时不会产生缺失 Bean 的启动异常。
  *
- * <p>可用数据源与事务管理器同时存在时，才注册默认编码服务。</p>
+ * 可用数据源与事务管理器同时存在时，才注册默认编码服务。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class CodeAutoConfigurationStartupTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(PeachCodeAutoConfiguration.class));
 
+    /**
+     * 验证缺少 JDBC 时跳过编码装配。
+     */
     @Test
     void shouldBackOffWithoutJdbcInsteadOfFailingApplicationContext() {
         runner.run(context -> {
@@ -35,6 +38,9 @@ class CodeAutoConfigurationStartupTest {
         });
     }
 
+    /**
+     * 验证同时提供 JDBC 与事务组件时生成器可用。
+     */
     @Test
     void shouldProvideCodeGeneratorWhenJdbcAndTransactionsExist() {
         runner.withBean(JdbcTemplate.class, () -> new JdbcTemplate(mock(DataSource.class)))
@@ -45,6 +51,9 @@ class CodeAutoConfigurationStartupTest {
                 });
     }
 
+    /**
+     * 验证 Redis 可选依赖缺失时仍可启动。
+     */
     @Test
     void optionalRedisClassesMayBeAbsent() {
         runner.withClassLoader(new FilteredClassLoader("org.springframework.data.redis"))

@@ -11,7 +11,7 @@ import java.util.Arrays;
  * @param path        附件来源路径（若从文件系统读取），可为 null
  * @param disposition 内容处置方式，通常为 "inline" 或 "attachment"，对应 {@link AttachmentType}
  *
- * @Author MrShu
+ * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 15:44
  */
@@ -41,11 +41,6 @@ public record Attachment(
         this(filename, contentType, null, null, disposition);
     }
 
-    /**
-     * 获取二进制内容的防御性拷贝副本。
-     *
-     * @return 内容的副本，若原内容为 null 则返回 null
-     */
     @Override
     public byte[] content() {
         return content != null ? Arrays.copyOf(content, content.length) : null;

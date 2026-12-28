@@ -15,10 +15,10 @@ import java.util.List;
 
 /**
  * 把带 {@code ?} 的 SQL 渲染成可执行语句。
- * <p>只在 {@code peach.mybatis.log.executable=true} 时使用。默认日志保留 {@code ?} 和 Parameters，
+ * 只在 {@code peach.mybatis.log.executable=true} 时使用。默认日志保留 {@code ?} 和 Parameters，
  * 不会和这里的结果一起输出。字符串、标识符引号和注释中的问号不会被替换。
  * 布尔值写成 true/false，二进制写成 X'...'。MySQL 和 PostgreSQL 可以直接执行这两种字面量，
- * Oracle 的写法不同。</p>
+ * Oracle 的写法不同。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,6 +26,7 @@ import java.util.List;
  */
 public final class ExecutableSqlRenderer {
 
+    /** 日志中渲染日期时间参数的格式。 */
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private ExecutableSqlRenderer() {
@@ -131,6 +132,12 @@ public final class ExecutableSqlRenderer {
         return "'" + text.replace("'", "''") + "'";
     }
 
+    /**
+     * 将二进制参数表示为十六进制文本。
+     *
+     * @param bytes 原始字节
+     * @return 十六进制文本
+     */
     private static String hex(byte[] bytes) {
         byte[] encoded = new byte[bytes.length * 2];
         int position = 0;
@@ -152,6 +159,14 @@ public final class ExecutableSqlRenderer {
         return end < 0 ? sql.length() : end + 2;
     }
 
+    /**
+     * 跳过转义字符定位引号边界。
+     *
+     * @param sql SQL文本
+     * @param openIndex 起始下标
+     * @param quote 引号字符
+     * @return 引号片段边界
+     */
     private static int indexOfQuotedEnd(String sql, int openIndex, char quote) {
         for (int index = openIndex + 1; index < sql.length(); index++) {
             char current = sql.charAt(index);

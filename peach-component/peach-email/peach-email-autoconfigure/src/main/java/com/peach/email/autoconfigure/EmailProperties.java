@@ -13,7 +13,6 @@ import java.util.Map;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 15:13
- * @Description 邮件配置属性
  */
 @ConfigurationProperties(prefix = "peach.email")
 public class EmailProperties {
@@ -97,6 +96,13 @@ public class EmailProperties {
         }
     }
 
+    /**
+     * 配置邮件发送服务的提供方参数。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2025/12/9 23:10
+     */
     public static class Provider {
 
         /**
@@ -177,6 +183,13 @@ public class EmailProperties {
         }
     }
 
+    /**
+     * 配置邮件重发次数及退避间隔。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2025/12/9 23:10
+     */
     public static class Retry {
         /**
          * 最大尝试次数（选填，默认3）

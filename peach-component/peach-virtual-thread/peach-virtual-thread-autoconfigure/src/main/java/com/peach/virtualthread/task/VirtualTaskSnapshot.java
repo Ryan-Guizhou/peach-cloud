@@ -3,8 +3,8 @@ package com.peach.virtualthread.task;
 /**
  * 活动虚拟任务安全快照。
  *
- * <p>快照只包含诊断需要的线程与时间信息，不包含 Runnable、Callable、业务参数、返回结果、
- * 用户信息或任何凭证。</p>
+ * 快照只包含诊断需要的线程与时间信息，不包含 Runnable、Callable、业务参数、返回结果、
+ * 用户信息或任何凭证。
  *
  * @param taskId 任务 ID
  * @param group 业务组

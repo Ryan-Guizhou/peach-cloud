@@ -31,6 +31,12 @@ public final class SqlTexts {
         return !compact.contains(" where ");
     }
 
+    /**
+     * 去除字面量与注释以分析语句结构。
+     *
+     * @param sql SQL文本
+     * @return 去除干扰文本的语句
+     */
     private static String stripLiteralsAndComments(String sql) {
         StringBuilder stripped = new StringBuilder(sql.length());
         int length = sql.length();
@@ -66,6 +72,14 @@ public final class SqlTexts {
         return end < 0 ? sql.length() : end + 2;
     }
 
+    /**
+     * 定位当前 SQL 引号片段的结束位置。
+     *
+     * @param sql SQL文本
+     * @param openIndex 起始下标
+     * @param quote 引号字符
+     * @return 引号片段边界
+     */
     private static int indexOfQuotedEnd(String sql, int openIndex, char quote) {
         for (int index = openIndex + 1; index < sql.length(); index++) {
             char current = sql.charAt(index);

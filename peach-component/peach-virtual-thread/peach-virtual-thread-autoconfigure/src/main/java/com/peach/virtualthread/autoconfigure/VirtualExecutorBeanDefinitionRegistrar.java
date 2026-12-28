@@ -24,8 +24,8 @@ import java.util.regex.Pattern;
 /**
  * 根据启动配置为每个静态业务组注册一个独立 {@code VirtualExecutorService} Bean。
  *
- * <p>遵循 Spring Boot 3 规范，采用函数式 {@code instanceSupplier} 进行编程式 Bean 注册与依赖自动注入，
- * 完全废弃 XML 时代的 {@code AUTOWIRE_CONSTRUCTOR} 模式，保证对 Spring Boot 3 Native 与 AOT 的原生兼容。</p>
+ * 遵循 Spring Boot 3 规范，采用函数式 {@code instanceSupplier} 进行编程式 Bean 注册与依赖自动注入，
+ * 完全废弃 XML 时代的 {@code AUTOWIRE_CONSTRUCTOR} 模式，保证对 Spring Boot 3 Native 与 AOT 的原生兼容。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -34,38 +34,26 @@ import java.util.regex.Pattern;
 public final class VirtualExecutorBeanDefinitionRegistrar
         implements ImportBeanDefinitionRegistrar, EnvironmentAware, BeanFactoryAware {
 
+    /** 执行组注册为 Bean 时的名称后缀。 */
     public static final String BEAN_SUFFIX = "VirtualExecutor";
+    /** 执行组的名称标识。 */
     private static final Pattern GROUP_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_-]{0,63}");
 
     private Environment environment;
     private BeanFactory beanFactory;
 
-    /**
-     * 接收 Spring Environment，用于启动期绑定虚拟线程配置。
-     *
-     * @param environment 当前应用 Environment
-     */
+    // 接收 Spring Environment，用于启动期绑定虚拟线程配置。
     @Override
     public void setEnvironment(Environment environment) {
         this.environment = environment;
     }
 
-    /**
-     * 接收 Spring BeanFactory，用于在 instanceSupplier 中按需解析依赖。
-     *
-     * @param beanFactory 当前应用 BeanFactory
-     */
+    // 接收 Spring BeanFactory，用于在 instanceSupplier 中按需解析依赖。
     @Override
     public void setBeanFactory(BeanFactory beanFactory) {
         this.beanFactory = beanFactory;
     }
 
-    /**
-     * 根据启动配置注册所有静态业务组执行器 Bean。
-     *
-     * @param importingClassMetadata 导入自动配置类的元数据
-     * @param registry 当前 BeanDefinitionRegistry
-     */
     @Override
     public void registerBeanDefinitions(AnnotationMetadata importingClassMetadata,
                                         BeanDefinitionRegistry registry) {
@@ -81,6 +69,15 @@ public final class VirtualExecutorBeanDefinitionRegistrar
         }
     }
 
+    /**
+     * 为配置的业务组注册执行器定义。
+     *
+     * @param registry 注册表
+     * @param properties 组件配置
+     * @param groupName 执行组名称
+     * @param group 所属分组
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void registerGroup(BeanDefinitionRegistry registry,
                                VirtualThreadProperties properties,
                                String groupName,

@@ -43,13 +43,18 @@ public class ProviderRouter {
      */
     private final Map<String, Integer> priorities = new HashMap<String, Integer>();
 
+    /**
+     * 建立邮件提供者查找关系。
+     */
     public ProviderRouter() {
         ServiceLoader<EmailTransport> loader = ServiceLoader.load(EmailTransport.class);
         Iterator<EmailTransport> it = loader.iterator();
         while (it.hasNext()) {
             EmailTransport t = it.next();
             transports.put(t.getName(), t);
-            if (!priorities.containsKey(t.getName())) priorities.put(t.getName(), 100);
+            if (!priorities.containsKey(t.getName())) {
+                priorities.put(t.getName(), 100);
+            }
         }
     }
 
@@ -93,8 +98,12 @@ public class ProviderRouter {
      */
     public List<String> orderByPriority(List<String> candidates) {
         List<String> names = new ArrayList<String>();
-        if (candidates == null || candidates.isEmpty()) names.addAll(transports.keySet());
-        else names.addAll(candidates);
+        if (candidates == null || candidates.isEmpty()) {
+            names.addAll(transports.keySet());
+        }
+        else {
+            names.addAll(candidates);
+        }
         Collections.sort(names, Comparator.comparingInt(name ->
                 priorities.containsKey(name) ? priorities.get(name) : 100));
         return names;

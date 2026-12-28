@@ -8,7 +8,6 @@ import org.springframework.context.ConfigurableApplicationContext;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/16 14:50
- * @Description 初始化处理顶级抽象接口
  */
 public interface InitializeHandler {
 
@@ -26,6 +25,8 @@ public interface InitializeHandler {
 
     /**
      * 执行初始化
+     *
+     * @param context 调用上下文
      */
     void executeInitialize(ConfigurableApplicationContext context);
 }

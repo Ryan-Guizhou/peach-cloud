@@ -23,6 +23,9 @@ import static org.mockito.Mockito.when;
  */
 class AppStartedEventOnceTest {
 
+    /**
+     * 验证本上下文的启动事件只处理一次。
+     */
     @Test
     void shouldExecuteOnlyOnceForOwnedContext() {
         ConfigurableApplicationContext context = mock(ConfigurableApplicationContext.class);
@@ -41,6 +44,9 @@ class AppStartedEventOnceTest {
         verify(handler, times(1)).executeInitialize(context);
     }
 
+    /**
+     * 验证忽略其他上下文的启动事件。
+     */
     @Test
     void shouldIgnoreEventsFromOtherContexts() {
         ConfigurableApplicationContext owner = mock(ConfigurableApplicationContext.class);

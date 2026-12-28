@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * {@link EmailSendService#sendAuto} 幂等：相同业务键第二次调用不再走 Transport。
  *
- * <p>默认 {@code IdempotencyStore} 是进程内内存实现，不能作为多实例持久化保证。</p>
+ * 默认 {@code IdempotencyStore} 是进程内内存实现，不能作为多实例持久化保证。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,6 +26,13 @@ public class IdempotentSendExample {
     private final String from;
     private final String to;
 
+    /**
+     * 绑定演示重复发送的邮件服务。
+     *
+     * @param emailSendService 邮件发送服务
+     * @param from 来源地址
+     * @param to 目标地址
+     */
     public IdempotentSendExample(EmailSendService emailSendService,
                                  @Value("${quickstart.email.demo.from}") String from,
                                  @Value("${quickstart.email.demo.to}") String to) {

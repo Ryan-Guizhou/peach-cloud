@@ -17,19 +17,26 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 @SpringBootTest(properties = "quickstart.email.demo.enabled=false")
 class TemplateEmailCapabilityTest {
 
-    @Autowired
-    private TemplateManager templates;
+    private final TemplateManager templates;
 
-    @Autowired
-    private TemplateEmailExample example;
+    private final TemplateEmailExample example;
 
+    private final MockEmailTransportConfiguration transport;
+
+    /** 从测试传输端读取渲染结果，核对模板管理与发送入口使用同一内容。 */
     @Autowired
-    private MockEmailTransportConfiguration transport;
+    TemplateEmailCapabilityTest(TemplateManager templates,
+            TemplateEmailExample example,
+            MockEmailTransportConfiguration transport) {
+        this.templates = templates;
+        this.example = example;
+        this.transport = transport;
+    }
 
     @Test
     void shouldEscapeUntrustedDisplayName() {
@@ -38,6 +45,9 @@ class TemplateEmailCapabilityTest {
         assertThat(html).contains("&lt;script&gt;").doesNotContain("<script>");
     }
 
+    /**
+     * 验证渲染后的模板经指定服务发送。
+     */
     @Test
     void shouldSendRenderedTemplateThroughConfiguredService() {
         transport.getMockEmailTransport().reset();

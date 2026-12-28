@@ -13,12 +13,20 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class SimpleRetryPolicy implements RetryPolicy{
 
+    /** 重试退避时间上限（毫秒）。 */
     private static final long MAX_RETRY_DELAY_MILLIS = 300_000L;
 
     private final int maxAttempts;
 
     private final long delayMillis;
 
+    /**
+     * 设置邮件重试上限和等待策略。
+     *
+     * @param maxAttempts 最大尝试次数
+     * @param delayMillis 等待毫秒数
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public SimpleRetryPolicy(int maxAttempts, long delayMillis) {
         if (maxAttempts < 1 || delayMillis < 0L) {
             throw new IllegalArgumentException("SMTP retry attempts must be positive and delay nonnegative");

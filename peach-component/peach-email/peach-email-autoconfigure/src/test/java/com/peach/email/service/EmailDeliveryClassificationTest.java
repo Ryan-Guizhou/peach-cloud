@@ -31,6 +31,9 @@ import static org.mockito.Mockito.when;
  */
 class EmailDeliveryClassificationTest {
 
+    /**
+     * 验证投递结果未知时停止重试和切换通道。
+     */
     @Test
     void unknownDeliveryMustStopRetryAndFallback() {
         ProviderRouter router = mock(ProviderRouter.class);
@@ -55,6 +58,9 @@ class EmailDeliveryClassificationTest {
         verify(secondary, never()).send(any(), any());
     }
 
+    /**
+     * 验证发送前永久性错误不会重试。
+     */
     @Test
     void permanentPreSendFailureMustNotRetry() {
         ProviderRouter router = mock(ProviderRouter.class);
@@ -79,6 +85,11 @@ class EmailDeliveryClassificationTest {
         assertThat(policy.computeDelayMillis(100)).isEqualTo(300_000L);
     }
 
+    /**
+     * 构造投递失败分类的测试邮件。
+     *
+     * @return 投递分类测试邮件
+     */
     private static EmailMessage message() {
         return EmailMessage.builder().from("sender@example.invalid")
                 .to(List.of("receiver@example.invalid"))

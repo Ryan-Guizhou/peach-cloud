@@ -5,8 +5,8 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * 虚拟线程任务拒绝异常。
  *
- * <p>继承 {@link RejectedExecutionException}，保证与 JDK {@code ExecutorService} 生态兼容。
- * 异常只携带安全的业务组和枚举原因，不保存 Runnable、Callable 或业务参数。</p>
+ * 继承 {@link RejectedExecutionException}，保证与 JDK {@code ExecutorService} 生态兼容。
+ * 异常只携带安全的业务组和枚举原因，不保存 Runnable、Callable 或业务参数。
  *
  * @Author Mr Shu
  * @Version 1.0.0

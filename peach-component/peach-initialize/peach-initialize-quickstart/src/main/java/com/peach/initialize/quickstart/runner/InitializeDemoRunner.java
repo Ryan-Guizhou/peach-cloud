@@ -36,6 +36,11 @@ public class InitializeDemoRunner implements ApplicationRunner {
         log.info("initialize demo finished");
     }
 
+    /**
+     * 演示应用就绪后的缓存预热。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runWarmupDemo() {
         log.info("=== warmup status demo ===");
         boolean warmedUp = warmupStatusExample.isWarmedUp();
@@ -46,6 +51,11 @@ public class InitializeDemoRunner implements ApplicationRunner {
         }
     }
 
+    /**
+     * 演示多个初始化处理器的执行顺序。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runOrderDemo() {
         log.info("=== executeOrder demo ===");
         List<String> executed = handlerOrderExample.executedHandlers();

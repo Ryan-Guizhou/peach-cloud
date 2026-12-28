@@ -12,13 +12,13 @@ import jakarta.mail.Transport;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 18:31
- * @Description 线程安全连接提供者
  */
 @Slf4j
 public class ThreadSmtpConnectionProvider implements SmtpConnectionProvider{
 
     private final ThreadLocal<Holder> threadLocal = new ThreadLocal<Holder>();
 
+    /** 拼接连接标识的分隔符。 */
     private static final String SEPARATOR_COLON = ":";
 
     @Override
@@ -69,6 +69,12 @@ public class ThreadSmtpConnectionProvider implements SmtpConnectionProvider{
         threadLocal.remove();
     }
 
+    /**
+     * 淘汰已经失效的线程连接。
+     *
+     * @param holder 连接持有者
+     * @param key 业务键
+     */
     private void resetTransportIfStale(Holder holder, String key) {
         boolean same = key.equals(holder.key);
         try {
@@ -81,6 +87,11 @@ public class ThreadSmtpConnectionProvider implements SmtpConnectionProvider{
         }
     }
 
+    /**
+     * 在结束连接时处理关闭异常。
+     *
+     * @param transport 传输通道
+     */
     private void closeTransportQuietly(Transport transport) {
         try {
             transport.close();

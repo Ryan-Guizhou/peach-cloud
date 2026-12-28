@@ -15,7 +15,6 @@ import java.util.ServiceLoader;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 18:31
- * @Description 模板管理器：聚合SPI与Spring注入的解析器并委托渲染器输出
  */
 @Slf4j
 public class TemplateManager {
@@ -24,6 +23,12 @@ public class TemplateManager {
 
     private final List<TemplateResolver> resolvers = new ArrayList<TemplateResolver>();
 
+    /**
+     * 关联模板来源与渲染实现。
+     *
+     * @param renderer 模板渲染器
+     * @param extraResolvers 附加解析器
+     */
     public TemplateManager(TemplateRenderer renderer, List<TemplateResolver> extraResolvers) {
         this.renderer = renderer;
         if (extraResolvers != null && !extraResolvers.isEmpty()) {

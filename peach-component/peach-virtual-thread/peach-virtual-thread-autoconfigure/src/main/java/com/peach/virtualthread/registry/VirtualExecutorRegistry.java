@@ -18,12 +18,12 @@ import java.util.concurrent.TimeUnit;
 /**
  * 虚拟线程分组执行器注册中心与 Spring 关闭协调器。
  *
- * <p>注册中心只维护应用启动期已经创建完成的静态业务组执行器，提供按业务组查询、提交任务以及
+ * 注册中心只维护应用启动期已经创建完成的静态业务组执行器，提供按业务组查询、提交任务以及
  * 容器关闭时统一执行 graceful shutdown 的入口。注册中心不会在运行期创建、删除、替换或调整
- * 业务组容量。</p>
+ * 业务组容量。
  *
- * <p>该类本身不保存业务任务和任务结果。所有 {@code submit/execute} 调用都会直接委托给目标
- * {@link VirtualExecutorService}，因此不会绕过对应业务组的并发、Pending、背压和 Permit 管理。</p>
+ * 该类本身不保存业务任务和任务结果。所有 {@code submit/execute} 调用都会直接委托给目标
+ * {@link VirtualExecutorService}，因此不会绕过对应业务组的并发、Pending、背压和 Permit 管理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -32,6 +32,7 @@ import java.util.concurrent.TimeUnit;
 public final class VirtualExecutorRegistry implements DisposableBean {
 
     private static final Logger log = LoggerFactory.getLogger(VirtualExecutorRegistry.class);
+    /** 执行器关闭时默认等待时长。 */
     private static final Duration DEFAULT_SHUTDOWN_AWAIT = Duration.ofSeconds(30);
 
     private final Map<String, VirtualExecutorService> executors;
@@ -146,14 +147,9 @@ public final class VirtualExecutorRegistry implements DisposableBean {
         return List.copyOf(executors.values());
     }
 
-    /**
-     * Spring 容器销毁时统一关闭所有业务组执行器。
-     *
-     * <p>先调用 {@link VirtualExecutorService#shutdown()} 允许已准入任务自然完成，再共享一个全局
-     * grace period 逐个等待。超过总等待时间仍未终止的执行器会进入 {@code shutdownNow()}。</p>
-     *
-     * @throws InterruptedException 当前关闭线程在等待期间被中断时抛出
-     */
+    // Spring 容器销毁时统一关闭所有业务组执行器。
+    // 先调用 VirtualExecutorService#shutdown() 允许已准入任务自然完成，再共享一个全局
+    // grace period 逐个等待。超过总等待时间仍未终止的执行器会进入 shutdownNow()。
     @Override
     public void destroy() throws InterruptedException {
         if (executors.isEmpty()) {
@@ -190,6 +186,13 @@ public final class VirtualExecutorRegistry implements DisposableBean {
         }
     }
 
+    /**
+     * 检查执行组名称有效性。
+     *
+     * @param group 所属分组
+     * @return 有效的执行组名
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static String requireGroupName(String group) {
         if (group == null || group.isBlank()) {
             throw new IllegalArgumentException("Virtual thread group must not be blank");
@@ -197,6 +200,13 @@ public final class VirtualExecutorRegistry implements DisposableBean {
         return group;
     }
 
+    /**
+     * 将停机等待时长转换为纳秒。
+     *
+     * @param duration 等待时长
+     * @return 停机等待纳秒数
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static long toShutdownAwaitNanos(Duration duration) {
         if (duration.isNegative()) {
             throw new IllegalArgumentException("shutdownAwait must not be negative");

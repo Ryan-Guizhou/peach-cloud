@@ -15,8 +15,8 @@ import java.io.IOException;
 
 /**
  * 请求IdServlet过滤器。
- * <p>过滤器解析或生成请求 ID，将其写入请求属性、响应头和 MDC，并在请求完成后恢复原有
- * MDC 值，防止线程复用造成上下文泄漏。过滤器不会记录请求体、查询参数或认证信息。</p>
+ * 过滤器解析或生成请求 ID，将其写入请求属性、响应头和 MDC，并在请求完成后恢复原有
+ * MDC 值，防止线程复用造成上下文泄漏。过滤器不会记录请求体、查询参数或认证信息。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -38,9 +38,7 @@ public final class RequestIdServletFilter extends OncePerRequestFilter {
         this.resolver = resolver;
     }
 
-    /**
-     * 异步重新分派发生在线程切换后，必须重新设置并恢复本线程的请求 MDC。
-     */
+    // 异步重新分派发生在线程切换后，必须重新设置并恢复本线程的请求 MDC。
     @Override
     protected boolean shouldNotFilterAsyncDispatch() {
         return false;
@@ -64,6 +62,11 @@ public final class RequestIdServletFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * 恢复请求进入前的日志上下文。
+     *
+     * @param previousRequestId 原请求标识
+     */
     private static void restoreMdc(String previousRequestId) {
         if (previousRequestId == null) {
             MDC.remove(ObservabilityConstants.REQUEST_ID_MDC_KEY);

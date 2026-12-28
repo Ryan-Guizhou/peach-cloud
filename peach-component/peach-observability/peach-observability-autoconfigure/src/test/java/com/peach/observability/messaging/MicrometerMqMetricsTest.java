@@ -11,10 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 class MicrometerMqMetricsTest {
 
+    /**
+     * 验证计数与耗时指标不包含动态标识。
+     */
     @Test
     void shouldRecordCountersAndTimersWithoutDynamicIdentifiers() {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
@@ -33,6 +36,9 @@ class MicrometerMqMetricsTest {
             assertEquals(1D, registry.get("peach.rocket.consumer.backpressure.total").counter().count());
     }
 
+    /**
+     * 验证未知值归入低基数标签。
+     */
     @Test
     void shouldReduceUnknownValuesToStableLowCardinalityLabels() {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();

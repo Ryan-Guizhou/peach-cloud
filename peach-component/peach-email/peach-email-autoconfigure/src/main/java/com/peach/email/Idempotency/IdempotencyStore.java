@@ -21,6 +21,8 @@ public interface IdempotencyStore {
     /**
      * 保存幂等键
      * @param key 幂等键
+     *
+     * @param result 执行结果
      */
     void storeSendResult(String key, SendResult result);
 }

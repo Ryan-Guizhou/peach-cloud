@@ -4,8 +4,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * PeachObservability配置属性。
- * <p>该配置只管理项目自定义的请求关联能力。指标、链路导出、采样率和管理端点继续使用
- * Spring Boot 标准的 {@code management.*} 配置，避免形成两套含义相同的配置体系。</p>
+ * 该配置只管理项目自定义的请求关联能力。指标、链路导出、采样率和管理端点继续使用
+ * Spring Boot 标准的 {@code management.*} 配置，避免形成两套含义相同的配置体系。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -34,7 +34,7 @@ public class PeachObservabilityProperties {
 
     /**
      * 请求Id。
-     * <p>请求 ID 用于用户侧问题定位，不替代 OpenTelemetry 的 traceId 和 spanId。</p>
+     * 请求 ID 用于用户侧问题定位，不替代 OpenTelemetry 的 traceId 和 spanId。
      *
      * @Author Mr Shu
      * @Version 1.0.0

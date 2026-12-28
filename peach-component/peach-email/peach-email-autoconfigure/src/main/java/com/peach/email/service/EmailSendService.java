@@ -25,7 +25,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 17:50
- * @Description 邮件发送服务：负责根据配置的提供商路由发送邮件，
  */
 public class EmailSendService {
 
@@ -37,6 +36,7 @@ public class EmailSendService {
 
     private final String defaultProvider;
 
+    /** 自动发送邮件允许的最大并发数。 */
     private static final int MAX_CONCURRENT_AUTO_SENDS = 256;
 
     private final Semaphore sendPermits = new Semaphore(MAX_CONCURRENT_AUTO_SENDS);
@@ -44,6 +44,14 @@ public class EmailSendService {
     /** 本实例用于兼容旧 IdempotencyStore 的本地同键请求拦截；跨节点需 ClaimingIdempotencyStore。 */
     private final ConcurrentMap<String, Object> inFlightKeys = new ConcurrentHashMap<>();
 
+    /**
+     * 装配邮件发送所需的路由与策略。
+     *
+     * @param router 发送路由
+     * @param idempotencyStore 幂等存储
+     * @param retryPolicy 重试策略
+     * @param defaultProvider 默认提供者
+     */
     public EmailSendService(ProviderRouter router, IdempotencyStore idempotencyStore, RetryPolicy retryPolicy, String defaultProvider) {
         this.router = router;
         this.idempotencyStore = idempotencyStore;
@@ -104,6 +112,14 @@ public class EmailSendService {
         }
     }
 
+    /**
+     * 持有幂等令牌时投递并登记结果。
+     *
+     * @param message 消息内容
+     * @param key 业务键
+     * @param claims 认领记录
+     * @return 认领后的投递结果
+     */
     private SendResult sendWithClaim(EmailMessage message, String key, ClaimingIdempotencyStore claims) {
         String claimToken = claims.tryClaim(key);
         if (claimToken == null) {

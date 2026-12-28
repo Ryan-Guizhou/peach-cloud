@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 18:27
- * @Description 简单的连接提供者
  */
 @Slf4j
 public class SimpleSmtpConnectionProvider implements SmtpConnectionProvider{

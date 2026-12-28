@@ -10,11 +10,11 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * 可与 {@link TaskControl} 联动取消的 FutureTask。
  *
- * <p>JDK FutureTask 在真正调用 run() 之前没有业务 runner 概念，而 V4 的 Pending 虚拟线程可能
+ * JDK FutureTask 在真正调用 run() 之前没有业务 runner 概念，而 V4 的 Pending 虚拟线程可能
  * 正在等待 Execution Permit。该实现将 Future 取消同步给 TaskControl，使 Pending 内部等待也能
- * 被及时中断，但仍不允许取消线程直接释放 Execution Permit。</p>
+ * 被及时中断，但仍不允许取消线程直接释放 Execution Permit。
  *
- * @param <V> Future 返回值类型
+ * 类型参数 V， Future 返回值类型
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -60,14 +60,8 @@ public final class ManagedFutureTask<V> extends FutureTask<V> implements TaskOut
         }
     }
 
-    /**
-     * 取消 Future 并把取消请求同步给任务控制对象。
-     *
-     * <p>该方法不直接释放 Permit；Permit 仍由实际 runner 的 finally 统一归还。</p>
-     *
-     * @param mayInterruptIfRunning 是否允许中断已经开始运行的任务
-     * @return true 表示 Future 成功进入取消状态
-     */
+    // 取消 Future 并把取消请求同步给任务控制对象。
+    // 该方法不直接释放 Permit；Permit 仍由实际 runner 的 finally 统一归还。
     @Override
     public boolean cancel(boolean mayInterruptIfRunning) {
         boolean cancelled = super.cancel(mayInterruptIfRunning);
@@ -90,21 +84,12 @@ public final class ManagedFutureTask<V> extends FutureTask<V> implements TaskOut
         super.setException(throwable);
     }
 
-    /**
-     * 获取 FutureTask 捕获到的原始业务异常。
-     *
-     * @return 原始异常；任务未失败时返回 null
-     */
+    // 获取 FutureTask 捕获到的原始业务异常。
     @Override
     public Throwable failure() {
         return failure.get();
     }
 
-    /**
-     * 判断 Future 是否已经取消。
-     *
-     * @return true 表示 Future 已取消
-     */
     @Override
     public boolean cancelled() {
         return isCancelled();

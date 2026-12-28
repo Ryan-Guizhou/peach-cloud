@@ -43,6 +43,16 @@ public class EmailContext {
      */
     private final Properties extra;
 
+    /**
+     * 保存邮件发送所需的上下文属性。
+     *
+     * @param host 服务主机
+     * @param port 连接端口
+     * @param ssl 是否启用加密连接
+     * @param username 登录账号
+     * @param password 登录凭证
+     * @param extra 扩展参数
+     */
     public EmailContext(String host, int port, boolean ssl, String username, String password, Properties extra) {
         this.host = host;
         this.port = port;
@@ -64,6 +74,11 @@ public class EmailContext {
 
     public String getPassword() { return password; }
 
+    /**
+     * 读取邮件上下文扩展值。
+     *
+     * @return 扩展属性
+     */
     public Properties getExtra() {
         Properties p = new Properties();
         Optional.ofNullable(extra).ifPresent(p::putAll);

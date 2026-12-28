@@ -40,6 +40,9 @@ class MysqlCodeAllocationTest {
     private DataSourceTransactionManager manager;
     private PeachCodeGenerator generator;
 
+    /**
+     * 准备编码规则与数据库流水水位。
+     */
     @BeforeEach
     void setup() {
         var dataSource = new DriverManagerDataSource("jdbc:h2:mem:" + UUID.randomUUID()
@@ -55,6 +58,9 @@ class MysqlCodeAllocationTest {
         jdbc.update("INSERT INTO PEACH_CODE_RULE VALUES('MENU','M',5,0,'ENABLE',NULL)");
     }
 
+    /**
+     * 验证规则热变更不重置已用序列。
+     */
     @Test
     void directRuleEditsApplyWithoutRestartAndDoNotResetSequence() {
         assertThat(generator.next("menu")).isEqualTo("M00001");
@@ -66,6 +72,9 @@ class MysqlCodeAllocationTest {
                 .containsExactlyInAnyOrder("M00001", "NAV002", "M00003");
     }
 
+    /**
+     * 验证与历史编码冲突时回滚水位。
+     */
     @Test
     void collisionWithHistoricalFormatFailsAndRollsBackWatermark() {
         assertThat(generator.next("MENU")).isEqualTo("M00001");
@@ -76,6 +85,9 @@ class MysqlCodeAllocationTest {
         assertThat(jdbc.queryForObject("SELECT CURRENT_VALUE FROM PEACH_CODE_RULE", Long.class)).isEqualTo(1L);
     }
 
+    /**
+     * 验证超出位宽时不预留流水号。
+     */
     @Test
     void overflowRejectsWithoutReservingAnything() {
         jdbc.update("UPDATE PEACH_CODE_RULE SET MAX_CODE_WIDTH=1,CURRENT_VALUE=9");
@@ -84,6 +96,9 @@ class MysqlCodeAllocationTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_CODE_ISSUED", Long.class)).isZero();
     }
 
+    /**
+     * 验证业务回滚不回收已提交的编号。
+     */
     @Test
     void businessRollbackDoesNotRecycleCommittedAllocation() {
         new TransactionTemplate(manager).executeWithoutResult(transaction -> {
@@ -93,6 +108,9 @@ class MysqlCodeAllocationTest {
         assertThat(generator.next("MENU")).isEqualTo("M00002");
     }
 
+    /**
+     * 验证持久化领先的 Redis 水位以避免丢失后重号。
+     */
     @Test
     void redisAheadValueMustBeCommittedAndLossCannotRecycleIt() {
         var coordinated = new PeachCodeGenerator(jdbc, new CodeProperties(), manager,
@@ -103,6 +121,9 @@ class MysqlCodeAllocationTest {
         assertThat(generator.next("MENU")).isEqualTo("M00044");
     }
 
+    /**
+     * 验证 Redis 故障期间仍以持久水位分配并恢复。
+     */
     @Test
     void redisFailureKeepsUsingTheSameDurableAllocatorAndRecoversFromItsWatermark() {
         var redis = mock(StringRedisTemplate.class);
@@ -116,6 +137,9 @@ class MysqlCodeAllocationTest {
         assertThat(coordinated.next("MENU")).isEqualTo("M00003");
     }
 
+    /**
+     * 验证数据库失败后回滚账本且跳过已预留号码。
+     */
     @Test
     void databaseFailureAfterRedisReservationRollsBackLedgerAndRecoverySkipsReservation() {
         jdbc.execute("ALTER TABLE PEACH_CODE_RULE ADD CONSTRAINT BLOCK_ALLOCATION CHECK(CURRENT_VALUE=0)");
@@ -131,6 +155,9 @@ class MysqlCodeAllocationTest {
         assertThat(generator.next("MENU")).isEqualTo("M00044");
     }
 
+    /**
+     * 验证停用、缺失或非法规则均拒绝分配。
+     */
     @Test
     void disabledMissingAndInvalidRulesFailClosed() {
         jdbc.update("UPDATE PEACH_CODE_RULE SET STATUS='DISABLE'");
@@ -141,6 +168,9 @@ class MysqlCodeAllocationTest {
         assertThatThrownBy(() -> generator.next("MENU")).hasMessageContaining("CODE_PREFIX");
     }
 
+    /**
+     * 验证十八位流水号无精度损失。
+     */
     @Test
     void eighteenDigitNumbersRemainExact() {
         jdbc.update("UPDATE PEACH_CODE_RULE SET MAX_CODE_WIDTH=18,CURRENT_VALUE=999999999999999998");
@@ -148,6 +178,9 @@ class MysqlCodeAllocationTest {
         assertThatThrownBy(() -> generator.next("MENU")).hasMessageContaining("MAX_CODE_WIDTH");
     }
 
+    /**
+     * 验证双实例按类型串行分配。
+     */
     @Test
     void twoInstancesSerializeAllocationsForTheSameType() throws Exception {
         var other = new PeachCodeGenerator(jdbc, new CodeProperties(), manager);
@@ -157,13 +190,17 @@ class MysqlCodeAllocationTest {
             for (int i = 0; i < 32; i++) {
                 var instance = i % 2 == 0 ? generator : other;
                 pending.add(executor.submit(() -> {
-                    if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Start timeout");
+                    if (!start.await(10, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("Start timeout");
+                    }
                     return instance.next("MENU");
                 }));
             }
             start.countDown();
             List<String> codes = new ArrayList<>();
-            for (var future : pending) codes.add(future.get(15, TimeUnit.SECONDS));
+            for (var future : pending) {
+                codes.add(future.get(15, TimeUnit.SECONDS));
+            }
             assertThat(new HashSet<>(codes)).hasSize(32);
         }
         assertThat(generator.next("MENU")).isEqualTo("M00033");

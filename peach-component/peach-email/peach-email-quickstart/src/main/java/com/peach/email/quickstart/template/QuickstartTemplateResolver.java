@@ -7,7 +7,7 @@ import com.peach.email.template.TemplateResolver;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 public class QuickstartTemplateResolver implements TemplateResolver {
 

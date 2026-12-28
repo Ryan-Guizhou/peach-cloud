@@ -17,9 +17,9 @@ import org.springframework.core.annotation.Order;
 
 /**
  * MyBatis 多库识别与 SQL 日志自动配置。
- * <p>官方自动配置会收集这里的 {@code DatabaseIdProvider} 和拦截器。
+ * 官方自动配置会收集这里的 {@code DatabaseIdProvider} 和拦截器。
  * 启动类自己创建 {@code SqlSessionFactoryBean} 时，由后处理器把它们装回去。
- * 日志默认是带 {@code ?} 的语句加 Parameters；{@code peach.mybatis.log.executable=true} 时只输出可执行 SQL。</p>
+ * 日志默认是带 {@code ?} 的语句加 Parameters；{@code peach.mybatis.log.executable=true} 时只输出可执行 SQL。
  *
  * @Author Mr Shu
  * @Version 1.0.0

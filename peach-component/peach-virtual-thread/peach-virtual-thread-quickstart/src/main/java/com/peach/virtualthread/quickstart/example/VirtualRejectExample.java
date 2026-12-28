@@ -22,8 +22,10 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class VirtualRejectExample {
 
+    /** 演示背压拒绝的执行组。 */
     public static final String GROUP = "burst";
 
+    /** 等待拒绝场景就绪的秒数。 */
     private static final long AWAIT_SECONDS = 3L;
 
     private final VirtualExecutorService burstExecutor;
@@ -61,6 +63,12 @@ public class VirtualRejectExample {
         return new RejectObservation(rejected.getGroup(), rejected.getReason(), rejectedDelta);
     }
 
+    /**
+     * 确认容量已满时任务被拒绝。
+     *
+     * @return 捕获的拒绝异常
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private VirtualTaskRejectedException expectReject() {
         try {
             burstExecutor.submit(() -> "overflow");
@@ -70,6 +78,12 @@ public class VirtualRejectExample {
         throw new IllegalStateException("expected VirtualTaskRejectedException when burst capacity is full");
     }
 
+    /**
+     * 等待占位任务持有许可。
+     *
+     * @param held 占用信号
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static void awaitHeld(Future<String> held) {
         try {
             held.get(AWAIT_SECONDS, TimeUnit.SECONDS);
@@ -78,6 +92,13 @@ public class VirtualRejectExample {
         }
     }
 
+    /**
+     * 等待拒绝示例中的同步信号。
+     *
+     * @param latch 同步信号
+     * @param step 执行步骤
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static void await(CountDownLatch latch, String step) {
         try {
             if (!latch.await(AWAIT_SECONDS, TimeUnit.SECONDS)) {
@@ -91,6 +112,10 @@ public class VirtualRejectExample {
 
     /**
      * REJECT 背压的观察结果。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/11 19:11
      */
     public static final class RejectObservation {
 
@@ -98,6 +123,13 @@ public class VirtualRejectExample {
         private final VirtualTaskRejectReason reason;
         private final long rejectedDelta;
 
+        /**
+         * 保存任务被拒绝时的观测结果。
+         *
+         * @param group 所属分组
+         * @param reason 操作原因
+         * @param rejectedDelta 拒绝次数增量
+         */
         public RejectObservation(String group, VirtualTaskRejectReason reason, long rejectedDelta) {
             this.group = group;
             this.reason = reason;

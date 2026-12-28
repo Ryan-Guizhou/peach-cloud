@@ -24,6 +24,9 @@ class MimeMessageBuilderResourceTest {
 
     private final Session session = Session.getInstance(new Properties());
 
+    /**
+     * 验证缺少附件内容时拒绝构造邮件。
+     */
     @Test
     void shouldRejectMissingAttachmentPayload() {
         EmailMessage message = basicMessage()
@@ -35,6 +38,9 @@ class MimeMessageBuilderResourceTest {
                 .hasMessageContaining("Attachment requires content");
     }
 
+    /**
+     * 验证内嵌资源不存在时拒绝构造邮件。
+     */
     @Test
     void shouldRejectMissingInlineResourceFile() {
         EmailMessage message = basicMessage()
@@ -48,6 +54,11 @@ class MimeMessageBuilderResourceTest {
                 .hasMessageContaining("Inline resource file is not readable");
     }
 
+    /**
+     * 创建用于资源校验的基础邮件。
+     *
+     * @return 带基础属性的邮件构造器
+     */
     private static EmailMessage.Builder basicMessage() {
         return EmailMessage.builder()
                 .from("sender@example.invalid")

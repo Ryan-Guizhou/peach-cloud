@@ -5,8 +5,22 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * 验证键模板替换和参数边界。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/9 18:55
+ */
 class KeyBuilderTest {
 
+    /**
+     * 用带占位符的键模板检验参数替换。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/9 18:55
+     */
     private enum DemoKey implements KeyTemplate {
         USER_TOKEN("PEACH:AUTH:USER:{0}:TOKEN:{1}");
 
@@ -22,6 +36,13 @@ class KeyBuilderTest {
         }
     }
 
+    /**
+     * 模拟由业务自行维护格式的键定义。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/9 18:55
+     */
     private enum MaintainedKey implements KeyDefinition {
         GLOBAL_LOCK("PEACH:COMMON:LOCK:{0}", "COMMON", "global lock key", "lock owner", "Peach");
 
@@ -35,6 +56,15 @@ class KeyBuilderTest {
 
         private final String author;
 
+        /**
+         * 保存业务维护的键模板及说明。
+         *
+         * @param pattern 匹配模式
+         * @param moduleCode 模块编码
+         * @param keyIntroduce 键用途说明
+         * @param valueIntroduce 值用途说明
+         * @param author 维护人
+         */
         MaintainedKey(String pattern, String moduleCode, String keyIntroduce, String valueIntroduce, String author) {
             this.pattern = pattern;
             this.moduleCode = moduleCode;
@@ -90,6 +120,9 @@ class KeyBuilderTest {
         assertThat(key.getRealKey()).isEqualTo("PEACH:AUTH:USER:u1:TOKEN:login");
     }
 
+    /**
+     * 验证键定义的元信息可由调用方读取。
+     */
     @Test
     void shouldExposePublicKeyDefinitionMetadata() {
         KeyDefinition definition = MaintainedKey.GLOBAL_LOCK;
@@ -102,6 +135,9 @@ class KeyBuilderTest {
         assertThat(KeyBuilder.from(definition, "job-1").getRealKey()).isEqualTo("PEACH:COMMON:LOCK:job-1");
     }
 
+    /**
+     * 验证键名和模式不允许为空白。
+     */
     @Test
     void shouldRejectBlankKeyAndPattern() {
         assertThatThrownBy(() -> KeyBuilder.of(" "))
@@ -112,6 +148,9 @@ class KeyBuilderTest {
                 .hasMessage("pattern must not be blank");
     }
 
+    /**
+     * 验证拒绝空模板。
+     */
     @Test
     void shouldRejectNullTemplate() {
         assertThatThrownBy(() -> KeyBuilder.from(null, "x"))

@@ -25,23 +25,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = "quickstart.email.demo.enabled=false")
 class EmailCapabilityTest {
 
-    @Autowired
-    private WelcomeEmailExample welcomeEmailExample;
+    private final WelcomeEmailExample welcomeEmailExample;
 
-    @Autowired
-    private IdempotentSendExample idempotentSendExample;
+    private final IdempotentSendExample idempotentSendExample;
 
-    @Autowired
-    private AttachmentEmailExample attachmentEmailExample;
+    private final AttachmentEmailExample attachmentEmailExample;
 
+    private final MockEmailTransportConfiguration mockConfig;
+
+    /** 通过测试传输配置观察欢迎邮件、幂等发送和附件投递，避免外发。 */
     @Autowired
-    private MockEmailTransportConfiguration mockConfig;
+    EmailCapabilityTest(WelcomeEmailExample welcomeEmailExample,
+            IdempotentSendExample idempotentSendExample,
+            AttachmentEmailExample attachmentEmailExample,
+            MockEmailTransportConfiguration mockConfig) {
+        this.welcomeEmailExample = welcomeEmailExample;
+        this.idempotentSendExample = idempotentSendExample;
+        this.attachmentEmailExample = attachmentEmailExample;
+        this.mockConfig = mockConfig;
+    }
 
     @BeforeEach
     void resetMock() {
         mockConfig.getMockEmailTransport().reset();
     }
 
+    /**
+     * 验证欢迎邮件的文本和 HTML 各发送一次。
+     */
     @Test
     void welcomeShouldSendTextAndHtmlOnce() {
         SendResult result = welcomeEmailExample.sendWelcome("Peach");
@@ -53,6 +64,9 @@ class EmailCapabilityTest {
         assertThat(transport.isLastHadHtml()).isTrue();
     }
 
+    /**
+     * 验证自动投递跳过重复幂等键。
+     */
     @Test
     void sendAutoShouldSkipDuplicateIdempotencyKey() {
         List<SendResult> results = idempotentSendExample.sendTwice("qs:email:test:idem:" + UUID.randomUUID());
@@ -60,6 +74,9 @@ class EmailCapabilityTest {
         assertThat(mockConfig.getMockEmailTransport().getSendCount()).isEqualTo(1);
     }
 
+    /**
+     * 验证附件交给模拟传输层。
+     */
     @Test
     void attachmentShouldReachMockTransport() {
         SendResult result = attachmentEmailExample.sendGuide();

@@ -9,8 +9,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * 单个虚拟线程任务的并发状态控制对象。
  *
- * <p>该对象只管理任务状态、runner 引用、时间戳和 Permit 所有权，不保存业务 Runnable、Callable
- * 或业务参数。状态迁移全部通过 CAS 完成，避免 success、failure、cancel 等竞态产生多个终态。</p>
+ * 该对象只管理任务状态、runner 引用、时间戳和 Permit 所有权，不保存业务 Runnable、Callable
+ * 或业务参数。状态迁移全部通过 CAS 完成，避免 success、failure、cancel 等竞态产生多个终态。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -250,6 +250,12 @@ public final class TaskControl {
         return isTerminal(state.get());
     }
 
+    /**
+     * 判断任务是否已进入终态。
+     *
+     * @param value 待处理的值
+     * @return 任务是否已结束
+     */
     private static boolean isTerminal(VirtualTaskState value) {
         return value == VirtualTaskState.COMPLETED
                 || value == VirtualTaskState.FAILED

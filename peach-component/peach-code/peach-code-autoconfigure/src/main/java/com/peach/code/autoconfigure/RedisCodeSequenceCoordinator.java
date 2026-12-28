@@ -11,8 +11,8 @@ import java.util.List;
 /**
  * 使用原子脚本在数据库锁内合并 Redis 水位，不设置过期时间。
  *
- * <p>脚本以十进制字符串比较，避免 Lua 浮点数损失 18 位序号精度；INCR 后 GET 返回精确值。
- * Redis 故障或无效缓存均退回当前数据库锁内的持久水位，未提交的 Redis 预留可产生空号。</p>
+ * 脚本以十进制字符串比较，避免 Lua 浮点数损失 18 位序号精度；INCR 后 GET 返回精确值。
+ * Redis 故障或无效缓存均退回当前数据库锁内的持久水位，未提交的 Redis 预留可产生空号。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -21,6 +21,7 @@ import java.util.List;
 final class RedisCodeSequenceCoordinator implements CodeSequenceCoordinator {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RedisCodeSequenceCoordinator.class);
+    /** 原子分配编码的 Redis 脚本。 */
     private static final DefaultRedisScript<String> ALLOCATE = new DefaultRedisScript<>("""
             local value = redis.call('GET', KEYS[1])
             if not value or not string.match(value, '^%d+$') or #value > 18 then
@@ -41,6 +42,13 @@ final class RedisCodeSequenceCoordinator implements CodeSequenceCoordinator {
     private final StringRedisTemplate redis;
     private final String keyPrefix;
 
+    /**
+     * 注入协调流水号分配的 Redis 客户端。
+     *
+     * @param redis Redis操作入口
+     * @param properties 组件配置
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     RedisCodeSequenceCoordinator(StringRedisTemplate redis, CodeProperties properties) {
         this.redis = redis;
         this.keyPrefix = properties.getRedisKeyPrefix();

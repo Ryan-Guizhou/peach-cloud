@@ -17,8 +17,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
  * Peach代码自动配置。
- * <p>仅在引入 {@code JdbcTemplate}、启用 {@code peach.code} 且业务方没有自定义
- * {@link CodeGenerator} 时创建默认实现。发号必须使用 MySQL 事务管理器。</p>
+ * 仅在引入 {@code JdbcTemplate}、启用 {@code peach.code} 且业务方没有自定义
+ * {@link CodeGenerator} 时创建默认实现。发号必须使用 MySQL 事务管理器。
  *
  * @Author Mr Shu
  * @Version 1.0.0

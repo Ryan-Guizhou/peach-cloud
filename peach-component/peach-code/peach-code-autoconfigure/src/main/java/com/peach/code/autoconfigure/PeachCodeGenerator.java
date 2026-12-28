@@ -18,9 +18,9 @@ import java.time.format.DateTimeFormatter;
 /**
  * 以 MySQL 行锁串行化发号，并在锁内同步 Redis 水位。
  *
- * <p>规则每次从数据库读取；账本永久保留历史编码及序号。独立事务提交规则水位和账本后
+ * 规则每次从数据库读取；账本永久保留历史编码及序号。独立事务提交规则水位和账本后
  * 才向调用者返回，因此业务回滚只产生空号。Redis 丢失、超时或停用时仍由同一数据库
- * 分配路径负责；Redis 绝不会独立向业务发号。</p>
+ * 分配路径负责；Redis 绝不会独立向业务发号。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -28,15 +28,21 @@ import java.time.format.DateTimeFormatter;
  */
 public class PeachCodeGenerator implements CodeGenerator {
 
+    /** 业务编码分段允许的字符范围。 */
     private static final Pattern SAFE_PART = Pattern.compile("[A-Za-z0-9][A-Za-z0-9-]{0,31}");
+    /** 编码时间段的格式。 */
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+    /** 读取当前编码规则的语句。 */
     private static final String RULE_SELECT_SQL = "SELECT CODE_PREFIX, MAX_CODE_WIDTH, CURRENT_VALUE, STATUS "
             + "FROM PEACH_CODE_RULE WHERE CODE_TYPE = ? FOR UPDATE";
+    /** 查询已分配流水号上界的语句。 */
     private static final String LEDGER_MAX_SQL = "SELECT MAX(SEQUENCE_VALUE) FROM PEACH_CODE_ISSUED "
             + "WHERE CODE_TYPE = ?";
+    /** 推进编码规则状态的语句。 */
     private static final String RULE_UPDATE_SQL = "UPDATE PEACH_CODE_RULE SET CURRENT_VALUE = ?, "
             + "MODIFY_TIME = ? "
             + "WHERE CODE_TYPE = ? AND STATUS = 'ENABLE' AND CURRENT_VALUE = ?";
+    /** 登记新分配编码的语句。 */
     private static final String LEDGER_INSERT_SQL = "INSERT INTO PEACH_CODE_ISSUED "
             + "(CODE_TYPE,CODE_VALUE,SEQUENCE_VALUE,CREATED_TIME) "
             + "VALUES (?,?,?,?)";
@@ -57,6 +63,14 @@ public class PeachCodeGenerator implements CodeGenerator {
         this(jdbcTemplate, properties, transactionManager, null);
     }
 
+    /**
+     * 以数据库规则和事务协调器初始化编码生成器。
+     *
+     * @param jdbcTemplate 数据库操作模板
+     * @param properties 组件配置
+     * @param transactionManager 事务管理器
+     * @param coordinator 流水号协调器
+     */
     PeachCodeGenerator(JdbcTemplate jdbcTemplate, CodeProperties properties,
                        PlatformTransactionManager transactionManager, CodeSequenceCoordinator coordinator) {
         this.jdbcTemplate = Objects.requireNonNull(jdbcTemplate, "jdbcTemplate");
@@ -71,13 +85,6 @@ public class PeachCodeGenerator implements CodeGenerator {
         this.allocationTransaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
 
-    /**
-     * 按稳定业务类型读取最新规则并分配编码，阻塞等待数据库行锁。
-     *
-     * @param codeType 稳定类型，例如 MENU、ROLE、RESOURCE、FUNCTION；忽略大小写
-     * @return 已独立提交的编码，例如 M00001
-     * @throws CodeGeneratorException 参数、规则、水位、编码冲突或数据库事务异常
-     */
     @Override
     public String next(String codeType) {
         validatePart(codeType, "codeType");
@@ -92,6 +99,12 @@ public class PeachCodeGenerator implements CodeGenerator {
         }
     }
 
+    /**
+     * 按业务类型分配并登记唯一编码。
+     *
+     * @param codeType 业务编码类型
+     * @return 已分配编码
+     */
     private String allocate(String codeType) {
         Map<String, Object> row = jdbcTemplate.queryForMap(RULE_SELECT_SQL, codeType);
         if (!"ENABLE".equals(row.get("STATUS"))) {
@@ -129,6 +142,12 @@ public class PeachCodeGenerator implements CodeGenerator {
         return code;
     }
 
+    /**
+     * 计算位宽允许的最大流水号。
+     *
+     * @param width 编码位宽
+     * @return 流水号上界
+     */
     private static long maxValue(int width) {
         long value = 1;
         for (int i = 0; i < width; i++) {
@@ -137,6 +156,12 @@ public class PeachCodeGenerator implements CodeGenerator {
         return value - 1;
     }
 
+    /**
+     * 检查编码片段是否包含非法字符。
+     *
+     * @param value 待处理的值
+     * @param name 配置名称
+     */
     private static void validatePart(String value, String name) {
         if (value == null || !SAFE_PART.matcher(value).matches()) {
             throw new CodeGeneratorException(name + " contains unsupported characters");

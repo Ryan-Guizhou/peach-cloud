@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 业务编码生成器配置。
  *
- * <p>唯一发号权威为 MySQL。Redis 配置控制行锁内的水位同步；
- * 不能用来切换发号权威。</p>
+ * 唯一发号权威为 MySQL。Redis 配置控制行锁内的水位同步；
+ * 不能用来切换发号权威。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -40,19 +40,16 @@ public class CodeProperties {
         return redisEnabled;
     }
 
-    /** @param redisEnabled 是否启用 Redis 水位同步。 */
 
     public void setRedisEnabled(boolean redisEnabled) {
         this.redisEnabled = redisEnabled;
     }
 
-    /** @return Redis 水位命名空间。 */
 
     public String getRedisKeyPrefix() {
         return redisKeyPrefix;
     }
 
-    /** @param redisKeyPrefix Redis 水位命名空间。 */
 
     public void setRedisKeyPrefix(String redisKeyPrefix) {
         this.redisKeyPrefix = redisKeyPrefix;

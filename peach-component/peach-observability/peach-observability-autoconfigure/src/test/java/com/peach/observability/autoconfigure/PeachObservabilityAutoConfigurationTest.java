@@ -21,6 +21,9 @@ class PeachObservabilityAutoConfigurationTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(PeachObservabilityAutoConfiguration.class));
 
+    /**
+     * 验证默认请求标识组件的装配。
+     */
     @Test
     void shouldCreateDefaultRequestIdInfrastructure() {
         contextRunner.run(context -> {
@@ -35,6 +38,9 @@ class PeachObservabilityAutoConfigurationTest {
                 .run(context -> assertThat(context).doesNotHaveBean(RequestIdResolver.class));
     }
 
+    /**
+     * 验证允许覆盖请求标识生成器。
+     */
     @Test
     void shouldAllowCustomRequestIdGenerator() {
         contextRunner.withBean(RequestIdGenerator.class, () -> () -> "custom-request-id")

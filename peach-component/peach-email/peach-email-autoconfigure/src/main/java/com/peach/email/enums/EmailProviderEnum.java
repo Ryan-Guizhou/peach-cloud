@@ -20,6 +20,13 @@ public enum EmailProviderEnum {
 
     private final String port;
 
+    /**
+     * 关联邮件提供者的枚举属性。
+     *
+     * @param name 配置名称
+     * @param smtpServer 邮件服务器
+     * @param port 连接端口
+     */
     EmailProviderEnum(String name, String smtpServer,String port) {
         this.name = name;
         this.smtpServer = smtpServer;

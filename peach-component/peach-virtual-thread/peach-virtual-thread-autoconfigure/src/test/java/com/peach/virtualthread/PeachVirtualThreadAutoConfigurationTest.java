@@ -13,11 +13,21 @@ import org.springframework.context.annotation.Configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 验证执行器按组装配及业务覆盖行为。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/9 18:56
+ */
 class PeachVirtualThreadAutoConfigurationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(PeachVirtualThreadAutoConfiguration.class));
 
+    /**
+     * 验证每组独立注册一个执行器。
+     */
     @Test
     void createsOneExecutorBeanPerConfiguredGroup() {
         contextRunner
@@ -38,6 +48,9 @@ class PeachVirtualThreadAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证可通过组限定名注入执行器。
+     */
     @Test
     void injectsExecutorByVirtualGroupQualifier() {
         contextRunner
@@ -50,6 +63,9 @@ class PeachVirtualThreadAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证完全关闭自动装配。
+     */
     @Test
     void canDisableStarterCompletely() {
         contextRunner
@@ -63,6 +79,9 @@ class PeachVirtualThreadAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证非法阻塞等待配置在启动时被拒绝。
+     */
     @Test
     void failsFastForInvalidBlockTimeout() {
         contextRunner
@@ -73,6 +92,9 @@ class PeachVirtualThreadAutoConfigurationTest {
                 .run(context -> assertThat(context).hasFailed());
     }
 
+    /**
+     * 验证支持业务异常处理器覆盖。
+     */
     @Test
     void allowsBusinessToOverrideExceptionHandler() {
         contextRunner
@@ -86,6 +108,13 @@ class PeachVirtualThreadAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 通过限定名选择业务组执行器。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/9 18:56
+     */
     @Configuration(proxyBeanMethods = false)
     static class QualifierConfiguration {
         @Bean
@@ -94,6 +123,13 @@ class PeachVirtualThreadAutoConfigurationTest {
         }
     }
 
+    /**
+     * 为自动装配测试提供自定义处理器。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/9 18:56
+     */
     @Configuration(proxyBeanMethods = false)
     static class CustomHandlerConfiguration {
         @Bean
@@ -102,6 +138,13 @@ class PeachVirtualThreadAutoConfigurationTest {
         }
     }
 
+    /**
+     * 验证按业务组注入的执行器实例。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/9 18:56
+     */
     record GroupClient(VirtualExecutorService executor) {
     }
 }

@@ -13,9 +13,9 @@ import java.util.function.Supplier;
 /**
  * Peach 虚拟线程分组执行器标准接口。
  *
- * <p>接口继承 {@link ExecutorService}，业务可以直接使用 execute、submit、invokeAll、invokeAny
+ * 接口继承 {@link ExecutorService}，业务可以直接使用 execute、submit、invokeAll、invokeAny
  * 以及 {@link CompletableFuture} 的标准 Executor 参数。额外方法仅提供组标识、便捷
- * CompletableFuture 提交和只读状态查询。</p>
+ * CompletableFuture 提交和只读状态查询。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -30,42 +30,17 @@ public interface VirtualExecutorService extends ExecutorService {
      */
     String groupName();
 
-    /**
-     * 提交有返回值任务。
-     *
-     * <p>该方法与 {@link ExecutorService#submit(Callable)} 语义一致，任务会经过当前业务组的
-     * 并发上限、Pending 上限和背压控制，异常通过返回的 {@link Future} 保留并向调用方传播。</p>
-     *
-     * @param task 待执行任务
-     * @param <T> 返回值类型
-     * @return 受当前业务组管理的 Future
-     * @throws java.util.concurrent.RejectedExecutionException 执行器已关闭或业务组容量不足时抛出
-     * @throws NullPointerException task 为 null 时抛出
-     */
+    // 提交有返回值任务。
+    // 该方法与 ExecutorService#submit(Callable) 语义一致，任务会经过当前业务组的
+    // 并发上限、Pending 上限和背压控制，异常通过返回的 Future 保留并向调用方传播。
     @Override
     <T> Future<T> submit(Callable<T> task);
 
-    /**
-     * 提交无返回值任务。
-     *
-     * @param task 待执行任务
-     * @return 受当前业务组管理的 Future
-     * @throws java.util.concurrent.RejectedExecutionException 执行器已关闭或业务组容量不足时抛出
-     * @throws NullPointerException task 为 null 时抛出
-     */
+    // 提交无返回值任务。
     @Override
     Future<?> submit(Runnable task);
 
-    /**
-     * 提交无返回值任务并指定 Future 成功完成时的返回值。
-     *
-     * @param task 待执行任务
-     * @param result 任务成功完成后由 Future 返回的结果
-     * @param <T> 返回值类型
-     * @return 受当前业务组管理的 Future
-     * @throws java.util.concurrent.RejectedExecutionException 执行器已关闭或业务组容量不足时抛出
-     * @throws NullPointerException task 为 null 时抛出
-     */
+    // 提交无返回值任务并指定 Future 成功完成时的返回值。
     @Override
     <T> Future<T> submit(Runnable task, T result);
 

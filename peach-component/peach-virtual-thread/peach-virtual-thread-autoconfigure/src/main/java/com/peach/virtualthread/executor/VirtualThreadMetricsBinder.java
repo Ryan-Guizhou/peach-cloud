@@ -10,8 +10,8 @@ import java.util.List;
 /**
  * 虚拟线程分组 Micrometer 指标绑定器。
  *
- * <p>指标只使用 group 低基数标签，不使用 taskId、taskName、userId、requestId 或异常信息。
- * 指标读取直接访问标量计数，不创建 GroupSnapshot，且指标值永远不参与实际并发控制。</p>
+ * 指标只使用 group 低基数标签，不使用 taskId、taskName、userId、requestId 或异常信息。
+ * 指标读取直接访问标量计数，不创建 GroupSnapshot，且指标值永远不参与实际并发控制。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -30,11 +30,7 @@ public final class VirtualThreadMetricsBinder implements MeterBinder {
         this.executors = List.copyOf(executors);
     }
 
-    /**
-     * 将虚拟线程业务组的低基数指标注册到 MeterRegistry。
-     *
-     * @param registry Micrometer 指标注册中心
-     */
+    // 将虚拟线程业务组的低基数指标注册到 MeterRegistry。
     @Override
     public void bindTo(MeterRegistry registry) {
         for (DefaultVirtualExecutorService executor : executors) {

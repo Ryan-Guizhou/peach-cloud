@@ -24,6 +24,9 @@ class PeachMybatisAutoConfigurationTest {
                     PeachMybatisPageHelperAutoConfiguration.class,
                     PeachMybatisMetricsAutoConfiguration.class));
 
+    /**
+     * 验证装配数据库标识与拦截器。
+     */
     @Test
     void shouldRegisterDatabaseIdAndInterceptors() {
         runner.run(context -> {
@@ -34,6 +37,9 @@ class PeachMybatisAutoConfigurationTest {
         });
     }
 
+    /**
+     * 验证禁用时跳过默认装配。
+     */
     @Test
     void shouldBackOffWhenDisabled() {
         runner.withPropertyValues("peach.mybatis.enabled=false")

@@ -18,8 +18,8 @@ import java.util.List;
 /**
  * Peach 虚拟线程 Starter 核心自动配置。
  *
- * <p>自动配置只负责静态分组 Executor、异常处理器和关闭协调，不包含事务传播、动态容量、MDC、
- * 配置中心或跨组治理能力。</p>
+ * 自动配置只负责静态分组 Executor、异常处理器和关闭协调，不包含事务传播、动态容量、MDC、
+ * 配置中心或跨组治理能力。
  *
  * @Author Mr Shu
  * @Version 1.0.0

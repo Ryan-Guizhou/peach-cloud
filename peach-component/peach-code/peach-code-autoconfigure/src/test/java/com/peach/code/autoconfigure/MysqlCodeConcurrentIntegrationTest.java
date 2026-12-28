@@ -32,15 +32,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * 使用真实 InnoDB 行锁验证发号唯一性，并模拟 UPDATE 持久化故障。
  *
- * <p>依赖可用 Docker，缺少时 Testcontainers 显式跳过；目标环境迁移仍需运维核对历史序号。</p>
+ * 依赖可用 Docker，缺少时 Testcontainers 显式跳过；目标环境迁移仍需运维核对历史序号。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 @Testcontainers(disabledWithoutDocker = true)
 class MysqlCodeConcurrentIntegrationTest {
 
+    /** 验证数据库编码分配的 MySQL 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final MySQLContainer<?> MYSQL = new MySQLContainer<>(DockerImageName.parse("mysql:8.4"))
@@ -50,6 +51,7 @@ class MysqlCodeConcurrentIntegrationTest {
             .withUsername("peach")
             .withPassword("peach-test");
 
+    /** 验证编码分配的独立 Redis 容器。 */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.4-alpine"))
@@ -62,6 +64,9 @@ class MysqlCodeConcurrentIntegrationTest {
     private StringRedisTemplate redis;
     private DataSourceTransactionManager transactionManager;
 
+    /**
+     * 初始化并发测试共用规则。
+     */
     @BeforeEach
     void prepareRule() {
         DataSource dataSource = new DriverManagerDataSource(
@@ -88,7 +93,9 @@ class MysqlCodeConcurrentIntegrationTest {
         redisConnection.afterPropertiesSet();
         redis = new StringRedisTemplate(redisConnection);
         var keys = redis.keys("peach:code:sequence:v2:*");
-        if (keys != null && !keys.isEmpty()) redis.delete(keys);
+        if (keys != null && !keys.isEmpty()) {
+            redis.delete(keys);
+        }
         var coordinator = new RedisCodeSequenceCoordinator(redis, new CodeProperties());
         first = new PeachCodeGenerator(jdbc, new CodeProperties(), transactionManager, coordinator);
         second = new PeachCodeGenerator(jdbc, new CodeProperties(), transactionManager, coordinator);
@@ -99,6 +106,9 @@ class MysqlCodeConcurrentIntegrationTest {
         redisConnection.destroy();
     }
 
+    /**
+     * 验证双实例并发不重复分配。
+     */
     @Test
     void twoInstancesMustAllocateEachNumberExactlyOnce() throws Exception {
         final int count = 32;
@@ -128,6 +138,9 @@ class MysqlCodeConcurrentIntegrationTest {
         }
     }
 
+    /**
+     * 验证更新失败时既不返回编号也不绕回 Redis。
+     */
     @Test
     void injectedDatabaseUpdateFailureMustNotReturnASequenceOrFallbackToRedis() {
         assertThat(first.next("MENU")).isEqualTo("M00001");
@@ -144,6 +157,9 @@ class MysqlCodeConcurrentIntegrationTest {
         assertThat(second.next("MENU")).isEqualTo("M00003");
     }
 
+    /**
+     * 验证 Redis 丢失与纯数据库实例共享持久序列。
+     */
     @Test
     void redisLossAndMysqlOnlyInstanceKeepOneDurableSequence() {
         assertThat(first.next("MENU")).isEqualTo("M00001");
@@ -154,6 +170,9 @@ class MysqlCodeConcurrentIntegrationTest {
         assertThat(first.next("MENU")).isEqualTo("M00004");
     }
 
+    /**
+     * 验证调整规则或回退水位不能改写已发编号。
+     */
     @Test
     void changedMysqlRulesAndResetWatermarkNeverRewriteOrReuseIssuedCodes() {
         assertThat(first.next("MENU")).isEqualTo("M00001");

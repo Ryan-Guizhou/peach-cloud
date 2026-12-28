@@ -35,13 +35,18 @@ import java.util.Set;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 15:16
- * @Description 邮件自动配置
  */
 @Configuration
 @EnableConfigurationProperties(EmailProperties.class)
 public class EmailAutoConfiguration {
 
 
+    /**
+     * 根据可用邮件实现装配投递路由。
+     *
+     * @param props 配置属性
+     * @return 提供者路由器
+     */
     @Bean
     @ConditionalOnMissingBean(ProviderRouter.class)
     public ProviderRouter providerRouter(EmailProperties props) {
@@ -74,6 +79,12 @@ public class EmailAutoConfiguration {
     }
 
 
+    /**
+     * 装配发送幂等记录存储。
+     *
+     * @param properties 组件配置
+     * @return 幂等记录存储
+     */
     @Bean
     @ConditionalOnMissingBean(IdempotencyStore.class)
     public IdempotencyStore idempotencyStore(EmailProperties properties) {
@@ -104,6 +115,11 @@ public class EmailAutoConfiguration {
         return new SimpleRetryPolicy(maxAttempts,baseDelayMillis);
     }
 
+    /**
+     * 配置 SMTP 连接提供者。
+     *
+     * @return 连接提供者
+     */
     @Bean
     @ConditionalOnMissingBean(SmtpConnectionProvider.class)
     public SmtpConnectionProvider smtpConnectionProvider() {
@@ -177,13 +193,19 @@ public class EmailAutoConfiguration {
             return;
         }
         if ("qq".equals(name)) {
-            if (!p.getUsername().endsWith("@qq.com")) throw new IllegalArgumentException("QQ邮箱用户名必须以@qq.com结尾");
+            if (!p.getUsername().endsWith("@qq.com")) {
+                throw new IllegalArgumentException("QQ邮箱用户名必须以@qq.com结尾");
+            }
         }
         if ("163".equals(name)) {
-            if (!p.getUsername().endsWith("@163.com") && !p.getUsername().endsWith("@126.com")) throw new IllegalArgumentException("网易邮箱用户名需@163.com或@126.com");
+            if (!p.getUsername().endsWith("@163.com") && !p.getUsername().endsWith("@126.com")) {
+                throw new IllegalArgumentException("网易邮箱用户名需@163.com或@126.com");
+            }
         }
         if ("gmail".equals(name)) {
-            if (!p.getUsername().endsWith("@gmail.com")) throw new IllegalArgumentException("Gmail用户名需@gmail.com");
+            if (!p.getUsername().endsWith("@gmail.com")) {
+                throw new IllegalArgumentException("Gmail用户名需@gmail.com");
+            }
         }
     }
 }

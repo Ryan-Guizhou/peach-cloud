@@ -11,13 +11,20 @@ import jakarta.mail.SendFailedException;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 public class FixedDelayRetryPolicy implements RetryPolicy {
 
     private final int maxAttempts;
     private final long delayMillis;
 
+    /**
+     * 设置示例重试的固定等待时间。
+     *
+     * @param maxAttempts 最大尝试次数
+     * @param delayMillis 等待毫秒数
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public FixedDelayRetryPolicy(int maxAttempts, long delayMillis) {
         if (maxAttempts < 1 || delayMillis < 0) {
             throw new IllegalArgumentException("Retry attempts must be positive and delay nonnegative");

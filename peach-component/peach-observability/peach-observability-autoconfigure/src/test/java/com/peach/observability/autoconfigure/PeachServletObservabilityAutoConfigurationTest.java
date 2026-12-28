@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class PeachServletObservabilityAutoConfigurationTest {
 
@@ -21,6 +21,9 @@ class PeachServletObservabilityAutoConfigurationTest {
                     PeachObservabilityAutoConfiguration.class,
                     PeachServletObservabilityAutoConfiguration.class));
 
+    /**
+     * 验证关闭请求标识时不注册过滤器。
+     */
     @Test
     void shouldNotRegisterServletFilterWhenRequestIdDisabled() {
         contextRunner.withPropertyValues("peach.observability.request-id.enabled=false")
@@ -31,6 +34,9 @@ class PeachServletObservabilityAutoConfigurationTest {
                 });
     }
 
+    /**
+     * 验证启用后注册请求标识过滤器。
+     */
     @Test
     void shouldRegisterServletFilterWhenEnabled() {
         contextRunner.run(context -> {

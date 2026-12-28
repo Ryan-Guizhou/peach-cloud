@@ -19,6 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class QuickstartBootstrapTest {
 
+    /**
+     * 确认示例只有一个 Spring Boot 应用入口。
+     */
     @Test
     void shouldExposeSingleSpringBootApplicationEntryPoint() {
         ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);

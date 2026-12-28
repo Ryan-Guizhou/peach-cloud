@@ -24,6 +24,9 @@ public interface RetryPolicy {
 
     /**
      * 错误是否可重试
+     *
+     * @param e 捕获的异常
+     * @return 是否允许重试
      */
     boolean isRetryable(Throwable e);
 }

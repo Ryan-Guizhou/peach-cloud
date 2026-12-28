@@ -14,18 +14,27 @@ import java.util.Map;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 18:31
- * @Description 基于 FreeMarker 的模板渲染实现
  */
 public class FreeMarkerTemplateRenderer implements TemplateRenderer {
 
     private final Configuration cfg;
 
+    /**
+     * 注入 FreeMarker 模板配置。
+     */
     public FreeMarkerTemplateRenderer() {
         this.cfg = new Configuration(Configuration.VERSION_2_3_31);
         this.cfg.setDefaultEncoding(EmailConstant.TEMPLATES_ENCODING);
         this.cfg.setClassLoaderForTemplateLoading(getClass().getClassLoader(), EmailConstant.TEMPLATES_PATH);
     }
 
+    /**
+     * 将业务数据渲染为邮件正文。
+     *
+     * @param templatePath 模板路径
+     * @param data 业务数据
+     * @return 渲染后的邮件正文
+     */
     public String render(String templatePath, Map<String, Object> data) {
         try {
             Template t = cfg.getTemplate(templatePath);

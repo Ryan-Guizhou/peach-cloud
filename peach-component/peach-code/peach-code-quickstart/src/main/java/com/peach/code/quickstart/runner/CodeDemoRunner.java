@@ -32,6 +32,9 @@ public class CodeDemoRunner implements ApplicationRunner {
         log.info("code demo finished");
     }
 
+    /**
+     * 演示相同业务连续取号。
+     */
     private void runSequentialDemo() {
         log.info("=== sequential CodeGenerator.next demo ===");
         String first = sequentialCodeExample.nextMenu();
@@ -39,6 +42,9 @@ public class CodeDemoRunner implements ApplicationRunner {
         log.info("sequential first={}, second={}", first, second);
     }
 
+    /**
+     * 演示不同业务序列相互隔离。
+     */
     private void runIsolationDemo() {
         log.info("=== type isolation demo ===");
         String menu = isolatedCodeExample.next("MENU");

@@ -14,10 +14,13 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/10
+ * @CreateTime 2026/12/10 00:00
  */
 class FixedDelayRetryPolicyTest {
 
+    /**
+     * 验证重试策略识别投递前的可重试失败。
+     */
     @Test
     void shouldAcceptTheServicesClassifiedBeforeSendFailure() {
         FixedDelayRetryPolicy policy = new FixedDelayRetryPolicy(3, 200L);
@@ -27,6 +30,9 @@ class FixedDelayRetryPolicyTest {
         assertThat(policy.computeDelayMillis(3)).isEqualTo(200L);
     }
 
+    /**
+     * 验证认证、地址和未分类异常不重试。
+     */
     @Test
     void shouldRejectAuthenticationAddressAndUnclassifiedFailures() {
         FixedDelayRetryPolicy policy = new FixedDelayRetryPolicy(3, 0L);

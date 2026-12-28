@@ -15,7 +15,7 @@ import java.util.UUID;
 /**
  * 通过 {@link EmailMessage} 携带带字节内容的附件，并由 真实 SMTP 发送附件。
  *
- * <p>三参数 {@code Attachment} 不携带数据源，当前 MIME 构建会拒绝空数据源；本样例使用五参数构造。</p>
+ * 三参数 {@code Attachment} 不携带数据源，当前 MIME 构建会拒绝空数据源；本样例使用五参数构造。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -25,6 +25,7 @@ import java.util.UUID;
 @Service
 public class AttachmentEmailExample {
 
+    /** 示例邮件所附指南的二进制内容。 */
     private static final byte[] GUIDE_BYTES = "peach-email quickstart guide".getBytes(StandardCharsets.UTF_8);
 
     private final EmailSendService emailSendService;
@@ -32,6 +33,14 @@ public class AttachmentEmailExample {
     private final String from;
     private final String to;
 
+    /**
+     * 注入附件示例使用的投递服务。
+     *
+     * @param emailSendService 邮件发送服务
+     * @param from 来源地址
+     * @param to 目标地址
+     * @param provider 服务提供者
+     */
     public AttachmentEmailExample(EmailSendService emailSendService,
                                   @Value("${quickstart.email.demo.from}") String from,
                                   @Value("${quickstart.email.demo.to}") String to,

@@ -73,6 +73,11 @@ public class EmailMessage {
      */
     private final String idempotencyKey;
 
+    /**
+     * 从构造参数初始化待发送邮件。
+     *
+     * @param b 构造参数
+     */
     private EmailMessage(Builder b) {
         this.from = b.from;
         this.to = List.copyOf(b.to);

@@ -16,6 +16,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class SqlParameterLogSafetyTest {
 
+    /**
+     * 验证参数日志仅显示类型且不含凭证。
+     */
     @Test
     void shouldExposeTypesWithoutCredentials() {
         String summary = SqlParameters.typeSummary(List.of("very-secret-token", 100));
@@ -23,6 +26,9 @@ class SqlParameterLogSafetyTest {
         assertThat(summary).doesNotContain("very-secret-token", "100");
     }
 
+    /**
+     * 验证参数类型列表受显示上限控制。
+     */
     @Test
     void shouldLimitDisplayedParameterTypes() {
         List<Object> values = new ArrayList<>();

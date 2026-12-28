@@ -14,8 +14,8 @@ import org.springframework.context.annotation.Bean;
 
 /**
  * PeachRocketMQObservability自动配置。
- * <p>仅当 RocketMQ 传播 SPI 和 Micrometer Tracing 同时存在时生效，不会让 RocketMQ 模块
- * 直接依赖 OpenTelemetry 或其他具体 Tracing 实现。</p>
+ * 仅当 RocketMQ 传播 SPI 和 Micrometer Tracing 同时存在时生效，不会让 RocketMQ 模块
+ * 直接依赖 OpenTelemetry 或其他具体 Tracing 实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0

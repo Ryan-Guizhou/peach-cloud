@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/13
+ * @CreateTime 2026/11/13 00:00
  */
 public final class MicrometerMqMetrics implements MqMetrics {
 
@@ -52,6 +52,12 @@ public final class MicrometerMqMetrics implements MqMetrics {
                 ? value : "other";
     }
 
+    /**
+     * 将消息处理结果归入有限指标标签。
+     *
+     * @param value 待处理的值
+     * @return 低基数结果标签
+     */
     private static String safeOutcome(String value) {
         if (value == null) {
             return "other";

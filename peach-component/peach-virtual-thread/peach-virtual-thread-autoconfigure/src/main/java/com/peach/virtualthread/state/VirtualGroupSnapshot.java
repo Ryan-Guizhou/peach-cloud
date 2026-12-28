@@ -3,7 +3,7 @@ package com.peach.virtualthread.state;
 /**
  * 虚拟线程业务组运行快照。
  *
- * <p>所有字段均为观测数据，不参与 Admission 或 Execution 并发判定。</p>
+ * 所有字段均为观测数据，不参与 Admission 或 Execution 并发判定。
  *
  * @param group 业务组
  * @param executorState 执行器状态

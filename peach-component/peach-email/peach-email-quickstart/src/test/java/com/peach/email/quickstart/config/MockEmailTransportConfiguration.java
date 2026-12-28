@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class MockEmailTransportConfiguration {
 
+    /** 示例选择的邮件提供者名称。 */
     public static final String PROVIDER_NAME = "mock";
 
     private final ProviderRouter providerRouter;
@@ -37,6 +38,9 @@ public class MockEmailTransportConfiguration {
         this.providerRouter = providerRouter;
     }
 
+    /**
+     * 为示例注册模拟邮件提供者。
+     */
     @PostConstruct
     public void registerMockProvider() {
         EmailContext context = new EmailContext("localhost", 25, false,
@@ -112,6 +116,9 @@ public class MockEmailTransportConfiguration {
             return lastHadHtml;
         }
 
+        /**
+         * 重置模拟通道记录的发送结果。
+         */
         public void reset() {
             sendCount.set(0);
             subjects.clear();

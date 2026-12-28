@@ -12,8 +12,8 @@ import org.springframework.context.annotation.Bean;
 
 /**
  * PeachObservability自动配置。
- * <p>提供请求关联标识的生成和解析基础设施。指标、Trace 和 OTLP 导出由 starter 引入的
- * Spring Boot Actuator、Micrometer 和 OpenTelemetry 官方自动配置负责。</p>
+ * 提供请求关联标识的生成和解析基础设施。指标、Trace 和 OTLP 导出由 starter 引入的
+ * Spring Boot Actuator、Micrometer 和 OpenTelemetry 官方自动配置负责。
  *
  * @Author Mr Shu
  * @Version 1.0.0

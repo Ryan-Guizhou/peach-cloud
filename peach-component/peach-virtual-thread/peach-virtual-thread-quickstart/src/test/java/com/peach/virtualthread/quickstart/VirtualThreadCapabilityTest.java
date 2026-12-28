@@ -20,17 +20,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = "quickstart.virtual-thread.demo.enabled=false")
 class VirtualThreadCapabilityTest {
 
+    /** 测试校验传递结果的载荷。 */
     private static final String PAYLOAD = "it-virtual-thread";
 
-    @Autowired
-    private VirtualGroupSubmitExample submitExample;
+    private final VirtualGroupSubmitExample submitExample;
 
-    @Autowired
-    private VirtualCancelExample cancelExample;
+    private final VirtualCancelExample cancelExample;
 
-    @Autowired
-    private VirtualRejectExample rejectExample;
+    private final VirtualRejectExample rejectExample;
 
+    /** 分别验证执行组接收、取消及容量耗尽后的拒绝行为。 */
+    @Autowired
+    VirtualThreadCapabilityTest(VirtualGroupSubmitExample submitExample,
+            VirtualCancelExample cancelExample,
+            VirtualRejectExample rejectExample) {
+        this.submitExample = submitExample;
+        this.cancelExample = cancelExample;
+        this.rejectExample = rejectExample;
+    }
+
+    /**
+     * 验证数据库执行组支持有返回值任务。
+     */
     @Test
     void shouldSubmitCallableOnDatabaseGroup() {
         VirtualGroupSubmitExample.SubmitObservation observed = submitExample.submitCallable(PAYLOAD);
@@ -39,6 +50,9 @@ class VirtualThreadCapabilityTest {
         assertThat(observed.getThreadName()).startsWith("peach-vt-database-");
     }
 
+    /**
+     * 验证受管异步计算可以取消。
+     */
     @Test
     void shouldCancelManagedSupplyAsync() {
         VirtualCancelExample.CancelObservation observed = cancelExample.cancelManagedSupply();
@@ -46,6 +60,9 @@ class VirtualThreadCapabilityTest {
         assertThat(observed.isFutureCancelled()).isTrue();
     }
 
+    /**
+     * 验证突发容量耗尽后拒绝新请求。
+     */
     @Test
     void shouldRejectWhenBurstCapacityFull() {
         VirtualRejectExample.RejectObservation observed = rejectExample.rejectWhenCapacityFull();

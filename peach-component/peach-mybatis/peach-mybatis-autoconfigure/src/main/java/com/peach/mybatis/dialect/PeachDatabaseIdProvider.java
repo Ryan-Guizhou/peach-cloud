@@ -12,9 +12,9 @@ import java.util.Properties;
 
 /**
  * 按驱动返回的数据库产品名选择 MyBatis {@code databaseId}。
- * <p>匹配规则是产品名包含配置中的厂商名，较长的厂商名优先，因此 {@code DM DBMS} 可以命中 {@code DM}。
+ * 匹配规则是产品名包含配置中的厂商名，较长的厂商名优先，因此 {@code DM DBMS} 可以命中 {@code DM}。
  * 没有任何映射命中时抛出异常，避免 {@code databaseId} 为空后带 {@code databaseId} 的语句被静默跳过。
- * 映射来自 {@code peach.mybatis.database-ids}，会覆盖同名默认值。</p>
+ * 映射来自 {@code peach.mybatis.database-ids}，会覆盖同名默认值。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -46,6 +46,13 @@ public class PeachDatabaseIdProvider implements DatabaseIdProvider {
         return databaseId;
     }
 
+    /**
+     * 从连接元数据解析数据库产品名称。
+     *
+     * @param dataSource 业务数据源
+     * @return 数据库产品名
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static String productName(DataSource dataSource) {
         try (Connection connection = dataSource.getConnection()) {
             return connection.getMetaData().getDatabaseProductName();

@@ -22,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * CustomServiceLoader 单元测试。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/9 18:55
  */
 class CustomServiceLoaderTest {
 
@@ -30,6 +34,9 @@ class CustomServiceLoaderTest {
         CustomServiceLoader.clearCache();
     }
 
+    /**
+     * 验证加载标准 SPI 提供者。
+     */
     @Test
     void shouldLoadStandardSpiProviders() {
         List<UniqueGeneratorProvider> providers = CustomServiceLoader.load(UniqueGeneratorProvider.class);
@@ -40,6 +47,9 @@ class CustomServiceLoaderTest {
         assertTrue(providers.stream().anyMatch(p -> "snowflake".equalsIgnoreCase(p.type())));
     }
 
+    /**
+     * 验证复用已加载的实现。
+     */
     @Test
     void shouldCacheLoadedProviders() {
         List<EncryptProvider> first = CustomServiceLoader.load(EncryptProvider.class);
@@ -51,6 +61,9 @@ class CustomServiceLoaderTest {
         assertEquals(first.size(), reloaded.size());
     }
 
+    /**
+     * 验证首个提供者查找及加载行为。
+     */
     @Test
     void shouldSupportFindFirstAndLoadFirst() {
         Optional<UniqueGeneratorProvider> firstOpt = CustomServiceLoader.findFirst(UniqueGeneratorProvider.class);
@@ -73,12 +86,22 @@ class CustomServiceLoaderTest {
         assertFalse("mock".equals(first.type()));
 
         // 未知接口返回 defaultProvider
+        /**
+         * 验证未注册服务回退到默认实现的路径。
+         *
+         * @Author Mr Shu
+         * @Version 1.0.0
+         * @CreateTime 2026/9/9 18:55
+         */
         interface UnregisteredService {}
         UnregisteredService fallback = new UnregisteredService() {};
         UnregisteredService result = CustomServiceLoader.loadFirst(UnregisteredService.class, fallback);
         assertSame(fallback, result);
     }
 
+    /**
+     * 验证解析带注释的服务配置并去重。
+     */
     @Test
     void shouldLoadFromFileWithCommentsAndDeduplication() throws IOException {
         File tempFile = File.createTempFile("custom-spi-", ".txt");
@@ -104,6 +127,9 @@ class CustomServiceLoaderTest {
         assertEquals("nanoid", providers.get(1).type());
     }
 
+    /**
+     * 验证加载服务时拒绝无效参数。
+     */
     @Test
     void shouldValidateArguments() {
         assertThrows(NullPointerException.class, () -> CustomServiceLoader.load(null));

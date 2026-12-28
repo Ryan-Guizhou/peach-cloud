@@ -14,8 +14,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 有 Micrometer 时记录 SQL 耗时。
- * <p>{@code statement} 标签使用 Mapper 方法全名，便于按语句看耗时。
- * 方法数量很大时，标签基数会随之增加，届时可以收成 Mapper 类名。</p>
+ * {@code statement} 标签使用 Mapper 方法全名，便于按语句看耗时。
+ * 方法数量很大时，标签基数会随之增加，届时可以收成 Mapper 类名。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,6 +26,12 @@ import java.util.concurrent.TimeUnit;
 @ConditionalOnProperty(prefix = "peach.mybatis", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class PeachMybatisMetricsAutoConfiguration {
 
+    /**
+     * 装配 SQL 耗时指标记录器。
+     *
+     * @param meterRegistry 指标注册表
+     * @return 语句指标记录器
+     */
     @Bean
     @ConditionalOnBean(MeterRegistry.class)
     @ConditionalOnMissingBean(SqlMetricRecorder.class)

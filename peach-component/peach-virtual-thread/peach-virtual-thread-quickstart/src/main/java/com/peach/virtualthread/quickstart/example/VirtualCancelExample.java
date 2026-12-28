@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class VirtualCancelExample {
 
+    /** 取消示例等待任务响应的秒数。 */
     private static final long AWAIT_SECONDS = 3L;
 
     private final VirtualExecutorService databaseExecutor;
@@ -56,6 +57,13 @@ public class VirtualCancelExample {
         return new CancelObservation(requested, future.isCancelled());
     }
 
+    /**
+     * 等待取消场景达到预期状态。
+     *
+     * @param latch 同步信号
+     * @param step 执行步骤
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static void await(CountDownLatch latch, String step) {
         try {
             if (!latch.await(AWAIT_SECONDS, TimeUnit.SECONDS)) {
@@ -69,6 +77,10 @@ public class VirtualCancelExample {
 
     /**
      * 受管 {@link CompletableFuture#cancel(boolean)} 的观察结果。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/11 19:11
      */
     public static final class CancelObservation {
 

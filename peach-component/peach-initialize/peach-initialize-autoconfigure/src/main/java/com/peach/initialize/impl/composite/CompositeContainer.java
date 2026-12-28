@@ -23,6 +23,11 @@ public class CompositeContainer<T>{
     private final Map<String, AbstractComposite<T>> allCompositeInterfaceMap = HashMap.newHashMap(0);
 
 
+    /**
+     * 初始化组合容器内的处理器。
+     *
+     * @param context 调用上下文
+     */
     public void init(ConfigurableApplicationContext context){
         Map<String, AbstractComposite> compositeInterfaceMap = context.getBeansOfType(AbstractComposite.class);
         Map<String, List<AbstractComposite>> collect = compositeInterfaceMap.values().stream().collect(Collectors.groupingBy(AbstractComposite::type));

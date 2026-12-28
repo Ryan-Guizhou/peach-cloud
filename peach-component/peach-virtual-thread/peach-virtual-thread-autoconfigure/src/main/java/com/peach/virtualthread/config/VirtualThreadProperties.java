@@ -9,8 +9,8 @@ import java.util.Map;
 /**
  * Peach 虚拟线程 Starter 配置。
  *
- * <p>配置前缀为 {@code peach.virtual-thread}。业务分组在应用启动期固定，Starter 不负责
- * 运行期动态扩缩容或配置中心策略变更。</p>
+ * 配置前缀为 {@code peach.virtual-thread}。业务分组在应用启动期固定，Starter 不负责
+ * 运行期动态扩缩容或配置中心策略变更。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -39,20 +39,10 @@ public class VirtualThreadProperties {
      */
     private Map<String, Group> groups = new LinkedHashMap<>();
 
-    /**
-     * 是否启用 Starter 自动装配。
-     *
-     * @return true 表示启用
-     */
     public boolean isEnabled() {
         return enabled;
     }
 
-    /**
-     * 设置 Starter 自动装配开关。
-     *
-     * @param enabled 是否启用
-     */
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
     }

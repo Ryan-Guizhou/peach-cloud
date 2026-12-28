@@ -37,12 +37,12 @@ import java.util.function.Supplier;
 /**
  * 默认分组虚拟线程执行器。
  *
- * <p>每个已接受任务对应一个 JDK 21 虚拟线程。准入许可（Admission Permit）在创建线程前限制
+ * 每个已接受任务对应一个 JDK 21 虚拟线程。准入许可（Admission Permit）在创建线程前限制
  * 当前业务组的活动任务总量，执行许可（Execution Permit）限制真正进入业务逻辑的并发任务数。
- * 执行器不池化虚拟线程，也不实现传统 {@code ThreadPoolExecutor} 的核心线程、最大线程和阻塞队列模型。</p>
+ * 执行器不池化虚拟线程，也不实现传统 {@code ThreadPoolExecutor} 的核心线程、最大线程和阻塞队列模型。
  *
- * <p>线程安全边界：准入许可和执行许可统一由 {@link PermitLedger} exactly-once 释放；任务状态使用 CAS；
- * 活动任务注册表使用 ConcurrentHashMap；生命周期等待使用 Condition，不进行 busy-spin。</p>
+ * 线程安全边界：准入许可和执行许可统一由 {@link PermitLedger} exactly-once 释放；任务状态使用 CAS；
+ * 活动任务注册表使用 ConcurrentHashMap；生命周期等待使用 Condition，不进行 busy-spin。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -120,68 +120,33 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
                 group, maxConcurrency, maxPending, (long) maxConcurrency + maxPending, backpressure, acquireTimeout);
     }
 
-    /**
-     * 获取当前执行器所属业务组名称。
-     *
-     * @return 业务组名称
-     */
     @Override
     public String groupName() {
         return group;
     }
 
-    /**
-     * 提交有返回值任务。
-     *
-     * <p>显式覆盖该方法是为了让业务侧能够像使用传统 {@code ExecutorService} 一样直接提交任务。
-     * 实际 Future 创建仍由 {@link #newTaskFor(Callable)} 统一完成，因此不会绕过任务状态、取消联动、
-     * Permit 账本和业务组并发控制。</p>
-     *
-     * @param task 待执行任务
-     * @param <T> 返回值类型
-     * @return 受管 Future
-     */
+    // 提交有返回值任务。
+    // 显式覆盖该方法是为了让业务侧能够像使用传统 ExecutorService 一样直接提交任务。
+    // 实际 Future 创建仍由 #newTaskFor(Callable) 统一完成，因此不会绕过任务状态、取消联动、
+    // Permit 账本和业务组并发控制。
     @Override
     public <T> Future<T> submit(Callable<T> task) {
         return super.submit(task);
     }
 
-    /**
-     * 提交无返回值任务。
-     *
-     * @param task 待执行任务
-     * @return 受管 Future
-     */
     @Override
     public Future<?> submit(Runnable task) {
         return super.submit(task);
     }
 
-    /**
-     * 提交无返回值任务并指定 Future 成功完成时的结果。
-     *
-     * @param task 待执行任务
-     * @param result 任务成功完成后由 Future 返回的结果
-     * @param <T> 返回值类型
-     * @return 受管 Future
-     */
     @Override
     public <T> Future<T> submit(Runnable task, T result) {
         return super.submit(task, result);
     }
 
-    /**
-     * 使用当前业务组异步执行 Supplier，并返回与任务取消状态联动的 CompletableFuture。
-     *
-     * <p>业务异常不会在执行器内部吞掉或替换，而是以原始 cause 完成 Future；
-     * {@code cancel(true)} 会向实际虚拟线程发出中断请求，但 Permit 只在线程真正退出后归还。</p>
-     *
-     * @param supplier 待执行 Supplier
-     * @param <T> 返回值类型
-     * @return 受管 CompletableFuture
-     * @throws java.util.concurrent.RejectedExecutionException 执行器已关闭或业务组容量不足时抛出
-     * @throws NullPointerException supplier 为 null 时抛出
-     */
+    // 使用当前业务组异步执行 Supplier，并返回与任务取消状态联动的 CompletableFuture。
+    // 业务异常不会在执行器内部吞掉或替换，而是以原始 cause 完成 Future；
+    // cancel(true) 会向实际虚拟线程发出中断请求，但 Permit 只在线程真正退出后归还。
     @Override
     public <T> CompletableFuture<T> supplyAsync(Supplier<T> supplier) {
         ManagedCompletableTask<T> task = new ManagedCompletableTask<>(supplier);
@@ -189,14 +154,6 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         return task.future();
     }
 
-    /**
-     * 使用当前业务组异步执行无返回值任务。
-     *
-     * @param runnable 待执行任务
-     * @return 受管 CompletableFuture
-     * @throws java.util.concurrent.RejectedExecutionException 执行器已关闭或业务组容量不足时抛出
-     * @throws NullPointerException runnable 为 null 时抛出
-     */
     @Override
     public CompletableFuture<Void> runAsync(Runnable runnable) {
         Objects.requireNonNull(runnable, "runnable");
@@ -206,11 +163,6 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         });
     }
 
-    /**
-     * 获取当前业务组只读运行快照。
-     *
-     * @return 不参与并发控制的运行快照
-     */
     @Override
     public VirtualGroupSnapshot snapshot() {
         return new VirtualGroupSnapshot(group, state.get(), maxConcurrency, maxPending,
@@ -218,26 +170,14 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
                 failed.sum(), cancelled.sum(), rejected.sum());
     }
 
-    /**
-     * 获取当前业务组活动任务的安全快照。
-     *
-     * @return 不包含 Runnable、Callable、业务参数和返回结果的快照列表
-     */
     @Override
     public List<VirtualTaskSnapshot> activeTasks() {
         return registry.snapshots();
     }
 
-    /**
-     * 直接执行无返回值任务。
-     *
-     * <p>任务会先经过准入和执行容量控制。由于该入口没有 Future 承接业务异常，未捕获异常会先交给
-     * {@link VirtualTaskExceptionHandler} 处理，再继续进入虚拟线程的 uncaught exception 流程。</p>
-     *
-     * @param command 待执行任务
-     * @throws VirtualTaskRejectedException 执行器已关闭、容量已满或 BLOCK 等待失败时抛出
-     * @throws NullPointerException command 为 null 时抛出
-     */
+    // 直接执行无返回值任务。
+    // 任务会先经过准入和执行容量控制。由于该入口没有 Future 承接业务异常，未捕获异常会先交给
+    // VirtualTaskExceptionHandler 处理，再继续进入虚拟线程的 uncaught exception 流程。
     @Override
     public void execute(Runnable command) {
         Objects.requireNonNull(command, "command");
@@ -307,6 +247,13 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         return new ManagedFutureTask<>(runnable, value);
     }
 
+    /**
+     * 运行已通过准入的任务。
+     *
+     * @param command 执行命令
+     * @param control 任务控制对象
+     * @param pendingAtSubmission 提交时的待处理状态
+     */
     private void runAccepted(Runnable command, TaskControl control, boolean pendingAtSubmission) {
         boolean pendingCounted = pendingAtSubmission;
         boolean runningCounted = false;
@@ -402,6 +349,13 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         }
     }
 
+    /**
+     * 处理直接执行模式下的任务异常。
+     *
+     * @param command 执行命令
+     * @param control 任务控制对象
+     * @param throwable 原始失败
+     */
     private void handleDirectExecuteFailure(Runnable command, TaskControl control, Throwable throwable) {
         if (command instanceof TaskOutcome) {
             return;
@@ -417,6 +371,12 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         }
     }
 
+    /**
+     * 回收提交被拒绝时预留的资源。
+     *
+     * @param control 任务控制对象
+     * @param pendingCounted 是否计入排队数
+     */
     private void cleanupRejectedReservation(TaskControl control, boolean pendingCounted) {
         if (pendingCounted) {
             pending.decrementAndGet();
@@ -428,6 +388,13 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         tryTerminateIfIdle();
     }
 
+    /**
+     * 释放尚未启动任务所占资源。
+     *
+     * @param control 任务控制对象
+     * @param pendingCounted 是否计入排队数
+     * @param acceptedSubmission 是否接受本次提交
+     */
     private void cleanupBeforeStart(TaskControl control, boolean pendingCounted, boolean acceptedSubmission) {
         if (pendingCounted) {
             pending.decrementAndGet();
@@ -441,24 +408,27 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         tryTerminateIfIdle();
     }
 
+    /**
+     * 确认执行器仍接受新任务。
+     */
     private void ensureAccepting() {
         if (state.get() != VirtualExecutorState.RUNNING) {
             rejectShutdown();
         }
     }
 
+    /**
+     * 拒绝关闭后到达的任务。
+     */
     private void rejectShutdown() {
         rejected.increment();
         throw new VirtualTaskRejectedException(group, VirtualTaskRejectReason.EXECUTOR_SHUTDOWN,
                 "Virtual thread executor is not accepting new tasks. group=" + group);
     }
 
-    /**
-     * 发起优雅关闭。
-     *
-     * <p>调用后拒绝新任务，但已准入的 Running/Pending 任务继续执行，直到所有活动任务退出后
-     * 执行器进入 TERMINATED。</p>
-     */
+    // 发起优雅关闭。
+    // 调用后拒绝新任务，但已准入的 Running/Pending 任务继续执行，直到所有活动任务退出后
+    // 执行器进入 TERMINATED。
     @Override
     public void shutdown() {
         if (state.compareAndSet(VirtualExecutorState.RUNNING, VirtualExecutorState.SHUTDOWN)) {
@@ -468,14 +438,9 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         }
     }
 
-    /**
-     * 发起立即关闭并请求中断所有活动虚拟线程。
-     *
-     * <p>Pending 的受管 Future 会被同步到取消终态，避免调用方永久等待；Running 任务收到中断后
-     * 是否立即退出仍取决于业务代码和底层客户端是否响应 interrupt。Permit 不会因调用此方法提前释放。</p>
-     *
-     * @return 空列表；本实现不存在传统 BlockingQueue 中尚未绑定执行线程的 Runnable
-     */
+    // 发起立即关闭并请求中断所有活动虚拟线程。
+    // Pending 的受管 Future 会被同步到取消终态，避免调用方永久等待；Running 任务收到中断后
+    // 是否立即退出仍取决于业务代码和底层客户端是否响应 interrupt。Permit 不会因调用此方法提前释放。
     @Override
     public List<Runnable> shutdownNow() {
         boolean transitionedToStop = false;
@@ -501,34 +466,17 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         return List.of();
     }
 
-    /**
-     * 判断执行器是否已经开始关闭。
-     *
-     * @return 非 RUNNING 状态返回 true
-     */
+    // 判断执行器是否已经开始关闭。
     @Override
     public boolean isShutdown() {
         return state.get() != VirtualExecutorState.RUNNING;
     }
 
-    /**
-     * 判断执行器是否已经完全终止。
-     *
-     * @return TERMINATED 状态返回 true
-     */
     @Override
     public boolean isTerminated() {
         return state.get() == VirtualExecutorState.TERMINATED;
     }
 
-    /**
-     * 在指定时间内等待执行器进入 TERMINATED。
-     *
-     * @param timeout 最大等待时间
-     * @param unit 时间单位
-     * @return true 表示在超时前已经终止
-     * @throws InterruptedException 等待线程被中断时抛出
-     */
     @Override
     public boolean awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
         long nanos = unit.toNanos(timeout);
@@ -546,6 +494,9 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         }
     }
 
+    /**
+     * 在任务全部退出后尝试完成关闭。
+     */
     private void tryTerminateIfIdle() {
         VirtualExecutorState current = state.get();
         if ((current != VirtualExecutorState.SHUTDOWN && current != VirtualExecutorState.STOP)
@@ -597,6 +548,12 @@ public final class DefaultVirtualExecutorService extends AbstractExecutorService
         return rejected.sum();
     }
 
+    /**
+     * 保留原始失败向上抛出。
+     *
+     * @param throwable 原始失败
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static void throwUnchecked(Throwable throwable) {
         if (throwable instanceof RuntimeException runtimeException) {
             throw runtimeException;

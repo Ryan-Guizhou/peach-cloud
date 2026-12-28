@@ -100,6 +100,16 @@ public final class SqlParameters {
         return summary.append(']').toString();
     }
 
+    /**
+     * 按 MyBatis 参数映射顺序解析绑定值。
+     *
+     * @param configuration 运行配置
+     * @param boundSql 绑定后的语句
+     * @param typeHandlerRegistry 类型处理器注册表
+     * @param parameterObject 参数对象
+     * @param property 属性路径
+     * @return 绑定参数值
+     */
     private static Object read(Configuration configuration, BoundSql boundSql, TypeHandlerRegistry typeHandlerRegistry,
                                Object parameterObject, String property) {
         if (boundSql.hasAdditionalParameter(property)) {

@@ -13,7 +13,7 @@ import java.util.UUID;
 /**
  * 指定 Provider 发送欢迎邮件：同时携带纯文本降级正文与 HTML。
  *
- * <p>模板邮件见 TemplateEmailExample；发送入口不会自动渲染模板。</p>
+ * 模板邮件见 TemplateEmailExample；发送入口不会自动渲染模板。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -28,6 +28,14 @@ public class WelcomeEmailExample {
     private final String from;
     private final String to;
 
+    /**
+     * 为欢迎邮件示例配置发送入口。
+     *
+     * @param emailSendService 邮件发送服务
+     * @param from 来源地址
+     * @param to 目标地址
+     * @param provider 服务提供者
+     */
     public WelcomeEmailExample(EmailSendService emailSendService,
                                @Value("${quickstart.email.demo.from}") String from,
                                @Value("${quickstart.email.demo.to}") String to,

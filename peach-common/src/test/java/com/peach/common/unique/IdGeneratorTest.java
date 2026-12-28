@@ -14,9 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * ID 生成器与 SPI 扩展行为测试。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/9 18:55
  */
 class IdGeneratorTest {
 
+    /**
+     * 验证 UUID 格式不含连字符。
+     */
     @Test
     void shouldGenerateValidUuidWithoutHyphen() {
         String uuid = UniqueIdFacade.generateUuid();
@@ -30,6 +37,9 @@ class IdGeneratorTest {
         assertFalse(uuidViaNextId.contains("-"));
     }
 
+    /**
+     * 验证生成的短标识格式。
+     */
     @Test
     void shouldGenerateValidNanoId() {
         String nanoId = UniqueIdFacade.generateNanoId();
@@ -42,6 +52,9 @@ class IdGeneratorTest {
         assertTrue(nanoIdViaNextId.matches("^[0-9a-zA-Z_-]{21}$"));
     }
 
+    /**
+     * 验证雪花编号的取值。
+     */
     @Test
     void shouldGenerateValidSnowflakeId() {
         String snowflakeIdStr = UniqueIdFacade.generateSnowflakeId();
@@ -54,6 +67,9 @@ class IdGeneratorTest {
         assertTrue(longId2 >= longId1);
     }
 
+    /**
+     * 验证未找到指定实现时回退到默认生成器。
+     */
     @Test
     void shouldFallbackGracefullyToDefaultGenerator() {
         // 验证默认生成器可用（默认兜底为 UUID）
@@ -67,6 +83,9 @@ class IdGeneratorTest {
         assertEquals(defaultId.length(), defaultViaBlank.length());
     }
 
+    /**
+     * 验证可手动注册标识生成器。
+     */
     @Test
     void shouldSupportManualProviderRegistration() {
         UniqueGenerator customGenerator = new UniqueGenerator() {
@@ -96,6 +115,9 @@ class IdGeneratorTest {
         assertEquals("custom-id-12345", UniqueIdFacade.nextId("mock_custom"));
     }
 
+    /**
+     * 验证构造雪花生成器时检查参数边界。
+     */
     @Test
     void shouldValidateSnowflakeConstructorBounds() {
         // 有效边界
@@ -114,6 +136,9 @@ class IdGeneratorTest {
         assertThrows(IllegalArgumentException.class, () -> new SnowflakeUniqueGenerator(0, 32));
     }
 
+    /**
+     * 验证并发生成的标识互不重复。
+     */
     @Test
     void shouldGenerateUniqueIdsUnderConcurrency() {
         int count = 1000;
