@@ -11,6 +11,7 @@ import lombok.Data;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 分片上传地址请求参数。
@@ -29,14 +30,14 @@ public class FileMultipartPartUrlDTO implements Serializable {
     @Serial
     private static final long serialVersionUID = 347916062736225496L;
 
-    @NotBlank(message = "validation.field.required")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
     @Schema(description = "上传会话ID", requiredMode = Schema.RequiredMode.REQUIRED)
-    @Size(max = 64, message = "validation.field.length")
+    @Size(max = 64, message = ValidationMessageKey.FIELD_LENGTH)
     private String sessionId;
 
-    @Min(value = 1L, message = "validation.file.part")
+    @Min(value = 1L, message = ValidationMessageKey.FILE_PART)
     @Schema(description = "分片序号", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotNull(message = "validation.file.part")
-    @Max(value = 10000, message = "validation.file.part")
+    @NotNull(message = ValidationMessageKey.FILE_PART)
+    @Max(value = 10000, message = ValidationMessageKey.FILE_PART)
     private Integer partNumber;
 }

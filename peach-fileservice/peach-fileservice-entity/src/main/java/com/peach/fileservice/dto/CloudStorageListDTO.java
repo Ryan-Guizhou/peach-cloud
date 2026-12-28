@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 云存储浏览器列表请求参数。
@@ -33,11 +34,11 @@ public class CloudStorageListDTO implements Serializable {
     private Boolean recursive;
 
     @Schema(description = "本页最多返回的对象数")
-    @Min(value = 1, message = "validation.list.limit")
-    @Max(value = 1000, message = "validation.list.limit")
+    @Min(value = 1, message = ValidationMessageKey.LIST_LIMIT)
+    @Max(value = 1000, message = ValidationMessageKey.LIST_LIMIT)
     private Integer maxKeys;
 
     @Schema(description = "首次请求省略，继续查询时传入上页返回的 nextContinuationToken")
-    @Size(max = 4096, message = "validation.field.length")
+    @Size(max = 4096, message = ValidationMessageKey.FIELD_LENGTH)
     private String continuationToken;
 }

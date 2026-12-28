@@ -24,7 +24,9 @@ public class FileDomainProperties {
      */
     private String defaultProvider;
 
-    /** 仅用于管理端对象浏览，按机构隔离，与业务文件和头像存储分开。 */
+    /**
+     * 仅用于管理端对象浏览，按机构隔离，与业务文件和头像存储分开。
+     */
     private String browserRoot = "./data/peach-browser";
 
     /**

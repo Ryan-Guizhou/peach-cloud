@@ -2,6 +2,7 @@ package com.peach.fileservice.qo;
 
 import java.io.Serial;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PageQuery;
 import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -31,7 +32,7 @@ public class FileQueryQO extends PageQuery implements Serializable {
     private String bizType;
 
     @Schema(description = "文件名或展示名称关键词")
-    @Size(max = 256, message = "validation.keyword.length")
+    @Size(max = 256, message = ValidationMessageKey.KEYWORD_LENGTH)
     private String keyword;
 
     @Schema(description = "机构ID")

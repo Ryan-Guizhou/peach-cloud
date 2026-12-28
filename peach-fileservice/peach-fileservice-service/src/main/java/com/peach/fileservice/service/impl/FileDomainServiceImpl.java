@@ -5,6 +5,7 @@ import com.github.pagehelper.page.PageMethod;
 import lombok.RequiredArgsConstructor;
 
 import com.github.pagehelper.PageInfo;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.PageResult;
 import com.peach.common.util.DateUtil;
@@ -107,7 +108,9 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class FileDomainServiceImpl implements IFileDomainService {
 
-    /** 文件时间字段的格式化规则。 */
+    /**
+     * 文件时间字段的格式化规则。
+     */
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(DateUtil.TIME_PATTERN);
 
     private final FileObjectDao fileObjectDao;
@@ -201,7 +204,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
         validateCheckData(data);
         UploadPolicy.check(file);
         if (data.getFileSize() != null && file.getSize() != data.getFileSize()) {
-            throw new IllegalArgumentException("validation.file.mismatch");
+            throw new IllegalArgumentException(ValidationMessageKey.FILE_MISMATCH);
         }
         byte[] bytes = readFileBytes(file);
         verifyDigest(data, bytes);
@@ -321,7 +324,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
         ensureActiveSession(sessionVO);
         if (data.getParts().stream().map(FileMultipartCompletePartDTO::getPartNumber).distinct().count() != data.getParts().size()) {
-            throw new IllegalArgumentException("validation.file.part");
+            throw new IllegalArgumentException(ValidationMessageKey.FILE_PART);
         }
         CompleteMultipartUploadResult completeResult = completeMultipart(sessionVO, data.getParts());
         verifyUploadedObjectDigest(sessionVO);
@@ -657,7 +660,9 @@ public class FileDomainServiceImpl implements IFileDomainService {
         }
     }
 
-    /** 本地存储没有浏览器可用的签名地址，仅向头像所有者返回缩略图。 */
+    /**
+     * 本地存储没有浏览器可用的签名地址，仅向头像所有者返回缩略图。
+     */
     private FileDownloadUrlVO localAvatar(FileRecordVO record) {
         if (!"PROFILE_AVATAR".equals(record.getBizTag())
                 || !requireOrgId().equals(record.getOrgId())
@@ -719,7 +724,7 @@ public class FileDomainServiceImpl implements IFileDomainService {
         FileUploadSessionVO sessionVO = fileUploadSessionDao.selectById(sessionId);
         if (sessionVO == null || !requireOrgId().equals(sessionVO.getOrgId())
                 || AuditContext.currentUserId().filter(id -> id.equals(sessionVO.getCreatorId())).isEmpty()) {
-            throw new IllegalArgumentException("validation.file.session");
+            throw new IllegalArgumentException(ValidationMessageKey.FILE_SESSION);
         }
         return sessionVO;
     }
@@ -746,12 +751,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
         if (FileDomainConstant.SessionStatus.COMPLETED.equals(sessionVO.getSessionStatus())
                 || FileDomainConstant.LogicDelete.YES.equals(sessionVO.getIsDelete())
                 || (sessionVO.getExpireTime() != null && sessionVO.getExpireTime().compareTo(format(LocalDateTime.now())) <= 0)) {
-            throw new IllegalArgumentException("validation.file.session");
+            throw new IllegalArgumentException(ValidationMessageKey.FILE_SESSION);
         }
         if (FileDomainConstant.SessionStatus.ABORTED.equals(sessionVO.getSessionStatus())
                 || FileDomainConstant.SessionStatus.EXPIRED.equals(sessionVO.getSessionStatus())
                 || FileDomainConstant.SessionStatus.FAILED.equals(sessionVO.getSessionStatus())) {
-            throw new IllegalArgumentException("validation.file.session");
+            throw new IllegalArgumentException(ValidationMessageKey.FILE_SESSION);
         }
     }
 
@@ -841,12 +846,12 @@ public class FileDomainServiceImpl implements IFileDomainService {
     private void verifyDigest(FileUploadCheckDTO data, byte[] bytes) {
         String sha256 = digest(FileDomainConstant.DIGEST_SHA256_ALGORITHM, bytes);
         if (!data.getSha256().equalsIgnoreCase(sha256)) {
-            throw new IllegalArgumentException("validation.file.mismatch");
+            throw new IllegalArgumentException(ValidationMessageKey.FILE_MISMATCH);
         }
         if (StringUtil.isNotBlank(data.getMd5())) {
             String md5 = digest(FileDomainConstant.DIGEST_MD5_ALGORITHM, bytes);
             if (!data.getMd5().equalsIgnoreCase(md5)) {
-                throw new IllegalArgumentException("validation.file.mismatch");
+                throw new IllegalArgumentException(ValidationMessageKey.FILE_MISMATCH);
             }
         }
     }

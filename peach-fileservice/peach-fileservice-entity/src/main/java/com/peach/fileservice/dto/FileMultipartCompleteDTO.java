@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import java.io.Serializable;
 import java.util.List;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 分片上传完成参数。
@@ -29,14 +30,14 @@ public class FileMultipartCompleteDTO implements Serializable {
     @Serial
     private static final long serialVersionUID = -675827882409597485L;
 
-    @NotBlank(message = "validation.field.required")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
     @Schema(description = "上传会话ID", requiredMode = Schema.RequiredMode.REQUIRED)
-    @Size(max = 64, message = "validation.field.length")
+    @Size(max = 64, message = ValidationMessageKey.FIELD_LENGTH)
     private String sessionId;
 
     @Valid
-    @NotEmpty(message = "validation.field.required")
+    @NotEmpty(message = ValidationMessageKey.FIELD_REQUIRED)
     @Schema(description = "分片完成列表", requiredMode = Schema.RequiredMode.REQUIRED)
-    @Size(max = 10000, message = "validation.file.part")
-    private List<@NotNull(message = "validation.file.part") FileMultipartCompletePartDTO> parts;
+    @Size(max = 10000, message = ValidationMessageKey.FILE_PART)
+    private List<@NotNull(message = ValidationMessageKey.FILE_PART) FileMultipartCompletePartDTO> parts;
 }

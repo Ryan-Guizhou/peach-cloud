@@ -7,6 +7,7 @@ import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 云存储是否路径参数。
@@ -23,6 +24,6 @@ public class CloudStorageCreateDirectoryDTO implements Serializable {
     private static final long serialVersionUID = 7928577434272310995L;
 
     @Schema(description = "路径", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "路径不能为空")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
     private String path;
 }

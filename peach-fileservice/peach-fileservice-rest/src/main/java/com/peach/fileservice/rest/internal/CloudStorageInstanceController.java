@@ -3,6 +3,7 @@ package com.peach.fileservice.rest.internal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
 import com.peach.common.PeachGroup;
@@ -62,31 +63,49 @@ public class CloudStorageInstanceController {
         return Response.success(cloudStorageService.update(data));
     }
 
+    /**
+     * 删除指定云存储实例，引用中的实例由业务层拒绝。
+     *
+     * @param instanceId 云存储实例 ID
+     * @return 删除结果
+     */
     @DeleteMapping("/{instanceId}")
     @Operation(summary = "删除云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储实例,实例ID:['+#p0+']'")
-    public Response delete(@NotBlank(message = "实例ID不能为空") @PathVariable String instanceId) {
+    public Response delete(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String instanceId) {
         log.info("Deleting cloud storage instance, instanceId={}", instanceId);
         cloudStorageService.delete(instanceId);
         return Response.success();
     }
 
+    /**
+     * 启用指定云存储实例，凭证缺失时由业务层拒绝。
+     *
+     * @param instanceId 云存储实例 ID
+     * @return 启用结果
+     */
     @PostMapping("/{instanceId}/enable")
     @Operation(summary = "启用云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'启用云存储实例,实例ID:['+#p0+']'")
-    public Response enable(@NotBlank(message = "实例ID不能为空") @PathVariable String instanceId) {
+    public Response enable(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String instanceId) {
         log.info("Enabling cloud storage instance, instanceId={}", instanceId);
         cloudStorageService.enable(instanceId);
         return Response.success();
     }
 
+    /**
+     * 禁用指定云存储实例，已禁用的实例重复操作保持幂等。
+     *
+     * @param instanceId 云存储实例 ID
+     * @return 禁用结果
+     */
     @PostMapping("/{instanceId}/disable")
     @Operation(summary = "禁用云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'禁用云存储实例,实例ID:['+#p0+']'")
-    public Response disable(@NotBlank(message = "实例ID不能为空") @PathVariable String instanceId) {
+    public Response disable(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String instanceId) {
         log.info("Disabling cloud storage instance, instanceId={}", instanceId);
         cloudStorageService.disable(instanceId);
         return Response.success();
@@ -105,7 +124,7 @@ public class CloudStorageInstanceController {
     @Operation(summary = "根据实例ID查询云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询云存储实例,实例ID:['+#p0+']'")
-    public Response selectById(@NotBlank(message = "实例ID不能为空") @PathVariable String instanceId) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String instanceId) {
         log.info("Fetching cloud storage instance, instanceId={}", instanceId);
         return Response.success(cloudStorageService.selectById(instanceId));
     }

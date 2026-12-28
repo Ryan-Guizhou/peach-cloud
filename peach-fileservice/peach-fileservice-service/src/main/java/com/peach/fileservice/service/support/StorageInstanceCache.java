@@ -20,9 +20,13 @@ import java.util.function.Supplier;
 @Component
 public class StorageInstanceCache {
 
-    /** 存储实例目录缓存名。 */
+    /**
+     * 存储实例目录缓存名。
+     */
     public static final String CACHE = "peach-file-storage-instance";
-    /** 写事务内绕过共享缓存的条件表达式。 */
+    /**
+     * 写事务内绕过共享缓存的条件表达式。
+     */
     private static final String ENABLED = "#root.target.cacheAllowed()";
 
     /**

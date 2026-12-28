@@ -2,6 +2,7 @@ package com.peach.fileservice.rest.internal;
 
 import lombok.RequiredArgsConstructor;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.response.Response;
 import com.peach.fileservice.common.FileApiConstant;
 import com.peach.fileservice.dto.FileUploadCheckDTO;
@@ -84,7 +85,7 @@ public class FileController {
      */
     @GetMapping("/{fileId}")
     @Operation(summary = "查询文件详情")
-    public Response selectByFileId(@NotBlank(message = "fileId不能为空") @PathVariable String fileId) {
+    public Response selectByFileId(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String fileId) {
         return Response.success(fileDomainService.selectByFileId(fileId));
     }
 
@@ -98,7 +99,7 @@ public class FileController {
      */
     @GetMapping("/{fileId}/url")
     @Operation(summary = "获取文件下载地址")
-    public Response getDownloadUrl(@NotBlank(message = "fileId不能为空") @PathVariable String fileId) {
+    public Response getDownloadUrl(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String fileId) {
         return Response.success(fileDomainService.getDownloadUrl(fileId));
     }
 
@@ -126,7 +127,7 @@ public class FileController {
      */
     @DeleteMapping("/{fileId}")
     @Operation(summary = "逻辑删除文件")
-    public Response delete(@NotBlank(message = "fileId不能为空") @PathVariable String fileId) {
+    public Response delete(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String fileId) {
         fileDomainService.logicalDelete(fileId);
         return Response.success();
     }
@@ -141,7 +142,7 @@ public class FileController {
      */
     @PostMapping("/{fileId}/restore")
     @Operation(summary = "恢复逻辑删除文件")
-    public Response restore(@NotBlank(message = "fileId不能为空") @PathVariable String fileId) {
+    public Response restore(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String fileId) {
         fileDomainService.restore(fileId);
         return Response.success();
     }

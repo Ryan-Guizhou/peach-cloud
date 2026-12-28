@@ -1,5 +1,6 @@
 package com.peach.fileservice.rest.advice;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.exception.LockException;
 import com.peach.common.response.Response;
@@ -134,7 +135,7 @@ public class GlobalExceptionHandler {
     public Response handleRequestBody(Exception exception) {
         log.warn("Request body rejected, errorType={}", exception.getClass().getSimpleName());
         return Response.paramError(exception instanceof MaxUploadSizeExceededException
-                ? "validation.request.size" : "validation.request.format");
+                ? ValidationMessageKey.REQUEST_SIZE : ValidationMessageKey.REQUEST_FORMAT);
     }
 
     /**
@@ -197,7 +198,7 @@ public class GlobalExceptionHandler {
     private String resolveBindingMessage(BindingResult bindingResult) {
         FieldError fieldError = bindingResult.getFieldError();
         if (fieldError != null && fieldError.isBindingFailure()) {
-            return "validation.request.format";
+            return ValidationMessageKey.REQUEST_FORMAT;
         }
         if (fieldError != null && StringUtil.isNotBlank(fieldError.getDefaultMessage())) {
             return fieldError.getDefaultMessage();

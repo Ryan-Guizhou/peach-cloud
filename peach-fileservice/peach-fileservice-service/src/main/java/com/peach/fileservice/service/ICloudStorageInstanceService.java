@@ -7,7 +7,7 @@ import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import java.util.List;
 
 /**
- * ICloud存储实例服务类。
+ * 云存储实例的维护契约，承载凭证配置、启停与连通性校验。
  *
  * 负责管理系统中的云存储实例信息，包括：
  * 云存储实例新增、修改、删除、启停用、连接测试以及实例查询等功能。

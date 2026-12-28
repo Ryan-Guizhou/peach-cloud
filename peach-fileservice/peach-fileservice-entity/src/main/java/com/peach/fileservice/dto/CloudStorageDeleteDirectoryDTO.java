@@ -7,6 +7,7 @@ import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
+import com.peach.common.constant.ValidationMessageKey;
 
 /**
  * 云存储删除路径参数。
@@ -23,6 +24,6 @@ public class CloudStorageDeleteDirectoryDTO implements Serializable {
     private static final long serialVersionUID = -6417645377646910631L;
 
     @Schema(description = "路径", requiredMode = Schema.RequiredMode.REQUIRED)
-    @NotBlank(message = "路径不能为空")
+    @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
     private String path;
 }

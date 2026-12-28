@@ -21,9 +21,13 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
  */
 final class AvatarPreview {
 
-    /** 允许生成头像预览的源文件字节上限。 */
+    /**
+     * 允许生成头像预览的源文件字节上限。
+     */
     private static final int MAX_BYTES = 5 * 1024 * 1024;
-    /** 头像预览图边长（像素）。 */
+    /**
+     * 头像预览图边长（像素）。
+     */
     private static final int EDGE = 192;
 
     private AvatarPreview() {

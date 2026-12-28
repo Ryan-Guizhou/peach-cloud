@@ -1,6 +1,7 @@
 package com.peach.fileservice.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.enums.StorageType;
 
 import com.peach.common.unique.UniqueIdFacade;
@@ -35,10 +36,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceService {
 
-    /** 可用于文件操作的实例状态。 */
+    /**
+     * 可用于文件操作的实例状态。
+     */
     private static final Integer ENABLED = 1;
 
-    /** 已停用的实例状态。 */
+    /**
+     * 已停用的实例状态。
+     */
     private static final Integer DISABLED = 0;
 
     private final CloudStorageInstanceDao cloudStorageInstanceDao;
@@ -203,7 +208,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setEnabled(data.getEnabled() == null ? ENABLED : data.getEnabled());
         instanceDO.setRemark(data.getRemark());
         if (instanceDO.getSecretKey() != null && instanceDO.getSecretKey().length() > 512) {
-            throw new IllegalArgumentException("validation.field.length");
+            throw new IllegalArgumentException(ValidationMessageKey.FIELD_LENGTH);
         }
         return instanceDO;
     }

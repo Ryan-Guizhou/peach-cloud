@@ -2,6 +2,7 @@ package com.peach.fileservice.rest.internal;
 
 import lombok.RequiredArgsConstructor;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.response.Response;
 import com.peach.fileservice.common.FileApiConstant;
 import com.peach.fileservice.dto.FileMultipartCompleteDTO;
@@ -82,7 +83,7 @@ public class FileMultipartController {
      */
     @PostMapping("/abort/{sessionId}")
     @Operation(summary = "中止分片上传")
-    public Response abortMultipart(@NotBlank(message = "sessionId不能为空") @PathVariable String sessionId) {
+    public Response abortMultipart(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String sessionId) {
         fileDomainService.abortMultipartUpload(sessionId);
         return Response.success();
     }

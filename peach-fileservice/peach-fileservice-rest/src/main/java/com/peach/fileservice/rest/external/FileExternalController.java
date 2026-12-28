@@ -1,5 +1,6 @@
 package com.peach.fileservice.rest.external;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.response.Response;
 import com.peach.fileservice.common.FileApiConstant;
 import com.peach.fileservice.dto.FileExternalUploadDTO;
@@ -54,19 +55,19 @@ public class FileExternalController {
 
     @GetMapping(FileApiConstant.EXTERNAL_FILE_ID)
     @Operation(summary = "查询外部文件详情")
-    public Response detail(@NotBlank(message = "validation.field.required") @PathVariable("fileId") String fileId) {
+    public Response detail(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable("fileId") String fileId) {
         return Response.success(fileDomainService.selectExternalByFileId(fileId));
     }
 
     @GetMapping(FileApiConstant.EXTERNAL_FILE_URL)
     @Operation(summary = "获取外部文件下载地址")
-    public Response url(@NotBlank(message = "validation.field.required") @PathVariable("fileId") String fileId) {
+    public Response url(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable("fileId") String fileId) {
         return Response.success(fileDomainService.getDownloadUrl(fileId));
     }
 
     @DeleteMapping(FileApiConstant.EXTERNAL_FILE_ID)
     @Operation(summary = "删除外部文件")
-    public Response delete(@NotBlank(message = "validation.field.required") @PathVariable("fileId") String fileId) {
+    public Response delete(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable("fileId") String fileId) {
         fileDomainService.logicalDelete(fileId);
         return Response.success();
     }

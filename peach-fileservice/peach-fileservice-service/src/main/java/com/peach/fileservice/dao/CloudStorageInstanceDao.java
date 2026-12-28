@@ -40,6 +40,7 @@ public interface CloudStorageInstanceDao extends PeachDao<CloudStorageInstanceDO
 
     /**
      * 查询机构内的实例，避免跨机构数据进入缓存。
+     *
      * @param orgId 当前机构
      * @param instanceId 实例主键
      * @return 所属实例，不存在时为空
@@ -48,6 +49,7 @@ public interface CloudStorageInstanceDao extends PeachDao<CloudStorageInstanceDO
 
     /**
      * 按机构及主键更新，返回命中行数。
+     *
      * @param instance 带可信机构的变更内容
      * @return 命中行数
      */
@@ -55,6 +57,7 @@ public interface CloudStorageInstanceDao extends PeachDao<CloudStorageInstanceDO
 
     /**
      * 锁定将要删除的机构实例，防止校验后被并发修改。
+     *
      * @param orgId 当前机构
      * @param instanceId 存储实例主键
      * @return 已锁定的主键，实例不存在时为空
@@ -63,6 +66,7 @@ public interface CloudStorageInstanceDao extends PeachDao<CloudStorageInstanceDO
 
     /**
      * 查询机构目录版本，尚未写入时返回零。
+     *
      * @param orgId 当前机构
      * @return 目录版本
      */
@@ -70,6 +74,7 @@ public interface CloudStorageInstanceDao extends PeachDao<CloudStorageInstanceDO
 
     /**
      * 与实例写入同事务推进机构目录版本。
+     *
      * @param orgId 当前机构
      */
     void advanceCatalog(String orgId);

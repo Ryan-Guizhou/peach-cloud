@@ -233,6 +233,7 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
 
     /**
      * 把实例视图还原为持久化对象，仅复制存储配置字段供底层模板使用。
+     *
      * @param instanceVO 实例视图
      * @return 实例持久化对象
      */

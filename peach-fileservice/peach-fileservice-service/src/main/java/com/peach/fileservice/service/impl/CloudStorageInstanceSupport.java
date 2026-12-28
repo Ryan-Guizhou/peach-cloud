@@ -3,6 +3,7 @@ package com.peach.fileservice.service.impl;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONException;
 import com.alibaba.fastjson.TypeReference;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.audit.AuditContext;
 import com.peach.common.util.StringUtil;
 import com.peach.common.util.encrypt.EncryptConst;
@@ -49,7 +50,9 @@ public class CloudStorageInstanceSupport {
 
     private final FileDomainProperties fileProperties;
 
-    /** 根目录由部署配置和可信机构决定，只允许设置机构目录下的相对路径。 */
+    /**
+     * 根目录由部署配置和可信机构决定，只允许设置机构目录下的相对路径。
+     */
     String browserPath(String root) {
         String orgId = AuditContext.requireOrgId();
         if (StringUtil.isBlank(root) || !orgId.matches("[a-zA-Z0-9_-]+")) {
@@ -80,7 +83,9 @@ public class CloudStorageInstanceSupport {
         }
     }
 
-    /** 解析存储扩展配置的字符串映射类型。 */
+    /**
+     * 解析存储扩展配置的字符串映射类型。
+     */
     private static final TypeReference<Map<String, String>> EXTRA_MAP_TYPE = new ExtraMapTypeReference();
 
     /**
@@ -250,9 +255,9 @@ public class CloudStorageInstanceSupport {
                 return extra;
             }
         } catch (JSONException exception) {
-            throw new IllegalArgumentException("validation.request.format");
+            throw new IllegalArgumentException(ValidationMessageKey.REQUEST_FORMAT);
         }
-        throw new IllegalArgumentException("validation.request.format");
+        throw new IllegalArgumentException(ValidationMessageKey.REQUEST_FORMAT);
     }
 
     /**
