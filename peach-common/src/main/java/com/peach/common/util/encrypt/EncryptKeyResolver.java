@@ -68,6 +68,7 @@ public final class EncryptKeyResolver {
 
     /**
      * 解密密钥材料
+     *
      * @param keyMaterial
      * @return
      */
@@ -80,6 +81,7 @@ public final class EncryptKeyResolver {
 
     /**
      * 校验密钥的长度
+     *
      * @param profile
      * @param keyBytes
      */

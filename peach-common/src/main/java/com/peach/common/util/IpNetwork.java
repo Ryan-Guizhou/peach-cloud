@@ -6,6 +6,7 @@ import java.util.Arrays;
 
 /**
  * 只解析 IP 字面量的双栈网段，不执行域名查询。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:28
@@ -17,6 +18,7 @@ public final class IpNetwork {
 
     /**
      * 复制地址并清除主机位，避免外部字节数组修改网络边界。
+     *
      * @param address 规范化地址字节
      * @param prefix 网络前缀长度
      */
@@ -30,6 +32,7 @@ public final class IpNetwork {
 
     /**
      * 解析单地址或CIDR；IPv4映射地址统一为IPv4，非法字面量抛出参数异常。
+     *
      * @param literal 不含域名或作用域标识的地址配置
      * @return 规范化不可变网络
      */
@@ -61,6 +64,7 @@ public final class IpNetwork {
 
     /**
      * 判断客户端地址是否属于当前网段；作用域标识不参与地址位比较。
+     *
      * @param literal 客户端地址字面量
      * @return 是否匹配网络
      */
@@ -77,6 +81,7 @@ public final class IpNetwork {
 
     /**
      * 返回规范化的网络地址和前缀，不执行反向解析。
+     *
      * @return CIDR文本
      */
     public String toCidr() {
@@ -89,6 +94,7 @@ public final class IpNetwork {
 
     /**
      * 解析IP地址位，IPv4要求四段十进制，IPv6输入已由字面量字符集限定。
+     *
      * @param literal 不含前缀的IP字面量
      * @return 地址字节
      */

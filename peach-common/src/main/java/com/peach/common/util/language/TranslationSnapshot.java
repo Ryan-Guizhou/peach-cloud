@@ -1,5 +1,6 @@
 package com.peach.common.util.language;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.response.StatusEnum;
 import lombok.Data;
 import java.util.Locale;
@@ -8,13 +9,16 @@ import java.util.List;
 
 /**
  * 已发布平台语言资源协议，前端接口必须裁剪后端资源。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:43
  */
 @Data
 public class TranslationSnapshot {
-    /** 已发布语言资源快照的Redis键。 */
+    /**
+     * 已发布语言资源快照的Redis键。
+     */
     public static final String REDIS_KEY = "peach:setting:translations:snapshot";
     private long revision;
     private String defaultLocale = "zh_CN";
@@ -24,6 +28,7 @@ public class TranslationSnapshot {
 
     /**
      * 在已发布的语言中匹配请求头，未命中时选用平台默认语言。
+     *
      * @param requested 请求的语言
      * @return 已启用的语言代码
      */
@@ -40,6 +45,7 @@ public class TranslationSnapshot {
 
     /**
      * 先匹配业务或校验消息，仅标准响应使用状态码文案，保留未经收录的具体提示。
+     *
      * @param locale 已匹配的请求语言
      * @param code 业务响应码
      * @param message 原始安全提示或消息键
@@ -72,6 +78,7 @@ public class TranslationSnapshot {
     }
     /**
      * 兼容各服务现有的缺参和类型错误格式，只插入字段名，不传入请求值。
+     *
      * @param message 原始校验消息
      * @param texts 请求语言资源
      * @param defaults 默认语言资源
@@ -83,8 +90,8 @@ public class TranslationSnapshot {
             return null;
         }
         String key = switch (message.substring(separator + 1)) {
-            case "must not be blank", "参数不能为空" -> "validation.parameter.required";
-            case "has an invalid type", "参数类型错误" -> "validation.parameter.type";
+            case "must not be blank", "参数不能为空" -> ValidationMessageKey.PARAMETER_REQUIRED;
+            case "has an invalid type", "参数类型错误" -> ValidationMessageKey.PARAMETER_TYPE;
             default -> null;
         };
         if (key == null) {

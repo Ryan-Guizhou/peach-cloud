@@ -23,13 +23,19 @@ public final class SaTokenConstant {
      */
     public static final String TOKEN_NOT_INCLUDE_USER = "{0}-{1}";
 
-    /** 当前 Token Session 中保存的机构 ID。 */
+    /**
+     * 当前 Token Session 中保存的机构 ID。
+     */
     public static final String TOKEN_SESSION_ORG_ID = "peach:context:orgId";
 
-    /** 当前 Token Session 的上下文版本。 */
+    /**
+     * 当前 Token Session 的上下文版本。
+     */
     public static final String TOKEN_SESSION_CONTEXT_VERSION = "peach:context:version";
 
-    /** 用户 API 资源授权 Redis Set key 前缀。 */
+    /**
+     * 用户 API 资源授权 Redis Set key 前缀。
+     */
     public static final String USER_API_RESOURCE_CACHE_PREFIX = "peach:security:user:api-resources:";
 
     public static String userApiResourceCacheKey(String userId, String orgId) {

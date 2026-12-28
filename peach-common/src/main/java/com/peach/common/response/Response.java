@@ -7,7 +7,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.peach.common.util.StringUtil;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-
 import java.io.Serializable;
 
 /**

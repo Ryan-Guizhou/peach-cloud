@@ -62,6 +62,7 @@ public interface PeachDao<T,E> {
 
     /**
      * 根据ID批量删除
+     *
      * @param ids
      */
     void delByIds(List<String> ids);
