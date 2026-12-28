@@ -59,6 +59,7 @@ class RedisToolCapabilityTest {
 
     /**
      * 构造器注入 Redis 连接、示例 Bean 与 DAO。
+     *
      * @param connectionFactory Redis 连接工厂
      * @param sessionStringExample 会话字符串示例
      * @param redisDao Redis DAO
@@ -89,7 +90,9 @@ class RedisToolCapabilityTest {
         RedisToolScenarioAssertions.verify(redisDao, connectionFactory);
     }
 
-    /** 验证键值操作的 Redis 容器。 */
+    /**
+     * 验证键值操作的 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))

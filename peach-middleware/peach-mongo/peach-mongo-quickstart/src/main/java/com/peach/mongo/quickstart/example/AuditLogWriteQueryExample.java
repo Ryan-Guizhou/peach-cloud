@@ -23,7 +23,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AuditLogWriteQueryExample {
 
-    /** 测试数据写入的独立集合。 */
+    /**
+     * 测试数据写入的独立集合。
+     */
     public static final String COLLECTION = "peach_qs_audit_write";
 
     private final IMongoService<?> mongoService;

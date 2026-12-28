@@ -30,7 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(classes = com.peach.redis.quickstart.PeachRedisQuickstartApplication.class, properties = "quickstart.redis.demo.enabled=false")
 class RedisOnlyCapabilityTest {
-    /** 验证远程缓存的 Redis 容器。 */
+    /**
+     * 验证远程缓存的 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(

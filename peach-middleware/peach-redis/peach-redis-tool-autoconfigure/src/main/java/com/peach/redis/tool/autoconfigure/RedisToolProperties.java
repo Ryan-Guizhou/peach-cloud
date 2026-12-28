@@ -19,7 +19,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "peach.redis.tool")
 public class RedisToolProperties {
 
-    /** 扫描保护配置；非法值在默认 DAO 构造时拒绝。 */
+    /**
+     * 扫描保护配置；非法值在默认 DAO 构造时拒绝。
+     */
     private Scan scan = new Scan();
 
     /**
@@ -35,10 +37,14 @@ public class RedisToolProperties {
     @Getter
     @Setter
     public static class Scan {
-        /** 最多收集的唯一结果数，默认 10000，有效范围 1–100000。 */
+        /**
+         * 最多收集的唯一结果数，默认 10000，有效范围 1–100000。
+         */
         private int maxResults = 10_000;
 
-        /** 单次遍历时间预算，单位毫秒，默认 10000，有效范围 1–60000。 */
+        /**
+         * 单次遍历时间预算，单位毫秒，默认 10000，有效范围 1–60000。
+         */
         private long timeoutMillis = 10_000L;
     }
 }

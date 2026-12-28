@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * 配置边界与运行时 Key 的安全回归。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/13 15:00

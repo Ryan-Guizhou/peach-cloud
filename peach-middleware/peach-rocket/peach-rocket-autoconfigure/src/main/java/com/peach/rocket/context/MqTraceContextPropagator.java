@@ -13,7 +13,9 @@ import java.util.Map;
  */
 public interface MqTraceContextPropagator {
 
-    /** 无链路系统时使用的空实现。 */
+    /**
+     * 无链路系统时使用的空实现。
+     */
     MqTraceContextPropagator NOOP = new NoopMqTraceContextPropagator();
 
     /**
@@ -42,7 +44,9 @@ public interface MqTraceContextPropagator {
      */
     interface MqTraceScope extends AutoCloseable {
 
-        /** 空作用域。 */
+        /**
+         * 空作用域。
+         */
         MqTraceScope NOOP = new NoopMqTraceScope();
 
         /**

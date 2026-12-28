@@ -57,7 +57,9 @@ public class BloomFilterProperties {
      */
     private boolean enableLocalCache = true;
 
-    /** 本地句柄缓存的最大条目数；只限制 JVM 缓存，不限制 Redis 分段数量。 */
+    /**
+     * 本地句柄缓存的最大条目数；只限制 JVM 缓存，不限制 Redis 分段数量。
+     */
     private int localCacheMaximumSize = 4096;
 
     public String getKeyPrefix() {

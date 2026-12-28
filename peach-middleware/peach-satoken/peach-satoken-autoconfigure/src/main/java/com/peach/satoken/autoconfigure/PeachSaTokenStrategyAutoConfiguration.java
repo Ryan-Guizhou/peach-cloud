@@ -10,7 +10,7 @@ import jakarta.annotation.PostConstruct;
 import java.util.HexFormat;
 
 /**
- * PeachSa令牌Strategy自动配置。
+ * Sa-Token 策略组件的自动装配，按条件注册可替换的会话与权限策略实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0

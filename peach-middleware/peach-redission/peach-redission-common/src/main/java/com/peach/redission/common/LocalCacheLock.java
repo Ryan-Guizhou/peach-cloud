@@ -14,7 +14,9 @@ import java.util.stream.IntStream;
  */
 public class LocalCacheLock {
 
-    /** 本地锁分片数量。 */
+    /**
+     * 本地锁分片数量。
+     */
     private static final int LOCK_STRIPES = 256;
 
     private final ReentrantLock[] locks = IntStream.range(0, LOCK_STRIPES)

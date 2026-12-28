@@ -35,13 +35,19 @@ public interface MqIdempotentStore {
      */
     void markFailed(MqIdempotentContext context, MqIdempotentClaim claim);
 
-    /** @return 是否支持有效认领续租 */
+    /**
+     * @return 是否支持有效认领续租
+     */
     default boolean supportsLeaseRenewal() { return false; }
 
-    /** @return 是否跨进程持久化 */
+    /**
+     * @return 是否跨进程持久化
+     */
     default boolean isDurable() { return false; }
 
-    /** @return 是否支持所有者令牌栅栏 */
+    /**
+     * @return 是否支持所有者令牌栅栏
+     */
     default boolean supportsOwnerFencing() { return false; }
 
     /**

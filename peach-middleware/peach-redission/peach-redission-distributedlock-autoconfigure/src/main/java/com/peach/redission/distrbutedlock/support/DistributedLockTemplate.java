@@ -21,7 +21,9 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class DistributedLockTemplate {
 
-    /** 获取分布式锁默认等待秒数。 */
+    /**
+     * 获取分布式锁默认等待秒数。
+     */
     private static final long DEFAULT_WAIT_SECONDS = 10L;
 
     private final DistrbutedLockerFactory distrbutedLockerFactory;
@@ -123,6 +125,7 @@ public class DistributedLockTemplate {
 
     /**
      * 解析分布式锁名称
+     *
      * @param businessName
      * @param resourceKeys
      * @return

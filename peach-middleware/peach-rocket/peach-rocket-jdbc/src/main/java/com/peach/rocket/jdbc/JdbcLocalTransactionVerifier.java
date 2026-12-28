@@ -20,7 +20,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 final class JdbcLocalTransactionVerifier {
 
-    /** 标记当前事务处于活动状态。 */
+    /**
+     * 标记当前事务处于活动状态。
+     */
     private static final Method TRANSACTION_ACTIVE = transactionActiveAccessor();
 
     private JdbcLocalTransactionVerifier() {

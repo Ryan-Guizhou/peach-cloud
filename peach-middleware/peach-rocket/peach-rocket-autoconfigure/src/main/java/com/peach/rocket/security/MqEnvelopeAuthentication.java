@@ -10,6 +10,7 @@ import java.util.TreeMap;
 
 /**
  * 使用长度前缀和稳定字段顺序构造信封 AAD；不依赖 JSON 属性顺序及本机时区。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/13 15:00
@@ -17,7 +18,9 @@ import java.util.TreeMap;
 public final class MqEnvelopeAuthentication {
     private MqEnvelopeAuthentication() { }
 
-    /** 所有身份、路由和 Header 均绑定至密文；null 与空字符串编码不同。 */
+    /**
+     * 所有身份、路由和 Header 均绑定至密文；null 与空字符串编码不同。
+     */
     public static byte[] associatedData(MqMessageEnvelope<?> envelope, String algorithm, String keyId) {
         try {
             var bytes = new ByteArrayOutputStream();

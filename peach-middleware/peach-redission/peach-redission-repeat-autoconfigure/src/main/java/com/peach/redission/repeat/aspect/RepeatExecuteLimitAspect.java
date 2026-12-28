@@ -31,10 +31,14 @@ import java.util.concurrent.TimeUnit;
 @Aspect
 public class RepeatExecuteLimitAspect {
 
-    /** 区分防重复提交记录的前缀。 */
+    /**
+     * 区分防重复提交记录的前缀。
+     */
     public static final String PREFIX_NAME = "repeat_flag";
 
-    /** 标记本次执行成功的值。 */
+    /**
+     * 标记本次执行成功的值。
+     */
     public static final String SUCCESS_FLAG = "success";
 
     private final RedissionDataHandle redissionDataHandle;
@@ -80,7 +84,9 @@ public class RepeatExecuteLimitAspect {
         return around(joinPoint, annotation);
     }
 
-    /** 执行已解析的防重策略，保留原有入口供兼容测试使用。 */
+    /**
+     * 执行已解析的防重策略，保留原有入口供兼容测试使用。
+     */
     public Object around(ProceedingJoinPoint joinPoint, RepeatLimit repeatLimit) throws Throwable {
 
         long durationTime = repeatLimit.durationTime();

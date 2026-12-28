@@ -44,7 +44,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.multicache.demo.enabled=false")
 class MulticacheCapabilityTest {
 
-    /** 验证多级缓存的 Redis 容器。 */
+    /**
+     * 验证多级缓存的 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
@@ -75,6 +77,7 @@ class MulticacheCapabilityTest {
 
     /**
      * 构造器注入示例 Bean 与共享缓存管理器。
+     *
      * @param managerExample 编程式缓存示例
      * @param annotationExample 注解式缓存示例
      * @param productStore 内存商品存储

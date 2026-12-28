@@ -19,7 +19,9 @@ import java.time.Duration;
 @ConfigurationProperties(prefix = DelayQueueProperties.PREFIX)
 public class DelayQueueProperties {
 
-    /** 延迟队列配置属性前缀。 */
+    /**
+     * 延迟队列配置属性前缀。
+     */
     public static final String PREFIX = "peach.delay.queue";
 
     private boolean enabled = true;

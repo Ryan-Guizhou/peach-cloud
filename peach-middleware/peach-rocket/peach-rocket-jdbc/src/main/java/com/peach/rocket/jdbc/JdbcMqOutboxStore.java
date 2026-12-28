@@ -38,22 +38,32 @@ import org.springframework.jdbc.core.RowMapper;
  */
 public class JdbcMqOutboxStore implements MqOutboxStore {
 
-    /** 重试次数上限。 */
+    /**
+     * 重试次数上限。
+     */
     private static final int MAX_RETRY_COUNT = 20;
-    /** 单批处理消息数上限。 */
+    /**
+     * 单批处理消息数上限。
+     */
     private static final int MAX_BATCH_SIZE = 500;
     private final PeachRocketProperties properties;
 
-    /** 随业务事务写入待发事件的语句。 */
+    /**
+     * 随业务事务写入待发事件的语句。
+     */
     private static final String INSERT_SQL =
             "INSERT INTO MQ_OUTBOX_EVENT(MESSAGE_ID,TOPIC,TAG,BUSINESS_KEY,PAYLOAD,SEND_MODE,"
                     + "SHARDING_KEY,DELAY_LEVEL,HEADERS,SEND_TIMEOUT_MS,STATUS,"
                     + "RETRY_COUNT,NEXT_RETRY_TIME,CREATED_AT,UPDATED_AT)"
                     + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,NOW(3),NOW(3),NOW(3))";
 
-    /** 序列化待发事件的对象映射器。 */
+    /**
+     * 序列化待发事件的对象映射器。
+     */
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    /** 标识消息类型的头名称。 */
+    /**
+     * 标识消息类型的头名称。
+     */
     private static final TypeReference<Map<String, String>> HEADER_TYPE = new TypeReference<>() { };
 
     private final JdbcTemplate jdbcTemplate;

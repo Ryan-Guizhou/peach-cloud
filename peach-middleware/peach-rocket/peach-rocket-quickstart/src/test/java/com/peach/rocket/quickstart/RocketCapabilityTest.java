@@ -40,7 +40,9 @@ class RocketCapabilityTest {
 
     private final MqPublisher mqPublisher;
 
-    /** 使用上下文中的发布器核对普通、顺序和幂等消息的交付。 */
+    /**
+     * 使用上下文中的发布器核对普通、顺序和幂等消息的交付。
+     */
     @Autowired
     RocketCapabilityTest(OrderPublishConsumeExample publishConsumeExample,
             OrderOrderlyPublishExample orderlyPublishExample,

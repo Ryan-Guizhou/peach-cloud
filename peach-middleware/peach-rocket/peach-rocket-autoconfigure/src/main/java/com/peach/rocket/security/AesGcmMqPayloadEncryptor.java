@@ -17,10 +17,14 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public class AesGcmMqPayloadEncryptor implements MqPayloadEncryptor {
 
-    /** 消息加密初始向量长度。 */
+    /**
+     * 消息加密初始向量长度。
+     */
     private static final int IV_LENGTH = 12;
 
-    /** 消息认证标签位数。 */
+    /**
+     * 消息认证标签位数。
+     */
     private static final int TAG_LENGTH_BIT = 128;
 
     private final MqKeyProvider keyProvider;

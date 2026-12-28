@@ -17,6 +17,7 @@ import java.util.Set;
  * @param placeholder 保留集合名和驱动字段、用户数据改为 {@code ?} 的命令
  * @param parameters 与 {@code ?} 顺序一致的参数说明
  * @param executable 参数已内联的可执行命令
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/9 16:54
@@ -27,10 +28,14 @@ public record MongoCommandText(String placeholder, String parameters, String exe
      * 这些字段的值是业务数据，需要换成 {@code ?}。
      * limit、lsid、$db 等驱动控制字段保持原样，避免把会话信息记进 Parameters。
      */
-    /** 参数日志只展示至多 16 个类型，永不保留参数原值。 */
+    /**
+     * 参数日志只展示至多 16 个类型，永不保留参数原值。
+     */
     private static final int MAX_PARAMETER_TYPES = 16;
 
-    /** 命令日志中需要保护的用户值字段。 */
+    /**
+     * 命令日志中需要保护的用户值字段。
+     */
     private static final Set<String> USER_VALUE_KEYS = Set.of(
             "filter", "query", "q", "u", "projection", "sort", "hint",
             "pipeline", "let", "arrayFilters", "document");
@@ -41,7 +46,9 @@ public record MongoCommandText(String placeholder, String parameters, String exe
      */
     private static final Set<String> USER_DOCUMENT_KEYS = Set.of("update", "fields");
 
-    /** 命令中包含用户文档数组的字段。 */
+    /**
+     * 命令中包含用户文档数组的字段。
+     */
     private static final Set<String> USER_DOCUMENT_ARRAY_KEYS = Set.of("documents");
 
     /**
@@ -222,7 +229,9 @@ public record MongoCommandText(String placeholder, String parameters, String exe
         return String.valueOf(value);
     }
 
-    /** 只保留 BSON 类型，不能通过 Parameters 行泄露字符串、标识符或凭据。 */
+    /**
+     * 只保留 BSON 类型，不能通过 Parameters 行泄露字符串、标识符或凭据。
+     */
     private static String describeType(BsonValue value) {
         if (value.isString()) {
             return "String";
@@ -260,9 +269,13 @@ public record MongoCommandText(String placeholder, String parameters, String exe
      * @CreateTime 2026/11/9 17:13
      */
     private enum Scope {
-        /** 集合名、limit、lsid 等保持字面量。 */
+        /**
+         * 集合名、limit、lsid 等保持字面量。
+         */
         STRUCTURAL,
-        /** filter、q、u、插入文档中的值改为 ?。 */
+        /**
+         * filter、q、u、插入文档中的值改为 ?。
+         */
         USER
     }
 }

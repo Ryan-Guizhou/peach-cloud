@@ -21,12 +21,16 @@ public class RedisStreamLinstener implements StreamListener<String, ObjectRecord
     private final StringRedisTemplate stringRedisTemplate;
     private final String consumerGroup;
 
-    /** 保留广播模式和历史调用方使用的构造入口。 */
+    /**
+     * 保留广播模式和历史调用方使用的构造入口。
+     */
     public RedisStreamLinstener(MessageConsumer messageConsumer) {
         this(messageConsumer, null, null);
     }
 
-    /** 消费组模式由容器提供连接模板和组名，用于显式确认消息。 */
+    /**
+     * 消费组模式由容器提供连接模板和组名，用于显式确认消息。
+     */
     public RedisStreamLinstener(MessageConsumer messageConsumer, StringRedisTemplate stringRedisTemplate,
                                String consumerGroup) {
         this.messageConsumer = Objects.requireNonNull(messageConsumer, "messageConsumer");

@@ -133,7 +133,9 @@ public final class MqLeaseRenewer implements AutoCloseable {
      */
     public interface Lease extends AutoCloseable {
 
-        /** 未启用租约续期时的空实现。 */
+        /**
+         * 未启用租约续期时的空实现。
+         */
         Lease NOOP = new Lease() {
             @Override
             public void checkValid() {

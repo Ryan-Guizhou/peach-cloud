@@ -141,7 +141,9 @@ public class MqConsumerInvoker {
                 : traceContextPropagator;
     }
 
-    /** 校验真实 Broker 路由后执行消息处理；不提供缺少 Broker 元数据的历史入口。 */
+    /**
+     * 校验真实 Broker 路由后执行消息处理；不提供缺少 Broker 元数据的历史入口。
+     */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public void invoke(MqMessageHandler handler, String handlerName, byte[] body,
                        MqConsumer consumer, String messageId, int reconsumeTimes,
@@ -314,7 +316,9 @@ public class MqConsumerInvoker {
         }
     }
 
-    /** 校验 SDK 给出的真实 Topic；重试消息的原始 Topic 由 SDK 恢复后传入。 */
+    /**
+     * 校验 SDK 给出的真实 Topic；重试消息的原始 Topic 由 SDK 恢复后传入。
+     */
     public void validateBrokerRoute(MqConsumer consumer, String topic, String tag) {
         if (!RocketMqNaming.normalizeTopic(consumer.topic(), properties).equals(topic)
                 || !matchesTag(consumer.tag(), tag)) {

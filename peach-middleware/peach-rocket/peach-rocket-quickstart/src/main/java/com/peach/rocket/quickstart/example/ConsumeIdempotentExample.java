@@ -24,7 +24,9 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class ConsumeIdempotentExample {
 
-    /** 示例消费幂等键保留时间。 */
+    /**
+     * 示例消费幂等键保留时间。
+     */
     private static final Duration EXPIRE = Duration.ofHours(24);
 
     private final MqIdempotentStore idempotentStore;

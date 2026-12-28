@@ -17,7 +17,9 @@ import java.util.stream.Collectors;
  */
 public abstract class AbstractLockInfoHandle implements LockInfoHandle{
 
-    /** 区分分布式锁的键前缀。 */
+    /**
+     * 区分分布式锁的键前缀。
+     */
     private static final String LOCK_PREFIX_NAME = "LOCK_DISTRIBUTE_ID";
 
     @Override

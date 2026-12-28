@@ -36,7 +36,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Slf4j
 public class InProcessMqPublisher implements MqPublisher {
 
-    /** 进程内发布器返回的原始状态。 */
+    /**
+     * 进程内发布器返回的原始状态。
+     */
     static final String RAW_STATUS = "IN_PROCESS";
 
     private final ApplicationContext applicationContext;

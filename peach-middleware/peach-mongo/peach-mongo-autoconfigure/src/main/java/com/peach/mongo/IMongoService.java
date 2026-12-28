@@ -18,6 +18,7 @@ public interface IMongoService<T> {
 
     /**
      * 获取集合
+     *
      * @param collectionName 集合名称
      * @return 集合
      */
@@ -25,12 +26,14 @@ public interface IMongoService<T> {
 
     /**
      * 获取所有集合名称
+     *
      * @return 所有集合名称
      */
     Set<String> collectionNames();
 
     /**
      * 集合是否存在
+     *
      * @param collectionName 集合名称
      * @return 集合是否存在
      */
@@ -38,6 +41,7 @@ public interface IMongoService<T> {
 
     /**
      * 创建集合
+     *
      * @param collectionName 集合名称
      * @return 创建集合
      */
@@ -45,12 +49,14 @@ public interface IMongoService<T> {
 
     /**
      * 删除集合
+     *
      * @param collectionName 集合名称
      */
     void dropCollection(String collectionName);
 
     /**
      * 创建索引
+     *
      * @param collectionName 集合名称
      * @param document 索引文档
      */
@@ -59,6 +65,7 @@ public interface IMongoService<T> {
 
     /**
      * 查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 查询文档
      * @param sort 排序文档
@@ -72,6 +79,7 @@ public interface IMongoService<T> {
 
     /**
      * 查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @return 文档列表
@@ -80,6 +88,7 @@ public interface IMongoService<T> {
 
     /**
      * 筛选条件查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param sort 排序文档
@@ -89,6 +98,7 @@ public interface IMongoService<T> {
 
     /**
      * 筛选条件查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param sort 排序文档
@@ -99,6 +109,7 @@ public interface IMongoService<T> {
 
     /**
      * 查询集合所有文档列表
+     *
      * @param collectionName 集合名称
      * @return 文档列表
      */
@@ -106,6 +117,7 @@ public interface IMongoService<T> {
 
     /**
      * 查询集合文档数量
+     *
      * @param collectionName 集合名称
      * @return 文档数量
      */
@@ -113,6 +125,7 @@ public interface IMongoService<T> {
 
     /**
      * 查询集合文档数量
+     *
      * @param collectionName 集合名称
      * @param query 查询文档
      * @return 文档数量
@@ -121,6 +134,7 @@ public interface IMongoService<T> {
 
     /**
      * 分页查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param sort 排序文档
@@ -133,6 +147,7 @@ public interface IMongoService<T> {
 
     /**
      * 分页查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param sort 排序文档
@@ -144,6 +159,7 @@ public interface IMongoService<T> {
 
     /**
      * 分页查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param pageNum 页码
@@ -154,6 +170,7 @@ public interface IMongoService<T> {
 
     /**
      * 分页查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param pageNum 页码
      * @param pageSize 页大小
@@ -163,6 +180,7 @@ public interface IMongoService<T> {
 
     /**
      * 分页查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param sort 排序文档
@@ -176,6 +194,7 @@ public interface IMongoService<T> {
 
     /**
      * 分页查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param sort 排序文档
@@ -188,6 +207,7 @@ public interface IMongoService<T> {
 
     /**
      * 分页查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param pageNum 页码
@@ -199,6 +219,7 @@ public interface IMongoService<T> {
 
     /**
      * 分页查询集合文档列表
+     *
      * @param collectionName 集合名称
      * @param pageNum 页码
      * @param pageSize 页大小
@@ -209,6 +230,7 @@ public interface IMongoService<T> {
 
     /**
      * 插入文档
+     *
      * @param collectionName 集合名称
      * @param document 文档
      *
@@ -218,6 +240,7 @@ public interface IMongoService<T> {
 
     /**
      * 批量插入文档
+     *
      * @param collectionName 集合名称
      * @param documents 文档列表
      *
@@ -227,6 +250,7 @@ public interface IMongoService<T> {
 
     /**
      * 删除文档
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @return 删除数量
@@ -235,6 +259,7 @@ public interface IMongoService<T> {
 
     /**
      * 批量删除文档
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @return 删除数量
@@ -243,6 +268,7 @@ public interface IMongoService<T> {
 
     /**
      * 更新文档
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param update 更新文档
@@ -252,6 +278,7 @@ public interface IMongoService<T> {
 
     /**
      * 批量更新文档
+     *
      * @param collectionName 集合名称
      * @param query 筛选条件
      * @param update 批量更新文档

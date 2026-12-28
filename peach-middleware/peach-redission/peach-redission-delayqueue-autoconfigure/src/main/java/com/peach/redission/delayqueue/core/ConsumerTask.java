@@ -20,6 +20,7 @@ public interface ConsumerTask {
     /**
      * 获取消费者任务主题
      *返回此消费者处理的消息主题名称，用于区分不同类型的消息
+     *
      * @return 消息主题名称，不能为空
      */
     String topic();

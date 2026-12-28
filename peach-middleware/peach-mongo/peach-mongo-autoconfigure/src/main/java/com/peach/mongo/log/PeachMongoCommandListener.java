@@ -43,7 +43,9 @@ public class PeachMongoCommandListener implements CommandListener {
 
     private final Set<String> excludedCommands;
 
-    /** 通过插入顺序快速剔除最旧请求，所有访问均在短临界区内完成，避免 O(n) 队列删除。 */
+    /**
+     * 通过插入顺序快速剔除最旧请求，所有访问均在短临界区内完成，避免 O(n) 队列删除。
+     */
     private final Map<Long, BsonDocument> commands = new LinkedHashMap<>();
 
     private final AtomicBoolean inflightOverflowLogged = new AtomicBoolean();
@@ -189,7 +191,9 @@ public class PeachMongoCommandListener implements CommandListener {
         log.debug("{}{}", lineSeparator, elapsedText);
     }
 
-    /** 所有级别强制截断，不能通过非正值配置绕过保护。 */
+    /**
+     * 所有级别强制截断，不能通过非正值配置绕过保护。
+     */
     private String limit(String statement) {
         if (statement == null) {
             return null;

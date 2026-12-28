@@ -65,9 +65,13 @@ public class PeachSaTokenDao implements SaTokenDao {
      */
     public static final DateTimeFormatter DATE_TIME_FORMATTER = DateUtil.LOCAL_DATE_TIME_FORMATTER;
 
-    /** SCAN 单轮迭代提示量，不是返回数量限制。 */
+    /**
+     * SCAN 单轮迭代提示量，不是返回数量限制。
+     */
     private static final int SEARCH_SCAN_BATCH_SIZE = 500;
-    /** 管理端查询默认保留结果上限，避免大量会话键导致堆内存耗尽。 */
+    /**
+     * 管理端查询默认保留结果上限，避免大量会话键导致堆内存耗尽。
+     */
     private static final int DEFAULT_SEARCH_MAX_MATCHES = 50_000;
 
     private final RedisConnectionFactory redisConnectionFactory;

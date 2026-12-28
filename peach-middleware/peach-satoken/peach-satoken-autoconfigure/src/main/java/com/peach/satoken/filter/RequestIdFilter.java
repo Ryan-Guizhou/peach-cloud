@@ -31,7 +31,9 @@ import java.util.regex.Pattern;
 @Deprecated(forRemoval = false, since = "1.0.0")
 public class RequestIdFilter extends OncePerRequestFilter {
 
-    /** 允许作为请求标识的字符模式。 */
+    /**
+     * 允许作为请求标识的字符模式。
+     */
     private static final Pattern REQUEST_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
 
     private final RequestIdProperties properties;

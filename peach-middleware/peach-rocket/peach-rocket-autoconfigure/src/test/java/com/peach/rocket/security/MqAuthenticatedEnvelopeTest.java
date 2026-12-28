@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * 认证信封及明文降级防护回归。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/13 15:00

@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
 
 
 /**
- * MongoAuto自动配置。
+ * MongoDB 客户端与模板的自动装配，连接参数由外部配置提供。
  *
  * @Author Mr Shu
  * @Version 1.0.0

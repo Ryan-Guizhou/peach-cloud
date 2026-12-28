@@ -28,13 +28,17 @@ import java.util.concurrent.TimeUnit;
 @Component
 @RequiredArgsConstructor
 public class RedisToolOperationsExample {
-    /** 示例键的存活时长。 */
+    /**
+     * 示例键的存活时长。
+     */
     private static final Duration TTL = Duration.ofMinutes(30);
     private final RedisDao redisDao;
     private final RedisToolDemoContext context;
     private final RedisConnectionFactory connectionFactory;
 
-    /** 先登记全部数据键，使前置清理发生在任何业务写入之前。 */
+    /**
+     * 先登记全部数据键，使前置清理发生在任何业务写入之前。
+     */
     public void prepare() {
         for (RedisToolKey definition : List.of(RedisToolKey.VALUE, RedisToolKey.HASH,
                 RedisToolKey.LIST, RedisToolKey.SET, RedisToolKey.ZSET, RedisToolKey.DELETE)) {

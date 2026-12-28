@@ -24,9 +24,13 @@ public class InMemoryMqIdempotentStore implements MqIdempotentStore {
         return true;
     }
 
-    /** 进程内消费幂等记录默认容量。 */
+    /**
+     * 进程内消费幂等记录默认容量。
+     */
     private static final int DEFAULT_MAX_ENTRIES = 32768;
-    /** 清理过期幂等记录的间隔。 */
+    /**
+     * 清理过期幂等记录的间隔。
+     */
     private static final int CLEANUP_INTERVAL = 1024;
 
     private final Map<String, Record> records = new ConcurrentHashMap<>();

@@ -10,6 +10,7 @@ import org.springframework.data.redis.serializer.SerializationException;
 
 /**
  * 仅允许指定的可回源目录在缓存读写故障时降级，失效和其他缓存异常继续传播。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/27 18:01
@@ -29,7 +30,9 @@ public final class CatalogCacheErrorHandler extends SimpleCacheErrorHandler {
         handleCatalogFailure(cache, "write", exception);
     }
 
-    /** 仅对允许回源的目录统计缓存异常，其他异常继续交给调用方。 */
+    /**
+     * 仅对允许回源的目录统计缓存异常，其他异常继续交给调用方。
+     */
     private void handleCatalogFailure(Cache cache, String operation, RuntimeException exception) {
         if (!catalog.equals(cache.getName())
                 || !(exception instanceof DataAccessException || exception instanceof SerializationException)) {

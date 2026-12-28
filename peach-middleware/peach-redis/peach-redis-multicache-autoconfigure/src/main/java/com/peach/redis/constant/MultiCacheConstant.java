@@ -13,10 +13,14 @@ public final class MultiCacheConstant {
         throw new IllegalStateException("Utility class");
     }
 
-    /** 节点间通知缓存变更的主题。 */
+    /**
+     * 节点间通知缓存变更的主题。
+     */
     public static final String CACHE_MESSAGE_TOPIC = "cache-message-topic";
 
-    /** 拼接 Redis 缓存键的分隔符。 */
+    /**
+     * 拼接 Redis 缓存键的分隔符。
+     */
     public static final String REDIS_KEY_SEPARATOR = ":";
 
 }

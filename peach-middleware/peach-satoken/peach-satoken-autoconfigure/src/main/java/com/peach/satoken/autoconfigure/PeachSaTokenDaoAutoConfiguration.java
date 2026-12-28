@@ -50,6 +50,7 @@ public class PeachSaTokenDaoAutoConfiguration {
 
     /**
      * 服务间凭证到期后，由首个写入 Redis 的实例确定新值。显式轮换仍交给框架处理。
+     *
      * @param dao 当前应用的凭证存储
      * @return 与已有凭证键和过期策略兼容的服务间认证模板
      */

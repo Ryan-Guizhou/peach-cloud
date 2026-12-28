@@ -9,8 +9,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import jakarta.annotation.PostConstruct;
 
 /**
- * PeachSa令牌会话Strategy自动配置。
- * 用于替换默认会话创建策略，使 Sa-Token 会话对象使用当前项目定制实现。
+ * 会话策略的自动装配，用项目定制的会话实现替换 Sa-Token 默认创建策略。
+ *
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.PropertyAccessor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -33,7 +32,6 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
 
 /**
  * Spring Data Redis / Jedis 独立底座；不引用或创建 RedissonClient。
@@ -182,6 +180,7 @@ public class PeachRedisAutoConfiguration {
 
     /**
      * 构建单机模式 Redis 配置。
+     *
      * @param props redis相关配置
      * @param nodes 节点信息
      */
@@ -200,6 +199,7 @@ public class PeachRedisAutoConfiguration {
 
     /**
      * 构建哨兵模式 Redis 配置。
+     *
      * @param props redis相关配置
      * @param nodes 节点信息
      */
@@ -227,6 +227,7 @@ public class PeachRedisAutoConfiguration {
 
     /**
      * 构建集群模式 Redis 配置。
+     *
      * @param props redis相关配置
      * @param nodes 节点信息
      */
@@ -267,6 +268,7 @@ public class PeachRedisAutoConfiguration {
 
     /**
      * 校验 Jedis 连接池配置参数是否合法。
+     *
      * @param settings jedis 连接池配置
      */
     private static void validateParam(PeachRedisProperties.JedisPool settings){

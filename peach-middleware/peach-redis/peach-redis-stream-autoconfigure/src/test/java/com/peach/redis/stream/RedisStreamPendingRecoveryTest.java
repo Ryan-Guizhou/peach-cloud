@@ -32,9 +32,13 @@ import static org.mockito.Mockito.*;
 @SuppressWarnings("unchecked")
 class RedisStreamPendingRecoveryTest {
 
-    /** 待处理消息恢复测试的流名称。 */
+    /**
+     * 待处理消息恢复测试的流名称。
+     */
     private static final String STREAM = "orders";
-    /** 验证待处理列表的消费组。 */
+    /**
+     * 验证待处理列表的消费组。
+     */
     private static final String GROUP = "workers";
 
     /**

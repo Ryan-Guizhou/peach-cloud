@@ -25,8 +25,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * PeachSa令牌Web自动配置。
- * 负责注册业务服务侧 Same-Token 拦截器和当前用户上下文恢复过滤器。请求 ID 已统一由
+ * Sa-Token Web 侧的自动装配，注册 Same-Token 拦截器与当前用户上下文恢复过滤器。
  * {@code peach-observability-starter} 管理，Sa-Token 不再注册重复过滤器。该配置只在
  * Servlet Web 应用中生效，响应式网关不依赖该自动配置。
  *
@@ -41,7 +40,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @EnableConfigurationProperties({PeachSaTokenProperties.class, UserContextProperties.class})
 public class PeachSaTokenWebAutoConfiguration {
 
-    /** 注册当前发布版本的业务响应语言适配。 */
+    /**
+     * 注册当前发布版本的业务响应语言适配。
+     */
     @Bean
     @ConditionalOnMissingBean(PlatformResponseLocalizer.class)
     @ConditionalOnBean(StringRedisTemplate.class)

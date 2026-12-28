@@ -9,6 +9,7 @@ import com.peach.rocket.producer.MqProducerMessageGuard;
 
 /**
  * MQ 独立 JSON 解析器及信封预算；不修改应用共享 ObjectMapper。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/13 15:00

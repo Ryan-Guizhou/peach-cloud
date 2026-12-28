@@ -50,7 +50,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class SaTokenRedisServerIntegrationTest {
 
-    /** 真实 Redis 可复用，随机身份使各轮测试的资料和会话相互隔离。 */
+    /**
+     * 真实 Redis 可复用，随机身份使各轮测试的资料和会话相互隔离。
+     */
     private static final String USER = UUID.randomUUID().toString();
 
     private final StringRedisTemplate redis;
@@ -62,7 +64,9 @@ class SaTokenRedisServerIntegrationTest {
 
     private final ObjectMapper json;
 
-    /** 从 HTTP 登录结果追踪到 Redis 持久化记录，校验令牌的存取和失效。 */
+    /**
+     * 从 HTTP 登录结果追踪到 Redis 持久化记录，校验令牌的存取和失效。
+     */
     @Autowired
     SaTokenRedisServerIntegrationTest(SaTokenDao persistence,
             RedisConnectionFactory connectionFactory,
@@ -86,7 +90,9 @@ class SaTokenRedisServerIntegrationTest {
         redis.delete(SatokenConstant.USER_PROFILE_CACHE_PREFIX + USER);
     }
 
-    /** 模拟账号资料同步后，使用真实过滤链检查登录、访问、登出和凭证失效。 */
+    /**
+     * 模拟账号资料同步后，使用真实过滤链检查登录、访问、登出和凭证失效。
+     */
     @Test
     void shouldLoginPersistVerifyLogoutAndRejectUsingRedisDao() throws Exception {
         assertThat(persistence).isInstanceOf(PeachSaTokenDao.class);

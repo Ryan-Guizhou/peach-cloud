@@ -19,7 +19,9 @@ import java.util.Collection;
 @RequiredArgsConstructor
 public class SkuBatchExample {
 
-    /** 隔离示例数据的命名空间。 */
+    /**
+     * 隔离示例数据的命名空间。
+     */
     public static final String NAMESPACE = "qs-sku-batch";
 
     private final BloomFilterService bloomFilterService;

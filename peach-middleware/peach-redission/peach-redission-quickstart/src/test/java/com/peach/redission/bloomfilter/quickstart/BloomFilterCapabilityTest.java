@@ -37,7 +37,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class BloomFilterCapabilityTest {
 
-    /** 测试专用 Redis 容器。 */
+    /**
+     * 测试专用 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
@@ -65,7 +67,9 @@ class BloomFilterCapabilityTest {
 
     private final SkuStatusClearExample skuStatusClearExample;
 
-    /** 使用 Redisson 客户端核对单条、批量成员判断及清理后的过滤器状态。 */
+    /**
+     * 使用 Redisson 客户端核对单条、批量成员判断及清理后的过滤器状态。
+     */
     @Autowired
     BloomFilterCapabilityTest(RedissonClient redissonClient,
             SkuMembershipExample skuMembershipExample,

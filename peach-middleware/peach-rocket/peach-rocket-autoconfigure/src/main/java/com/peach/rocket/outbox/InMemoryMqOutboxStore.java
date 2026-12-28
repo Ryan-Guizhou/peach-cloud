@@ -27,17 +27,29 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class InMemoryMqOutboxStore implements MqOutboxStore {
 
-    /** 内存待发事件的默认容量。 */
+    /**
+     * 内存待发事件的默认容量。
+     */
     private static final int DEFAULT_MAX_ENTRIES = 1024;
-    /** 单条待发事件默认字节上限。 */
+    /**
+     * 单条待发事件默认字节上限。
+     */
     private static final int DEFAULT_MAX_PAYLOAD_BYTES = 65536;
-    /** 扫描待发事件的单批条数上限。 */
+    /**
+     * 扫描待发事件的单批条数上限。
+     */
     private static final int MAX_BATCH_SIZE = 500;
-    /** 投递尝试次数上限。 */
+    /**
+     * 投递尝试次数上限。
+     */
     private static final int MAX_ATTEMPTS = 20;
-    /** 已处理事件的默认保留时间。 */
+    /**
+     * 已处理事件的默认保留时间。
+     */
     private static final Duration DEFAULT_RETENTION = Duration.ofHours(24);
-    /** 认领待发事件的默认租约时长。 */
+    /**
+     * 认领待发事件的默认租约时长。
+     */
     private static final Duration DEFAULT_LEASE = Duration.ofMinutes(5);
 
     private final Map<String, Entry> events = new ConcurrentHashMap<>();

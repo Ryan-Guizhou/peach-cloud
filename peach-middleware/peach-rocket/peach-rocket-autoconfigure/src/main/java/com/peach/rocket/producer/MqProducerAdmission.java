@@ -59,7 +59,9 @@ public final class MqProducerAdmission {
         }
     }
 
-    /** 禁止新发送，并在有界时间内等待所有 Permit 归还。 */
+    /**
+     * 禁止新发送，并在有界时间内等待所有 Permit 归还。
+     */
     public boolean closeAndDrain(Duration timeout) {
         accepting = false;
         try {
@@ -74,7 +76,9 @@ public final class MqProducerAdmission {
         }
     }
 
-    /** 生命周期重启时重新开放，不创建新的 SDK 资源。 */
+    /**
+     * 生命周期重启时重新开放，不创建新的 SDK 资源。
+     */
     public void open() { accepting = true; }
 
     /**

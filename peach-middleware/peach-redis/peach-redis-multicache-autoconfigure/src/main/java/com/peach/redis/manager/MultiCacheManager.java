@@ -103,6 +103,7 @@ public class MultiCacheManager implements CacheManager {
 
     /**
      * 创建 caffeine 缓存
+     *
      * @return
      */
     private com.github.benmanes.caffeine.cache.Cache<Object, Object> caffeineCache() {
@@ -135,6 +136,7 @@ public class MultiCacheManager implements CacheManager {
 
     /**
      * 配置 Key 引用类型
+     *
      * @param builder
      * @param strength
      * @return
@@ -149,6 +151,7 @@ public class MultiCacheManager implements CacheManager {
 
     /**
      * 配置 Value 引用类型
+     *
      * @param builder
      * @param strength
      * @return
@@ -163,6 +166,7 @@ public class MultiCacheManager implements CacheManager {
 
     /**
      * 清除本地缓存
+     *
      * @param cacheName 缓存名称
      * @param key 缓存键
      * @param sender 发送者

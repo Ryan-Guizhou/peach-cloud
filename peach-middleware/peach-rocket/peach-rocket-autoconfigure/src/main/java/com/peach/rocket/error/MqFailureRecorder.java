@@ -16,7 +16,9 @@ import com.peach.rocket.core.MqMessageEnvelope;
 @FunctionalInterface
 public interface MqFailureRecorder {
 
-    /** 无需持久化失败记录时的空实现。 */
+    /**
+     * 无需持久化失败记录时的空实现。
+     */
     MqFailureRecorder NOOP = (exception, envelope, context) -> false;
 
     /**

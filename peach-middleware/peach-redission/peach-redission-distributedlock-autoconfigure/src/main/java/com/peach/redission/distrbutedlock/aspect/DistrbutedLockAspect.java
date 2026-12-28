@@ -47,7 +47,9 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
 
     private ApplicationContext applicationContext;
 
-    /** 解析反射参数时的基本类型与包装类型映射。 */
+    /**
+     * 解析反射参数时的基本类型与包装类型映射。
+     */
     private static final Map<Class<?>, Class<?>> PRIMITIVE_WRAPPER_MAP = new ConcurrentHashMap<>();
 
     static {
@@ -96,7 +98,9 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
         return around(joinPoint, annotation);
     }
 
-    /** 执行已解析的锁策略；保留原有调用入口供兼容测试使用。 */
+    /**
+     * 执行已解析的锁策略；保留原有调用入口供兼容测试使用。
+     */
     public Object around(ProceedingJoinPoint joinPoint, DistrbutedLock distrbutedLock) throws Throwable {
         LockInfoHandle lockHandle = lockInfoHandleFactory.getLockHandle(LockInfoType.DISTRIBUTE);
         String lockName = lockHandle.getLockName(joinPoint, distrbutedLock.name(), distrbutedLock.keys());
@@ -133,6 +137,7 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
      * 1. "methodName" (当前类方法)
      * 2. "beanName.methodName" (指定Bean的方法)
      * 3. "全限定类名.methodName" (静态方法)
+     *
      * @param customLockTimeoutStrategy
      * @param joinPoint
      * @return
@@ -221,6 +226,7 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
     /**
      * 查找匹配的方法
      * 首先尝试精确匹配,从目标类中查询目标方法,如果没有在匹配相似方法
+     *
      * @param clazz
      * @param methodName
      * @param parameterTypes
@@ -278,6 +284,7 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
 
     /**
      * 检查基本类型和包装类型的兼容性
+     *
      * @param paramType
      * @param argType
      * @return
@@ -299,6 +306,7 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
 
     /**
      * 调用静态方法
+     *
      * @param className
      * @param methodName
      * @param joinPoint

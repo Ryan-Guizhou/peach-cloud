@@ -45,7 +45,9 @@ public interface CodecProvider {
 
     final class DefaultJacksonCodecProvider implements CodecProvider {
 
-        /** 复用的默认 Jackson 编码器提供者。 */
+        /**
+         * 复用的默认 Jackson 编码器提供者。
+         */
         private static final DefaultJacksonCodecProvider INSTANCE = new DefaultJacksonCodecProvider();
         private final Codec singleton = new JsonJacksonCodec();
 

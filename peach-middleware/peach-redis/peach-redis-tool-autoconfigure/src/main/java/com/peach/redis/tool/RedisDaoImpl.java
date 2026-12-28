@@ -42,16 +42,24 @@ import java.util.function.Supplier;
 @Slf4j
 public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implements RedisDao {
 
-    /** 识别集群部署的模式标识。 */
+    /**
+     * 识别集群部署的模式标识。
+     */
     private static final String REDIS_CLUSTER_MODE = "cluster";
 
-    /** 扫描默认返回条数上限。 */
+    /**
+     * 扫描默认返回条数上限。
+     */
     private static final int DEFAULT_SCAN_MAX_RESULTS = 10_000;
 
-    /** 扫描默认总时限（毫秒）。 */
+    /**
+     * 扫描默认总时限（毫秒）。
+     */
     private static final long DEFAULT_SCAN_TIMEOUT_MILLIS = 10_000L;
 
-    /** 限制单次 SCAN 的数量提示。 */
+    /**
+     * 限制单次 SCAN 的数量提示。
+     */
     private static final int SCAN_BATCH_MAX_HINT = 1_000;
 
     private final String redisMode;

@@ -31,7 +31,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class MongoCapabilityTest {
 
-    /** 验证文档操作的 MongoDB 容器。 */
+    /**
+     * 验证文档操作的 MongoDB 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final MongoDBContainer MONGO = new MongoDBContainer(DockerImageName.parse("mongo:7.0"));
@@ -48,7 +50,9 @@ class MongoCapabilityTest {
 
     private final AuditLogPageDeleteExample pageDeleteExample;
 
-    /** 复用同一审计日志集合核对写入、更新和分页删除的可见性。 */
+    /**
+     * 复用同一审计日志集合核对写入、更新和分页删除的可见性。
+     */
     @Autowired
     MongoCapabilityTest(AuditLogWriteQueryExample writeQueryExample,
             AuditLogUpdateExample updateExample,

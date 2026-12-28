@@ -35,7 +35,9 @@ public class PeachRocketProperties implements InitializingBean {
      */
     private boolean enabled = true;
 
-    /** 生产严格模式：禁止内存可靠性降级、广播和未证明严格顺序的 Outbox。 */
+    /**
+     * 生产严格模式：禁止内存可靠性降级、广播和未证明严格顺序的 Outbox。
+     */
     private boolean production = false;
 
     private final Client client = new Client();
@@ -176,7 +178,9 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Producer {
-        /** 单实例并发编码/加密预算，避免发送准入之前出现无界序列化。 */
+        /**
+         * 单实例并发编码/加密预算，避免发送准入之前出现无界序列化。
+         */
         private int maxEncodingInflight = 64;
         /**
          * 普通发送超时时间。
@@ -219,29 +223,53 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Consumer {
-        /** 新消费组首次启动的位置，不影响已经存在的位点。 */
+        /**
+         * 新消费组首次启动的位置，不影响已经存在的位点。
+         */
         private String consumeFromWhere = "LAST_OFFSET";
-        /** 是否启用消费幂等；默认启用，内存实现仅适用于单 JVM。 */
+        /**
+         * 是否启用消费幂等；默认启用，内存实现仅适用于单 JVM。
+         */
         private boolean enableIdempotent = true;
-        /** 幂等记录有效期；默认 24 小时。 */
+        /**
+         * 幂等记录有效期；默认 24 小时。
+         */
         private Duration idempotentExpire = Duration.ofHours(24);
-        /** 是否扫描并启动带注解的动态 Consumer。 */
+        /**
+         * 是否扫描并启动带注解的动态 Consumer。
+         */
         private boolean dynamicRegister = true;
-        /** RocketMQ SDK 单 Consumer 的最小工作线程数。 */
+        /**
+         * RocketMQ SDK 单 Consumer 的最小工作线程数。
+         */
         private int consumeThreadMin = 1;
-        /** RocketMQ SDK 单 Consumer 的最大工作线程数。 */
+        /**
+         * RocketMQ SDK 单 Consumer 的最大工作线程数。
+         */
         private int consumeThreadMax = 20;
-        /** 本地消费幂等缓存条目上限。 */
+        /**
+         * 本地消费幂等缓存条目上限。
+         */
         private int inMemoryMaxEntries = 32768;
-        /** 生产配置可要求使用具备 Owner Token 的持久化幂等 Store。 */
+        /**
+         * 生产配置可要求使用具备 Owner Token 的持久化幂等 Store。
+         */
         private boolean requireDurableIdempotency = false;
-        /** 同一应用允许注册的最大动态 Consumer 数量。 */
+        /**
+         * 同一应用允许注册的最大动态 Consumer 数量。
+         */
         private int maxDynamicConsumers = 64;
-        /** 动态 Consumer 共享的本地业务 Handler 最大并发数。 */
+        /**
+         * 动态 Consumer 共享的本地业务 Handler 最大并发数。
+         */
         private int maxInflight = 128;
-        /** 等待业务执行额度的最长时间。 */
+        /**
+         * 等待业务执行额度的最长时间。
+         */
         private Duration inflightAcquireTimeout = Duration.ofMillis(200);
-        /** 停止 Consumer 前等待在途业务排空的最长时间。 */
+        /**
+         * 停止 Consumer 前等待在途业务排空的最长时间。
+         */
         private Duration shutdownDrainTimeout = Duration.ofSeconds(30);
     }
 
@@ -255,15 +283,25 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Naming {
-        /** 业务 Topic 前缀。 */
+        /**
+         * 业务 Topic 前缀。
+         */
         private String topicPrefix = "biz";
-        /** 可选 Consumer Group 前缀。 */
+        /**
+         * 可选 Consumer Group 前缀。
+         */
         private String groupPrefix = "cg";
-        /** 环境与前缀之间的分隔符。 */
+        /**
+         * 环境与前缀之间的分隔符。
+         */
         private String topicSeparator = "-";
-        /** 是否自动为 Topic 增加环境前缀。 */
+        /**
+         * 是否自动为 Topic 增加环境前缀。
+         */
         private boolean autoPrefixEnv = true;
-        /** 是否为 Consumer Group 增加环境前缀；新项目默认开启环境隔离。 */
+        /**
+         * 是否为 Consumer Group 增加环境前缀；新项目默认开启环境隔离。
+         */
         private boolean autoPrefixConsumerGroup = true;
     }
 
@@ -277,19 +315,33 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Security {
-        /** 是否启用当前子功能，默认关闭。 */
+        /**
+         * 是否启用当前子功能，默认关闭。
+         */
         private boolean enabled = false;
-        /** 是否对所有业务载荷启用加密。 */
+        /**
+         * 是否对所有业务载荷启用加密。
+         */
         private boolean encryptPayload = false;
-        /** 消息加密算法标识。 */
+        /**
+         * 消息加密算法标识。
+         */
         private String algorithm = "AES_GCM_AAD";
-        /** 新消息使用的活动密钥 ID。 */
+        /**
+         * 新消息使用的活动密钥 ID。
+         */
         private String keyId = "default";
-        /** 按 keyId 配置的密钥映射，支持历史消息密钥轮换。 */
+        /**
+         * 按 keyId 配置的密钥映射，支持历史消息密钥轮换。
+         */
         private Map<String, String> keys = new LinkedHashMap<>();
-        /** 是否按 Base64 解码配置的密钥。 */
+        /**
+         * 是否按 Base64 解码配置的密钥。
+         */
         private boolean base64Key = false;
-        /** 需要加密的 Topic 列表。 */
+        /**
+         * 需要加密的 Topic 列表。
+         */
         private List<String> encryptTopics = new ArrayList<String>();
         public void setKeys(Map<String, String> keys) {
             this.keys = keys == null ? new LinkedHashMap<>() : new LinkedHashMap<>(keys);
@@ -310,9 +362,13 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Transaction {
-        /** 是否启用当前子功能。 */
+        /**
+         * 是否启用当前子功能。
+         */
         private boolean enabled = true;
-        /** 事务 Producer Group，需与 Broker 配置匹配。 */
+        /**
+         * 事务 Producer Group，需与 Broker 配置匹配。
+         */
         private String producerGroup = "peach-rocket-transaction-producer";
     }
 
@@ -326,17 +382,29 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Topic {
-        /** 是否允许在应用启动时尝试创建 Topic；生产推荐关闭。 */
+        /**
+         * 是否允许在应用启动时尝试创建 Topic；生产推荐关闭。
+         */
         private boolean autoCreate = false;
-        /** Topic 默认读队列数量。 */
+        /**
+         * Topic 默认读队列数量。
+         */
         private int readQueueNums = 4;
-        /** Topic 默认写队列数量。 */
+        /**
+         * Topic 默认写队列数量。
+         */
         private int writeQueueNums = 4;
-        /** 是否自动发现消费者声明的 Topic。 */
+        /**
+         * 是否自动发现消费者声明的 Topic。
+         */
         private boolean includeConsumerTopics = true;
-        /** 是否自动发现事务处理器声明的 Topic。 */
+        /**
+         * 是否自动发现事务处理器声明的 Topic。
+         */
         private boolean includeTransactionTopics = true;
-        /** 额外显式声明的 Topic。 */
+        /**
+         * 额外显式声明的 Topic。
+         */
         private List<String> topics = new ArrayList<String>();
         public void setTopics(List<String> topics) {
             this.topics = topics == null ? new ArrayList<>() : topics;
@@ -353,13 +421,21 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Jdbc {
-        /** JDBC 消费处理租约；与成功记录保留期分开。 */
+        /**
+         * JDBC 消费处理租约；与成功记录保留期分开。
+         */
         private Duration processingLease = Duration.ofMinutes(5);
-        /** JDBC Outbox 认领租约；必须大于发送超时的两倍。 */
+        /**
+         * JDBC Outbox 认领租约；必须大于发送超时的两倍。
+         */
         private Duration outboxLease = Duration.ofMinutes(5);
-        /** 已发送 Outbox 终态最短保留期；业务重放窗口不得短于此值。 */
+        /**
+         * 已发送 Outbox 终态最短保留期；业务重放窗口不得短于此值。
+         */
         private Duration retention = Duration.ofDays(7);
-        /** 是否启用当前子功能，默认关闭。 */
+        /**
+         * 是否启用当前子功能，默认关闭。
+         */
         private boolean enabled = false;
     }
 
@@ -373,32 +449,55 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Outbox {
-        /** 发布时要求当前 JDBC 资源已加入业务事务；production 会强制要求。 */
+        /**
+         * 发布时要求当前 JDBC 资源已加入业务事务；production 会强制要求。
+         */
         private boolean requireTransaction = false;
-        /** 是否启用当前子功能，默认关闭。 */
+        /**
+         * 是否启用当前子功能，默认关闭。
+         */
         private boolean enabled = false;
-        /** Outbox 每轮最多领取的消息数。 */
+        /**
+         * Outbox 每轮最多领取的消息数。
+         */
         private int batchSize = 50;
-        /** Outbox 扫描间隔，单位毫秒。 */
+        /**
+         * Outbox 扫描间隔，单位毫秒。
+         */
         private long scanIntervalMs = 2000L;
-        /** 是否强制要求持久化 Outbox Store。 */
+        /**
+         * 是否强制要求持久化 Outbox Store。
+         */
         private boolean requireDurable = false;
-        /** 本地 Outbox 最大记录数。 */
+        /**
+         * 本地 Outbox 最大记录数。
+         */
         private int inMemoryMaxEntries = 1024;
-        /** 本地 Outbox 单条消息最大字节数。 */
+        /**
+         * 本地 Outbox 单条消息最大字节数。
+         */
         private int inMemoryMaxPayloadBytes = 65536;
-        /** 本地 Outbox 已完成记录的保留时间。 */
+        /**
+         * 本地 Outbox 已完成记录的保留时间。
+         */
         private Duration inMemoryRetention = Duration.ofHours(24);
-        /** 本地 Outbox 认领租约时间。 */
+        /**
+         * 本地 Outbox 认领租约时间。
+         */
         private Duration inMemoryLease = Duration.ofMinutes(5);
-        /** 是否使用已配置的受管执行器并行投递普通 Outbox 消息。 */
+        /**
+         * 是否使用已配置的受管执行器并行投递普通 Outbox 消息。
+         */
         private boolean parallelEnabled = false;
-        /** 并行投递绑定的受管 ExecutorService Bean 名称。 */
+        /**
+         * 并行投递绑定的受管 ExecutorService Bean 名称。
+         */
         private String executorBeanName = "rocket-outboxVirtualExecutor";
     }
 
     /**
      * 独立 SDK 客户端的统一安全配置；凭据不得通过 toString 输出。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/11/13 15:00
@@ -406,16 +505,23 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Client {
-        /** 业务最小权限访问标识，通过安全配置源注入。 */
+        /**
+         * 业务最小权限访问标识，通过安全配置源注入。
+         */
         private String accessKey = "";
-        /** 访问密钥，通过安全配置源注入，禁止进入日志。 */
+        /**
+         * 访问密钥，通过安全配置源注入，禁止进入日志。
+         */
         private String secretKey = "";
-        /** 是否要求 SDK 使用 TLS；生产必须启用。 */
+        /**
+         * 是否要求 SDK 使用 TLS；生产必须启用。
+         */
         private boolean tlsEnabled = false;
     }
 
     /**
      * JSON 协议解析预算，不允许消息覆盖本地限制。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/11/13 15:00
@@ -423,11 +529,17 @@ public class PeachRocketProperties implements InitializingBean {
     @Getter
     @Setter
     public static class Protocol {
-        /** 最大 JSON 嵌套深度。 */
+        /**
+         * 最大 JSON 嵌套深度。
+         */
         private int maxDepth = 64;
-        /** 单个字符串最大字符数。 */
+        /**
+         * 单个字符串最大字符数。
+         */
         private int maxStringLength = 1048576;
-        /** 单个数字最大字符数。 */
+        /**
+         * 单个数字最大字符数。
+         */
         private int maxNumberLength = 128;
     }
 }

@@ -26,7 +26,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AuditLogPageDeleteExample {
 
-    /** 示例读写使用的文档集合。 */
+    /**
+     * 示例读写使用的文档集合。
+     */
     public static final String COLLECTION = "peach_qs_audit_page";
 
     private final IMongoService<?> mongoService;

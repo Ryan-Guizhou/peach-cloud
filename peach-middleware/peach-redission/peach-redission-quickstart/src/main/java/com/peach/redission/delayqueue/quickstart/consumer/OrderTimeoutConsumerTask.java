@@ -22,7 +22,9 @@ import java.util.concurrent.atomic.AtomicReference;
 @Component
 public class OrderTimeoutConsumerTask implements ConsumerTask {
 
-    /** 示例发布和订阅的主题。 */
+    /**
+     * 示例发布和订阅的主题。
+     */
     public static final String TOPIC = "order-timeout";
 
     private final AtomicReference<CountDownLatch> latchRef = new AtomicReference<>(new CountDownLatch(0));

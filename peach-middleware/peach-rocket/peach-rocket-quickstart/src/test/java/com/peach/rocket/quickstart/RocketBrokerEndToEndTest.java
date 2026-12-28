@@ -31,7 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 })
 class RocketBrokerEndToEndTest {
 
-    /** 等待真实消息投递的测试时限。 */
+    /**
+     * 等待真实消息投递的测试时限。
+     */
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
 
     private final OrderPublishConsumeExample created;

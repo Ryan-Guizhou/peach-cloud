@@ -16,6 +16,7 @@ public class LockInfoHandleFactory implements ApplicationContextAware {
     private ApplicationContext context;
     /**
      * 获取锁信息处理类
+     *
      * @param lockInfoType
      * @return
      */

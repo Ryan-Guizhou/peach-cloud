@@ -124,6 +124,7 @@ class DistributedLockStarterTest {
 
     /**
      * 复现存量启动入口覆盖 Boot 扫描过滤器的行为。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/11/12 11:00
@@ -135,6 +136,7 @@ class DistributedLockStarterTest {
 
     /**
      * 保留 Boot 扫描过滤器，自动配置由 imports 文件注册。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/11/12 11:00

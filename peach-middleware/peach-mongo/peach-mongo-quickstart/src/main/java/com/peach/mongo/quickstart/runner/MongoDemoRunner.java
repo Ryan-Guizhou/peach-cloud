@@ -27,11 +27,17 @@ import java.util.List;
 @ConditionalOnProperty(prefix = "quickstart.mongo.demo", name = "enabled", havingValue = "true", matchIfMissing = false)
 public class MongoDemoRunner implements ApplicationRunner {
 
-    /** 写入示例记录的操作者。 */
+    /**
+     * 写入示例记录的操作者。
+     */
     private static final String WRITE_ACTOR = "qs-write";
-    /** 修改示例记录的操作者。 */
+    /**
+     * 修改示例记录的操作者。
+     */
     private static final String UPDATE_ACTOR = "qs-update";
-    /** 分页示例的操作者。 */
+    /**
+     * 分页示例的操作者。
+     */
     private static final String PAGE_ACTOR = "qs-page";
 
     private final AuditLogWriteQueryExample writeQueryExample;

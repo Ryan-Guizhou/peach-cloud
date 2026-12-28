@@ -29,7 +29,9 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 @Testcontainers(disabledWithoutDocker = true)
 class DistributedLockCapabilityTest {
 
-    /** 测试专用 Redis 容器。 */
+    /**
+     * 测试专用 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
@@ -56,7 +58,9 @@ class DistributedLockCapabilityTest {
 
     private final InventoryTemplateLockExample templateLockExample;
 
-    /** 注解和模板操作同一个库存，便于核对互斥效果与代理装配。 */
+    /**
+     * 注解和模板操作同一个库存，便于核对互斥效果与代理装配。
+     */
     @Autowired
     DistributedLockCapabilityTest(ApplicationContext applicationContext,
             InventoryStockStore stockStore,

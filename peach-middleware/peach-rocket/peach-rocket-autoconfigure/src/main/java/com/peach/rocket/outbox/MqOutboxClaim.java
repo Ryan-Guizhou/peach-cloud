@@ -10,6 +10,7 @@ import java.util.Objects;
  *
  * @param event Outbox 消息快照
  * @param claimToken 本次认领的所有者凭据
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/11 13:31

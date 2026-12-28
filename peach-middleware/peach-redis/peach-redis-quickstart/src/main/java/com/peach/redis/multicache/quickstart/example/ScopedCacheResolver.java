@@ -18,7 +18,9 @@ import java.util.Set;
 @Component("scopedCacheResolver")
 public class ScopedCacheResolver extends SimpleCacheResolver {
 
-    /** 允许参与缓存路由的业务范围。 */
+    /**
+     * 允许参与缓存路由的业务范围。
+     */
     private static final Set<String> SCOPES = Set.of("catalog", "inventory");
 
     public ScopedCacheResolver(MultiCacheManager cacheManager) {

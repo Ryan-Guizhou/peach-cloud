@@ -12,7 +12,7 @@ import org.springframework.core.env.Environment;
 import jakarta.annotation.PostConstruct;
 
 /**
- * PeachOpenFeignSentinel自动配置。
+ * Feign 熔断开关的一致性校验装配。
  * 该配置不直接创建 Sentinel 规则数据源，规则数据源由
  * Spring Cloud Alibaba Sentinel 的 {@code spring.cloud.sentinel.datasource}
  * 配置装配；这里负责校验 Feign Sentinel 开关与 Peach 配置是否一致。

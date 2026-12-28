@@ -17,9 +17,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 
 /**
- * Distributed锁Auto自动配置。
- * 注册 {@link LockInfoHandle} Bean 名 {@value LockInfoType#DISTRIBUTE}，供
- * {@link LockInfoHandleFactory#getLockHandle(String)} 按类型字符串解析。
+ * 分布式锁的自动装配，注册 {@link LockInfoHandle} Bean 名 {@value LockInfoType#DISTRIBUTE}，
+ * 供 {@link LockInfoHandleFactory#getLockHandle(String)} 按类型字符串解析。
  *
  * @Author Mr Shu
  * @Version 1.0.0

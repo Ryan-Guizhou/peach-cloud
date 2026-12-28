@@ -16,7 +16,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean;
 
 /**
- * 防重复ExecuteAuto自动配置。
+ * 防重复提交能力的自动装配，注册限流切面与对应的锁处理器。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -14,7 +14,7 @@ import jakarta.annotation.PostConstruct;
 
 
 /**
- * PeachOpenFeign自动配置。
+ * OpenFeign 传输层与熔断治理的启动期校验配置。
  *
  * 该类保持最小职责：仅在启动阶段输出传输层与熔断治理的关键运行态，
  * 便于快速核对配置项与依赖是否一致，不承载具体拦截、重试或异常治理逻辑。

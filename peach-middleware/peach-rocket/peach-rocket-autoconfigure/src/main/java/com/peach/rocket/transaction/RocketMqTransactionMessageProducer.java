@@ -108,10 +108,14 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
      */
     private volatile boolean running;
 
-    /** 仅保护启动/停止，发送线程不持有生命周期锁。 */
+    /**
+     * 仅保护启动/停止，发送线程不持有生命周期锁。
+     */
     private final ReentrantLock lifecycleLock = new ReentrantLock();
 
-    /** 独立事务 Producer 的本地有界发送预算。 */
+    /**
+     * 独立事务 Producer 的本地有界发送预算。
+     */
     private final MqProducerAdmission admission;
 
     /**
@@ -526,10 +530,14 @@ public class RocketMqTransactionMessageProducer implements SmartLifecycle {
      */
     private static final class TransactionHandlerAdapter {
 
-        /** 原始事务处理器 */
+        /**
+         * 原始事务处理器
+         */
         private final MqTransactionHandler handler;
 
-        /** Payload 类型 */
+        /**
+         * Payload 类型
+         */
         @Getter
         private final Class<?> payloadType;
 

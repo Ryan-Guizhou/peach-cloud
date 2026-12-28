@@ -42,9 +42,13 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public final class RedisStreamPendingRecovery {
 
-    /** 死信保存原消息字段时使用的前缀。 */
+    /**
+     * 死信保存原消息字段时使用的前缀。
+     */
     private static final String ORIGINAL_FIELD_PREFIX = "originalField:";
-    /** 标记死信中包含原始字段的键。 */
+    /**
+     * 标记死信中包含原始字段的键。
+     */
     private static final String ORIGINAL_FIELDS_MARKER = "originalFieldsStored";
 
     private final StringRedisTemplate redis;
@@ -77,7 +81,9 @@ public final class RedisStreamPendingRecovery {
         recoveryProperties.validate();
     }
 
-    /** Bean 生命周期入口：只在显式开启 recovery 时启动。 */
+    /**
+     * Bean 生命周期入口：只在显式开启 recovery 时启动。
+     */
     public synchronized void start() {
         if (!recoveryProperties.isEnabled() || scheduler != null) {
             return;
@@ -93,7 +99,9 @@ public final class RedisStreamPendingRecovery {
                 streamProperties.getStreamName(), streamProperties.getConsumerGroup());
     }
 
-    /** 停止扫描并终止私有线程池；不清除 Pending 消息。 */
+    /**
+     * 停止扫描并终止私有线程池；不清除 Pending 消息。
+     */
     public void stop() {
         ScheduledExecutorService executor;
         synchronized (this) {
@@ -299,7 +307,9 @@ public final class RedisStreamPendingRecovery {
     private record DeadLetterReference(String sourceId, Map<String, Object> metadata) {
     }
 
-    /** 统一校验人工重放与只读对账的源 Stream / Group / ID。 */
+    /**
+     * 统一校验人工重放与只读对账的源 Stream / Group / ID。
+     */
     private DeadLetterReference readDeadLetterReference(StreamOperations<String, Object, Object> ops,
                                                         String deadLetterRecordId) {
         if (deadLetterRecordId == null || !deadLetterRecordId.matches("[0-9]+-[0-9]+")) {

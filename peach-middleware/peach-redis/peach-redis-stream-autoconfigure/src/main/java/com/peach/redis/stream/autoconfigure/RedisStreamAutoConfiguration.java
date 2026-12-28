@@ -61,6 +61,7 @@ public class RedisStreamAutoConfiguration {
 
     /**
      * 按消费模式绑定监听器。组消费从上次交付位置继续，广播消费从流起点读取。
+     *
      * @return 已启动的监听容器，由 Spring 在释放消费线程池前停止
      */
     @Bean(name = "streamMessageListenerContainer", destroyMethod = "stop")
@@ -158,7 +159,9 @@ public class RedisStreamAutoConfiguration {
         }
     }
 
-    /** 拒绝未知消费模式，防止配置拼写错误导致组消费意外退回广播模式。 */
+    /**
+     * 拒绝未知消费模式，防止配置拼写错误导致组消费意外退回广播模式。
+     */
     private void checkConsumerType(String consumerType) {
         if ((!RedisStreamContant.GROUP.equals(consumerType)) && (!RedisStreamContant.BROADCAST.equals(consumerType))) {
             throw new IllegalStateException("checkConsumerType error");

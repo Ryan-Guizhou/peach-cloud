@@ -24,7 +24,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(classes = com.peach.redisson.quickstart.PeachRedissonQuickstartApplication.class, properties = "quickstart.redisson.demo.enabled=false")
 @Testcontainers(disabledWithoutDocker = true)
 class RedissonOnlyCapabilityTest {
-    /** 测试专用 Redis 容器。 */
+    /**
+     * 测试专用 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(

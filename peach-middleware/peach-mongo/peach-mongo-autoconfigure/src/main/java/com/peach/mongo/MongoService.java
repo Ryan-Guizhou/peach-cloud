@@ -23,7 +23,9 @@ import java.util.Set;
 @Slf4j
 public class MongoService<T> implements IMongoService<T>{
 
-    /** 单次允许物化的文档数上限。 */
+    /**
+     * 单次允许物化的文档数上限。
+     */
     private static final int DEFAULT_MAX_MATERIALIZED_DOCUMENTS = 500;
 
     private final MongoTemplate mongoTemplate;

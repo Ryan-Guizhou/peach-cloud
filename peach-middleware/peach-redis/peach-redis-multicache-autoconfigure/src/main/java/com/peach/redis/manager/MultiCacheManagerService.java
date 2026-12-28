@@ -25,10 +25,14 @@ import java.util.function.Supplier;
  */
 public class MultiCacheManagerService {
 
-    /** 未明确指定时使用的缓存名称。 */
+    /**
+     * 未明确指定时使用的缓存名称。
+     */
     private static final String DEFAULT_CACHE_NAME = "default";
 
-    /** 异步清理缓存所用的执行组。 */
+    /**
+     * 异步清理缓存所用的执行组。
+     */
     private static final String ASYNC_CLEAR_GROUP = "multicache-clear";
 
 

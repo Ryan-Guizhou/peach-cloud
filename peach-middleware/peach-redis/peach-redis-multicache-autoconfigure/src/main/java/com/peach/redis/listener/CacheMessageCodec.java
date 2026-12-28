@@ -15,7 +15,9 @@ import java.io.IOException;
  */
 public final class CacheMessageCodec {
 
-    /** 编解码跨节点缓存消息的映射器。 */
+    /**
+     * 编解码跨节点缓存消息的映射器。
+     */
     private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().build();
 
     private CacheMessageCodec() {

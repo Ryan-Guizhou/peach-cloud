@@ -29,35 +29,41 @@ public @interface DistrbutedLock {
 
     /**
      * 业务名称
+     *
      * @return name
      */
     String name() default "";
     /**
      * 自定义业务key
+     *
      * @return keys
      */
     String [] keys();
 
     /**
      * 尝试加锁失败最多等待时间
+     *
      * @return waitTime
      */
     long waitTime() default 10;
 
     /**
      * 时间单位
+     *
      * @return TimeUnit
      */
     TimeUnit timeUnit() default TimeUnit.SECONDS;
 
     /**
      * 加锁超时的处理策略
+     *
      * @return LockTimeOutStrategy
      */
     LockTimeOutStrategy lockTimeoutStrategy() default LockTimeOutStrategy.FAIL;
 
     /**
      * 自定义加锁超时的处理策略
+     *
      * @return customLockTimeoutStrategy
      */
     String customLockTimeoutStrategy() default "";

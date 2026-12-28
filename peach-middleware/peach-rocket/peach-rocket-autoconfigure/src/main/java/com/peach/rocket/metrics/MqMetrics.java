@@ -12,7 +12,9 @@ package com.peach.rocket.metrics;
  */
 public interface MqMetrics {
 
-    /** 未接入指标采集时的空实现。 */
+    /**
+     * 未接入指标采集时的空实现。
+     */
     MqMetrics NOOP = new MqMetrics() {
     };
 

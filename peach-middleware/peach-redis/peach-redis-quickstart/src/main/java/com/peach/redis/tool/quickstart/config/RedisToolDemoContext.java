@@ -37,7 +37,9 @@ public class RedisToolDemoContext {
         this.redisDao = redisDao;
     }
 
-    /** 构建并登记精确键；业务标识限制为非敏感的简单标识符。 */
+    /**
+     * 构建并登记精确键；业务标识限制为非敏感的简单标识符。
+     */
     public synchronized String key(RedisToolKey definition, String id) {
         if (id == null || !id.matches("[A-Za-z0-9_-]{1,64}")) {
             throw new IllegalArgumentException("Demo id must be a simple non-sensitive identifier");
@@ -58,7 +60,9 @@ public class RedisToolDemoContext {
         return KeyBuilder.from(RedisToolKey.CHANNEL, runId, "events").getRealKey();
     }
 
-    /** 精确清理全部登记键；失败时仍尝试剩余键，最后抛出首个异常。 */
+    /**
+     * 精确清理全部登记键；失败时仍尝试剩余键，最后抛出首个异常。
+     */
     public synchronized void clear() {
         RuntimeException failure = null;
         for (String key : keys) {

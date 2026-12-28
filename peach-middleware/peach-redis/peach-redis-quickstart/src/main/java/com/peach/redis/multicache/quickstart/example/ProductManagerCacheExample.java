@@ -22,7 +22,9 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class ProductManagerCacheExample {
 
-    /** 编程式示例使用的商品缓存名。 */
+    /**
+     * 编程式示例使用的商品缓存名。
+     */
     public static final String CACHE_NAME = "product-manager";
 
     private final CacheManager cacheManager;

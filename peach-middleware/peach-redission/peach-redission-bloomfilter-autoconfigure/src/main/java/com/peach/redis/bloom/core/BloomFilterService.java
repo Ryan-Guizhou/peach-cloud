@@ -14,6 +14,7 @@ public interface BloomFilterService {
 
     /**
      * 写入一个值到指定命名空间的尾段。
+     *
      * @return true 表示该值此前可能不存在（近似语义）
      *
      * @param namespace 业务命名空间

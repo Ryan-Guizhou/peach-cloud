@@ -15,6 +15,7 @@ public interface DistributedLocker {
 
     /**
      * 获取锁
+     *
      * @param lockKey 锁的key
      * @return 结果
      * */
@@ -22,6 +23,7 @@ public interface DistributedLocker {
 
     /**
      * 加锁
+     *
      * @param lockKey 锁的key
      * @return 结果
      * */
@@ -29,6 +31,7 @@ public interface DistributedLocker {
 
     /**
      * 加锁
+     *
      * @param lockKey 锁的key
      * @param leaseTime 释放时间
      * @return 结果
@@ -37,6 +40,7 @@ public interface DistributedLocker {
 
     /**
      * 加锁
+     *
      * @param lockKey 锁的key
      * @param unit 时间单位
      * @param leaseTime 释放时间
@@ -46,6 +50,7 @@ public interface DistributedLocker {
 
     /**
      * 加锁
+     *
      * @param lockKey 锁的key
      * @param unit 时间单位
      * @param waitTime 等待时间
@@ -55,6 +60,7 @@ public interface DistributedLocker {
 
     /**
      * 加锁
+     *
      * @param lockKey 锁的key
      * @param unit 时间单位
      * @param waitTime 等待时间
@@ -65,12 +71,14 @@ public interface DistributedLocker {
 
     /**
      * 解锁
+     *
      * @param lockKey 锁的key
      * */
     void unlock(String lockKey);
 
     /**
      * 解锁
+     *
      * @param lock 锁
      * */
     void unlock(RLock lock);

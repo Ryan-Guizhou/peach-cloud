@@ -34,7 +34,9 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class MultiCache extends AbstractValueAdaptingCache {
 
-    /** 固定数量的锁条带，避免每个历史缓存键都永久保留锁。 */
+    /**
+     * 固定数量的锁条带，避免每个历史缓存键都永久保留锁。
+     */
     private static final int LOCK_STRIPES = 256;
     private final ReentrantLock[] keyLocks = IntStream.range(0, LOCK_STRIPES)
             .mapToObj(ignored -> new ReentrantLock())
@@ -54,10 +56,14 @@ public class MultiCache extends AbstractValueAdaptingCache {
      */
     private final Cache<Object, Long> l2Deadlines;
 
-    /** 本地失效版本号；任何通知到达都会推进版本，阻断在途的旧 L2 读取回填。 */
+    /**
+     * 本地失效版本号；任何通知到达都会推进版本，阻断在途的旧 L2 读取回填。
+     */
     private final AtomicLong invalidationRevision = new AtomicLong();
 
-    /** 只保护极短的 L1 发布/失效操作，不在此锁内执行 Redis I/O。 */
+    /**
+     * 只保护极短的 L1 发布/失效操作，不在此锁内执行 Redis I/O。
+     */
     private final Object localPublicationLock = new Object();
     /**
      * 二级缓存
@@ -287,6 +293,7 @@ public class MultiCache extends AbstractValueAdaptingCache {
 
     /**
      * 从配置中获取过期时间
+     *
      * @return
      */
     private Duration getExpire() {
@@ -312,6 +319,7 @@ public class MultiCache extends AbstractValueAdaptingCache {
 
     /**
      * 向缓存中放入数据
+     *
      * @param key 缓存key
      * @param value 缓存value
      */

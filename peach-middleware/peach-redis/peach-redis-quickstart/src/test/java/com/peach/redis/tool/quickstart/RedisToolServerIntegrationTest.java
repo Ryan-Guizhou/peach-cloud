@@ -48,7 +48,9 @@ class RedisToolServerIntegrationTest {
 
     private final ApplicationContext context;
 
-    /** 用真实连接核对工具封装和字符串模板读写的数据是否一致。 */
+    /**
+     * 用真实连接核对工具封装和字符串模板读写的数据是否一致。
+     */
     @Autowired
     RedisToolServerIntegrationTest(RedisConnectionFactory connectionFactory,
             RedisDao redisDao,

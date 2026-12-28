@@ -25,7 +25,9 @@ public class DelayQueueContext {
     private final RedisDelayQueue queue;
     private final DelayQueueProperties properties;
 
-    /** 对每个业务 topic 在首次入队时检查所有旧分区，不做 Redis 全局扫描。 */
+    /**
+     * 对每个业务 topic 在首次入队时检查所有旧分区，不做 Redis 全局扫描。
+     */
     private final Map<String, Boolean> migrationChecked = new ConcurrentHashMap<>();
 
     public DelayQueueContext(RedisDelayQueue queue, DelayQueueProperties properties) {

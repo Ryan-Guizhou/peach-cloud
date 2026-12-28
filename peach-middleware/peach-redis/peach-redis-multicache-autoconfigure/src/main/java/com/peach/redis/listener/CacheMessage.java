@@ -11,6 +11,7 @@ import java.io.Serializable;
  * @param cacheName 缓存名称
  * @param key 缓存键，序列化跨节点传输时会被清空
  * @param sender 发送节点标识
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/4 16:09

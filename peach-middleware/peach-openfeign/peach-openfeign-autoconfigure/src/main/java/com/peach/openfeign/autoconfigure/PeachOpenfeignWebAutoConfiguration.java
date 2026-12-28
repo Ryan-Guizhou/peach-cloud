@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 /**
- * PeachOpenFeignWeb自动配置。
+ * Feign Web 侧的自动装配。
  * 负责导入统一异常处理器，并在启动期将
  * {@code peach.openfeign.client.named} 的命名客户端参数合并到
  * {@link FeignClientProperties}，保证配置入口一致。

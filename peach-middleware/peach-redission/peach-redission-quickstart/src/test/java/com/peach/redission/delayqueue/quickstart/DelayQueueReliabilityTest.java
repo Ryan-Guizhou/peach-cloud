@@ -31,7 +31,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class DelayQueueReliabilityTest {
 
-    /** 测试专用 Redis 容器。 */
+    /**
+     * 测试专用 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(

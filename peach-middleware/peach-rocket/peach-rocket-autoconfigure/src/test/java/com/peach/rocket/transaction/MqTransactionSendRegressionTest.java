@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * 事务消息 Key 和本地事务结果的发送回归。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/13 15:00

@@ -46,14 +46,22 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Slf4j
 public final class RedisDelayQueue implements AutoCloseable {
 
-    /** 查找队列 Lua 脚本的资源目录。 */
+    /**
+     * 查找队列 Lua 脚本的资源目录。
+     */
     private static final String SCRIPT_ROOT = "lua/delayqueue/";
 
-    /** 业务回调唯一受管虚拟线程组，调度心跳保留独立基础设施线程。 */
+    /**
+     * 业务回调唯一受管虚拟线程组，调度心跳保留独立基础设施线程。
+     */
     public static final String WORKER_GROUP = "delayqueue-worker";
-    /** 队列主题名允许的格式。 */
+    /**
+     * 队列主题名允许的格式。
+     */
     private static final String TOPIC_PATTERN = "[a-zA-Z0-9._:-]{1,96}";
-    /** 队列消息标识允许的格式。 */
+    /**
+     * 队列消息标识允许的格式。
+     */
     private static final String ID_PATTERN = "[a-zA-Z0-9._:-]{1,128}";
 
     private final RedissonClient redisson;
@@ -65,7 +73,9 @@ public final class RedisDelayQueue implements AutoCloseable {
     private final Semaphore availableWorkers;
     private final ScheduledExecutorService heartbeat;
     private final Map<String, ScheduledFuture<?>> pollingTopics = new ConcurrentHashMap<>();
-    /** 仅保护本地订阅表/关闭状态；Redis 请求及退出等待在锁外执行。 */
+    /**
+     * 仅保护本地订阅表/关闭状态；Redis 请求及退出等待在锁外执行。
+     */
     private final Object lifecycleLock = new Object();
     private final Set<String> pendingTopics = new HashSet<>();
     private final Map<String, LeasedMessage> active = new ConcurrentHashMap<>();
@@ -230,7 +240,9 @@ public final class RedisDelayQueue implements AutoCloseable {
         return out;
     }
 
-    /** 使用 fencing token 确认；旧租约持有者不能 ACK 新所有者的任务。 */
+    /**
+     * 使用 fencing token 确认；旧租约持有者不能 ACK 新所有者的任务。
+     */
     public boolean acknowledge(String topic, String id, long fencingToken) {
         ensureOpen();
         validateTopic(topic);
@@ -260,7 +272,9 @@ public final class RedisDelayQueue implements AutoCloseable {
         };
     }
 
-    /** 回收过期租约；新一轮认领会拿到更大的 fencing token。 */
+    /**
+     * 回收过期租约；新一轮认领会拿到更大的 fencing token。
+     */
     public long reclaimExpired(String topic) {
         ensureOpen();
         validateTopic(topic);
@@ -285,7 +299,9 @@ public final class RedisDelayQueue implements AutoCloseable {
                 id, Long.toString(fencingToken), properties.getLease().toMillis()) == 1L;
     }
 
-    /** 只有尚未认领的 scheduled 消息可取消，已在执行中的业务不能被伪取消。 */
+    /**
+     * 只有尚未认领的 scheduled 消息可取消，已在执行中的业务不能被伪取消。
+     */
     public boolean cancelScheduled(String topic, String id) {
         ensureOpen();
         validateTopic(topic);
@@ -293,7 +309,9 @@ public final class RedisDelayQueue implements AutoCloseable {
         return evaluateLong("cancel", keys(topic, "scheduled", "payload", "attempts"), id) == 1L;
     }
 
-    /** 人工重放：将同一个稳定消息 ID 从 DLQ 原子移回 scheduled。 */
+    /**
+     * 人工重放：将同一个稳定消息 ID 从 DLQ 原子移回 scheduled。
+     */
     public boolean replayDeadLetter(String topic, String id, Duration delay) {
         ensureOpen();
         validateTopic(topic);

@@ -22,8 +22,7 @@ import java.util.List;
 import java.util.ServiceLoader;
 
 /**
- * 布隆过滤器自动配置。
- * 提供默认的 {@link com.peach.redis.bloom.core.BloomFilterService} 实现。
+ * 布隆过滤器的自动装配，提供默认的 {@link com.peach.redis.bloom.core.BloomFilterService} 实现。
  * 支持通过 SPI 覆盖命名策略、编解码器与扩容策略；
  * 同时允许用户自定义 Bean 覆盖（使用 @ConditionalOnMissingBean）。
  *

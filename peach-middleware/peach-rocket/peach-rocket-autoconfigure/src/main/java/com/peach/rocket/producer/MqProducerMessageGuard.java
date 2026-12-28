@@ -21,7 +21,9 @@ import org.springframework.util.StringUtils;
  */
 public final class MqProducerMessageGuard {
 
-    /** 关联事务消息与本地业务的消息头。 */
+    /**
+     * 关联事务消息与本地业务的消息头。
+     */
     private static final String TRANSACTION_KEY_HEADER = "PEACH_ROCKET_TRANSACTION_KEY";
 
     private MqProducerMessageGuard() {

@@ -32,7 +32,9 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 @SpringBootTest(classes = PeachRedisQuickstartApplication.class, properties = "quickstart.stream.demo.enabled=false")
 class RedisStreamCapabilityTest {
 
-    /** 验证消息流的 Redis 容器。 */
+    /**
+     * 验证消息流的 Redis 容器。
+     */
     @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine"))
@@ -62,7 +64,9 @@ class RedisStreamCapabilityTest {
 
     private final StringRedisTemplate stringRedisTemplate;
 
-    /** 通过消费处理器和原始 Redis 数据交叉检查订单消息的交付。 */
+    /**
+     * 通过消费处理器和原始 Redis 数据交叉检查订单消息的交付。
+     */
     @Autowired
     RedisStreamCapabilityTest(OrderStreamExample orderStreamExample,
             RedisStreamHandler streamHandler,
