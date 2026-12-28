@@ -10,7 +10,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serializable;
 
 /**
- * 站内消息。
+ * 按机构、接收人、消息来源和已读状态筛选站内信。
  *
  * @Author Mr Shu
  * @Version 1.0.0

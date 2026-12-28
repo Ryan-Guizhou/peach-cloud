@@ -11,7 +11,7 @@ import com.peach.setting.vo.ValueSetVO;
 import java.util.List;
 
 /**
- * 值集服务接口。
+ * 维护值集及其取值项，支持按值集编码查询可选项。
  *
  * @Author Mr Shu
  * @Version 1.0.0

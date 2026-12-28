@@ -6,7 +6,7 @@ import com.peach.openfeign.support.PeachFeignFallbackSupport;
 import org.springframework.cloud.openfeign.FallbackFactory;
 
 /**
- * Monitor服务feign自动装配。
+ * 在监控服务调用失败时将异常交给统一的 Feign 降级处理器。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -27,7 +27,7 @@ public class MonitorFeignClientFallbackFactory implements FallbackFactory<Monito
     }
 
     /**
-     * Fallback监控Feign客户端。
+     * 提供监控服务调用失败时使用的备用客户端。
      *
      * @Author Mr Shu
      * @Version 1.0.0

@@ -20,7 +20,7 @@ import java.util.concurrent.Semaphore;
 import java.util.List;
 
 /**
- * 邮件发送服务：负责根据配置的提供商路由发送邮件，。
+ * 根据提供商配置路由邮件，自动发送时按配置检查幂等性并重试可恢复的连接故障。
  *
  * @Author Mr Shu
  * @Version 1.0.0

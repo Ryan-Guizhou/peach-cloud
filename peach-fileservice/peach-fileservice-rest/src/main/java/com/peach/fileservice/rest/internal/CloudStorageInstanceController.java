@@ -66,12 +66,6 @@ public class CloudStorageInstanceController {
     @Operation(summary = "删除云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储实例,实例ID:['+#p0+']'")
-    /**
-     * 删除指定的存储实例。
-     *
-     * @param instanceId 实例标识
-     * @return 实例删除响应
-     */
     public Response delete(@NotBlank(message = "实例ID不能为空") @PathVariable String instanceId) {
         log.info("Deleting cloud storage instance, instanceId={}", instanceId);
         cloudStorageService.delete(instanceId);
@@ -82,12 +76,6 @@ public class CloudStorageInstanceController {
     @Operation(summary = "启用云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'启用云存储实例,实例ID:['+#p0+']'")
-    /**
-     * 启用指定存储实例。
-     *
-     * @param instanceId 实例标识
-     * @return 启用操作响应
-     */
     public Response enable(@NotBlank(message = "实例ID不能为空") @PathVariable String instanceId) {
         log.info("Enabling cloud storage instance, instanceId={}", instanceId);
         cloudStorageService.enable(instanceId);
@@ -98,12 +86,6 @@ public class CloudStorageInstanceController {
     @Operation(summary = "禁用云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'禁用云存储实例,实例ID:['+#p0+']'")
-    /**
-     * 停用指定存储实例。
-     *
-     * @param instanceId 实例标识
-     * @return 停用操作响应
-     */
     public Response disable(@NotBlank(message = "实例ID不能为空") @PathVariable String instanceId) {
         log.info("Disabling cloud storage instance, instanceId={}", instanceId);
         cloudStorageService.disable(instanceId);
@@ -132,12 +114,6 @@ public class CloudStorageInstanceController {
     @Operation(summary = "查询云存储实例列表")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询云存储实例列表'")
-    /**
-     * 列出符合筛选条件的存储实例。
-     *
-     * @param data 业务数据
-     * @return 实例列表响应
-     */
     public Response list(@Valid @RequestBody(required = false) CloudStorageInstanceQO data) {
         log.info("Listing cloud storage instances, instanceName={}, storeType={}, enabled={}",
                 data == null ? null : data.getInstanceName(),

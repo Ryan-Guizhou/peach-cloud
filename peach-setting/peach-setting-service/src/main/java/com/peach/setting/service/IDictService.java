@@ -11,7 +11,7 @@ import com.peach.setting.vo.DictTypeVO;
 import java.util.List;
 
 /**
- * 字典服务接口。
+ * 维护字典类型和字典项，提供分类查询与详情读取。
  *
  * @Author Mr Shu
  * @Version 1.0.0

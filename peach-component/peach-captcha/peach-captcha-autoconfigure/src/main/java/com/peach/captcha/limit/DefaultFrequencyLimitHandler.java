@@ -16,16 +16,7 @@ import java.util.Properties;
 
 
 /**
- * 默认Frequency限流处理器。
- * 客户端ClientUid 组件
- * 针对同一个客户端的请求，做如下限制:
- * get。。
- * 1分钟内check失败5次，锁定5分
- * 1分钟内不能超过120次。
- * check:
- * 1分钟内不超过600次
- * verify:
- * 1分钟内不超过600次
+ * 按客户端标识限制验证码获取、校验和二次验证的请求频率，校验失败次数超限后暂时限制获取验证码。
  *
  * @Author Mr Shu
  * @Version 1.0.0

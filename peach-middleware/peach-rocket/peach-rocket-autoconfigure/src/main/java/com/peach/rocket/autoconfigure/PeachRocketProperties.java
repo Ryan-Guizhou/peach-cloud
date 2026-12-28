@@ -246,7 +246,7 @@ public class PeachRocketProperties implements InitializingBean {
     }
 
     /**
-     * Naming。
+     * 配置 Topic 和消费组的命名前缀与环境隔离规则。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -317,7 +317,7 @@ public class PeachRocketProperties implements InitializingBean {
     }
 
     /**
-     * Topic。
+     * 配置启动时的 Topic 自动创建策略和默认读写队列数。
      *
      * @Author Mr Shu
      * @Version 1.0.0

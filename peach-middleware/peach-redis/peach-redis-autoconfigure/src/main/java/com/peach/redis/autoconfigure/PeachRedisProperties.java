@@ -26,7 +26,7 @@ public class PeachRedisProperties {
     private JedisPool jedis = new JedisPool();
 
     /**
-     * Jedis pool limits. Defaults are conservative; adjust using Redis connection budget.
+     * 设置 Jedis 连接池的容量与空闲连接数，按可用连接预算调整。
      *
      * @Author Mr Shu
      * @Version 1.0.0

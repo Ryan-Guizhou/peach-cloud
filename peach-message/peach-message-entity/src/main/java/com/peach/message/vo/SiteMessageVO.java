@@ -11,7 +11,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serializable;
 
 /**
- * 站内信视图对象。
+ * 向调用方返回站内信内容和接收人的阅读状态。
  *
  * @Author Mr Shu
  * @Version 1.0.0

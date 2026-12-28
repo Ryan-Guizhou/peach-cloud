@@ -11,7 +11,7 @@ import com.peach.setting.vo.SiteMessageVO;
 import java.util.List;
 
 /**
- * 公告服务接口。
+ * 管理公告的发布与撤销，查询站内信并记录阅读状态。
  *
  * @Author Mr Shu
  * @Version 1.0.0

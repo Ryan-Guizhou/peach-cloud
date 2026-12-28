@@ -44,14 +44,6 @@ public class MessageController {
 
     private final IMessageService messageService;
 
-    /**
-     * 查询当前用户收到的消息。
-     *
-     * @param pageNum 页码
-     * @param pageSize 每页条数
-     * @param readFlag 已读标记
-     * @return 消息列表响应
-     */
     @GetMapping("/query")
     @Operation(summary = "查询站内信列表")
     public Response query(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
@@ -106,11 +98,6 @@ public class MessageController {
         return messageService.pageList(qo);
     }
 
-    /**
-     * 统计当前用户未读消息数。
-     *
-     * @return 未读统计响应
-     */
     @GetMapping("/unread-count")
     @Operation(summary = "查询未读数")
     public Response queryUnreadCount() {
@@ -139,12 +126,6 @@ public class MessageController {
         return queryUnreadCountByCategory(MessageEnum.MessageCategory.TODO.getCode(), messageType);
     }
 
-    /**
-     * 将指定消息标记为已读。
-     *
-     * @param messageId 消息标识
-     * @return 消息已读响应
-     */
     @PostMapping("/{messageId}/read")
     @Operation(summary = "标记站内信已读")
     public Response read(@NotBlank(message = "消息ID不能为空") @PathVariable String messageId) {
@@ -158,11 +139,6 @@ public class MessageController {
         return messageService.read(data);
     }
 
-    /**
-     * 将当前范围内的消息全部标为已读。
-     *
-     * @return 批量已读响应
-     */
     @PostMapping("/read-all")
     @Operation(summary = "全部标记已读")
     public Response readAll() {

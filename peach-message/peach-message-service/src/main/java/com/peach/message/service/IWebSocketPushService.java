@@ -3,7 +3,7 @@ package com.peach.message.service;
 import com.peach.message.dto.WebSocketMessageDTO;
 
 /**
- * WebSocket 推送服务接口。
+ * 通过 WebSocket 向指定用户推送事件或向所有用户广播。
  *
  * @Author Mr Shu
  * @Version 1.0.0

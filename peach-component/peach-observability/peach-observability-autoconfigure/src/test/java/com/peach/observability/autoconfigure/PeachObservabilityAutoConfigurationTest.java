@@ -9,7 +9,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * PeachObservabilityAutoConfigurationTest。
+ * 验证请求 ID 组件的默认装配、禁用开关和自定义生成器覆盖行为。
  *
  * @Author Mr Shu
  * @Version 1.0.0

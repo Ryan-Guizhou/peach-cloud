@@ -63,7 +63,7 @@ public class PeachMongoProperties {
     private Log log = new Log();
 
     /**
-     * Pool。
+     * 设置 MongoDB 连接池容量、建连并发数和空闲回收时间。
      * - maxSize：连接池最大连接数
      * - minSize：连接池最小保留连接数
      * - maxConnecting：并发建立连接的最大数
@@ -86,7 +86,7 @@ public class PeachMongoProperties {
     }
 
     /**
-     * Socket。
+     * 设置 TCP 连接和读取超时。
      * - connectTimeoutMs：建立 TCP 连接的超时
      * - readTimeoutMs：读取数据的超时
      *
@@ -101,7 +101,7 @@ public class PeachMongoProperties {
     }
 
     /**
-     * Cluster。
+     * 限制选择可用 MongoDB 节点的等待时间。
      * - serverSelectionTimeoutMs：选择可用服务器节点的最大等待时间
      *
      * @Author Mr Shu
@@ -114,7 +114,7 @@ public class PeachMongoProperties {
     }
 
     /**
-     * 模板。
+     * 控制 MongoDB 模板写入文档时是否保留类型标识。
      * - removeClassField：是否移除 _class 类型标识字段，减少文档冗余
      *
      * @Author Mr Shu
@@ -127,7 +127,7 @@ public class PeachMongoProperties {
     }
 
     /**
-     * 事务。
+     * 控制是否启用 MongoDB 事务管理器。
      * - enabled：是否开启 MongoTransactionManager（要求副本集/集群）
      *
      * @Author Mr Shu

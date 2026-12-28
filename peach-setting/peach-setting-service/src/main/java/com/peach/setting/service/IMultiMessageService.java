@@ -11,7 +11,7 @@ import com.peach.setting.vo.MulitMessageVO;
 import java.util.List;
 
 /**
- * 多语言消息服务接口。
+ * 维护语言和翻译文本，按消息键查询各语言的文案。
  *
  * @Author Mr Shu
  * @Version 1.0.0

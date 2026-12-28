@@ -147,7 +147,6 @@ public class LoginController {
         return Response.success(userService.initLogin());
     }
 
-    /** 管理端预览只返回图像，不返回验证令牌或密钥。 */
     @PostMapping("/previewCaptcha")
     @Operation(summary = "预览登录验证码")
     public Response previewCaptcha(@RequestBody CaptchaVO request) {
@@ -158,6 +157,7 @@ public class LoginController {
         if (!response.isSuccess() || !(response.getData() instanceof CaptchaVO source)) {
             return Response.fail("Captcha preview unavailable");
         }
+        // 预览只返回图像，避免将验证令牌或密钥传给管理端。
         CaptchaVO preview = new CaptchaVO();
         preview.setSlidingOriginalImageBase64(source.getSlidingOriginalImageBase64());
         preview.setPicClickBase64(source.getPicClickBase64());
@@ -165,15 +165,11 @@ public class LoginController {
         return Response.success(preview);
     }
 
-    /**
-     * 按平台配置选择验证码，并交由已有验证码服务生成挑战。
-     * @param captchaVO 可选的验证码请求
-     * @return 验证码服务的挑战结果
-     */
     @PostMapping("/getCaptcha")
     @Operation(summary = "获取登录验证码")
     public Response getCaptcha(@RequestBody(required = false) CaptchaVO captchaVO) {
         CaptchaVO request = captchaVO == null ? new CaptchaVO() : captchaVO;
+        // 登录策略决定验证码类型，客户端只能请求与策略一致的类型。
         String required = loginPolicy.requiredCaptchaType();
         if (required == null || (StringUtil.isNotBlank(request.getCaptchaType())
                 && !required.equals(request.getCaptchaType()))) {

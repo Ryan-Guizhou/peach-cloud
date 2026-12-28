@@ -48,7 +48,7 @@ public class PeachSchedulerProperties {
     }
 
     /**
-     * Executor。
+     * 按 Handler 名称配置执行端首次登记的任务定义。
      *
      * @Author Mr Shu
      * @Version 1.0.0

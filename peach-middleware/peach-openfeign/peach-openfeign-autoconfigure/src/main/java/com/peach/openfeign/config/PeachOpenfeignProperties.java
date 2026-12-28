@@ -73,7 +73,7 @@ public class PeachOpenfeignProperties {
 
     @Data
     /**
-     * ClientOptions。
+     * 配置 Feign 客户端的传输实现、连接与读取超时及重定向策略。
      *
      * @Author Mr Shu
      * @Version 1.0.0

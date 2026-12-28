@@ -101,7 +101,7 @@ public class ThreadSmtpConnectionProvider implements SmtpConnectionProvider{
     }
 
     /**
-     * Holder。
+     * 保存当前线程复用的 SMTP 连接及其配置标识。
      *
      * @Author Mr Shu
      * @Version 1.0.0

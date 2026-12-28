@@ -38,7 +38,7 @@ class DefaultMqHeaderResolverTest {
     }
 
     /**
-     * TraceInjectingPropagator。
+     * 向消息头写入固定的 traceparent 并记录是否执行了注入。
      *
      * @Author Mr Shu
      * @Version 1.0.0

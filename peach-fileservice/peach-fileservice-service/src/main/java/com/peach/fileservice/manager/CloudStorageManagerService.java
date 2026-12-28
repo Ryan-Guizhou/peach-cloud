@@ -6,7 +6,7 @@ import com.peach.fileservice.BucketInfo;
 import java.util.List;
 
 /**
- * 云存储管理服务接口。
+ * 检查存储实例连接、列出目录并上传对象。
  *
  * @Author Mr Shu
  * @Version 1.0.0

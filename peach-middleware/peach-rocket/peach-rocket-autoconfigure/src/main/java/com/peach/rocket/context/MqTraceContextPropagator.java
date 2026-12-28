@@ -58,7 +58,7 @@ public interface MqTraceContextPropagator {
     }
 
     /**
-     * NoopMQTraceContextPropagator。
+     * 未启用链路追踪时跳过消息头注入并返回空追踪作用域。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -79,7 +79,7 @@ public interface MqTraceContextPropagator {
     }
 
     /**
-     * NoopMQTraceScope。
+     * 未启用追踪时忽略异常记录和作用域关闭操作。
      *
      * @Author Mr Shu
      * @Version 1.0.0

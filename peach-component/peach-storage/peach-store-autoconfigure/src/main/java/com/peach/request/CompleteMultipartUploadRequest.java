@@ -105,7 +105,7 @@ public class CompleteMultipartUploadRequest extends StorageObjectRequest {
     }
 
     /**
-     * Part。
+     * 记录完成分片上传时提交的分片序号和 ETag。
      *
      * @Author Mr Shu
      * @Version 1.0.0

@@ -15,7 +15,7 @@ import com.peach.redis.tool.RedisDao;
 import org.springframework.stereotype.Service;
 
 /**
- * WebSocket 推送服务实现。
+ * 将单用户推送和广播事件序列化后发布到 Redis 频道。
  *
  * @Author Mr Shu
  * @Version 1.0.0

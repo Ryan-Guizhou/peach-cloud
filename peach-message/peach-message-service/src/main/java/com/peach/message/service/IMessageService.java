@@ -7,7 +7,7 @@ import com.peach.message.dto.MessageRevokeDTO;
 import com.peach.message.qo.SiteMessageQO;
 
 /**
- * 消息服务接口。
+ * 发布和撤销普通消息、公告与待办，按接收人查询站内信、统计未读数并标记已读。
  *
  * @Author Mr Shu
  * @Version 1.0.0
