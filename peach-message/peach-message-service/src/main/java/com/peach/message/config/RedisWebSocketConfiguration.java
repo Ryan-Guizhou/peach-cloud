@@ -15,11 +15,17 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description WebSocket Redis配置
  */
 @Configuration
 public class RedisWebSocketConfiguration {
 
+    /**
+     * 装配跨实例推送的 Redis 消息监听容器。
+     *
+     * @param connectionFactory 连接工厂
+     * @param subscriber 订阅者
+     * @return 消息监听容器
+     */
     @Bean(destroyMethod = "destroy")
     public RedisMessageListenerContainer webSocketRedisMessageListenerContainer(RedisConnectionFactory connectionFactory,
                                                                                 RedisWebSocketSubscriber subscriber) {

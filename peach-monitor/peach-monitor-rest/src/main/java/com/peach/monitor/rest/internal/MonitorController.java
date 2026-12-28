@@ -34,6 +34,12 @@ public class MonitorController {
 
     private final IMonitorRuntimeService monitorRuntimeService;
 
+    /**
+     * 读取监控首页返回的用户信息。
+     *
+     * @param id 目标标识
+     * @return 首页用户信息
+     */
     @Operation(summary = "基础联通性检查")
     @GetMapping("/{id}")
     public UserDTO index(@PathVariable("id") String id) {

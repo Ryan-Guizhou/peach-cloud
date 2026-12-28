@@ -19,7 +19,7 @@ import java.util.Map;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2025-11-25 17:47
+ * @CreateTime 2025/11/25 17:47
  */
 @RestController
 @RequestMapping("/monitor")
@@ -29,6 +29,11 @@ public class HealthController {
 
     private final IMonitorRuntimeService monitorRuntimeService;
 
+    /**
+     * 响应监控服务健康探测。
+     *
+     * @return 健康探测响应
+     */
     @GetMapping("/health")
     @Operation(summary = "监控健康检查")
     public Response health() {

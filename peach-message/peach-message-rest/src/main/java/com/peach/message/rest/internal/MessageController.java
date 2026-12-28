@@ -31,7 +31,6 @@ import jakarta.validation.constraints.NotBlank;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description 站内信接口
  */
 @Validated
 @RestController
@@ -40,10 +39,19 @@ import jakarta.validation.constraints.NotBlank;
 @RequiredArgsConstructor
 public class MessageController {
 
+    /** 连接缺少登录身份时的提示。 */
     private static final String USER_NOT_LOGGED_IN_MESSAGE = "当前用户未登录";
 
     private final IMessageService messageService;
 
+    /**
+     * 查询当前用户收到的消息。
+     *
+     * @param pageNum 页码
+     * @param pageSize 每页条数
+     * @param readFlag 已读标记
+     * @return 消息列表响应
+     */
     @GetMapping("/query")
     @Operation(summary = "查询站内信列表")
     public Response query(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
@@ -98,6 +106,11 @@ public class MessageController {
         return messageService.pageList(qo);
     }
 
+    /**
+     * 统计当前用户未读消息数。
+     *
+     * @return 未读统计响应
+     */
     @GetMapping("/unread-count")
     @Operation(summary = "查询未读数")
     public Response queryUnreadCount() {
@@ -126,6 +139,12 @@ public class MessageController {
         return queryUnreadCountByCategory(MessageEnum.MessageCategory.TODO.getCode(), messageType);
     }
 
+    /**
+     * 将指定消息标记为已读。
+     *
+     * @param messageId 消息标识
+     * @return 消息已读响应
+     */
     @PostMapping("/{messageId}/read")
     @Operation(summary = "标记站内信已读")
     public Response read(@NotBlank(message = "消息ID不能为空") @PathVariable String messageId) {
@@ -139,6 +158,11 @@ public class MessageController {
         return messageService.read(data);
     }
 
+    /**
+     * 将当前范围内的消息全部标为已读。
+     *
+     * @return 批量已读响应
+     */
     @PostMapping("/read-all")
     @Operation(summary = "全部标记已读")
     public Response readAll() {
@@ -167,6 +191,16 @@ public class MessageController {
         return readAllByCategory(MessageEnum.MessageCategory.TODO.getCode(), messageType);
     }
 
+    /**
+     * 按消息类别查询收件列表。
+     *
+     * @param messageCategory 消息分类
+     * @param messageType 消息类型
+     * @param pageNum 页码
+     * @param pageSize 每页条数
+     * @param readFlag 已读标记
+     * @return 分类消息响应
+     */
     private Response queryByCategory(String messageCategory, String messageType, Integer pageNum, Integer pageSize, Integer readFlag) {
         String userId = SecurityContextHolder.currentUserId();
         if (StringUtils.isBlank(userId)) {
@@ -182,6 +216,13 @@ public class MessageController {
         return messageService.pageList(qo);
     }
 
+    /**
+     * 按类别统计未读数量。
+     *
+     * @param messageCategory 消息分类
+     * @param messageType 消息类型
+     * @return 分类未读统计
+     */
     private Response queryUnreadCountByCategory(String messageCategory, String messageType) {
         String userId = SecurityContextHolder.currentUserId();
         if (StringUtils.isBlank(userId)) {
@@ -190,6 +231,13 @@ public class MessageController {
         return messageService.unreadCount(userId, messageCategory, messageType);
     }
 
+    /**
+     * 批量标记指定类别为已读。
+     *
+     * @param messageCategory 消息分类
+     * @param messageType 消息类型
+     * @return 分类已读响应
+     */
     private Response readAllByCategory(String messageCategory, String messageType) {
         String userId = SecurityContextHolder.currentUserId();
         if (StringUtils.isBlank(userId)) {

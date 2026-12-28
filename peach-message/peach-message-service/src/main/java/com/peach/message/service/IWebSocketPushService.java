@@ -8,7 +8,6 @@ import com.peach.message.dto.WebSocketMessageDTO;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description WebSocket 推送服务接口
  */
 public interface IWebSocketPushService {
 

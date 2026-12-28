@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description 消息服务外部接口
  */
 @Slf4j
 @Validated

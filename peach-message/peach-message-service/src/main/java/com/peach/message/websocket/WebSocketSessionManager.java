@@ -1,5 +1,6 @@
 package com.peach.message.websocket;
 
+import io.micrometer.core.instrument.Metrics;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -32,9 +33,12 @@ public class WebSocketSessionManager {
     private final ConcurrentHashMap<String, String> sessionOrganizations = new ConcurrentHashMap<>();
 
     /** 使用凭证Session中的机构绑定连接，禁止由客户端订阅消息声明机构。 */
-    public void register(String userId, String orgId, WebSocketSession session) {
-        sessionOrganizations.put(session.getId(), orgId);
+    public synchronized void register(String userId, String orgId, WebSocketSession session) {
+        if (orgId == null || orgId.isBlank()) {
+            throw new IllegalStateException("Missing WebSocket organization");
+        }
         register(userId, session);
+        sessionOrganizations.put(session.getId(), orgId);
     }
 
     /** 公告事件只进入相同机构的用户连接。 */
@@ -70,8 +74,9 @@ public class WebSocketSessionManager {
      * @param userId 已认证用户ID
      * @param session 当前WebSocket连接
      */
-    public void register(String userId, WebSocketSession session) {
-        if (sessionMap.size() >= MAX_SESSIONS && !sessionMap.containsKey(session.getId())) {
+    public synchronized void register(String userId, WebSocketSession session) {
+        if (sessionMap.size() >= MAX_SESSIONS || sessionMap.containsKey(session.getId())) {
+            Metrics.counter("peach.websocket.rejected").increment();
             throw new IllegalStateException("WebSocket session limit reached");
         }
         userSessions.compute(userId, (key, sessions) -> {
@@ -93,7 +98,10 @@ public class WebSocketSessionManager {
      * @param userId 已认证用户ID
      * @param sessionId 已登记连接ID
      */
-    public void remove(String userId, String sessionId) {
+    public synchronized void remove(String userId, String sessionId) {
+        if (sessionMap.remove(sessionId) == null) {
+            return;
+        }
         sessionOrganizations.remove(sessionId);
         userSessions.compute(userId, (key, sessions) -> {
             if (sessions == null) {
@@ -106,7 +114,6 @@ public class WebSocketSessionManager {
         if (sink != null) {
             sink.tryEmitComplete();
         }
-        sessionMap.remove(sessionId);
         unsubscribeAll(sessionId);
         log.info("WebSocket session removed, userId={}, sessionId={}, totalSessions={}",
                 userId, sessionId, countAll());
@@ -280,6 +287,7 @@ public class WebSocketSessionManager {
     private void emit(String sessionId, Sinks.Many<String> sink, String jsonMsg) {
         Sinks.EmitResult result = sink.tryEmitNext(jsonMsg);
         if (result.isFailure()) {
+            Metrics.counter("peach.websocket.send.failure", "reason", result.name()).increment();
             log.warn("WebSocket push failed, sessionId={}, result={}", sessionId, result);
         }
     }

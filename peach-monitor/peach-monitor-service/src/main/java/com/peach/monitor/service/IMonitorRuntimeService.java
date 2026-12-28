@@ -12,8 +12,18 @@ import com.peach.monitor.entity.monitor.MonitorSnapshotDTO;
 
 public interface IMonitorRuntimeService {
 
+    /**
+     * 采集指定范围的运行时指标。
+     *
+     * @return 运行指标快照
+     */
     MonitorSnapshotDTO snapshot();
 
-    /** 按页签采集详情，未指定时保持原快照语义。 */
+    /**
+     * 按页签采集详情，未指定时保持原快照语义。
+     *
+     * @param section 采集范围
+     * @return 运行指标快照
+     */
     MonitorSnapshotDTO snapshot(String section);
 }

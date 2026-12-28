@@ -17,7 +17,6 @@ import org.springframework.context.annotation.Bean;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description 消息服务Feign自动配置
  */
 @Slf4j
 @AutoConfiguration

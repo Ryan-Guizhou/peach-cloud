@@ -9,17 +9,19 @@ import java.util.Map;
 /**
  * 读取实例状态及当前库的表统计，保留有权读取的部分。
  *
- * @Author Peach
+ * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/25
+ * @CreateTime 2026/12/25 00:00
  */
 final class MysqlMetrics {
 
+    /** 查询 MySQL 运行状态的语句。 */
     private static final String STATUS = """
             SHOW GLOBAL STATUS WHERE Variable_name IN ('Threads_connected','Threads_running','Queries',
               'Com_commit','Com_rollback','Innodb_buffer_pool_reads','Innodb_buffer_pool_read_requests',
               'Bytes_sent','Bytes_received','Slow_queries','Uptime','Connections','Aborted_connects')
             """;
+    /** 统计 MySQL 表信息的语句。 */
     private static final String TABLES = """
             SELECT TABLE_NAME, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH
               FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'
@@ -29,6 +31,12 @@ final class MysqlMetrics {
     private MysqlMetrics() {
     }
 
+    /**
+     * 采集 MySQL 状态与表统计。
+     *
+     * @param connection 当前连接
+     * @param info 运行信息
+     */
     static void collect(Connection connection, Map<String, Object> info) throws SQLException {
         try (Statement query = connection.createStatement()) {
             query.setQueryTimeout(3);

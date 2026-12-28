@@ -19,7 +19,6 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:30
- * @Description 站内信消息
  */
 @Data
 @Entity

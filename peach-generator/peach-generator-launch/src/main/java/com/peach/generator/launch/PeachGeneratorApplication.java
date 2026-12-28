@@ -27,9 +27,10 @@ import javax.sql.DataSource;
 
 /**
  * PeachGenerator启动类。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2025-11-25 17:47
+ * @CreateTime 2025/11/25 17:47
  */
 @Slf4j
 @EnableCaching
@@ -55,6 +56,12 @@ public class PeachGeneratorApplication {
         return new HikariDataSource(properties);
     }
 
+    /**
+     * 初始化代码生成服务的 MyBatis 会话工厂。
+     *
+     * @param dataSource 业务数据源
+     * @return 会话工厂配置
+     */
     @Primary
     @Bean("mybatisSession")
     public SqlSessionFactoryBean sqlSessionFactoryBean(@Qualifier("dataSource") DataSource dataSource) throws IOException {

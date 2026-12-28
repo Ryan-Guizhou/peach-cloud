@@ -18,7 +18,6 @@ import java.util.Map;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description WebSocket 配置类
  */
 @Configuration
 @RequiredArgsConstructor
@@ -26,6 +25,11 @@ public class WebSocketConfiguration {
 
     private final MessageWebSocketHandler messageWebSocketHandler;
 
+    /**
+     * 将 WebSocket 路径映射到消息处理器。
+     *
+     * @return 端点映射
+     */
     @Bean
     public HandlerMapping webSocketHandlerMapping() {
         SimpleUrlHandlerMapping mapping = new SimpleUrlHandlerMapping();

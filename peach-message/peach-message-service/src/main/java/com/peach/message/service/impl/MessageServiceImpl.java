@@ -149,7 +149,7 @@ public class MessageServiceImpl implements IMessageService {
 
     @Override
     public Response pageList(SiteMessageQO qo) {
-        fillCurrentOrg(qo);
+        qo.setOrgId(AuditContext.requireOrgId());
         qo.setSendStatus("SENT");
         PageInfo<SiteMessageVO> pageInfo = PageMethod.startPage(qo.getPageNum(), qo.getPageSize())
                 .doSelectPageInfo(() -> siteMessageDao.selectByQO(qo));
@@ -318,10 +318,6 @@ public class MessageServiceImpl implements IMessageService {
         payload.put("messageCategory", messageCategory);
         payload.put("messageType", messageType);
         webSocketPushService.pushToUser(receiverId, MessageEnum.WebSocketEventType.UNREAD_COUNT_CHANGED.getCode(), payload);
-    }
-
-    private void fillCurrentOrg(SiteMessageQO qo) {
-        qo.setOrgId(AuditContext.requireOrgId());
     }
 
 

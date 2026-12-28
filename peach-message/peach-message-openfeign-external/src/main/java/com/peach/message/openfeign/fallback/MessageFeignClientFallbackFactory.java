@@ -14,7 +14,6 @@ import org.springframework.cloud.openfeign.FallbackFactory;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description 消息 Feign 降级工厂。
  */
 public class MessageFeignClientFallbackFactory implements FallbackFactory<MessageFeignClient> {
 

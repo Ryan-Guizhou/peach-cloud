@@ -12,17 +12,23 @@ import java.util.Map;
 /**
  * 采集监控服务所在主机的资源计数，不读取进程参数。
  *
- * @Author Peach
+ * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/25
+ * @CreateTime 2026/12/25 00:00
  */
 final class HostMetrics {
 
+    /** 采集主机指标的系统信息入口。 */
     private static final SystemInfo SYSTEM = new SystemInfo();
 
     private HostMetrics() {
     }
 
+    /**
+     * 采集主机资源指标。
+     *
+     * @param info 运行信息
+     */
     static void collect(Map<String, Object> info) {
         var hardware = SYSTEM.getHardware();
         var os = SYSTEM.getOperatingSystem();

@@ -11,7 +11,6 @@ import org.springframework.cloud.openfeign.FallbackFactory;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/3/20 16:58
- * @Description Monitor服务feign自动装配
  */
 public class MonitorFeignClientFallbackFactory implements FallbackFactory<MonitorFeignClient> {
 

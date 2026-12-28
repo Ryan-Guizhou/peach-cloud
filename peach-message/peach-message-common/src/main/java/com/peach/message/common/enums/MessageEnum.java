@@ -6,12 +6,21 @@ package com.peach.message.common.enums;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description 消息模块枚举
  */
 public interface MessageEnum {
 
+    /**
+     * 取得消息枚举的协议编码。
+     *
+     * @return 枚举编码
+     */
     String getCode();
 
+    /**
+     * 读取消息枚举的展示值。
+     *
+     * @return 展示值
+     */
     String getValue();
 
     /**
@@ -143,7 +152,7 @@ public interface MessageEnum {
     }
 
     /**
-     * SendStatus枚举。
+     * 区分消息投递各阶段的处理状态。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -241,7 +250,7 @@ public interface MessageEnum {
     }
 
     /**
-     * WsPushMode枚举。
+     * 指定站内消息的 WebSocket 推送方式。
      *
      * @Author Mr Shu
      * @Version 1.0.0

@@ -46,6 +46,12 @@ public class MessageSameTokenWebFilter implements WebFilter {
         }
     }
 
+    /**
+     * 判断请求路径是否免于同源令牌检查。
+     *
+     * @param path 路径
+     * @return 是否允许免检
+     */
     private boolean isWhiteList(String path) {
         return path != null
                 && (path.contains("health")

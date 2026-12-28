@@ -15,10 +15,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * 定义当前服务生成接口文档时使用的 OpenAPI 元信息。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/24 15:17
- * @Description 配置 OpenAPI 3.0 的所有基本信息项
  */
 @Slf4j
 @Configuration
@@ -48,6 +49,11 @@ public class OpenApiConfig {
     @Value("${peach.openapi.server-description:网关地址}")
     private String serverDescription;
 
+    /**
+     * 定义消息服务的接口文档。
+     *
+     * @return 文档定义
+     */
     @Bean
     public OpenAPI completeOpenApi() {
         OpenAPI openAPI = new OpenAPI()

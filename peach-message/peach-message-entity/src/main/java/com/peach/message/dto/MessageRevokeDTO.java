@@ -14,9 +14,9 @@ import java.io.Serializable;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/23 14:45
- * @Description 消息撤销DTO
  */
 @Data
+@Schema(description = "站内消息撤回参数")
 public class MessageRevokeDTO implements Serializable {
 
     @Serial

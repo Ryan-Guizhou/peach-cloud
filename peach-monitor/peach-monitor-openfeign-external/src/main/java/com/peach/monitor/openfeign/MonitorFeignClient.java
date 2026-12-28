@@ -11,7 +11,6 @@ import org.springframework.cloud.openfeign.FeignClient;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/2/9 15:01
- * @Description setting 服务 Feign 客户端定义
  */
 @FeignClient(
         contextId = ServiceContextConstant.MONITOR_SERVICE_CONTEXT,

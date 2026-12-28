@@ -52,6 +52,12 @@ public class PeachMessageApplication {
         return new HikariDataSource(properties);
     }
 
+    /**
+     * 初始化消息服务的 MyBatis 会话工厂。
+     *
+     * @param dataSource 业务数据源
+     * @return 会话工厂配置
+     */
     @Primary
     @Bean("mybatisSession")
     public SqlSessionFactoryBean sqlSessionFactoryBean(@Qualifier("dataSource") DataSource dataSource) throws IOException {

@@ -1,6 +1,8 @@
 package com.peach.message.websocket;
 
+import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.exception.SaTokenException;
+import cn.dev33.satoken.stp.StpUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -75,7 +77,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                     return doHandle(session, actor.getUserId(), actor.getOrgId(), token);
                 })
                 .onErrorResume(SaTokenException.class, e -> {
-                    log.warn("WebSocket token validation failed, sessionId={}, msg={}", session.getId(), e.getMessage());
+                    log.warn("WebSocket token validation failed, sessionId={}, msg={}", session.getId(), e.getClass().getSimpleName());
                     return session.close(CLOSE_TOKEN_INVALID);
                 });
     }
@@ -92,7 +94,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
         try {
             sessionManager.register(userId, orgId, session);
         } catch (IllegalStateException exception) {
-            log.warn("WebSocket session rejected, sessionId={}, reason={}", session.getId(), exception.getMessage());
+            log.warn("WebSocket session rejected, sessionId={}, reason={}", session.getId(), exception.getClass().getSimpleName());
             return session.close();
         }
         Flux<WebSocketMessage> pingFlux = Flux.interval(Duration.ofSeconds(PING_INTERVAL_SECONDS))
@@ -111,7 +113,8 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                 .concatMap(tick -> Mono.fromCallable(() -> {
                             var current = contextLoader.loadContext(token);
                             if (current == null) {
-                                throw new TokenExpiredException("Token is no longer valid");
+                                String state = StpUtil.getStpLogic().getLoginIdNotHandle(token);
+                                throw new TokenExpiredException(NotLoginException.BE_REPLACED.equals(state));
                             }
                             if (!orgId.equals(current.getOrgId()) || !ipPolicy.allowed(session)) {
                                 throw new ConnectionRecheckException();
@@ -119,12 +122,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                             return current;
                         })
                         .subscribeOn(Schedulers.boundedElastic())
-                        .flatMap(loginId -> {
-                            if (loginId == null) {
-                                return forceLogout(session, new TokenExpiredException("token expired"));
-                            }
-                            return Mono.<Void>empty();
-                        })
+                        .then()
                         .onErrorResume(e -> forceLogout(session, e)))
                 .then();
         return Mono.firstWithSignal(send, receive, tokenGuard)
@@ -143,8 +141,15 @@ public class MessageWebSocketHandler implements WebSocketHandler {
     private Mono<Void> forceLogout(WebSocketSession session, Throwable cause) {
         WebSocketMessageDTO message = new WebSocketMessageDTO();
         message.setMode(MessageEnum.WsPushMode.SINGLE);
-        message.setType(cause instanceof TokenExpiredException || cause instanceof SaTokenException
-                ? MessageEnum.WebSocketEventType.KICK_OUT.getCode() : "CONNECTION_RECHECK");
+        boolean replaced = cause instanceof TokenExpiredException expired && expired.replaced
+                || cause instanceof NotLoginException failure && NotLoginException.BE_REPLACED.equals(failure.getType());
+        if (replaced) {
+            message.setType(MessageEnum.WebSocketEventType.KICK_OUT.getCode());
+        } else if (cause instanceof TokenExpiredException || cause instanceof SaTokenException) {
+            message.setType("SESSION_EXPIRED");
+        } else {
+            message.setType("CONNECTION_RECHECK");
+        }
         message.setTimestamp(System.currentTimeMillis());
         sessionManager.pushToSession(session.getId(), JSON.toJSONString(message));
         return Mono.delay(FORCE_LOGOUT_FLUSH_DELAY)
@@ -182,7 +187,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
                 sessionManager.unsubscribe(sessionId, allowed);
             }
         } catch (Exception e) {
-            log.debug("Ignore WebSocket inbound text, userId={}, err={}", userId, e.getMessage());
+            log.debug("Ignore WebSocket inbound text, userId={}, err={}", userId, e.getClass().getSimpleName());
         }
     }
 
@@ -242,7 +247,7 @@ public class MessageWebSocketHandler implements WebSocketHandler {
     }
 
     /**
-     * 令牌Expired异常。
+     * 区分凭证过期与被其他登录替换。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -252,8 +257,11 @@ public class MessageWebSocketHandler implements WebSocketHandler {
     private static class TokenExpiredException extends RuntimeException {
         private static final long serialVersionUID = -8480920349214423575L;
 
-        TokenExpiredException(String message) {
-            super(message);
+        private final boolean replaced;
+
+        TokenExpiredException(boolean replaced) {
+            super("Token is no longer valid");
+            this.replaced = replaced;
         }
     }
 

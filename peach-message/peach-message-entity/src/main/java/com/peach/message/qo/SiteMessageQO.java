@@ -15,7 +15,6 @@ import java.util.List;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:40
- * @Description 站内消息查询对象
  */
 @Data
 @EqualsAndHashCode(callSuper = true)

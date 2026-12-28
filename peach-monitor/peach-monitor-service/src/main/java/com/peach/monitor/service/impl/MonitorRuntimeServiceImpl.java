@@ -79,6 +79,11 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         return result;
     }
 
+    /**
+     * 整理主机运行明细。
+     *
+     * @return 主机指标明细
+     */
     private Map<String, Object> hostDetails() {
         Map<String, Object> info = buildHostInfo();
         try {
@@ -90,6 +95,11 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         return info;
     }
 
+    /**
+     * 构建主机资源概览。
+     *
+     * @return 主机概况
+     */
     private Map<String, Object> buildHostInfo() {
         Map<String, Object> hostInfo = new LinkedHashMap<String, Object>();
         OperatingSystemMXBean operatingSystemMXBean = ManagementFactory.getOperatingSystemMXBean();
@@ -111,6 +121,11 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         return hostInfo;
     }
 
+    /**
+     * 汇总 JVM 运行状态。
+     *
+     * @return JVM指标
+     */
     private Map<String, Object> buildJvmInfo() {
         Map<String, Object> jvmInfo = new LinkedHashMap<String, Object>();
         RuntimeMXBean runtimeMXBean = ManagementFactory.getRuntimeMXBean();
@@ -140,6 +155,12 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         return jvmInfo;
     }
 
+    /**
+     * 采集数据库运行信息。
+     *
+     * @param details 采集详情
+     * @return 数据库指标
+     */
     private Map<String, Object> database(boolean details) {
         DataSource source = dataSourceProvider.getIfAvailable();
         if (source == null) {
@@ -168,6 +189,12 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         return info;
     }
 
+    /**
+     * 读取 Redis 运行指标。
+     *
+     * @param details 采集详情
+     * @return Redis指标
+     */
     private Map<String, Object> redis(boolean details) {
         RedisConnectionFactory factory = redisConnectionFactory.getIfAvailable();
         if (factory == null) {
@@ -199,6 +226,7 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         return info;
     }
 
+    /** 监控采集所需的 Redis 字段。 */
     private static final Set<String> REDIS_FIELDS = Set.of("redis_version", "redis_mode", "os", "arch_bits", "role",
             "uptime_in_seconds", "connected_clients", "maxclients", "blocked_clients", "used_memory", "used_memory_rss",
             "used_memory_peak", "maxmemory", "total_system_memory", "maxmemory_policy", "mem_fragmentation_ratio",
@@ -206,6 +234,13 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
             "keyspace_hits", "keyspace_misses", "expired_keys", "evicted_keys", "instantaneous_input_kbps",
             "instantaneous_output_kbps");
 
+    /**
+     * 整理各逻辑库的键空间统计。
+     *
+     * @param name 配置名称
+     * @param value 待处理的值
+     * @return 键空间统计
+     */
     private Map<String, Object> keyspace(String name, String value) {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("name", name);
@@ -218,6 +253,12 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         return result;
     }
 
+    /**
+     * 读取配置中心运行情况。
+     *
+     * @param details 采集详情
+     * @return 配置中心状态
+     */
     private Map<String, Object> nacos(boolean details) {
         String addresses = environment.getProperty("spring.cloud.nacos.discovery.server-addr",
                 environment.getProperty("spring.cloud.nacos.config.server-addr", ""));
