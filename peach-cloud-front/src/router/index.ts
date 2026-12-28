@@ -29,11 +29,6 @@ const staticRoutes: RouteRecordRaw[] = [
     component: () => import('../views/auth/login/index.vue'),
   },
   {
-    path: '/register',
-    name: 'register',
-    component: () => import('../views/auth/register/index.vue'),
-  },
-  {
     path: '/forgot-password',
     name: 'forgot-password',
     component: () => import('../views/auth/forgot-password/index.vue'),
@@ -83,7 +78,11 @@ function workspaceLocation(): { name: string } | { path: string } | null {
 
 router.beforeEach((to) => {
   const authStore = useAuthStore(pinia)
+  const previous = authStore.session
   const hasValidSession = authStore.ensureValidSession()
+  if (!authStore.loginInfo || previous?.token !== authStore.session?.token || previous?.orgId !== authStore.session?.orgId) {
+    clearDynamicRoutes()
+  }
   if (!hasValidSession && to.name === 'not-found') {
     return { name: 'login', query: { redirect: to.fullPath } }
   }

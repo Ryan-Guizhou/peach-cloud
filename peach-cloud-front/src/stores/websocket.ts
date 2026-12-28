@@ -1,9 +1,9 @@
 import { tr } from '../composables/translations'
 import { defineStore } from 'pinia'
-import { message, notification } from 'ant-design-vue'
+import { notification } from 'ant-design-vue'
 
 import { fetchUnreadCount } from '../api/message'
-import { clearAuthSession, readAuthSession } from '../utils/auth-storage'
+import { expireSession, readAuthSession } from '../utils/auth-storage'
 import type { AuthSession } from '../types/auth'
 
 interface WebSocketPayload {
@@ -97,12 +97,10 @@ export const useWebSocketStore = defineStore('websocket', {
         void this.refreshUnreadCount().catch(() => { this.unreadCount = 0 })
         return
       }
-      if (event.type === 'KICK_OUT') {
-        message.warning(tr('ui.shell.your.account.signed.in.elsewhere.sign.in'))
-        clearAuthSession()
-        window.setTimeout(() => {
-          window.location.replace('/login')
-        }, 600)
+      if (event.type === 'KICK_OUT' || event.type === 'SESSION_EXPIRED') {
+        const token = desiredSession?.token
+        this.disconnect()
+        expireSession(token, event.type === 'KICK_OUT')
         return
       }
       if (event.type === 'PERMISSION_CHANGED') {
@@ -120,6 +118,7 @@ export const useWebSocketStore = defineStore('websocket', {
       }
     },
     connect(session: AuthSession | null) {
+      if (desiredSession?.token !== session?.token || desiredSession?.orgId !== session?.orgId) this.disconnect()
       desiredSession = session
       if (!session?.token || this.connected || activeSocket) {
         return
@@ -127,6 +126,7 @@ export const useWebSocketStore = defineStore('websocket', {
       const socket = new WebSocket(buildWebSocketUrl(session))
       activeSocket = socket
       socket.onopen = () => {
+        if (socket !== activeSocket) return
         retryAttempt = 0
         this.connected = true
         void this.refreshUnreadCount().catch(() => { this.unreadCount = 0 })
@@ -134,6 +134,7 @@ export const useWebSocketStore = defineStore('websocket', {
         window.dispatchEvent(new Event('peach:settings-changed'))
       }
       socket.onmessage = (event: MessageEvent<string>) => {
+        if (socket !== activeSocket || session.token !== readAuthSession()?.token) return
         const parsed = parseMessage(event.data)
         if (parsed) {
           this.handleEvent(parsed)

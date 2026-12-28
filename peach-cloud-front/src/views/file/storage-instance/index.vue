@@ -109,7 +109,7 @@ function openEdit(record: DataRecord) {
   resetFormState()
   if (!editingId.value) return
   for (const key of ['instanceId', 'instanceName', 'storeType', 'endpoint', 'region', 'bucketName', 'prefix',
-    'accessKey', 'rootPath', 'domain', 'pathStyleAccess', 'publicRead', 'extraJson', 'enabled', 'remark']) {
+    'accessKey', 'rootPath', 'domain', 'pathStyleAccess', 'publicRead', 'enabled', 'remark']) {
     formState[key] = record[key]
   }
   modalOpen.value = true

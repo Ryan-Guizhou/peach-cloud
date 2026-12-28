@@ -67,3 +67,23 @@ export async function submitLogout(): Promise<void> {
   const { data } = await http.post<ApiResponse<unknown>>('/auth/logout')
   unwrapApiResponse(data, tr('ui.shell.sign.out.failed'))
 }
+
+export interface LoginPolicy {
+  enabled: boolean
+  type: 'BLOCKPUZZLE' | 'CLICKWORD'
+}
+
+export async function fetchLoginPolicy(): Promise<LoginPolicy> {
+  const { data } = await http.get<ApiResponse<LoginPolicy>>('/setting/quickCode/loginPolicy')
+  return unwrapApiResponse(data, tr('ui.http.request.failed'), { requireData: true })
+}
+
+export async function saveLoginPolicy(policy: LoginPolicy) {
+  const { data } = await http.post<ApiResponse<void>>('/setting/quickCode/loginPolicy', policy)
+  unwrapApiResponse(data)
+}
+
+export async function previewCaptcha(type: LoginPolicy['type']) {
+  const { data } = await http.post<ApiResponse<CaptchaChallenge>>('/auth/previewCaptcha', withCaptchaClient({ captchaType: type }))
+  return unwrapApiResponse(data, tr('ui.shell.verification.challenge.unavailable'), { requireData: true })
+}

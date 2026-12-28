@@ -1,10 +1,8 @@
 import { locale, tr } from '../composables/translations'
 import axios from 'axios'
 
-import { clearAuthSession, readAuthSession } from '../utils/auth-storage'
+import { expireSession, readAuthSession } from '../utils/auth-storage'
 import type { ApiResponse } from '../types/auth'
-
-const LOGIN_PATH = '/login'
 
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
@@ -26,12 +24,8 @@ http.interceptors.response.use(
   (error: unknown) => {
     if (axios.isAxiosError(error)) {
       if (error.response?.status === 401) {
-        clearAuthSession()
-        const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
-        const redirect = currentPath && currentPath !== LOGIN_PATH
-          ? `?redirect=${encodeURIComponent(currentPath)}`
-          : ''
-        window.location.replace(`${LOGIN_PATH}${redirect}`)
+        const token = error.config?.headers.Authorization
+        expireSession(typeof token === 'string' ? token : undefined, error.response.headers['x-peach-session-state'] === 'replaced')
       }
       const status = error.response?.status
       const url = error.config?.url

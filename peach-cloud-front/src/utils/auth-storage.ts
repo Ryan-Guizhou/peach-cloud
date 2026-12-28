@@ -189,3 +189,14 @@ export function mirrorSessionStorageForNewTab(): void {
     window.localStorage.setItem(LOGIN_INFO_KEY, loginInfoRaw)
   }
 }
+
+/** 只清理触发失效的会话，保留其后建立的新身份。整页导航同步释放旧路由、连接与页面状态。 */
+export function expireSession(token: string | undefined, replaced: boolean) {
+  if (!token || readAuthSession()?.token !== token) return
+  clearAuthSession()
+  sessionStorage.setItem('peach.login.reason', replaced
+    ? 'ui.shell.your.account.signed.in.elsewhere.sign.in' : 'ui.login.expired')
+  const current = window.location.pathname + window.location.search + window.location.hash
+  const redirect = current === '/login' || replaced ? '' : '?redirect=' + encodeURIComponent(current)
+  window.location.replace('/login' + redirect)
+}

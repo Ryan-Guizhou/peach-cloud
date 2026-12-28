@@ -114,9 +114,14 @@ async function refreshPermissions(restoreMonitor = false) {
 async function logout() {
   if (isLoggingOut.value) return
   isLoggingOut.value = true
+  const outgoing = authStore.session?.token
   try { await submitLogout() }
   catch (error: unknown) {
     message.error(error instanceof Error ? error.message : tr('ui.shell.sign.out.failed.try.again'))
+    isLoggingOut.value = false
+    return
+  }
+  if (authStore.session?.token !== outgoing) {
     isLoggingOut.value = false
     return
   }

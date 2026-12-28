@@ -69,9 +69,7 @@ export const useAuthStore = defineStore('auth', {
       }
       this.session = session
       const loginInfo = readAuthLoginInfo()
-      if (loginInfo?.token === session.token) {
-        this.loginInfo = loginInfo
-      }
+      this.loginInfo = loginInfo?.token === session.token && loginInfo.orgId === session.orgId ? loginInfo : null
       return true
     },
     establishSession(loginInfo: LoginInfo, remember: boolean) {

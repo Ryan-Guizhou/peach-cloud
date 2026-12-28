@@ -19,7 +19,7 @@ const shellFallback = (key: string) => {
 }
 watchEffect(() => {
   const authTitles: Record<string, string> = {
-    login: 'ui.shell.sign.in', register: 'ui.shell.register', 'forgot-password': 'ui.shell.recover.password',
+    login: 'ui.shell.sign.in', 'forgot-password': 'ui.shell.recover.password',
   }
   const title = route.meta.title
     ? t('menu.' + String(route.meta.menuCode ?? ''), t(String(route.meta.title)))

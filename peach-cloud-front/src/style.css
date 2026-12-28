@@ -82,7 +82,7 @@ svg { display: block; }
 .segment__item.is-active { background: #fff; color: var(--color-accent); box-shadow: 0 5px 18px rgba(19,59,90,.08); }
 .form-header { margin: 28px 0; }.form-header h2 { margin: 10px 0 0; font-size: 34px; letter-spacing: -.04em; }.form-header p { margin: 10px 0 0; color: var(--color-text-muted); font-size: 14px; line-height: 1.7; }
 .system-status { display: inline-flex; align-items: center; gap: 7px; color: #16886f; font-size: 12px; font-weight: 700; }.system-status__dot { width: 7px; height: 7px; border-radius: 50%; background: #25b995; box-shadow: 0 0 0 4px rgba(37,185,149,.12); }.system-status--error { color: #c84957; }.system-status--error .system-status__dot { background: #e85f6d; box-shadow: 0 0 0 4px rgba(232,95,109,.12); }
-.login-form { display: flex; flex-direction: column; gap: 17px; }.login-form--register { gap: 14px; }.grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.login-form { display: flex; flex-direction: column; gap: 17px; }.grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 8px; }.field > span { color: var(--color-text-secondary); font-size: 13px; font-weight: 700; }.field__control { position: relative; }
 .field input { width: 100%; min-height: var(--control-height); padding: 0 15px; border: 1px solid #d7e1ec; border-radius: var(--control-radius); outline: none; background: rgba(255,255,255,.92); color: var(--color-text-primary); transition: border-color .2s, box-shadow .2s; }
 .field input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 4px var(--color-bg-soft); }.field input::placeholder { color: var(--color-text-muted); }.field input:disabled { background: var(--color-bg-canvas); }

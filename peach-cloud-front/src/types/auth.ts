@@ -17,6 +17,8 @@ export interface LoginInitInfo {
 export interface CaptchaChallenge {
   token: string
   secretKey?: string
+  picClickBase64?: string
+  picClickpromptBase64?: string
   slidingOriginalImageBase64?: string
   newSlidingBlockingImageBase64?: string
   captchaType?: string

@@ -10,7 +10,6 @@ import AuthShell from '../../../components/auth/AuthShell.vue'
   <AuthShell>
     <div class="segment">
       <RouterLink to="/login" class="segment__item">{{ tr('ui.shell.sign.in') }}</RouterLink>
-      <RouterLink to="/register" class="segment__item">{{ tr('ui.shell.register') }}</RouterLink>
     </div>
     <header class="form-header">
       <h2>{{ tr('ui.shell.recover.password') }}</h2>
