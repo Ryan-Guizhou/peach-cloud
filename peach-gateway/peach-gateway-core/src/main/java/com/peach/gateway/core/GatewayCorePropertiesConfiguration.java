@@ -10,9 +10,9 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 网关核心配置属性。
  *
- * <p>该配置属于网关服务内部模块，由 {@code peach-gateway-launch} 的组件扫描加载。
+ * 该配置属于网关服务内部模块，由 {@code peach-gateway-launch} 的组件扫描加载。
  * 它集中启用 {@code peach-gateway-core} 暴露的配置属性，避免启动模块逐个声明
- * {@link EnableConfigurationProperties}。</p>
+ * {@link EnableConfigurationProperties}。
  *
  * @Author Mr Shu
  * @Version 1.0.0

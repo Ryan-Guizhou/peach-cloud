@@ -8,6 +8,7 @@ import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.gateway.core.GatewayRedisOperations;
 import com.peach.gateway.core.ratelimit.service.TrustedProxyClientIpResolver;
 import com.peach.gateway.core.support.GatewayFilterSupport;
+import io.micrometer.core.instrument.Metrics;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
@@ -55,7 +56,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         if (redis == null) {
-            return unavailable(exchange);
+            return reject(exchange, HttpStatus.SERVICE_UNAVAILABLE);
         }
         String client = resolver.resolve(exchange);
         // 故障处理仅包住策略读取，不能捕获下游异常后再次执行过滤链。
@@ -109,10 +110,6 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
         return snapshot.networks().stream().anyMatch(network -> network.contains(client));
     }
 
-    private Mono<Void> unavailable(ServerWebExchange exchange) {
-        return reject(exchange, HttpStatus.SERVICE_UNAVAILABLE);
-    }
-
     /**
      * 使用当前发布的后端资源返回入口错误，资源不可用时按请求语言使用安全兜底。
      * @param exchange 当前请求
@@ -151,6 +148,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
             var defaults = snapshot.getBackend().getOrDefault(snapshot.getDefaultLocale(), Map.of());
             return snapshot.getBackend().getOrDefault(snapshot.resolveLocale(locale), defaults).getOrDefault(key, defaults.getOrDefault(key, fallback));
         } catch (RuntimeException exception) {
+            Metrics.counter("peach.gateway.translation.fallback").increment();
             return fallback;
         }
     }

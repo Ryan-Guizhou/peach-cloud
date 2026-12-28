@@ -2,15 +2,15 @@ package com.peach.satoken.context;
 
 /**
  * SecurityContextHolder相关类。
- * <p>
+ *
  * 基于 {@link ThreadLocal} 实现，用于在当前线程中存储和访问已登录用户的 {@link UserContext} 信息。
  * 适用于 Web 请求的单次生命周期内，在 Controller、Service、DAO 等各层之间传递用户身份数据，
  * 避免显式传参，简化代码，同时保证线程隔离，防止并发污染。
- * </p>
- * <p>
+ *
+ *
  * 使用方式：在拦截器或过滤器中通过 {@link #set(UserContext)} 存入当前用户信息，
  * 业务层通过 {@link #get()} 获取，请求结束后务必调用 {@link #clear()} 清理，防止内存泄漏。
- * </p>
+ *
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -67,6 +67,12 @@ public final class SecurityContextHolder {
         HOLDER.remove();
     }
 
+    /**
+     * 去除首尾空白并将空文本转为空值。
+     *
+     * @param value 待处理的值
+     * @return 去除空白后的文本或空值
+     */
     private static String trimToNull(String value) {
         if (value == null) {
             return null;

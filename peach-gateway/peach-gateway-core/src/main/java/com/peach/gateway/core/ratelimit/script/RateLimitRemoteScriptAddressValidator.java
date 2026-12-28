@@ -14,15 +14,16 @@ import java.util.Locale;
 /**
  * 远程 Lua 脚本目标地址校验器。
  *
- * <p>要求精确主机白名单、显式端口白名单，并检查 DNS 解析得到的全部地址。私有网络目标只有在
- * allowed-remote-cidrs 中显式授权后才允许访问；云元数据地址始终拒绝。</p>
+ * 要求精确主机白名单、显式端口白名单，并检查 DNS 解析得到的全部地址。私有网络目标只有在
+ * allowed-remote-cidrs 中显式授权后才允许访问；云元数据地址始终拒绝。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 public final class RateLimitRemoteScriptAddressValidator {
 
+    /** 远程脚本禁止访问的元数据服务地址。 */
     private static final List<String> BLOCKED_METADATA_HOSTS = List.of(
             "metadata",
             "metadata.google.internal",
@@ -32,6 +33,11 @@ public final class RateLimitRemoteScriptAddressValidator {
     private RateLimitRemoteScriptAddressValidator() {
     }
 
+    /**
+     * 检查远程脚本来源的配置约束。
+     *
+     * @param config 运行配置
+     */
     public static void validateConfiguration(RateLimitScriptConfiguration config) {
         if (config == null || config.allowedRemotePorts().isEmpty()
                 || config.allowedRemotePorts().stream().anyMatch(port -> port == null || port < 1 || port > 65535)) {
@@ -67,6 +73,11 @@ public final class RateLimitRemoteScriptAddressValidator {
         validateRemoteChecksums(config);
     }
 
+    /**
+     * 检查远程脚本是否具备完整的摘要配置。
+     *
+     * @param config 运行配置
+     */
     private static void validateRemoteChecksums(RateLimitScriptConfiguration config) {
         config.expectedSha256().forEach((algorithm, checksum) -> {
             if (checksum == null || !checksum.matches("[0-9a-fA-F]{64}")) {
@@ -92,6 +103,13 @@ public final class RateLimitRemoteScriptAddressValidator {
         }
     }
 
+    /**
+     * 校验远程地址及其实际解析目标。
+     *
+     * @param value 待处理的值
+     * @param config 运行配置
+     * @return 已校验的连接目标
+     */
     static ValidatedTarget validate(String value, RateLimitScriptConfiguration config) {
         if (value == null || value.isBlank()) {
             throw invalid("remote URL is blank");
@@ -131,7 +149,7 @@ public final class RateLimitRemoteScriptAddressValidator {
         }
         List<String> authorizedCidrs = config.allowedRemoteCidrs();
         for (String cidr : authorizedCidrs) {
-            validateCidr(cidr);
+            parseCidr(cidr);
         }
         for (InetAddress resolvedAddress : addresses) {
             InetAddress address = normalizeMappedAddress(resolvedAddress);
@@ -149,6 +167,13 @@ public final class RateLimitRemoteScriptAddressValidator {
         return new ValidatedTarget(uri, host, port, addresses[0]);
     }
 
+    /**
+     * 核验目标主机位于允许集合。
+     *
+     * @param host 服务主机
+     * @param configured 配置值
+     * @return 主机是否获准
+     */
     private static boolean isHostAllowed(String host, List<String> configured) {
         if (configured == null || configured.isEmpty()) {
             return false;
@@ -159,6 +184,12 @@ public final class RateLimitRemoteScriptAddressValidator {
                 .anyMatch(host::equals);
     }
 
+    /**
+     * 统一目标主机的比较格式。
+     *
+     * @param value 待处理的值
+     * @return 标准主机名
+     */
     private static String normalizeHost(String value) {
         String host = value.trim();
         if (host.startsWith("[") && host.endsWith("]")) {
@@ -189,6 +220,12 @@ public final class RateLimitRemoteScriptAddressValidator {
         return ascii.toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * 解析远程脚本主机地址。
+     *
+     * @param host 服务主机
+     * @return 解析到的地址集合
+     */
     private static InetAddress[] resolve(String host) {
         try {
             return InetAddress.getAllByName(host);
@@ -202,6 +239,12 @@ public final class RateLimitRemoteScriptAddressValidator {
                 || host.endsWith(".metadata.internal");
     }
 
+    /**
+     * 识别云服务元数据地址。
+     *
+     * @param address 目标地址
+     * @return 是否为元数据地址
+     */
     private static boolean isMetadataAddress(InetAddress address) {
         byte[] bytes = address.getAddress();
         if (bytes.length == 16) {
@@ -217,6 +260,14 @@ public final class RateLimitRemoteScriptAddressValidator {
                 || (first == 168 && second == 63 && third == 129 && fourth == 16);
     }
 
+    /**
+     * 按地址字节比对 IPv6 目标。
+     *
+     * @param candidate 候选值
+     * @param literal 地址字面量
+     * @return IPv6地址是否匹配
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static boolean matchesIpv6(byte[] candidate, String literal) {
         try {
             return Arrays.equals(candidate, InetAddress.getByName(literal).getAddress());
@@ -225,6 +276,13 @@ public final class RateLimitRemoteScriptAddressValidator {
         }
     }
 
+    /**
+     * 还原映射形式中的 IPv4 地址。
+     *
+     * @param address 目标地址
+     * @return 规范化的网络地址
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static InetAddress normalizeMappedAddress(InetAddress address) {
         byte[] bytes = address.getAddress();
         if (bytes.length != 16 || !isIpv4Mapped(bytes)) {
@@ -237,6 +295,12 @@ public final class RateLimitRemoteScriptAddressValidator {
         }
     }
 
+    /**
+     * 排除无论配置如何都不能访问的目标。
+     *
+     * @param address 目标地址
+     * @return 是否必须拒绝
+     */
     private static boolean isNeverAllowedAddress(InetAddress address) {
         return address.isAnyLocalAddress()
                 || address.isLoopbackAddress()
@@ -244,6 +308,12 @@ public final class RateLimitRemoteScriptAddressValidator {
                 || address.isMulticastAddress();
     }
 
+    /**
+     * 判断目标是否属于私有地址范围。
+     *
+     * @param address 目标地址
+     * @return 是否属于私网
+     */
     private static boolean isPrivateAddress(InetAddress address) {
         byte[] bytes = address.getAddress();
         if (bytes.length == 4) {
@@ -252,6 +322,12 @@ public final class RateLimitRemoteScriptAddressValidator {
         return bytes.length == 16 && (Byte.toUnsignedInt(bytes[0]) & 0xFE) == 0xFC;
     }
 
+    /**
+     * 识别保留地址范围。
+     *
+     * @param address 目标地址
+     * @return 是否属于保留范围
+     */
     private static boolean isReservedAddress(InetAddress address) {
         byte[] bytes = address.getAddress();
         if (bytes.length == 16) {
@@ -282,6 +358,12 @@ public final class RateLimitRemoteScriptAddressValidator {
         return address.getAddress().length == 16 && address.isSiteLocalAddress();
     }
 
+    /**
+     * 判断 IPv6 地址是否映射自 IPv4。
+     *
+     * @param bytes 原始字节
+     * @return 是否映射自IPv4
+     */
     private static boolean isIpv4Mapped(byte[] bytes) {
         for (int index = 0; index < 10; index++) {
             if (bytes[index] != 0) {
@@ -291,14 +373,16 @@ public final class RateLimitRemoteScriptAddressValidator {
         return bytes[10] == (byte) 0xFF && bytes[11] == (byte) 0xFF;
     }
 
-    private static void validateCidr(String cidr) {
-        parseCidr(cidr);
-    }
-
     private static boolean matchesAnyCidr(InetAddress address, List<String> cidrs) {
         return cidrs.stream().anyMatch(cidr -> contains(parseCidr(cidr), address));
     }
 
+    /**
+     * 将授权网段解析为网络地址和前缀长度。
+     *
+     * @param value 待处理的值
+     * @return 解析后的网段
+     */
     private static Cidr parseCidr(String value) {
         if (value == null || value.isBlank()) {
             throw invalid("authorized CIDR must not be blank");
@@ -346,6 +430,13 @@ public final class RateLimitRemoteScriptAddressValidator {
         }
     }
 
+    /**
+     * 按前缀检查地址是否位于网段中。
+     *
+     * @param cidr 网络前缀
+     * @param candidate 候选值
+     * @return 网段是否包含地址
+     */
     private static boolean contains(Cidr cidr, InetAddress candidate) {
         byte[] address = cidr.address();
         byte[] candidateBytes = candidate.getAddress();
@@ -374,9 +465,23 @@ public final class RateLimitRemoteScriptAddressValidator {
         return new IllegalArgumentException("Invalid remote rate limit script destination: " + reason, cause);
     }
 
+    /**
+     * 封装通过远程脚本来源校验的目标。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/6 15:23
+     */
     record ValidatedTarget(URI uri, String host, int port, InetAddress address) {
     }
 
+    /**
+     * 按网络前缀判断远程地址是否落入受限网段。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/6 15:23
+     */
     private record Cidr(byte[] address, int prefixLength) {
     }
 }

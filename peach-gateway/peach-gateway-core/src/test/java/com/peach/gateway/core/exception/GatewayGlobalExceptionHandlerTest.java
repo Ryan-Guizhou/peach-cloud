@@ -24,6 +24,9 @@ class GatewayGlobalExceptionHandlerTest {
     private final ObjectMapper mapper = new ObjectMapper();
     private final GatewayGlobalExceptionHandler handler = new GatewayGlobalExceptionHandler(mapper);
 
+    /**
+     * 验证上游错误保持响应契约并提示服务不可用。
+     */
     @Test
     void upstreamFailuresShouldUseUnavailableMessageWithExistingResponseContract() throws Exception {
         for (Throwable failure : new Throwable[]{new TimeoutException(),
@@ -38,6 +41,9 @@ class GatewayGlobalExceptionHandlerTest {
         }
     }
 
+    /**
+     * 验证非上游异常保留通用提示。
+     */
     @Test
     void unrelatedFailureShouldKeepGenericMessage() throws Exception {
         var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/test"));

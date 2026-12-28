@@ -79,12 +79,6 @@ public class GatewaySecurityEndpointMatcher {
         return normalized.startsWith("/") ? normalized : "/" + normalized;
     }
 
-    /**
-     * 判断字符串是否为空。
-     *
-     * @param value 待检查字符串
-     * @return 为空时返回 {@code true}
-     */
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
     }

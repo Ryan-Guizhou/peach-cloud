@@ -36,20 +36,33 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 @Testcontainers(disabledWithoutDocker = true)
 class NacosRateLimitRefreshIntegrationTest {
 
+    /** 限流刷新测试发布的配置标识。 */
     private static final String DATA_ID = "gateway-rate-limit-integration.yml";
 
+    /** 隔离测试限流配置的分组。 */
     private static final String GROUP = "PEACH-CLOUD";
 
+    /** 验证配置热更新的 Nacos 容器。 */
     @Container
     private static final NacosContainer NACOS = new NacosContainer();
 
+    /**
+     * 启动用于验证限流配置刷新的独立配置中心。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/6 15:33
+     */
     private static final class NacosContainer extends GenericContainer<NacosContainer> {
 
+        /**
+         * 准备独立 Nacos 测试容器。
+         */
         private NacosContainer() {
             super("nacos/nacos-server:v2.5.2");
             addFixedExposedPort(18848, 8848);
@@ -67,6 +80,13 @@ class NacosRateLimitRefreshIntegrationTest {
         }
     }
 
+    /**
+     * 等待新配置进入已发布快照。
+     *
+     * @param client 客户端实例
+     * @param marker 识别标记
+     * @return 已发布的配置内容
+     */
     private String awaitPublishedConfig(ConfigService client, String marker) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
         while (System.nanoTime() < deadline) {
@@ -79,6 +99,13 @@ class NacosRateLimitRefreshIntegrationTest {
         return null;
     }
 
+    /**
+     * 等待配置变更被观察到。
+     *
+     * @param pushedConfigs 已发布配置
+     * @param marker 识别标记
+     * @return 观察到的配置值
+     */
     private String awaitConfig(BlockingQueue<String> pushedConfigs, String marker) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
         while (true) {
@@ -96,6 +123,12 @@ class NacosRateLimitRefreshIntegrationTest {
         }
     }
 
+    /**
+     * 在重试范围内发布测试配置。
+     *
+     * @param configService 配置中心客户端
+     * @param content 业务内容
+     */
     private void publishWithRetry(ConfigService configService, String content) throws Exception {
         boolean published = false;
         for (int attempt = 0; attempt < 10 && !published; attempt++) {
@@ -107,6 +140,9 @@ class NacosRateLimitRefreshIntegrationTest {
         assertThat(published).as("Nacos should accept the rate-limit configuration").isTrue();
     }
 
+    /**
+     * 验证收到配置后重新绑定并发布校验通过的快照。
+     */
     @Test
     void shouldReceiveNacosConfigAndPublishValidatedRuntimeSnapshotAfterRebinding() throws Exception {
         Properties clientProperties = new Properties();

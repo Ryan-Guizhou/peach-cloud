@@ -17,6 +17,11 @@ import org.springframework.web.util.pattern.PathPatternParser;
 @Configuration
 public class GatewayCorsConfig {
 
+    /**
+     * 构造网关跨域请求过滤器。
+     *
+     * @return 跨域过滤器
+     */
     @Bean
     public CorsWebFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();

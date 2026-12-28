@@ -5,8 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * 请求Id配置属性。
- * <p>请求 ID 已迁移到 {@code peach.observability.request-id}。该类型仅为已有调用方保留
- * 源码和二进制兼容，不再由 Sa-Token 自动配置加载。</p>
+ * 请求 ID 已迁移到 {@code peach.observability.request-id}。该类型仅为已有调用方保留
+ * 源码和二进制兼容，不再由 Sa-Token 自动配置加载。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -47,13 +47,14 @@ import static org.mockito.Mockito.mock;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Testcontainers(disabledWithoutDocker = true)
 class RateLimitRedisIntegrationTest {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RateLimitRedisIntegrationTest.class);
 
+    /** 验证限流脚本的独立 Redis 实例。 */
     @Container
     private static final GenericContainer<?> REDIS =
             new GenericContainer<>("redis:7.4-alpine")
@@ -68,6 +69,9 @@ class RateLimitRedisIntegrationTest {
     private static RedisRateLimitExecutor secondExecutor;
     private static RateLimitScriptRepository scriptRepository;
 
+    /**
+     * 准备独立 Redis 客户端和限流状态。
+     */
     @BeforeAll
     static void setUp() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -83,6 +87,9 @@ class RateLimitRedisIntegrationTest {
         secondExecutor = new RedisRateLimitExecutor(new GatewayRedisOperations(secondTemplate), scriptRepository);
     }
 
+    /**
+     * 释放集成测试连接。
+     */
     @AfterAll
     static void tearDown() {
         if (firstFactory != null) {
@@ -93,6 +100,9 @@ class RateLimitRedisIntegrationTest {
         }
     }
 
+    /**
+     * 验证所有支持的算法在真实 Redis 上执行。
+     */
     @Test
     void shouldExecuteEverySupportedAlgorithmAgainstRealRedis() {
         for (RateLimitAlgorithm algorithm : RateLimitAlgorithm.values()) {
@@ -110,6 +120,9 @@ class RateLimitRedisIntegrationTest {
         }
     }
 
+    /**
+     * 验证独立客户端共享准确的令牌桶配额。
+     */
     @Test
     void shouldShareExactTokenBucketQuotaAcrossIndependentGatewayClients() {
         String key = "integration:multi-instance:token-bucket";
@@ -127,6 +140,9 @@ class RateLimitRedisIntegrationTest {
         assertThat(decisions.stream().filter(decision -> !decision.allowed()).count()).isEqualTo(75);
     }
 
+    /**
+     * 验证两个网关实例共用额度。
+     */
     @Test
     void shouldShareQuotaAcrossTwoIndependentGatewayEnforcementInstances() {
         GatewayRateLimitProperties firstProperties = enabledGlobalTokenBucketProperties();
@@ -146,6 +162,9 @@ class RateLimitRedisIntegrationTest {
                 .filter(result -> result.status() == RateLimitCheckResult.Status.REJECTED).count()).isEqualTo(75);
     }
 
+    /**
+     * 验证双客户端万次并发时配额准确。
+     */
     @Test
     void shouldKeepQuotaExactUnderTenThousandConcurrentRequestsAcrossTwoClients() {
         String key = "integration:stress:ten-thousand";
@@ -187,6 +206,9 @@ class RateLimitRedisIntegrationTest {
                 p95Nanos / 1_000_000D, p99Nanos / 1_000_000D);
     }
 
+    /**
+     * 验证 Redis 脚本错误向上传递。
+     */
     @Test
     void shouldSurfaceLuaExecutionErrorsFromRedis() {
         RateLimitScriptRepository brokenRepository = new RateLimitScriptRepository(
@@ -204,6 +226,9 @@ class RateLimitRedisIntegrationTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    /**
+     * 验证连接失败可被调用方感知。
+     */
     @Test
     void shouldSurfaceRedisConnectionFailure() {
         RedisStandaloneConfiguration configuration =
@@ -229,9 +254,21 @@ class RateLimitRedisIntegrationTest {
         }
     }
 
+    /**
+     * 将限流判定与测试采集的时间关联。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/5 19:12
+     */
     private record TimedDecision(RateLimitDecision decision, long durationNanos) {
     }
 
+    /**
+     * 配置启用的全局令牌桶。
+     *
+     * @return 全局令牌桶配置
+     */
     private GatewayRateLimitProperties enabledGlobalTokenBucketProperties() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
         properties.setEnabled(true);
@@ -247,6 +284,13 @@ class RateLimitRedisIntegrationTest {
         return properties;
     }
 
+    /**
+     * 组装独立的网关限流服务。
+     *
+     * @param properties 组件配置
+     * @param redisTemplate Redis操作模板
+     * @return 独立限流实例
+     */
     private RateLimitEnforcementService createGatewayService(
             GatewayRateLimitProperties properties, ReactiveStringRedisTemplate redisTemplate) {
         RateLimitRuleRegistry registry = new RateLimitRuleRegistry(properties);
@@ -262,6 +306,11 @@ class RateLimitRedisIntegrationTest {
                 repository);
     }
 
+    /**
+     * 创建模拟网关请求上下文。
+     *
+     * @return 测试请求上下文
+     */
     private MockServerWebExchange newExchange() {
         return MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/orders/1")
@@ -269,6 +318,11 @@ class RateLimitRedisIntegrationTest {
                         .build());
     }
 
+    /**
+     * 为集成测试建立独立连接工厂。
+     *
+     * @return 客户端连接工厂
+     */
     private static LettuceConnectionFactory connectionFactory() {
         RedisStandaloneConfiguration configuration = new RedisStandaloneConfiguration(
                 REDIS.getHost(), REDIS.getMappedPort(6379));
@@ -277,6 +331,14 @@ class RateLimitRedisIntegrationTest {
         return factory;
     }
 
+    /**
+     * 构造指定算法的集成测试规则。
+     *
+     * @param algorithm 算法名称
+     * @param limit 数量限制
+     * @param capacity 容量上限
+     * @return 集成测试规则
+     */
     private RateLimitRule rule(RateLimitAlgorithm algorithm, int limit, int capacity) {
         return new RateLimitRule("integration-" + algorithm.getConfigKey(), true,
                 RateLimitScope.GLOBAL, algorithm, 1, Set.of(), List.of(), Set.of(),

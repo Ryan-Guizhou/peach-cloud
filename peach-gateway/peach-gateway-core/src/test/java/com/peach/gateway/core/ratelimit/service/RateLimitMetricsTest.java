@@ -12,10 +12,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 class RateLimitMetricsTest {
 
+    /**
+     * 验证脚本状态和重载指标采用低基数标签。
+     */
     @Test
     void shouldExposeScriptReadinessAndReloadOutcomesWithLowCardinalityTags() {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();

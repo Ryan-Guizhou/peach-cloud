@@ -11,6 +11,13 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 验证默认审计上下文与业务实现的装配优先级。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/9 19:00
+ */
 class PeachAuditAutoConfigurationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
@@ -21,6 +28,9 @@ class PeachAuditAutoConfigurationTest {
         SecurityContextHolder.clear();
     }
 
+    /**
+     * 验证默认审计上下文可用。
+     */
     @Test
     void registersDefaultAuditContextProvider() {
         UserContext userContext = new UserContext();
@@ -34,6 +44,9 @@ class PeachAuditAutoConfigurationTest {
         });
     }
 
+    /**
+     * 验证自定义审计上下文优先。
+     */
     @Test
     void registersCustomAuditContextProvider() {
         contextRunner
@@ -41,6 +54,13 @@ class PeachAuditAutoConfigurationTest {
                 .run(context -> assertThat(AuditContext.currentUserId()).contains("custom-user"));
     }
 
+    /**
+     * 覆盖默认审计上下文以验证业务自定义优先级。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/9 19:00
+     */
     private static final class CustomAuditContextProvider implements AuditContextProvider {
 
         @Override

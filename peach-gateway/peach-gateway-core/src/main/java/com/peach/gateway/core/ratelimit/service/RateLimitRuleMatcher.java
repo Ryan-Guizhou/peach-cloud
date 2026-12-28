@@ -16,7 +16,7 @@ import java.util.Optional;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Component
 public class RateLimitRuleMatcher {
@@ -44,6 +44,14 @@ public class RateLimitRuleMatcher {
         return rule.paths().isEmpty() || rule.paths().stream().anyMatch(pattern -> pathMatcher.match(pattern, path));
     }
 
+    /**
+     * 筛选与当前请求匹配的限流规则。
+     *
+     * @param rule 命中规则
+     * @param exchange 网关请求上下文
+     * @param clientIp 客户端地址
+     * @return 匹配的规则及上下文
+     */
     public Optional<MatchedRateLimitRule> match(RateLimitRule rule, ServerWebExchange exchange,
                                                 String clientIp) {
         if (!matchesRequest(rule, exchange)) {
@@ -63,6 +71,12 @@ public class RateLimitRuleMatcher {
         return Optional.of(new MatchedRateLimitRule(rule, matchedPattern));
     }
 
+    /**
+     * 统一参与规则匹配的请求路径。
+     *
+     * @param path 路径
+     * @return 路径匹配值
+     */
     private String normalizePath(String path) {
         if (path == null || path.isBlank()) {
             return "/";

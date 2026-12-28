@@ -22,8 +22,6 @@ peach:
         - method: ANY
           path: /logout
         - method: ANY
-          path: /register
-        - method: ANY
           path: /getCaptcha
         - method: ANY
           path: /checkCaptcha
@@ -65,8 +63,6 @@ peach:
           path: /api/auth/login
         - method: POST
           path: /api/auth/logout
-        - method: POST
-          path: /api/auth/register
         - method: POST
           path: /api/auth/forget
         - method: POST

@@ -13,7 +13,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * 网关Access日志Global过滤器。
- * <p>仅记录请求方法、路径、状态码、耗时、客户端地址和请求 ID，不记录 query、body、token。</p>
+ * 仅记录请求方法、路径、状态码、耗时、客户端地址和请求 ID，不记录 query、body、token。
  *
  * @Author Mr Shu
  * @Version 1.0.0

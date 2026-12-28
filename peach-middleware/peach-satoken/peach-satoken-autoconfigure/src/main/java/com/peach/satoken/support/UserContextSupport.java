@@ -106,12 +106,6 @@ public class UserContextSupport {
         }
     }
 
-    /**
-     * 判断字符串是否为空或仅包含空白字符。
-     *
-     * @param value 待判断字符串
-     * @return {@code true} 若为空或空白，否则 {@code false}
-     */
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
     }

@@ -10,8 +10,8 @@ import java.io.Serializable;
 
 /**
  * SatokenEndpointRule相关类。
- * <p>该规则用于 Servlet 业务服务中的 Same-Token 拦截器和用户上下文过滤器，
- * 只表达 HTTP 方法与 Ant 风格路径，不承载权限、角色或风控语义。</p>
+ * 该规则用于 Servlet 业务服务中的 Same-Token 拦截器和用户上下文过滤器，
+ * 只表达 HTTP 方法与 Ant 风格路径，不承载权限、角色或风控语义。
  *
  * @Author Mr Shu
  * @Version 1.0.0

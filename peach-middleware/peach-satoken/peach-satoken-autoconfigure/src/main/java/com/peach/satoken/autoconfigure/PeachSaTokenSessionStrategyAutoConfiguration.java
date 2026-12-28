@@ -10,7 +10,7 @@ import jakarta.annotation.PostConstruct;
 
 /**
  * PeachSa令牌会话Strategy自动配置。
- * <p>用于替换默认会话创建策略，使 Sa-Token 会话对象使用当前项目定制实现。</p>
+ * 用于替换默认会话创建策略，使 Sa-Token 会话对象使用当前项目定制实现。
  *
  * @Author Mr Shu
  * @Version 1.0.0

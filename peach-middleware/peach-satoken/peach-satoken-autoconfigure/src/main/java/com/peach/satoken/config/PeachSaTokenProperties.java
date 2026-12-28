@@ -37,6 +37,13 @@ public class PeachSaTokenProperties {
      */
     private SameToken sameToken = new SameToken();
 
+    /**
+     * 配置登录凭证和会话数据的持久化访问。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/8/12 09:50
+     */
     @Data
     public static class Dao {
 
@@ -46,6 +53,13 @@ public class PeachSaTokenProperties {
         private boolean enabled = true;
     }
 
+    /**
+     * 设定登录会话的共享及并发策略。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/8/12 09:50
+     */
     @Data
     public static class SessionStrategy {
 
@@ -55,6 +69,13 @@ public class PeachSaTokenProperties {
         private boolean enabled = true;
     }
 
+    /**
+     * 设定登录令牌的生成和使用策略。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/8/12 09:50
+     */
     @Data
     public static class TokenStrategy {
 
@@ -64,6 +85,13 @@ public class PeachSaTokenProperties {
         private boolean enabled = true;
     }
 
+    /**
+     * 控制服务间同源令牌的校验行为。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/8/12 09:50
+     */
     @Data
     public static class SameToken {
 

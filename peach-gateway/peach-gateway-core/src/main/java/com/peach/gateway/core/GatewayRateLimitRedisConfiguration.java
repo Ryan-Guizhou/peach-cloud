@@ -16,16 +16,16 @@ import java.time.Duration;
 /**
  * 网关响应式 Redis 连接配置。
  *
- * <p>网关只创建这一条 Lettuce 连接。地址、密码和模式来自共享的 {@code peach.redis.*}，
+ * 网关只创建这一条 Lettuce 连接。地址、密码和模式来自共享的 {@code peach.redis.*}，
  * 由 {@link GatewayRedisProperties} 解析。限流和过滤器使用响应式 API；
- * Sa-Token DAO 复用同一个工厂的阻塞 API，并在 boundedElastic 上执行。</p>
+ * Sa-Token DAO 复用同一个工厂的阻塞 API，并在 boundedElastic 上执行。
  *
- * <p>响应式字符串模板使用 Spring Boot 标准 Bean 名称 {@code reactiveStringRedisTemplate}。
- * 这样自动配置不会再注册第二个同类型模板，按类型注入和限定注入解析到同一个 Bean。</p>
+ * 响应式字符串模板使用 Spring Boot 标准 Bean 名称 {@code reactiveStringRedisTemplate}。
+ * 这样自动配置不会再注册第二个同类型模板，按类型注入和限定注入解析到同一个 Bean。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(GatewayRedisProperties.class)
@@ -44,6 +44,13 @@ public class GatewayRateLimitRedisConfiguration {
         return new GatewayRedisOperations(template);
     }
 
+    /**
+     * 装配网关限流使用的响应式 Redis 连接。
+     *
+     * @param redisProperties Redis连接属性
+     * @return 响应式连接工厂
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     @Bean(name = REACTIVE_CONNECTION_FACTORY_BEAN_NAME, destroyMethod = "destroy")
     @ConditionalOnMissingBean(name = REACTIVE_CONNECTION_FACTORY_BEAN_NAME)
     public LettuceConnectionFactory gatewayRateLimitReactiveRedisConnectionFactory(GatewayRedisProperties redisProperties) {

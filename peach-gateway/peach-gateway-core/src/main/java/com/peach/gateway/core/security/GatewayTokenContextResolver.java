@@ -12,16 +12,17 @@ import reactor.core.scheduler.Schedulers;
 /**
  * 从当前请求 Token Session 解析可信机构上下文，并在同一请求内复用解析结果。
  *
- * <p>Sa-Token DAO 通过 Lettuce 阻塞 API 读取 Token Session。读取和上下文绑定都在 boundedElastic 上完成，
- * 避免在 Netty EventLoop 中等待 Redis。解析结果存放在当前 ServerWebExchange 属性中，供认证和限流复用。</p>
+ * Sa-Token DAO 通过 Lettuce 阻塞 API 读取 Token Session。读取和上下文绑定都在 boundedElastic 上完成，
+ * 避免在 Netty EventLoop 中等待 Redis。解析结果存放在当前 ServerWebExchange 属性中，供认证和限流复用。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 @Component
 public class GatewayTokenContextResolver {
 
+    /** 在请求内复用令牌上下文的属性键。 */
     private static final String EXCHANGE_ATTRIBUTE = "peach.gateway.token-context";
 
     /**
@@ -72,6 +73,12 @@ public class GatewayTokenContextResolver {
                 });
     }
 
+    /**
+     * 规范化令牌上下文中的标识。
+     *
+     * @param value 待处理的值
+     * @return 规范化标识
+     */
     private String normalize(String value) {
         if (value == null || value.isBlank()) {
             return null;

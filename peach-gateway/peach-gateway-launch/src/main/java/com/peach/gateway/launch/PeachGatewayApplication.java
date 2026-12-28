@@ -17,6 +17,11 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 @EnableDiscoveryClient
 @SpringBootApplication(scanBasePackages = "com.peach")
 public class PeachGatewayApplication {
+    /**
+     * 启动网关及其路由基础设施。
+     *
+     * @param args 调用参数
+     */
     public static void main(String[] args) {
         log.info("gateway starting...");
         SpringApplication.run(PeachGatewayApplication.class, args);

@@ -16,10 +16,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 class RateLimitRuntimeRefreshIntegrationTest {
 
+    /**
+     * 验证连续变更后发布最新配置。
+     */
     @Test
     void shouldPublishTheLatestValuesAfterRapidConsecutiveEnvironmentChanges() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -51,6 +54,9 @@ class RateLimitRuntimeRefreshIntegrationTest {
         }
     }
 
+    /**
+     * 验证重新绑定后限流开关生效。
+     */
     @Test
     void shouldApplyRateLimitEnableAndDisableChangesAfterRebinding() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -73,6 +79,9 @@ class RateLimitRuntimeRefreshIntegrationTest {
         }
     }
 
+    /**
+     * 验证配置绑定完成后才发布新快照。
+     */
     @Test
     void shouldPublishNewRuntimeSnapshotOnlyAfterConfigurationRebindingCompletes() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();

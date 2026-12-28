@@ -5,10 +5,10 @@ import java.io.Serializable;
 
 /**
  * 用户上下文。
- * <p>
+ *
  * 用于在系统各层之间传递当前登录用户的基本信息、组织信息以及请求上下文相关属性。
  * 该类实现了 {@link Serializable} 接口，支持跨线程、跨会话或分布式环境下的序列化传输。
- * </p>
+ *
  *
  * @Author Mr Shu
  * @Version 1.0.0

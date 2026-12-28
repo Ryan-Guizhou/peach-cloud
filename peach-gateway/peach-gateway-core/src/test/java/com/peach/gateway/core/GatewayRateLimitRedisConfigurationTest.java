@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 class GatewayRateLimitRedisConfigurationTest {
 
@@ -49,6 +49,9 @@ class GatewayRateLimitRedisConfigurationTest {
                     "spring.data.redis.host=127.0.0.1",
                     "spring.data.redis.port=6379");
 
+    /**
+     * 验证响应式访问与会话服务共享 Lettuce 连接配置。
+     */
     @Test
     void startsWithOneLettuceConnectionForReactiveAndSaToken() {
         contextRunner.run(context -> {
@@ -77,6 +80,9 @@ class GatewayRateLimitRedisConfigurationTest {
         });
     }
 
+    /**
+     * 验证从共享配置读取哨兵、集群和 SSL 选项。
+     */
     @Test
     void readsSentinelClusterAndSslFromSharedSettings() {
         GatewayRedisProperties properties = new GatewayRedisProperties();
@@ -98,6 +104,13 @@ class GatewayRateLimitRedisConfigurationTest {
         assertThat(properties.isSslEnabled()).isTrue();
     }
 
+    /**
+     * 读取连接配置字段以核对装配结果。
+     *
+     * @param filter 过滤条件
+     * @param name 配置名称
+     * @return 配置字段值
+     */
     private static Object field(Object filter, String name) {
         try {
             Field field = filter.getClass().getDeclaredField(name);

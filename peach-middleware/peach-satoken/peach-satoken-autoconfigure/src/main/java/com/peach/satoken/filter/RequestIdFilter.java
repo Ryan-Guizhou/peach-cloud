@@ -14,14 +14,14 @@ import java.util.regex.Pattern;
 
 /**
  * 请求Id过滤器。
- * <p>该过滤器在每个请求中执行一次，负责处理请求ID（Request ID）：</p>
- * <ul>
- * <li>从请求头中读取指定名称（通过 {@link RequestIdProperties#getHeaderName()} 配置）的请求ID。</li>
- * <li>若请求头中存在且符合格式要求（8~64位字母数字下划线连字符），则沿用该ID（通常由上游服务传递）。</li>
- * <li>若请求头中不存在或格式非法，则自动生成一个新的UUID（去掉连字符）作为请求ID。</li>
- * <li>将最终的请求ID写入响应头（相同名称），便于下游服务或客户端追踪。</li>
- * </ul>
- * <p><b>格式校验：</b>使用正则 {@code ^[A-Za-z0-9_-]{8,64}$}，确保ID安全且长度合理。</p>
+ * 该过滤器在每个请求中执行一次，负责处理请求ID（Request ID）：
+ *
+ * - 从请求头中读取指定名称（通过 {@link RequestIdProperties#getHeaderName()} 配置）的请求ID。
+ * - 若请求头中存在且符合格式要求（8~64位字母数字下划线连字符），则沿用该ID（通常由上游服务传递）。
+ * - 若请求头中不存在或格式非法，则自动生成一个新的UUID（去掉连字符）作为请求ID。
+ * - 将最终的请求ID写入响应头（相同名称），便于下游服务或客户端追踪。
+ *
+ * 格式校验：使用正则 {@code ^[A-Za-z0-9_-]{8,64}$}，确保ID安全且长度合理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -31,6 +31,7 @@ import java.util.regex.Pattern;
 @Deprecated(forRemoval = false, since = "1.0.0")
 public class RequestIdFilter extends OncePerRequestFilter {
 
+    /** 允许作为请求标识的字符模式。 */
     private static final Pattern REQUEST_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{8,64}$");
 
     private final RequestIdProperties properties;

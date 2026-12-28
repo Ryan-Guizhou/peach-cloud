@@ -16,12 +16,12 @@ import java.util.Set;
 /**
  * 网关读取的共享 Redis 连接参数。
  *
- * <p>地址、密码、库号和模式来自 {@code peach-redis.yml}。网关只用这些参数创建 Lettuce 连接，
- * 不加载 Jedis 或 Redisson。{@code peach.redis.redisson.ssl-enable} 只决定 Lettuce 是否启用 SSL。</p>
+ * 地址、密码、库号和模式来自 {@code peach-redis.yml}。网关只用这些参数创建 Lettuce 连接，
+ * 不加载 Jedis 或 Redisson。{@code peach.redis.redisson.ssl-enable} 只决定 Lettuce 是否启用 SSL。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 @Data
 @ConfigurationProperties(prefix = "peach.redis")
@@ -121,6 +121,12 @@ public class GatewayRedisProperties {
         return configuration;
     }
 
+    /**
+     * 从共享配置解析 Redis 节点。
+     *
+     * @return 节点集合
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private Set<RedisNode> nodes() {
         if (host == null || host.isBlank()) {
             throw new IllegalArgumentException("peach.redis.host is required");
@@ -144,6 +150,11 @@ public class GatewayRedisProperties {
         return nodes;
     }
 
+    /**
+     * 将已配置的认证信息应用到连接。
+     *
+     * @param configuration 运行配置
+     */
     private void applyPassword(RedisConfiguration.WithPassword configuration) {
         if (password != null && !password.isBlank()) {
             configuration.setPassword(RedisPassword.of(password));
@@ -152,6 +163,10 @@ public class GatewayRedisProperties {
 
     /**
      * 共享配置 {@code peach.redis.redisson} 中网关会读取的字段。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/6 17:40
      */
     @Data
     public static class SharedClient {

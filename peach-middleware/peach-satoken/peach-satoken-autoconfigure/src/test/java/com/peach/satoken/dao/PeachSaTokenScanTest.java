@@ -22,10 +22,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class PeachSaTokenScanTest {
 
+    /**
+     * 验证扫描排序分页并关闭游标且不用全量取键命令。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void scanSortsPagesAndClosesCursorWithoutKeysCommand() {
@@ -43,6 +46,9 @@ class PeachSaTokenScanTest {
         verify(cursor).close();
     }
 
+    /**
+     * 验证匹配键超限后拒绝返回并关闭游标。
+     */
     @Test
     @SuppressWarnings("unchecked")
     void exceedingMatchingKeyBudgetFailsClosedAndClosesCursor() {
@@ -60,6 +66,9 @@ class PeachSaTokenScanTest {
         verify(cursor).close();
     }
 
+    /**
+     * 验证拒绝非法扫描上限与分页容量。
+     */
     @Test
     void rejectsInvalidBudgetAndPaginationSize() {
         assertThatThrownBy(() -> new PeachSaTokenDao(mock(RedisConnectionFactory.class), 0))

@@ -18,11 +18,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_CLIENT_IT", matches = "true")
 class SaTokenSearchServerIntegrationTest {
 
+    /**
+     * 验证扫描持久化会话键并限制数量。
+     */
     @Test
     void searchPersistedKeysWithoutKeysCommandAndEnforceBudget() {
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration("127.0.0.1", 6379);

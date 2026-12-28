@@ -24,10 +24,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 class RateLimitRuleRegistryTest {
 
+    /**
+     * 验证规则和地址策略作为同一不可变快照发布。
+     */
     @Test
     void shouldPublishRulesAndPolicyListsInOneImmutableSnapshot() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -44,6 +47,9 @@ class RateLimitRuleRegistryTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
+    /**
+     * 验证无效配置不会替换旧快照。
+     */
     @Test
     void shouldRetainPreviousSnapshotWhenNewConfigurationIsInvalid() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -62,6 +68,9 @@ class RateLimitRuleRegistryTest {
     }
 
 
+    /**
+     * 验证 IPv6 策略地址采用统一格式。
+     */
     @Test
     void shouldCanonicalizeIpv6IpPolicies() throws Exception {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -76,6 +85,9 @@ class RateLimitRuleRegistryTest {
                 .containsExactly(InetAddress.getByName("2001:db8::2").getHostAddress());
     }
 
+    /**
+     * 验证运行快照包含完整请求执行选项。
+     */
     @Test
     void shouldCaptureAllRequestExecutionSettingsInTheRuntimeSnapshot() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -92,6 +104,9 @@ class RateLimitRuleRegistryTest {
         assertThat(snapshot.trustedProxies()).containsExactly("10.0.0.0/8");
     }
 
+    /**
+     * 验证快照固定远程脚本的安全选项。
+     */
     @Test
     void shouldCaptureRemoteScriptSecuritySettingsInTheRuntimeSnapshot() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -107,6 +122,9 @@ class RateLimitRuleRegistryTest {
         assertThat(snapshot.scripts().allowedRemotePorts()).containsExactlyInAnyOrder(443, 8443);
     }
 
+    /**
+     * 验证非法远程端口不会替换旧快照。
+     */
     @Test
     void shouldRetainPreviousSnapshotWhenRemoteScriptPortConfigurationIsInvalid() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -121,6 +139,9 @@ class RateLimitRuleRegistryTest {
         assertThat(registry.getSnapshot()).isSameAs(previous);
     }
 
+    /**
+     * 验证拒绝过宽网段且保留运行快照。
+     */
     @Test
     void shouldRejectBroadRemoteScriptCidrsWithoutReplacingTheRuntimeSnapshot() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -134,6 +155,9 @@ class RateLimitRuleRegistryTest {
         assertThat(registry.getSnapshot()).isSameAs(previous);
     }
 
+    /**
+     * 验证远程脚本必须配置精确主机许可。
+     */
     @Test
     void shouldRequireAnExactHostAllowlistWhenRemoteScriptsAreConfigured() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -147,6 +171,9 @@ class RateLimitRuleRegistryTest {
         assertThat(registry.getSnapshot()).isSameAs(previous);
     }
 
+    /**
+     * 验证未指定故障策略时保留旧快照。
+     */
     @Test
     void shouldRetainPreviousSnapshotWhenFailureModeIsMissing() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -160,6 +187,9 @@ class RateLimitRuleRegistryTest {
         assertThat(registry.getSnapshot()).isSameAs(previous);
     }
 
+    /**
+     * 验证每个远程脚本均需 SHA-256 摘要。
+     */
     @Test
     void shouldRequireSha256ForEachConfiguredRemoteScript() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -172,6 +202,9 @@ class RateLimitRuleRegistryTest {
                 .hasMessageContaining("requires a SHA-256 checksum");
     }
 
+    /**
+     * 验证拒绝越过私网边界的网段。
+     */
     @Test
     void shouldRejectCidrsThatExtendBeyondRfc1918Blocks() {
         for (String cidr : List.of("172.16.0.0/8", "192.168.0.0/8", "10.0.0.0/7")) {
@@ -185,6 +218,9 @@ class RateLimitRuleRegistryTest {
         }
     }
 
+    /**
+     * 验证规则数量上限只计算已启用规则。
+     */
     @Test
     void shouldCountOnlyEnabledRulesAgainstMaximum() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -202,6 +238,9 @@ class RateLimitRuleRegistryTest {
         assertThat(registry.getSnapshot().rules().get(0).id()).isEqualTo("active");
     }
 
+    /**
+     * 验证作用域刷新生效且非法配置不替换快照。
+     */
     @Test
     void shouldRefreshAfterRefreshScopeEventAndKeepPreviousSnapshotWhenInvalid() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -234,6 +273,9 @@ class RateLimitRuleRegistryTest {
         }
     }
 
+    /**
+     * 验证滑动日志单次成本受安全上限约束。
+     */
     @Test
     void shouldRejectSlidingWindowLogCostAboveSafetyCap() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -249,6 +291,9 @@ class RateLimitRuleRegistryTest {
                 .hasMessageContaining("Sliding window log");
     }
 
+    /**
+     * 验证拒绝地址策略中的非法地址。
+     */
     @Test
     void shouldRejectInvalidIpPolicyAddress() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -259,6 +304,13 @@ class RateLimitRuleRegistryTest {
                 .hasMessageContaining("Invalid IP address");
     }
 
+    /**
+     * 构造注册表校验使用的规则属性。
+     *
+     * @param id 目标标识
+     * @param scope 生效范围
+     * @return 注册表规则属性
+     */
     private GatewayRateLimitProperties.RuleProperties rule(String id, RateLimitScope scope) {
         GatewayRateLimitProperties.RuleProperties rule = new GatewayRateLimitProperties.RuleProperties();
         rule.setId(id);

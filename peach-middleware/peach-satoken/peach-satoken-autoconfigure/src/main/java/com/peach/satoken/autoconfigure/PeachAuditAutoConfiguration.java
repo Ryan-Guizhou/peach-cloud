@@ -31,6 +31,13 @@ public class PeachAuditAutoConfiguration {
         return new AuditContextRegistrar(provider);
     }
 
+    /**
+     * 注册审计填充所需的上下文提供者。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/9 19:00
+     */
     public static final class AuditContextRegistrar {
 
         public AuditContextRegistrar(AuditContextProvider provider) {

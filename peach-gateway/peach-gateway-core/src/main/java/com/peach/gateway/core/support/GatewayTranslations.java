@@ -13,14 +13,16 @@ import reactor.core.publisher.Mono;
 
 /**
  * 使用已发布的后端资源翻译网关拒绝提示与异常响应。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/26
+ * @CreateTime 2026/12/26 00:00
  */
 @Slf4j
 @Component
 public class GatewayTranslations {
 
+    /** 网关请求中保存翻译信息的键。 */
     public static final String ATTRIBUTE = GatewayTranslations.class.getName();
     private final ObjectMapper mapper;
     private final GatewayRedisOperations redis;

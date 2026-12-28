@@ -238,6 +238,9 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
     private Mono<Void> handleAuthenticationError(ServerWebExchange exchange, String method,
                                                 String path, Throwable e) {
         HttpStatus status = resolveStatus(e);
+        if (e instanceof NotLoginException failure && NotLoginException.BE_REPLACED.equals(failure.getType())) {
+            exchange.getResponse().getHeaders().set("X-Peach-Session-State", "replaced");
+        }
         String requestId = exchange.getRequest().getHeaders().getFirst(GatewayConstant.REQUEST_ID_HEADER);
         log.warn("Gateway authorization rejected, requestId={}, method={}, path={}, status={}, reason={}, detail={}",
                 requestId, method, path, status.value(), e.getClass().getSimpleName(),
@@ -293,8 +296,8 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      * @return 客户端错误信息
      */
     private String resolveMessage(Throwable e) {
-        if (e instanceof NotLoginException) {
-            return "Authentication required";
+        if (e instanceof NotLoginException failure) {
+            return NotLoginException.BE_REPLACED.equals(failure.getType()) ? "Session replaced" : "Authentication required";
         }
         if (e instanceof NotPermissionException) {
             return "Permission denied";
@@ -314,12 +317,6 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
         return "Authentication service error";
     }
 
-    /**
-     * 判断字符串是否为空。
-     *
-     * @param value 待检查字符串
-     * @return 为空时返回 {@code true}
-     */
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
     }

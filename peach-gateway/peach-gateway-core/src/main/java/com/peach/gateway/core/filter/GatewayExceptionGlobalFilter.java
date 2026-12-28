@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * 网关ExceptionGlobal过滤器。
- * <p>作为网关最后一道异常防线，将异常映射为安全响应，避免将内部异常信息返回给客户端。</p>
+ * 作为网关最后一道异常防线，将异常映射为安全响应，避免将内部异常信息返回给客户端。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -36,13 +36,7 @@ public class GatewayExceptionGlobalFilter implements GlobalFilter, Ordered {
 
     private final GatewayTranslations translations;
 
-    /**
-     * 包装下游过滤器链并捕获同步或异步异常。
-     *
-     * @param exchange 当前网关交换上下文
-     * @param chain 网关过滤器链
-     * @return 过滤完成信号
-     */
+    // 包装下游过滤器链并捕获同步或异步异常。
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         try {

@@ -16,7 +16,7 @@ import java.util.Map;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Data
 @ConfigurationProperties(prefix = "peach.gateway.rate-limit")
@@ -52,11 +52,25 @@ public class GatewayRateLimitProperties {
     /** Lua 脚本来源与加载配置。 */
     private ScriptProperties scripts = new ScriptProperties();
 
+    /**
+     * 决定限流依赖异常时放行还是拒绝请求。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/5 17:49
+     */
     public enum FailureMode {
         FAIL_OPEN,
         FAIL_CLOSED
     }
 
+    /**
+     * 描述单条限流规则的匹配范围和流量约束。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/5 17:49
+     */
     @Data
     public static class RuleProperties {
 
@@ -96,6 +110,13 @@ public class GatewayRateLimitProperties {
         private int cost = 1;
     }
 
+    /**
+     * 指定限流脚本来源及其加载参数。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/5 17:49
+     */
     @Data
     public static class ScriptProperties {
 

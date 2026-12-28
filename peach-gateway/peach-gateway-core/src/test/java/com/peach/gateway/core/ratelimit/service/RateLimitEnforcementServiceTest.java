@@ -35,10 +35,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 class RateLimitEnforcementServiceTest {
 
+    /**
+     * 验证按优先级遇到首个拒绝即停止。
+     */
     @Test
     void shouldStopAtFirstRejectedRuleInPriorityOrder() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -64,6 +67,9 @@ class RateLimitEnforcementServiceTest {
         verify(executor, Mockito.times(2)).execute(any(), anyString(), anyString());
     }
 
+    /**
+     * 验证规则计算前拒绝黑名单地址。
+     */
     @Test
     void shouldRejectDenylistedClientIpBeforeEvaluatingRules() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -85,6 +91,9 @@ class RateLimitEnforcementServiceTest {
         verify(executor, never()).execute(any(), anyString(), anyString());
     }
 
+    /**
+     * 验证白名单地址跳过限流规则。
+     */
     @Test
     void shouldBypassAllRulesForAllowlistedIp() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -106,6 +115,9 @@ class RateLimitEnforcementServiceTest {
         verify(executor, never()).execute(any(), anyString(), anyString());
     }
 
+    /**
+     * 验证无规则匹配时放行。
+     */
     @Test
     void shouldAllowWhenNoRuleMatches() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -125,6 +137,9 @@ class RateLimitEnforcementServiceTest {
         verify(executor, never()).execute(any(), anyString(), anyString());
     }
 
+    /**
+     * 验证脚本未全部就绪时返回不可用以应用故障策略。
+     */
     @Test
     void shouldReturnUnavailableUntilAllScriptsAreReadySoFailureModeCanBeApplied() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -152,6 +167,9 @@ class RateLimitEnforcementServiceTest {
         verify(metrics).recordPolicy("scripts-not-ready");
     }
 
+    /**
+     * 验证评估沿用执行前捕获的脚本快照。
+     */
     @Test
     void shouldExecuteWithTheScriptSnapshotCapturedBeforeRuleEvaluation() throws Exception {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -190,6 +208,9 @@ class RateLimitEnforcementServiceTest {
         verify(executor).execute(any(), anyString(), eq(oldScripts.get(RateLimitAlgorithm.TOKEN_BUCKET)));
     }
 
+    /**
+     * 验证错误刷新不会改变命中规则上限。
+     */
     @Test
     void shouldKeepPreviousMatchedRuleCapWhenInvalidRefreshIsRejected() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -224,6 +245,9 @@ class RateLimitEnforcementServiceTest {
         verify(executor, Mockito.times(2)).execute(any(), anyString(), anyString());
     }
 
+    /**
+     * 验证命中数超限时不访问 Redis。
+     */
     @Test
     void shouldStopBeforeRedisWhenMatchedRulesExceedRequestCap() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -248,6 +272,11 @@ class RateLimitEnforcementServiceTest {
         verify(metrics).recordPolicy("matched-rules-exceeded");
     }
 
+    /**
+     * 提供测试算法所需的脚本内容。
+     *
+     * @return 测试脚本映射
+     */
     private Map<RateLimitAlgorithm, String> scriptSources() {
         return Map.of(
                 RateLimitAlgorithm.FIXED_WINDOW, "return redis.call('GET', KEYS[1])",
@@ -258,6 +287,15 @@ class RateLimitEnforcementServiceTest {
                 RateLimitAlgorithm.GCRA, "return redis.call('GET', KEYS[1])");
     }
 
+    /**
+     * 装配测试使用的规则执行服务。
+     *
+     * @param properties 组件配置
+     * @param executor 执行器
+     * @param ipResolver 地址解析器
+     * @param metrics 指标收集器
+     * @return 规则执行服务
+     */
     private RateLimitEnforcementService service(GatewayRateLimitProperties properties,
                                                 RedisRateLimitExecutor executor,
                                                 TrustedProxyClientIpResolver ipResolver,
@@ -269,6 +307,15 @@ class RateLimitEnforcementServiceTest {
                 ipResolver, metrics, scriptRepository);
     }
 
+    /**
+     * 准备带优先级的测试规则。
+     *
+     * @param id 目标标识
+     * @param scope 生效范围
+     * @param algorithm 算法名称
+     * @param priority 执行优先级
+     * @return 测试规则属性
+     */
     private GatewayRateLimitProperties.RuleProperties rule(String id, RateLimitScope scope,
                                                             RateLimitAlgorithm algorithm, int priority) {
         GatewayRateLimitProperties.RuleProperties rule = new GatewayRateLimitProperties.RuleProperties();
@@ -282,6 +329,11 @@ class RateLimitEnforcementServiceTest {
         return rule;
     }
 
+    /**
+     * 创建规则匹配所需的请求。
+     *
+     * @return 模拟请求
+     */
     private MockServerWebExchange exchange() {
         return MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/orders/1")

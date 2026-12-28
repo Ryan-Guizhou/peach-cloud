@@ -23,10 +23,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 class RateLimitScriptLoaderTest {
 
+    /**
+     * 验证快照发布后记录成功指标。
+     */
     @Test
     void shouldRecordSuccessfulReloadWhenSnapshotIsPublished() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -53,6 +56,9 @@ class RateLimitScriptLoaderTest {
         verify(metrics).recordScriptReload(true);
         }
     }
+    /**
+     * 验证被替代的重载不计为成功。
+     */
     @Test
     void shouldNotRecordSupersededReloadAsSuccessful() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -80,6 +86,9 @@ class RateLimitScriptLoaderTest {
         }
     }
 
+    /**
+     * 验证首次加载失败时应用仍可启动。
+     */
     @Test
     void shouldKeepApplicationStartupWhenInitialScriptLoadFails() throws Exception {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -98,6 +107,9 @@ class RateLimitScriptLoaderTest {
         verify(metrics).recordScriptReload(false);
     }
 
+    /**
+     * 验证启动时禁用限流也注册未就绪指标。
+     */
     @Test
     void shouldRegisterNotReadyGaugeWhenRateLimitingIsDisabledAtStartup() throws Exception {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -114,6 +126,9 @@ class RateLimitScriptLoaderTest {
             verify(repository, never()).reload();
     }
 
+    /**
+     * 验证禁用期间仍随配置更新就绪状态。
+     */
     @Test
     void shouldRefreshReadinessOnConfigurationChangesWhileDisabled() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -138,6 +153,9 @@ class RateLimitScriptLoaderTest {
         }
     }
 
+    /**
+     * 验证失败计数增加且保留原就绪状态。
+     */
     @Test
     void shouldRecordFailedReloadAndPreservePreviousReadiness() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -164,6 +182,9 @@ class RateLimitScriptLoaderTest {
         }
     }
 
+    /**
+     * 验证应用退出时清除脚本就绪标记。
+     */
     @Test
     void shouldClearScriptReadinessWhenApplicationShutsDown() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();

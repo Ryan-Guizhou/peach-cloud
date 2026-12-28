@@ -15,21 +15,24 @@ import java.util.regex.Pattern;
 /**
  * 按不可变运行时快照中的可信代理 CIDR 解析真实客户端 IP。
  *
- * <p>只有 TCP 对端属于可信代理时才解析 X-Forwarded-For，并从右向左剥离可信代理跳点。
- * 非可信对端提供的转发头一律忽略，防止客户端伪造限流身份。</p>
+ * 只有 TCP 对端属于可信代理时才解析 X-Forwarded-For，并从右向左剥离可信代理跳点。
+ * 非可信对端提供的转发头一律忽略，防止客户端伪造限流身份。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Slf4j
 @Component
 public class TrustedProxyClientIpResolver {
 
+    /** 解析代理链允许的最大跳数。 */
     private static final int MAX_FORWARDED_HOPS = 32;
 
+    /** 读取代理转发地址链的请求头。 */
     private static final String X_FORWARDED_FOR_HEADER = "X-Forwarded-For";
 
+    /** 限制输入为 IP 字面量的模式。 */
     private static final Pattern IP_LITERAL_PATTERN = Pattern.compile("[0-9a-fA-F:.]+");
 
     private final RateLimitRuleRegistry registry;
@@ -113,6 +116,12 @@ public class TrustedProxyClientIpResolver {
                 .toList();
     }
 
+    /**
+     * 获取当前信任的代理网段。
+     *
+     * @param configuration 运行配置
+     * @return 当前可信网段
+     */
     private List<IpNetwork> networks(RateLimitConfigurationSnapshot configuration) {
         if (cachedSnapshot == configuration) {
             return cachedNetworks;
@@ -126,6 +135,12 @@ public class TrustedProxyClientIpResolver {
         }
     }
 
+    /**
+     * 解析实际建立连接的对端地址。
+     *
+     * @param exchange 网关请求上下文
+     * @return 实际连接地址
+     */
     private InetAddress remoteAddress(ServerWebExchange exchange) {
         InetSocketAddress remote = exchange.getRequest().getRemoteAddress();
         if (remote == null) {
@@ -141,6 +156,12 @@ public class TrustedProxyClientIpResolver {
         return networks.stream().anyMatch(network -> network.contains(address));
     }
 
+    /**
+     * 从配置生成信任网段集合。
+     *
+     * @param configured 配置值
+     * @return 解析后的代理网段
+     */
     private static List<IpNetwork> parseNetworks(List<String> configured) {
         if (configured == null || configured.isEmpty()) {
             return List.of();
@@ -162,6 +183,12 @@ public class TrustedProxyClientIpResolver {
         return address == null ? null : address.getHostAddress();
     }
 
+    /**
+     * 从代理链字段读取地址字面量。
+     *
+     * @param value 待处理的值
+     * @return 客户端地址
+     */
     private static InetAddress parseAddress(String value) {
         if (value == null) {
             return null;
@@ -177,8 +204,22 @@ public class TrustedProxyClientIpResolver {
         }
     }
 
+    /**
+     * 按前缀位匹配允许转发客户端地址的代理。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/5 19:12
+     */
     private record IpNetwork(byte[] address, int prefixLength) {
 
+        /**
+         * 解析代理地址或网络前缀。
+         *
+         * @param value 待处理的值
+         * @return 代理网络定义
+         * @throws IllegalArgumentException 输入不满足操作要求
+         */
         private static IpNetwork parse(String value) {
             String[] parts = value.trim().split("/", -1);
             if (parts.length > 2) {
@@ -203,6 +244,12 @@ public class TrustedProxyClientIpResolver {
             return new IpNetwork(address.getAddress(), prefix);
         }
 
+        /**
+         * 将网络范围表示为标准前缀文本。
+         *
+         * @return 网段的前缀表示
+         * @throws IllegalStateException 当前状态不允许继续处理
+         */
         private String toCidr() {
             try {
                 return InetAddress.getByAddress(address).getHostAddress() + "/" + prefixLength;
@@ -211,6 +258,12 @@ public class TrustedProxyClientIpResolver {
             }
         }
 
+        /**
+         * 判断候选地址是否位于可信网段。
+         *
+         * @param candidate 候选值
+         * @return 地址是否可信
+         */
         private boolean contains(InetAddress candidate) {
             byte[] candidateBytes = candidate.getAddress();
             if (candidateBytes.length != address.length) {

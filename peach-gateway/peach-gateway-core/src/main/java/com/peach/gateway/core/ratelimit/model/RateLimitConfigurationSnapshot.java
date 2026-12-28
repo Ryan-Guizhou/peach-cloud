@@ -11,7 +11,7 @@ import java.util.Set;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 public record RateLimitConfigurationSnapshot(
         long generation,
@@ -39,6 +39,11 @@ public record RateLimitConfigurationSnapshot(
         denylistIps = Set.copyOf(denylistIps);
     }
 
+    /**
+     * 构造无生效规则的初始快照。
+     *
+     * @return 初始规则快照
+     */
     public static RateLimitConfigurationSnapshot empty() {
         return new RateLimitConfigurationSnapshot(
                 0L,

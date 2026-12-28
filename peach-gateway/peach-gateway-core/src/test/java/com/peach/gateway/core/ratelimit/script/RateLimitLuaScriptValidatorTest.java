@@ -15,10 +15,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 class RateLimitLuaScriptValidatorTest {
 
+    /** 集成测试覆盖的限流脚本资源。 */
     private static final List<String> SCRIPT_NAMES = List.of(
             "fixed-window.lua",
             "sliding-window-log.lua",
@@ -27,6 +28,9 @@ class RateLimitLuaScriptValidatorTest {
             "leaky-bucket.lua",
             "gcra.lua");
 
+    /**
+     * 验证所有内置脚本满足安全约束。
+     */
     @Test
     void shouldAcceptAllBundledRateLimitScripts() throws IOException {
         for (String scriptName : SCRIPT_NAMES) {
@@ -37,6 +41,9 @@ class RateLimitLuaScriptValidatorTest {
         }
     }
 
+    /**
+     * 验证允许直接单键调用并忽略注释与字符串。
+     */
     @Test
     void shouldAcceptDirectSingleKeyCommandsAndIgnoreCommentsAndStringLiterals() {
         String script = """
@@ -100,6 +107,9 @@ class RateLimitLuaScriptValidatorTest {
         assertInvalid("return redis.call(ARGV[1], KEYS[1])");
     }
 
+    /**
+     * 验证禁止访问受限 Lua 运行库。
+     */
     @Test
     void shouldRejectForbiddenLuaRuntimeLibraries() {
         assertInvalid("return os.execute('id')");
@@ -113,6 +123,12 @@ class RateLimitLuaScriptValidatorTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    /**
+     * 读取用于校验的脚本资源。
+     *
+     * @param name 配置名称
+     * @return 脚本资源文本
+     */
     private String readScript(String name) throws IOException {
         String resource = "/ratelimit/lua/" + name;
         try (InputStream input = getClass().getResourceAsStream(resource)) {

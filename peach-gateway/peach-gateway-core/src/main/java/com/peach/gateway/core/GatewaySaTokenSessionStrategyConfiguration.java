@@ -11,9 +11,9 @@ import jakarta.annotation.PostConstruct;
 /**
  * 网关Sa令牌会话Strategy配置类。
  *
- * <p>该配置属于网关服务内部模块，由 {@code peach-gateway-launch} 的组件扫描加载。
+ * 该配置属于网关服务内部模块，由 {@code peach-gateway-launch} 的组件扫描加载。
  * 它将 Sa-Token Session 创建策略替换为网关本地的 Jackson 兼容类型，使网关读取
- * Redis 中的 Sa-Token Session 时与业务服务侧保持序列化契约一致。</p>
+ * Redis 中的 Sa-Token Session 时与业务服务侧保持序列化契约一致。
  *
  * @Author Mr Shu
  * @Version 1.0.0

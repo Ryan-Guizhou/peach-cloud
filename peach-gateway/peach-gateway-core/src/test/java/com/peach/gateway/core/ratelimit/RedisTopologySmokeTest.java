@@ -30,14 +30,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 可选的真实 Redis Cluster、Sentinel 和 TLS 拓扑冒烟测试。
  *
- * <p>默认未配置 PEACH_REDIS_MODE 时跳过；在目标拓扑环境中设置环境变量后执行。</p>
+ * 默认未配置 PEACH_REDIS_MODE 时跳过；在目标拓扑环境中设置环境变量后执行。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 class RedisTopologySmokeTest {
 
+    /**
+     * 验证目标 Redis 拓扑支持所有限流脚本。
+     */
     @Test
     void shouldExecuteAllRateLimitScriptsOnConfiguredRedisTopology() {
         String mode = System.getenv("PEACH_REDIS_MODE");
@@ -72,6 +75,12 @@ class RedisTopologySmokeTest {
         }
     }
 
+    /**
+     * 按拓扑配置建立连接工厂。
+     *
+     * @param mode 运行模式
+     * @return 拓扑连接工厂
+     */
     private LettuceConnectionFactory createConnectionFactory(String mode) {
         LettuceClientConfiguration.LettuceClientConfigurationBuilder client =
                 LettuceClientConfiguration.builder().commandTimeout(Duration.ofSeconds(5));
@@ -125,6 +134,12 @@ class RedisTopologySmokeTest {
         };
     }
 
+    /**
+     * 读取拓扑测试所需的必填配置。
+     *
+     * @param name 配置名称
+     * @return 必填配置值
+     */
     private String required(String name) {
         String value = System.getenv(name);
         if (value == null || value.isBlank()) {
@@ -133,6 +148,12 @@ class RedisTopologySmokeTest {
         return value;
     }
 
+    /**
+     * 构造拓扑验证使用的限流规则。
+     *
+     * @param algorithm 算法名称
+     * @return 拓扑测试规则
+     */
     private RateLimitRule rule(RateLimitAlgorithm algorithm) {
         return new RateLimitRule(
                 "topology-" + algorithm.getConfigKey(),

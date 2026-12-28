@@ -19,11 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 @EnabledIfEnvironmentVariable(named = "RUN_REDIS_TOPOLOGY_IT", matches = "true")
 class SaTokenSearchTopologyServerIntegrationTest {
 
+    /**
+     * 验证独立连接工厂跨拓扑找到会话键。
+     */
     @Test
     void independentFactoryFindsSessionKeysAcrossTopology() {
         PeachRedisProperties properties = new PeachRedisProperties();

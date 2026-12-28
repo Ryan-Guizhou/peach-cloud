@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 class RateLimitScriptRepositoryTest {
 
@@ -43,6 +43,9 @@ class RateLimitScriptRepositoryTest {
     private final AtomicBoolean redirectTargetRequested = new AtomicBoolean();
     private final CountDownLatch slowScriptRequestStarted = new CountDownLatch(1);
 
+    /**
+     * 启动隔离的脚本响应服务。
+     */
     @BeforeEach
     void startServer() throws Exception {
         serverHost = NetworkInterface.networkInterfaces()
@@ -116,6 +119,9 @@ class RateLimitScriptRepositoryTest {
         server.start();
     }
 
+    /**
+     * 释放脚本测试服务。
+     */
     @AfterEach
     void stopServer() {
         if (server != null) {
@@ -123,6 +129,9 @@ class RateLimitScriptRepositoryTest {
         }
     }
 
+    /**
+     * 验证优先加载已配置的远程脚本且其他算法仍用本地资源。
+     */
     @Test
     void shouldPreferConfiguredRemoteScriptAndKeepLocalScriptsForUnconfiguredAlgorithms() throws Exception {
         String remoteScript = "return {1, 2, 3, 0, 10}";
@@ -144,6 +153,9 @@ class RateLimitScriptRepositoryTest {
                 .doesNotContain("return {1, 2, 3, 0, 10}");
     }
 
+    /**
+     * 验证远程地址失败不会静默回退本地。
+     */
     @Test
     void shouldNotFallbackToLocalWhenConfiguredRemoteUrlFails() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -159,6 +171,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("Failed to load remote rate limit script");
     }
 
+    /**
+     * 验证重载失败保留旧脚本快照。
+     */
     @Test
     void shouldRetainPreviousScriptSnapshotWhenRemoteReloadFails() throws Exception {
         String remoteScript = "return {1, 2, 3, 0, 10}";
@@ -186,6 +201,9 @@ class RateLimitScriptRepositoryTest {
         assertThat(repository.get(RateLimitAlgorithm.TOKEN_BUCKET)).isEqualTo(remoteScript);
     }
 
+    /**
+     * 验证只有最新的一轮加载可发布。
+     */
     @Test
     void shouldPublishOnlyTheNewestScriptReload() throws Exception {
         String script = "return {1, 2, 3, 0, 10}";
@@ -214,6 +232,9 @@ class RateLimitScriptRepositoryTest {
                 .doesNotContain(script);
     }
 
+    /**
+     * 验证已捕获配置的就绪状态不受后续变化影响。
+     */
     @Test
     void shouldKeepReadinessForAnAlreadyCapturedConfigurationSnapshot() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -231,6 +252,9 @@ class RateLimitScriptRepositoryTest {
         assertThat(repository.isReady()).isFalse();
     }
 
+    /**
+     * 验证拒绝摘要不一致的脚本。
+     */
     @Test
     void shouldRejectRemoteScriptWhenChecksumDoesNotMatch() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -244,6 +268,9 @@ class RateLimitScriptRepositoryTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    /**
+     * 验证拒绝不符合 Lua 调用契约的脚本。
+     */
     @Test
     void shouldRejectRemoteScriptWithInvalidLuaContract() throws Exception {
         String invalidScript = "return redis.call('GET', KEYS[2])";
@@ -258,6 +285,9 @@ class RateLimitScriptRepositoryTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    /**
+     * 验证远程响应受大小上限约束。
+     */
     @Test
     void shouldRejectRemoteScriptWhenResponseExceedsConfiguredSizeLimit() throws Exception {
         String oversizedScript = "x".repeat(5000);
@@ -273,6 +303,9 @@ class RateLimitScriptRepositoryTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    /**
+     * 验证读取超时时终止加载。
+     */
     @Test
     void shouldFailRemoteScriptLoadWhenReadTimeoutIsExceeded() throws Exception {
         String slowScript = "return {1, 2, 3, 0, 10}";
@@ -288,6 +321,9 @@ class RateLimitScriptRepositoryTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
+    /**
+     * 验证主机许可不能放开元数据地址。
+     */
     @Test
     void shouldRejectMetadataAddressEvenWhenHostIsExplicitlyAllowlisted() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -301,6 +337,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("metadata");
     }
 
+    /**
+     * 验证授权本地唯一地址网段仍不能访问 IPv6 元数据地址。
+     */
     @Test
     void shouldRejectIpv6CloudMetadataAddressEvenWhenUlaNetworkIsAuthorized() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -315,6 +354,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("metadata");
     }
 
+    /**
+     * 验证显式允许主机也不能访问回环地址。
+     */
     @Test
     void shouldRejectLoopbackEvenWhenHostIsAllowlisted() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -330,6 +372,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("loopback");
     }
 
+    /**
+     * 验证私网目标需有明确网段授权。
+     */
     @Test
     void shouldRejectPrivateAddressWithoutExplicitCidrAuthorization() throws Exception {
         assumeTrue(InetAddress.getByName(serverHost).isSiteLocalAddress(),
@@ -346,6 +391,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("private address");
     }
 
+    /**
+     * 验证拒绝过宽或公网的授权范围。
+     */
     @Test
     void shouldRejectBroadOrPublicRemoteAuthorizationCidrs() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -361,6 +409,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("authorized");
     }
 
+    /**
+     * 验证解析到回环地址的域名被拒绝。
+     */
     @Test
     void shouldRejectDnsHostResolvingToLoopbackWithoutExplicitCidrAuthorization() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -376,6 +427,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("loopback");
     }
 
+    /**
+     * 验证拒绝带方括号的 IPv6 回环目标。
+     */
     @Test
     void shouldRejectBracketedIpv6LoopbackWithoutExplicitCidrAuthorization() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -389,6 +443,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("loopback");
     }
 
+    /**
+     * 验证建立连接前拒绝未授权主机。
+     */
     @Test
     void shouldRejectHostOutsideExplicitAllowlistBeforeConnecting() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -402,6 +459,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("not present in allowed-remote-hosts");
     }
 
+    /**
+     * 验证强制 HTTPS 时拒绝明文协议。
+     */
     @Test
     void shouldRejectHttpWhenHttpsIsRequired() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -416,6 +476,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("approved absolute HTTP(S) URL");
     }
 
+    /**
+     * 验证脚本地址不能携带用户信息。
+     */
     @Test
     void shouldRejectRemoteUrlContainingUserInfo() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -430,6 +493,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("user-info");
     }
 
+    /**
+     * 验证脚本服务端口必须明确允许。
+     */
     @Test
     void shouldRejectRemoteUrlUsingNonAllowlistedPort() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -443,6 +509,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("remote port");
     }
 
+    /**
+     * 验证映射形式的 IPv4 回环地址同样受限。
+     */
     @Test
     void shouldRejectIpv4MappedIpv6LoopbackAddress() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -457,6 +526,9 @@ class RateLimitScriptRepositoryTest {
                 .hasMessageContaining("loopback");
     }
 
+    /**
+     * 验证排除未指定、组播和链路本地地址。
+     */
     @Test
     void shouldRejectUnspecifiedMulticastAndLinkLocalAddresses() {
         for (String host : List.of("0.0.0.0", "224.0.0.1", "169.254.1.1", "fe80::1")) {
@@ -475,6 +547,9 @@ class RateLimitScriptRepositoryTest {
         }
     }
 
+    /**
+     * 验证收到重定向后不会访问新地址。
+     */
     @Test
     void shouldRejectRedirectResponseWithoutFollowingItsLocation() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -494,6 +569,11 @@ class RateLimitScriptRepositoryTest {
         return new RateLimitScriptRepository(new RateLimitRuleRegistry(properties), new DefaultResourceLoader());
     }
 
+    /**
+     * 配置本地测试服务的访问范围。
+     *
+     * @param scripts 算法脚本集合
+     */
     private void allowLocalTestServer(GatewayRateLimitProperties.ScriptProperties scripts) {
         scripts.setRequireHttps(false);
         scripts.setAllowedRemoteHosts(List.of(serverHost));

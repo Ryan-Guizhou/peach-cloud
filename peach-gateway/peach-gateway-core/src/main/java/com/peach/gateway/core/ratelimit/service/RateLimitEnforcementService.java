@@ -22,12 +22,12 @@ import java.util.Map;
 /**
  * 限流规则执行编排器。
  *
- * <p>按优先级顺序执行所有匹配规则，首个拒绝结果立即短路。不同 Redis Key 不构成分布式事务，
- * 因此前序规则已扣减的额度不会因后续规则拒绝而回滚。</p>
+ * 按优先级顺序执行所有匹配规则，首个拒绝结果立即短路。不同 Redis Key 不构成分布式事务，
+ * 因此前序规则已扣减的额度不会因后续规则拒绝而回滚。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Component
 @RequiredArgsConstructor
@@ -40,9 +40,16 @@ public class RateLimitEnforcementService {
     private final TrustedProxyClientIpResolver clientIpResolver;
     private final RateLimitMetrics metrics;
     private final RateLimitScriptRepository scriptRepository;
+    /** 请求内共享限流配置的属性名。 */
     private static final String CONFIGURATION_ATTRIBUTE =
             RateLimitEnforcementService.class.getName() + ".configuration";
 
+    /**
+     * 按当前配置快照检查请求额度。
+     *
+     * @param exchange 网关请求上下文
+     * @return 请求限流判定
+     */
     public Mono<RateLimitCheckResult> check(ServerWebExchange exchange) {
         return Mono.defer(() -> {
             RateLimitConfigurationSnapshot configuration = ruleRegistry.getSnapshot();
@@ -77,6 +84,16 @@ public class RateLimitEnforcementService {
         });
     }
 
+    /**
+     * 依次评估命中的限流策略。
+     *
+     * @param candidates 候选集合
+     * @param exchange 网关请求上下文
+     * @param clientIp 客户端地址
+     * @param configuration 运行配置
+     * @param requestScripts 请求捕获的脚本快照
+     * @return 规则评估结果
+     */
     private Mono<RateLimitCheckResult> evaluate(List<RateLimitRule> candidates,
                                                 ServerWebExchange exchange,
                                                 String clientIp,
@@ -108,6 +125,15 @@ public class RateLimitEnforcementService {
                 .map(this::selectResult);
     }
 
+    /**
+     * 执行单条规则并转换限流结果。
+     *
+     * @param matched 匹配的规则
+     * @param clientIp 客户端地址
+     * @param exchange 网关请求上下文
+     * @param requestScripts 请求捕获的脚本快照
+     * @return 当前规则的判定
+     */
     private Mono<RateLimitCheckResult> executeRule(MatchedRateLimitRule matched,
                                                    String clientIp,
                                                    ServerWebExchange exchange,
@@ -127,6 +153,12 @@ public class RateLimitEnforcementService {
                 .doOnError(error -> metrics.record(rule, "error", System.nanoTime() - startNanos));
     }
 
+    /**
+     * 从多个限流判断中选择响应依据。
+     *
+     * @param results 执行结果集合
+     * @return 用于响应的限流结果
+     */
     private RateLimitCheckResult selectResult(List<RateLimitCheckResult> results) {
         return results.stream()
                 .filter(result -> result.status() != RateLimitCheckResult.Status.ALLOWED)
@@ -137,6 +169,12 @@ public class RateLimitEnforcementService {
                         .orElseGet(RateLimitCheckResult::allowed));
     }
 
+    /**
+     * 计算可用额度占比。
+     *
+     * @param result 执行结果
+     * @return 剩余额度比例
+     */
     private double remainingRatio(RateLimitCheckResult result) {
         RateLimitDecision decision = result.decision();
         if (decision.limit() <= 0) {
@@ -149,6 +187,12 @@ public class RateLimitEnforcementService {
         return ruleRegistry.getSnapshot().enabled();
     }
 
+    /**
+     * 确定限流检查异常时的处置方式。
+     *
+     * @param exchange 网关请求上下文
+     * @return 生效的故障策略
+     */
     public GatewayRateLimitProperties.FailureMode failureMode(ServerWebExchange exchange) {
         Object configuration = exchange.getAttributes().get(CONFIGURATION_ATTRIBUTE);
         if (configuration instanceof RateLimitConfigurationSnapshot snapshot) {

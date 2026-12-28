@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Locale;
 /**
  * 网关RiskControlGlobal过滤器。
- * <p>在请求进入下游服务前拦截异常请求形态和显式黑名单流量；公开端点按网关安全配置跳过。</p>
+ * 在请求进入下游服务前拦截异常请求形态和显式黑名单流量；公开端点按网关安全配置跳过。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -39,6 +39,13 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
 
     private final GatewaySecurityEndpointMatcher endpointMatcher = new GatewaySecurityEndpointMatcher();
 
+    /**
+     * 注入网关风险控制依赖。
+     *
+     * @param saTokenProperties 令牌配置
+     * @param riskControlProperties 风控策略
+     * @param redisProvider Redis客户端来源
+     */
     public GatewayRiskControlGlobalFilter(GatewaySaTokenProperties saTokenProperties,
                                           GatewayRiskControlProperties riskControlProperties,
                                           ObjectProvider<GatewayRedisOperations> redisProvider) {
@@ -153,12 +160,6 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
         return values.contains(value.toLowerCase(Locale.ENGLISH));
     }
 
-    /**
-     * 判断字符串是否为空。
-     *
-     * @param value 待检查字符串
-     * @return 为空时返回 {@code true}
-     */
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
     }

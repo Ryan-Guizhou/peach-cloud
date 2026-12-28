@@ -2,16 +2,16 @@ sa-token:
   token-name: Authorization
   timeout: 2592000
   active-timeout: 600
-  is-concurrent: true
-  is-share: true
+  is-concurrent: false
+  is-share: false
   #是否检查same-token
   check-same-token: true
   # same-token 超时时间
   same-token-timeout: 30
   is-read-header: true
   is-read-cookie: false
-  # 是否打印日志
-  is-log: true
+  # 框架会记录完整登录凭证，登录事件由业务审计记录。
+  is-log: false
 
 peach:
   satoken:
@@ -46,8 +46,6 @@ peach:
           path: /login
         - method: ANY
           path: /logout
-        - method: ANY
-          path: /register
         - method: ANY
           path: /getCaptcha
         - method: ANY
@@ -90,8 +88,6 @@ peach:
           path: /auth/login
         - method: POST
           path: /auth/logout
-        - method: POST
-          path: /auth/register
         - method: POST
           path: /auth/forget
         - method: POST

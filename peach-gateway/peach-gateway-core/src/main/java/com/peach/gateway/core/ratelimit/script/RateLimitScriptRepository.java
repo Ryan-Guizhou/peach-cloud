@@ -29,13 +29,13 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * 限流 Lua 脚本仓库。
  *
- * <p>每次 reload 固定读取同一份已校验的运行时配置快照。配置远程 OSS URL 时必须使用远程脚本；
+ * 每次 reload 固定读取同一份已校验的运行时配置快照。配置远程 OSS URL 时必须使用远程脚本；
  * 只有未配置远程 URL 时才读取本地 classpath。远程下载或校验失败时保留上一份完整脚本快照，
- * 不静默回退到本地版本。</p>
+ * 不静默回退到本地版本。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Component
 public class RateLimitScriptRepository {
@@ -47,12 +47,23 @@ public class RateLimitScriptRepository {
 
     private final AtomicLong reloadGeneration = new AtomicLong();
 
+    /**
+     * 初始化限流脚本仓库的加载依赖。
+     *
+     * @param ruleRegistry 规则注册表
+     * @param resourceLoader 资源加载器
+     */
     public RateLimitScriptRepository(RateLimitRuleRegistry ruleRegistry, ResourceLoader resourceLoader) {
         this.ruleRegistry = ruleRegistry;
         this.resourceLoader = resourceLoader;
         validateScriptConfiguration(ruleRegistry.getSnapshot().scripts());
     }
 
+    /**
+     * 加载并发布最新一轮有效脚本。
+     *
+     * @return 是否发布本轮快照
+     */
     public Mono<Boolean> reload() {
         return Mono.defer(() -> {
             RateLimitConfigurationSnapshot runtimeSnapshot = ruleRegistry.getSnapshot();
@@ -104,6 +115,13 @@ public class RateLimitScriptRepository {
         return active.scripts();
     }
 
+    /**
+     * 按算法查找当前脚本。
+     *
+     * @param algorithm 算法名称
+     * @return 当前脚本文本
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     public String get(RateLimitAlgorithm algorithm) {
         String script = snapshot.get().scripts().get(algorithm);
         if (script == null) {
@@ -112,6 +130,13 @@ public class RateLimitScriptRepository {
         return script;
     }
 
+    /**
+     * 根据来源配置装载算法脚本。
+     *
+     * @param algorithm 算法名称
+     * @param config 运行配置
+     * @return 脚本内容发布流
+     */
     private Mono<String> load(RateLimitAlgorithm algorithm, RateLimitScriptConfiguration config) {
         String remoteUrl = resolveRemoteUrl(algorithm, config);
         if (remoteUrl == null) {
@@ -163,6 +188,14 @@ public class RateLimitScriptRepository {
                 .build();
     }
 
+    /**
+     * 读取随应用发布的脚本资源。
+     *
+     * @param algorithm 算法名称
+     * @param config 运行配置
+     * @return 本地脚本内容
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private Mono<String> loadLocal(RateLimitAlgorithm algorithm, RateLimitScriptConfiguration config) {
         String location = config.localLocation();
         String path = location.endsWith("/") ? location : location + "/";
@@ -181,6 +214,17 @@ public class RateLimitScriptRepository {
                         .thenReturn(value));
     }
 
+    /**
+     * 检查脚本内容是否符合当前算法要求。
+     *
+     * @param algorithm 算法名称
+     * @param value 待处理的值
+     * @param expectedChecksum 预期校验摘要
+     * @param config 运行配置
+     * @return 校验完成信号
+     * @throws IllegalArgumentException 输入不满足操作要求
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private Mono<Void> validate(RateLimitAlgorithm algorithm,
                                 String value,
                                 String expectedChecksum,
@@ -212,6 +256,13 @@ public class RateLimitScriptRepository {
         return checksums.getOrDefault(algorithm.name(), checksums.get(algorithm.getConfigKey()));
     }
 
+    /**
+     * 确定算法对应的远程脚本地址。
+     *
+     * @param algorithm 算法名称
+     * @param config 运行配置
+     * @return 远程脚本地址
+     */
     private String resolveRemoteUrl(RateLimitAlgorithm algorithm, RateLimitScriptConfiguration config) {
         Map<String, String> urls = config.remoteUrls();
         String configured = urls.getOrDefault(algorithm.name(), urls.get(algorithm.getConfigKey()));
@@ -225,6 +276,15 @@ public class RateLimitScriptRepository {
         return (base.endsWith("/") ? base : base + "/") + algorithm.getScriptFileName();
     }
 
+    /**
+     * 在发起脚本请求前核验目标地址。
+     *
+     * @param value 待处理的值
+     * @param algorithm 算法名称
+     * @param config 运行配置
+     * @return 可连接的目标
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private RateLimitRemoteScriptAddressValidator.ValidatedTarget validateRemoteUrl(
             String value, RateLimitAlgorithm algorithm, RateLimitScriptConfiguration config) {
         try {
@@ -235,6 +295,13 @@ public class RateLimitScriptRepository {
         }
     }
 
+    /**
+     * 固化一次加载得到的限流脚本供请求复用。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/5 17:49
+     */
     private record ScriptSnapshot(
             Map<RateLimitAlgorithm, String> scripts,
             RateLimitScriptConfiguration configuration) {

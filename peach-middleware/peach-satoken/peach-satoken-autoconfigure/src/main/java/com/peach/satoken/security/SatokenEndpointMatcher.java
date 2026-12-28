@@ -7,8 +7,8 @@ import java.util.Locale;
 
 /**
  * SatokenEndpointMatcher相关类。
- * <p>匹配器会对 HTTP 方法做大写标准化，并对路径补齐前导斜杠，保证
- * Nacos 配置、默认配置和 Servlet 请求路径使用一致的匹配规则。</p>
+ * 匹配器会对 HTTP 方法做大写标准化，并对路径补齐前导斜杠，保证
+ * Nacos 配置、默认配置和 Servlet 请求路径使用一致的匹配规则。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -81,12 +81,6 @@ public class SatokenEndpointMatcher {
         return normalized.startsWith("/") ? normalized : "/" + normalized;
     }
 
-    /**
-     * 判断字符串是否为空。
-     *
-     * @param value 待检查字符串
-     * @return 为空时返回 {@code true}
-     */
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
     }

@@ -22,17 +22,18 @@ import reactor.core.publisher.Mono;
 /**
  * 网关多算法限流全局过滤器。
  *
- * <p>顺序位于 Sa-Token 鉴权之后、Same-Token 注入之前。限流身份只使用可信客户端 IP，不接受客户端自定义身份请求头。</p>
+ * 顺序位于 Sa-Token 鉴权之后、Same-Token 注入之前。限流身份只使用可信客户端 IP，不接受客户端自定义身份请求头。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
+    /** 限流过滤器在网关链中的次序。 */
     private static final int FILTER_ORDER = -175;
 
     private final RateLimitEnforcementService enforcementService;
@@ -49,6 +50,14 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
                 .flatMap(result -> handleResult(exchange, chain, result));
     }
 
+    /**
+     * 根据限流检查结果决定是否继续转发。
+     *
+     * @param exchange 网关请求上下文
+     * @param chain 过滤器链
+     * @param result 执行结果
+     * @return 请求处理完成信号
+     */
     private Mono<Void> handleResult(ServerWebExchange exchange,
                                     GatewayFilterChain chain,
                                     RateLimitCheckResult result) {
@@ -71,6 +80,14 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
         };
     }
 
+    /**
+     * 返回配额耗尽响应。
+     *
+     * @param exchange 网关请求上下文
+     * @param rule 命中规则
+     * @param decision 限流判断
+     * @return 拒绝响应写入信号
+     */
     private Mono<Void> rejectByQuota(ServerWebExchange exchange,
                                      RateLimitRule rule,
                                      RateLimitDecision decision) {
@@ -84,6 +101,14 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
                 "Too many requests");
     }
 
+    /**
+     * 根据故障策略处置限流依赖不可用。
+     *
+     * @param exchange 网关请求上下文
+     * @param chain 过滤器链
+     * @param error 失败原因
+     * @return 故障策略处理信号
+     */
     private Mono<Void> handleUnavailable(ServerWebExchange exchange,
                                          GatewayFilterChain chain,
                                          Throwable error) {
@@ -101,6 +126,13 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
                 "Rate limit service unavailable");
     }
 
+    /**
+     * 将限流判定写入响应头。
+     *
+     * @param exchange 网关请求上下文
+     * @param rule 命中规则
+     * @param decision 限流判断
+     */
     private void applyRateLimitHeaders(ServerWebExchange exchange,
                                        RateLimitRule rule,
                                        RateLimitDecision decision) {
@@ -117,6 +149,12 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
         return Math.max(1L, toSeconds(millis));
     }
 
+    /**
+     * 将限流等待时长换算为秒。
+     *
+     * @param millis 毫秒数
+     * @return 换算后的秒数
+     */
     private long toSeconds(long millis) {
         if (millis <= 0) {
             return 0L;

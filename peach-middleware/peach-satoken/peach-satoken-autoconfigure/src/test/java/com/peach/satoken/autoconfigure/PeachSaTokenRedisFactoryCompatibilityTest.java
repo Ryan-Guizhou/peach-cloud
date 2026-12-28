@@ -15,13 +15,16 @@ import static org.mockito.Mockito.mock;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/10
+ * @CreateTime 2026/11/10 00:00
  */
 class PeachSaTokenRedisFactoryCompatibilityTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(PeachSaTokenDaoAutoConfiguration.class));
 
+    /**
+     * 验证使用通用连接工厂且无需历史 Jedis 组件。
+     */
     @Test
     void acceptsAnyRedisConnectionFactoryWithoutLegacyJedisBean() {
         RedisConnectionFactory factory = mock(RedisConnectionFactory.class);
@@ -34,6 +37,9 @@ class PeachSaTokenRedisFactoryCompatibilityTest {
                 });
     }
 
+    /**
+     * 验证关闭会话存储时不注册持久化实现。
+     */
     @Test
     void disabledDaoDoesNotRegisterPersistenceImplementation() {
         runner.withPropertyValues("peach.satoken.dao.enabled=false")

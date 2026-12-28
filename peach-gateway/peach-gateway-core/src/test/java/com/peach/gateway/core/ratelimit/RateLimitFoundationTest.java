@@ -26,10 +26,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 class RateLimitFoundationTest {
 
+    /**
+     * 验证全部内置限流脚本可以加载。
+     */
     @Test
     void shouldLoadEveryLocalLuaScript() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -47,6 +50,9 @@ class RateLimitFoundationTest {
         }
     }
 
+    /**
+     * 验证不同作用域可以选用不同算法。
+     */
     @Test
     void shouldAllowDifferentAlgorithmsForDifferentScopes() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -67,6 +73,9 @@ class RateLimitFoundationTest {
                         RateLimitAlgorithm.TOKEN_BUCKET);
     }
 
+    /**
+     * 验证规则标识不可重复。
+     */
     @Test
     void shouldRejectDuplicateRuleIds() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -79,6 +88,9 @@ class RateLimitFoundationTest {
                 .hasMessageContaining("Duplicate rate limit rule id");
     }
 
+    /**
+     * 验证拒绝换算后不足一毫秒的窗口。
+     */
     @Test
     void shouldRejectWindowThatTruncatesToZeroMilliseconds() {
         GatewayRateLimitProperties.RuleProperties rule =
@@ -93,6 +105,9 @@ class RateLimitFoundationTest {
                 .hasMessageContaining("outside supported range");
     }
 
+    /**
+     * 验证 GCRA 请求权重不能超过突发额度。
+     */
     @Test
     void shouldRejectWeightedCostGreaterThanGcraBurst() {
         GatewayRateLimitProperties.RuleProperties rule =
@@ -108,6 +123,9 @@ class RateLimitFoundationTest {
                 .hasMessageContaining("Invalid rate, capacity or cost");
     }
 
+    /**
+     * 验证路径选择不改变 IP 桶的身份。
+     */
     @Test
     void shouldApplyPathSelectorsToIpScopeWithoutChangingIpBucketIdentity() {
         GatewayRateLimitProperties.RuleProperties configured =
@@ -133,6 +151,9 @@ class RateLimitFoundationTest {
                         "127.0.0.1", "POST", "/api/auth/register"));
     }
 
+    /**
+     * 验证算法配置键不依赖本地语言。
+     */
     @Test
     void shouldUseLocaleIndependentAlgorithmConfigKeys() {
         Locale original = Locale.getDefault();
@@ -145,6 +166,9 @@ class RateLimitFoundationTest {
         }
     }
 
+    /**
+     * 验证拒绝超出令牌桶容量的成本。
+     */
     @Test
     void shouldRejectImpossibleTokenBucketCost() {
         GatewayRateLimitProperties.RuleProperties rule =
@@ -160,6 +184,14 @@ class RateLimitFoundationTest {
                 .hasMessageContaining("Invalid rate, capacity or cost");
     }
 
+    /**
+     * 构造限流规则测试数据。
+     *
+     * @param id 目标标识
+     * @param scope 生效范围
+     * @param algorithm 算法名称
+     * @return 测试规则属性
+     */
     private GatewayRateLimitProperties.RuleProperties rule(
             String id, RateLimitScope scope, RateLimitAlgorithm algorithm) {
         GatewayRateLimitProperties.RuleProperties rule = new GatewayRateLimitProperties.RuleProperties();
@@ -169,6 +201,13 @@ class RateLimitFoundationTest {
         return rule;
     }
 
+    /**
+     * 构造按路径选择的限流规则。
+     *
+     * @param id 目标标识
+     * @param algorithm 算法名称
+     * @return 路径规则属性
+     */
     private GatewayRateLimitProperties.RuleProperties uriRule(String id, RateLimitAlgorithm algorithm) {
         GatewayRateLimitProperties.RuleProperties rule = rule(id, RateLimitScope.URI, algorithm);
         rule.setPaths(List.of("/api/orders/**"));

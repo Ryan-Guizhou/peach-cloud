@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Component
 @RequiredArgsConstructor
@@ -26,14 +26,22 @@ public class RateLimitMetrics {
 
     private final ObjectProvider<MeterRegistry> registryProvider;
 
+    /** 统计限流脚本重载结果的指标。 */
     private static final String SCRIPT_RELOAD_METRIC = "peach.gateway.rate.limit.scripts.reloads";
 
+    /** 脚本重载成功的标签值。 */
     private static final String SCRIPT_RELOAD_SUCCESS = "success";
 
+    /** 脚本重载失败的标签值。 */
     private static final String SCRIPT_RELOAD_FAILURE = "failure";
 
     private final AtomicInteger scriptsReady = new AtomicInteger();
 
+    /**
+     * 更新脚本就绪状态指标。
+     *
+     * @param ready 就绪标记
+     */
     public void updateScriptReady(boolean ready) {
         scriptsReady.set(ready ? 1 : 0);
         MeterRegistry registry = registryProvider.getIfAvailable();
@@ -45,6 +53,11 @@ public class RateLimitMetrics {
                 .register(registry);
     }
 
+    /**
+     * 统计脚本重新加载结果。
+     *
+     * @param success 成功标志
+     */
     public void recordScriptReload(boolean success) {
         MeterRegistry registry = registryProvider.getIfAvailable();
         if (registry == null) {
@@ -57,6 +70,13 @@ public class RateLimitMetrics {
                 .increment();
     }
 
+    /**
+     * 记录本次限流检查的指标。
+     *
+     * @param rule 命中规则
+     * @param outcome 判定结果
+     * @param durationNanos 执行纳秒数
+     */
     public void record(RateLimitRule rule, String outcome, long durationNanos) {
         MeterRegistry registry = registryProvider.getIfAvailable();
         if (registry == null) {
@@ -80,6 +100,11 @@ public class RateLimitMetrics {
                 .record(Math.max(0L, durationNanos), TimeUnit.NANOSECONDS);
     }
 
+    /**
+     * 统计地址策略的判定结果。
+     *
+     * @param outcome 判定结果
+     */
     public void recordPolicy(String outcome) {
         MeterRegistry registry = registryProvider.getIfAvailable();
         if (registry == null) {

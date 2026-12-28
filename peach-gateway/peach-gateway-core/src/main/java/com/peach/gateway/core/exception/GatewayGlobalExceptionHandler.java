@@ -36,7 +36,7 @@ import java.util.concurrent.TimeoutException;
 
 /**
  * 网关全局统一异常处理器
- * <p>
+ *
  * 捕获并拦截微服务网关层抛出的所有异常（包括路由失败、权限拦截、上游服务超时等），
  * 封装为统一的 {@link Response} 结构返回给前端。
  *
@@ -49,6 +49,7 @@ import java.util.concurrent.TimeoutException;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
 
+    /** 网关异常序列化失败时的兜底响应。 */
     private static final byte[] FALLBACK_ERROR_BYTES =
             "{\"code\":\"500\",\"msg\":\"网关处理异常，请稍后重试\"}".getBytes(StandardCharsets.UTF_8);
 
@@ -88,13 +89,7 @@ public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
         this.translations = translations;
     }
 
-    /**
-     * 异常处理入口方法
-     *
-     * @param exchange  当前请求与响应上下文
-     * @param exception 捕获到的 Throwable 实例
-     * @return 异步 Void 结果，完成响应写出
-     */
+    // 异常处理入口方法
     @Override
     public Mono<Void> handle(ServerWebExchange exchange, Throwable exception) {
         // 1. 如果 Response 已经提交（已经开始输出到 Client），直接抛出，交给 WebFlux 默认机制处理

@@ -34,8 +34,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * PeachSa令牌数据访问。
- * <p>负责 Sa-Token 的字符串、对象、过期时间与搜索操作。模板复用网关唯一的 Lettuce 连接，
- * 调用方必须在 boundedElastic 上执行这些阻塞方法。</p>
+ * 负责 Sa-Token 的字符串、对象、过期时间与搜索操作。模板复用网关唯一的 Lettuce 连接，
+ * 调用方必须在 boundedElastic 上执行这些阻塞方法。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -87,9 +87,6 @@ public class PeachSaTokenDao implements SaTokenDao {
         this.connectionFactory = connectionFactory;
     }
 
-    /**
-     * 初始化 Redis 模板和 Jackson 序列化配置。
-     */
     @PostConstruct
     @Override
     public void init() {
@@ -139,24 +136,11 @@ public class PeachSaTokenDao implements SaTokenDao {
         return new GenericJackson2JsonRedisSerializer(mapper);
     }
 
-    /**
-     * 获取字符串值。
-     *
-     * @param key 键
-     * @return 值
-     */
     @Override
     public String get(String key) {
         return stringRedisTemplate.opsForValue().get(key);
     }
 
-    /**
-     * 设置字符串值。
-     *
-     * @param key     键
-     * @param value   值
-     * @param timeout 超时时间，单位秒
-     */
     @Override
     public void set(String key, String value, long timeout) {
         if (timeout == 0 || timeout <= SaTokenDao.NOT_VALUE_EXPIRE) {
@@ -169,12 +153,6 @@ public class PeachSaTokenDao implements SaTokenDao {
         }
     }
 
-    /**
-     * 更新字符串值。
-     *
-     * @param key   键
-     * @param value 值
-     */
     @Override
     public void update(String key, String value) {
         long expire = getTimeout(key);
@@ -184,34 +162,19 @@ public class PeachSaTokenDao implements SaTokenDao {
         this.set(key, value, expire);
     }
 
-    /**
-     * 删除字符串值。
-     *
-     * @param key 键
-     */
     @Override
     public void delete(String key) {
         stringRedisTemplate.delete(key);
     }
 
-    /**
-     * 获取字符串值的剩余过期时间。
-     *
-     * @param key 键
-     * @return 剩余过期时间
-     */
+    // 获取字符串值的剩余过期时间。
     @Override
     public long getTimeout(String key) {
         Long expire = stringRedisTemplate.getExpire(key);
         return expire == null ? 0 : expire;
     }
 
-    /**
-     * 更新字符串值过期时间。
-     *
-     * @param key     键
-     * @param timeout 超时时间，单位秒
-     */
+    // 更新字符串值过期时间。
     @Override
     public void updateTimeout(String key, long timeout) {
         if (timeout == SaTokenDao.NEVER_EXPIRE) {
@@ -224,25 +187,11 @@ public class PeachSaTokenDao implements SaTokenDao {
         stringRedisTemplate.expire(key, timeout, TimeUnit.SECONDS);
     }
 
-    /**
-     * 获取对象值。
-     *
-     * @param key 键
-     * @return 对象值
-     */
     @Override
     public Object getObject(String key) {
         return objectRedisTemplate.opsForValue().get(key);
     }
 
-    /**
-     * 获取指定类型的对象值。
-     *
-     * @param key 键
-     * @param classType 目标类型
-     * @param <T> 目标类型
-     * @return 对象值
-     */
     @Override
     public <T> T getObject(String key, Class<T> classType) {
         Object value = getObject(key);
@@ -255,13 +204,6 @@ public class PeachSaTokenDao implements SaTokenDao {
         return objectMapper.convertValue(value, classType);
     }
 
-    /**
-     * 设置对象值。
-     *
-     * @param key     键
-     * @param object  对象
-     * @param timeout 超时时间，单位秒
-     */
     @Override
     public void setObject(String key, Object object, long timeout) {
         if (timeout == 0 || timeout <= SaTokenDao.NOT_VALUE_EXPIRE) {
@@ -274,12 +216,6 @@ public class PeachSaTokenDao implements SaTokenDao {
         }
     }
 
-    /**
-     * 更新对象值。
-     *
-     * @param key    键
-     * @param object 对象
-     */
     @Override
     public void updateObject(String key, Object object) {
         long expire = getObjectTimeout(key);
@@ -289,34 +225,19 @@ public class PeachSaTokenDao implements SaTokenDao {
         this.setObject(key, object, expire);
     }
 
-    /**
-     * 删除对象值。
-     *
-     * @param key 键
-     */
     @Override
     public void deleteObject(String key) {
         objectRedisTemplate.delete(key);
     }
 
-    /**
-     * 获取对象值剩余过期时间。
-     *
-     * @param key 键
-     * @return 剩余过期时间
-     */
+    // 获取对象值剩余过期时间。
     @Override
     public long getObjectTimeout(String key) {
         Long expire = objectRedisTemplate.getExpire(key);
         return expire == null ? 0 : expire;
     }
 
-    /**
-     * 更新对象值过期时间。
-     *
-     * @param key     键
-     * @param timeout 超时时间，单位秒
-     */
+    // 更新对象值过期时间。
     @Override
     public void updateObjectTimeout(String key, long timeout) {
         if (timeout == SaTokenDao.NEVER_EXPIRE) {
@@ -329,23 +250,11 @@ public class PeachSaTokenDao implements SaTokenDao {
         objectRedisTemplate.expire(key, timeout, TimeUnit.SECONDS);
     }
 
-    /**
-     * 获取 Sa-Token Session。
-     *
-     * @param sessionId Session ID
-     * @return Session
-     */
     @Override
     public SaSession getSession(String sessionId) {
         return getObject(sessionId, SaSession.class);
     }
 
-    /**
-     * 设置 Sa-Token Session。
-     *
-     * @param session Session
-     * @param timeout 超时时间，单位秒
-     */
     @Override
     public void setSession(SaSession session, long timeout) {
         if (session == null) {
@@ -354,11 +263,6 @@ public class PeachSaTokenDao implements SaTokenDao {
         setObject(session.getId(), session, timeout);
     }
 
-    /**
-     * 更新 Sa-Token Session。
-     *
-     * @param session Session
-     */
     @Override
     public void updateSession(SaSession session) {
         if (session == null) {
@@ -367,48 +271,23 @@ public class PeachSaTokenDao implements SaTokenDao {
         updateObject(session.getId(), session);
     }
 
-    /**
-     * 删除 Sa-Token Session。
-     *
-     * @param sessionId Session ID
-     */
     @Override
     public void deleteSession(String sessionId) {
         deleteObject(sessionId);
     }
 
-    /**
-     * 获取 Sa-Token Session 剩余过期时间。
-     *
-     * @param sessionId Session ID
-     * @return 剩余过期时间
-     */
+    // 获取 Sa-Token Session 剩余过期时间。
     @Override
     public long getSessionTimeout(String sessionId) {
         return getObjectTimeout(sessionId);
     }
 
-    /**
-     * 更新 Sa-Token Session 过期时间。
-     *
-     * @param sessionId Session ID
-     * @param timeout 超时时间，单位秒
-     */
+    // 更新 Sa-Token Session 过期时间。
     @Override
     public void updateSessionTimeout(String sessionId, long timeout) {
         updateObjectTimeout(sessionId, timeout);
     }
 
-    /**
-     * 按前缀和关键字搜索对象数据。
-     *
-     * @param prefix    前缀
-     * @param keyword   关键字
-     * @param start     起始下标
-     * @param size      返回数量
-     * @param sortType  是否正序
-     * @return 匹配的数据列表
-     */
     @Override
     public List<String> searchData(String prefix, String keyword, int start, int size, boolean sortType) {
         Set<String> keys = objectRedisTemplate.keys(prefix + "*" + keyword + "*");

@@ -29,22 +29,28 @@ import java.util.stream.Collectors;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Slf4j
 @Component
 public class RateLimitRuleRegistry {
 
+    /** 限流规则可配置的最大突发容量。 */
     private static final int MAX_BURST_CAPACITY = 1_000_000;
 
+    /** 滑动日志允许的请求数上限。 */
     private static final int MAX_SLIDING_LOG_LIMIT = 1_000;
 
+    /** 滑动日志规则的单次成本上限。 */
     private static final int MAX_SLIDING_LOG_COST = 100;
 
+    /** 单个请求可同时匹配的规则数。 */
     private static final int MAX_MATCHED_RULES_PER_REQUEST = 64;
 
+    /** 限流时间窗口上限（毫秒）。 */
     private static final long MAX_WINDOW_MILLIS = Duration.ofDays(365).toMillis();
 
+    /** 单次加载允许的规则总数。 */
     private static final int MAX_RULE_COUNT = 500;
 
     private final GatewayRateLimitProperties properties;
@@ -65,6 +71,11 @@ public class RateLimitRuleRegistry {
         return snapshot.get();
     }
 
+    /**
+     * 在配置作用域刷新后重建规则快照。
+     *
+     * @param event 变更事件
+     */
     @Order(Ordered.HIGHEST_PRECEDENCE)
     @EventListener(RefreshScopeRefreshedEvent.class)
     public void onRefreshScopeRefreshed(RefreshScopeRefreshedEvent event) {
@@ -141,6 +152,13 @@ public class RateLimitRuleRegistry {
         warnBroadOverlap(rules);
     }
 
+    /**
+     * 将绑定属性转换为运行期规则。
+     *
+     * @param source 数据来源
+     * @return 生效的限流规则
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private RateLimitRule toRule(GatewayRateLimitProperties.RuleProperties source) {
         String id = source.getId() == null ? "" : source.getId().trim();
         if (!id.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
@@ -187,6 +205,11 @@ public class RateLimitRuleRegistry {
                 replenishRate, burstCapacity, leakRate, cost);
     }
 
+    /**
+     * 提示宽泛路径规则可能产生的重叠。
+     *
+     * @param rules 规则集合
+     */
     private void warnBroadOverlap(List<RateLimitRule> rules) {
         long broadRules = rules.stream().filter(this::isBroadRule).count();
         if (broadRules > 1) {
@@ -200,12 +223,26 @@ public class RateLimitRuleRegistry {
                 || rule.paths().stream().anyMatch(path -> "/**".equals(path) || path.endsWith("/**"));
     }
 
+    /**
+     * 判断当前算法是否要求时间窗口。
+     *
+     * @param algorithm 算法名称
+     * @return 算法是否依赖时间窗口
+     */
     private boolean requiresWindow(RateLimitAlgorithm algorithm) {
         return algorithm == RateLimitAlgorithm.FIXED_WINDOW
                 || algorithm == RateLimitAlgorithm.SLIDING_WINDOW_LOG
                 || algorithm == RateLimitAlgorithm.SLIDING_WINDOW_COUNTER;
     }
 
+    /**
+     * 取得并校验毫秒级窗口。
+     *
+     * @param window 时间窗口
+     * @param ruleId 规则标识
+     * @return 窗口毫秒数
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private long resolveWindowMillis(Duration window, String ruleId) {
         if (window == null || window.isZero() || window.isNegative()) {
             throw new IllegalArgumentException("Rate limit window must be positive: " + ruleId);
@@ -217,6 +254,15 @@ public class RateLimitRuleRegistry {
         return millis;
     }
 
+    /**
+     * 检查速率与容量能否支持单次请求成本。
+     *
+     * @param rate 允许速率
+     * @param capacity 容量上限
+     * @param cost 请求成本
+     * @param ruleId 规则标识
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void validateRateAndCapacity(double rate, int capacity, int cost, String ruleId) {
         if (!Double.isFinite(rate) || rate <= 0 || rate > 1_000_000_000D
                 || capacity <= 0 || capacity > MAX_BURST_CAPACITY || cost > capacity) {
@@ -224,6 +270,14 @@ public class RateLimitRuleRegistry {
         }
     }
 
+    /**
+     * 规范化规则选择的路径集合。
+     *
+     * @param configured 配置值
+     * @param ruleId 规则标识
+     * @return 路径选择列表
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private List<String> normalizePaths(List<String> configured, String ruleId) {
         if (configured == null) {
             return List.of();
@@ -238,6 +292,12 @@ public class RateLimitRuleRegistry {
         return List.copyOf(paths);
     }
 
+    /**
+     * 统一请求方法的比较形式。
+     *
+     * @param configured 配置值
+     * @return 方法集合
+     */
     private Set<String> normalizeMethods(List<String> configured) {
         if (configured == null) {
             return Set.of();
@@ -248,6 +308,13 @@ public class RateLimitRuleRegistry {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    /**
+     * 规范化地址策略中的 IP 值。
+     *
+     * @param configured 配置值
+     * @return 地址策略集合
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private Set<String> normalizeIpValues(List<String> configured) {
         if (configured == null) {
             return Set.of();
@@ -264,6 +331,12 @@ public class RateLimitRuleRegistry {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
+    /**
+     * 整理规则选择器的候选值。
+     *
+     * @param configured 配置值
+     * @return 去重后的候选项
+     */
     private Set<String> normalizeValues(List<String> configured) {
         if (configured == null) {
             return Set.of();

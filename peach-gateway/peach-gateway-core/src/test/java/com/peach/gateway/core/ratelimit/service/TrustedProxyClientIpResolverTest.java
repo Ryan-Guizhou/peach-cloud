@@ -16,10 +16,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 class TrustedProxyClientIpResolverTest {
 
+    /**
+     * 验证忽略不可信对端的转发头。
+     */
     @Test
     void shouldIgnoreForwardedHeaderFromUntrustedPeer() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -35,6 +38,9 @@ class TrustedProxyClientIpResolverTest {
         assertThat(resolver.resolve(exchange)).isEqualTo("203.0.113.10");
     }
 
+    /**
+     * 验证从右向左查找代理链中的首个不可信地址。
+     */
     @Test
     void shouldResolveFirstUntrustedHopFromRightOfTrustedProxyChain() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -50,6 +56,9 @@ class TrustedProxyClientIpResolverTest {
         assertThat(resolver.resolve(exchange)).isEqualTo("198.51.100.20");
     }
 
+    /**
+     * 验证重复转发头按传输顺序合并。
+     */
     @Test
     void shouldCombineDuplicateForwardedForHeaderFieldsInWireOrder() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -66,6 +75,9 @@ class TrustedProxyClientIpResolverTest {
         assertThat(resolver.resolve(exchange)).isEqualTo("198.51.100.20");
     }
 
+    /**
+     * 验证转发链异常时回退到连接对端。
+     */
     @Test
     void shouldFallbackToTcpPeerWhenForwardedChainIsMalformed() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();
@@ -81,6 +93,9 @@ class TrustedProxyClientIpResolverTest {
         assertThat(resolver.resolve(exchange)).isEqualTo("10.0.0.3");
     }
 
+    /**
+     * 验证错误刷新保留原代理信任范围。
+     */
     @Test
     void shouldKeepPreviousTrustedProxyNetworksWhenInvalidRefreshIsRejected() {
         GatewayRateLimitProperties properties = new GatewayRateLimitProperties();

@@ -14,11 +14,20 @@ import java.util.HexFormat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Component
 public class RateLimitKeyFactory {
 
+    /**
+     * 根据规则和请求作用域生成限流键。
+     *
+     * @param matched 匹配的规则
+     * @param clientIp 客户端地址
+     * @param method 调用方法
+     * @param path 路径
+     * @return 限流存储键
+     */
     public String create(MatchedRateLimitRule matched, String clientIp, String method, String path) {
         var rule = matched.rule();
         String uriIdentity = matched.matchedPathPattern() == null || matched.matchedPathPattern().isBlank()
@@ -33,6 +42,12 @@ public class RateLimitKeyFactory {
                 + rule.algorithm().getConfigKey() + ':' + identity;
     }
 
+    /**
+     * 统一路径用于构造限流键。
+     *
+     * @param path 路径
+     * @return 标准化路径
+     */
     private String normalizePath(String path) {
         if (path == null || path.isBlank()) {
             return "/";
@@ -41,6 +56,13 @@ public class RateLimitKeyFactory {
         return normalized.startsWith("/") ? normalized : "/" + normalized;
     }
 
+    /**
+     * 将键中的动态标识转为固定长度摘要。
+     *
+     * @param value 待处理的值
+     * @return 键标识摘要
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private String hash(String value) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")

@@ -5,7 +5,7 @@ package com.peach.gateway.core.security;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 public record GatewayTokenContext(String orgId) {
 }

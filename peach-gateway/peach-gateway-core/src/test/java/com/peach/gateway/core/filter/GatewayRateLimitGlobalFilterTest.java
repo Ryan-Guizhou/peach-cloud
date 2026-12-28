@@ -30,10 +30,13 @@ import static org.mockito.Mockito.when;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 class GatewayRateLimitGlobalFilterTest {
 
+    /**
+     * 验证配额耗尽返回 429 和标准限流头。
+     */
     @Test
     void shouldReturn429WithStandardRateLimitHeaders() {
         RateLimitEnforcementService service = mock(RateLimitEnforcementService.class);
@@ -61,6 +64,9 @@ class GatewayRateLimitGlobalFilterTest {
         assertThat(exchange.getResponse().getHeaders().getFirst("Retry-After")).isEqualTo("2");
     }
 
+    /**
+     * 验证拒绝模式下 Redis 故障返回 503。
+     */
     @Test
     void shouldFailClosedWith503WhenRedisExecutionFails() {
         RateLimitEnforcementService service = mock(RateLimitEnforcementService.class);
@@ -82,6 +88,9 @@ class GatewayRateLimitGlobalFilterTest {
         assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
     }
 
+    /**
+     * 验证放行模式下 Redis 故障继续转发。
+     */
     @Test
     void shouldFailOpenWhenConfiguredAndRedisExecutionFails() {
         RateLimitEnforcementService service = mock(RateLimitEnforcementService.class);

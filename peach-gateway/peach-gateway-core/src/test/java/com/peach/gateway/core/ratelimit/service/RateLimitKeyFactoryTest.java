@@ -17,10 +17,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 class RateLimitKeyFactoryTest {
 
+    /**
+     * 验证更换算法后使用不同的 Redis 键。
+     */
     @Test
     void shouldUseDifferentRedisKeysWhenRuleAlgorithmChanges() {
         RateLimitKeyFactory factory = new RateLimitKeyFactory();

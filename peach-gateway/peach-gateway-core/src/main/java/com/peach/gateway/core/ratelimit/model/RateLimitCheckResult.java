@@ -5,7 +5,7 @@ package com.peach.gateway.core.ratelimit.model;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 public record RateLimitCheckResult(
         Status status,
@@ -13,6 +13,13 @@ public record RateLimitCheckResult(
         RateLimitDecision decision,
         String reason) {
 
+    /**
+     * 区分限流检查的判定结果。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/5 17:49
+     */
     public enum Status {
         ALLOWED,
         REJECTED,

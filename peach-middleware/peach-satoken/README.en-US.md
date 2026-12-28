@@ -30,6 +30,8 @@ Business services depend only on `peach-satoken-starter`. Do not add the upstrea
 
 The gateway injects the Same-Token. The `peach-openfeign-starter` interceptor forwards the current request header when present and otherwise creates a token. Do not add a second Feign or MVC interceptor. Shared settings are in `deploy/nacos/config/peach-satoken.yml` under `sa-token.check-same-token`. Same-Token constrains the internal caller. It is not business authorization. Do not log tokens.
 
+When the shared Same-Token expires, the gateway and business services use an atomic Redis write to select its successor. Concurrent requests reuse the stored value. Custom stores or templates must provide their own cross-instance consistency.
+
 The reactive gateway does not use this servlet auto-configuration.
 
 ## Boundaries

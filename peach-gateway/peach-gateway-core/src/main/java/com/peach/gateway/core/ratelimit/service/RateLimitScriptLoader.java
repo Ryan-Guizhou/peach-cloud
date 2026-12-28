@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/05
+ * @CreateTime 2026/11/5 00:00
  */
 @Slf4j
 @Component
@@ -58,6 +58,11 @@ public class RateLimitScriptLoader implements ApplicationRunner {
         }
     }
 
+    /**
+     * 处理配置环境变化时的脚本更新。
+     *
+     * @param event 变更事件
+     */
     @EventListener(EnvironmentChangeEvent.class)
     public void onEnvironmentChanged(EnvironmentChangeEvent event) {
         boolean reload = event.getKeys().stream().anyMatch(key ->
@@ -68,6 +73,11 @@ public class RateLimitScriptLoader implements ApplicationRunner {
         }
     }
 
+    /**
+     * 配置重新绑定后刷新脚本。
+     *
+     * @param event 变更事件
+     */
     @Order(Ordered.LOWEST_PRECEDENCE)
     @EventListener(RefreshScopeRefreshedEvent.class)
     public void onRefreshScopeRefreshed(RefreshScopeRefreshedEvent event) {
@@ -107,6 +117,12 @@ public class RateLimitScriptLoader implements ApplicationRunner {
         log.info("Gateway rate limit Lua script loader stopped");
     }
 
+    /**
+     * 沿异常链定位原始加载失败。
+     *
+     * @param error 失败原因
+     * @return 最初的异常
+     */
     private Throwable rootCause(Throwable error) {
         Throwable current = error;
         while (current.getCause() != null && current.getCause() != current) {

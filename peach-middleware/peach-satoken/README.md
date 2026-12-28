@@ -30,6 +30,8 @@ flowchart LR
 
 网关注入 Same-Token。`peach-openfeign-starter` 的请求拦截器优先透传当前请求头里的 Same-Token，否则生成新的。不要再写一份重复的 Feign 拦截器或 MVC 拦截器。共享配置见 `deploy/nacos/config/peach-satoken.yml` 的 `sa-token.check-same-token`。Same-Token 只约束内部调用来源，不替代业务权限。Token 不写入日志。
 
+共享 Redis 中的 Same-Token 到期后，网关和业务服务通过原子条件写入选定新的凭证。并发请求复用已写入的值。自定义存储或模板需自行保证跨实例一致性。
+
 响应式网关不使用这套 Servlet 自动配置。
 
 ## 边界

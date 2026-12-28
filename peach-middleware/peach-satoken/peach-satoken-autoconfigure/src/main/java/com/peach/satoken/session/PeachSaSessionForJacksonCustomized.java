@@ -9,7 +9,7 @@ import java.io.Serializable;
 
 /**
  * PeachSaSessionForJacksonCustomized相关类。
- * <p>仅用于 Jackson 序列化时忽略 `timeout` 属性，避免会话反序列化时携带不需要的字段。</p>
+ * 仅用于 Jackson 序列化时忽略 `timeout` 属性，避免会话反序列化时携带不需要的字段。
  *
  * @Author Mr Shu
  * @Version 1.0.0

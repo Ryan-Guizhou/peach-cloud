@@ -2,6 +2,7 @@ package com.peach.gateway.core;
 
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.dao.SaTokenDao;
+import cn.dev33.satoken.same.SaSameTemplate;
 import com.peach.gateway.core.dao.PeachSaTokenDao;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeansException;
@@ -22,9 +23,9 @@ import org.springframework.lang.NonNull;
 /**
  * 网关侧 Sa-Token Redis 自动配置。
  *
- * <p>必须通过 {@code META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports}
+ * 必须通过 {@code META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports}
  * 注册，并在网关 Lettuce 连接工厂之后、{@code SaBeanInject} 之前加载。不要在组件扫描中重复注册。
- * Sa-Token DAO 复用这条 Lettuce 连接。网关不加载 Jedis 或 Redisson。</p>
+ * Sa-Token DAO 复用这条 Lettuce 连接。网关不加载 Jedis 或 Redisson。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -50,6 +51,47 @@ public class GatewaySaTokenAutoConfiguration {
             @Qualifier(GatewayRateLimitRedisConfiguration.REACTIVE_CONNECTION_FACTORY_BEAN_NAME)
             @NonNull LettuceConnectionFactory connectionFactory) {
         return new PeachSaTokenDao(connectionFactory);
+    }
+
+    /**
+     * 服务间凭证到期后，由首个写入 Redis 的实例确定新值。显式轮换仍交给框架处理。
+     * @param dao 当前应用的凭证存储
+     * @return 与已有凭证键和过期策略兼容的服务间认证模板
+     */
+    @Bean
+    @ConditionalOnMissingBean(SaSameTemplate.class)
+    public SaSameTemplate peachSameTokenTemplate(SaTokenDao dao) {
+        if (!(dao instanceof PeachSaTokenDao redis)) {
+            return new SaSameTemplate();
+        }
+        return new SaSameTemplate() {
+            @Override
+            public String getToken() {
+                String current = getTokenNh();
+                if (current != null && !current.isEmpty()) {
+                    return current;
+                }
+                long ttl = SaManager.getConfig().getSameTokenTimeout();
+                if (ttl <= 0 && ttl != SaTokenDao.NEVER_EXPIRE) {
+                    return super.getToken();
+                }
+                String candidate = createToken();
+                String key = splicingTokenSaveKey();
+                var values = redis.stringRedisTemplate.opsForValue();
+                Boolean saved = ttl == SaTokenDao.NEVER_EXPIRE
+                        ? values.setIfAbsent(key, candidate)
+                        : values.setIfAbsent(key, candidate, java.time.Duration.ofSeconds(ttl));
+                if (Boolean.TRUE.equals(saved)) {
+                    return candidate;
+                }
+                // 竞争失败后读取胜者，不能将未持久化的候选值发送到下游。
+                String winner = getTokenNh();
+                if (winner == null || winner.isEmpty()) {
+                    throw new IllegalStateException("Shared service credential unavailable");
+                }
+                return winner;
+            }
+        };
     }
 
     /**
@@ -83,6 +125,10 @@ public class GatewaySaTokenAutoConfiguration {
 
     /**
      * 将 Peach Sa-Token DAO 绑定到全局 {@link SaManager}。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/1 20:02
      */
     static final class SaTokenDaoBindingPostProcessor implements BeanPostProcessor {
 

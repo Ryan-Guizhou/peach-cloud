@@ -12,7 +12,7 @@ import java.util.Set;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 public record RateLimitScriptConfiguration(
         String remoteBaseUrl,
@@ -50,6 +50,13 @@ public record RateLimitScriptConfiguration(
         }
     }
 
+    /**
+     * 从当前属性复制脚本加载配置。
+     *
+     * @param properties 组件配置
+     * @return 脚本配置副本
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     public static RateLimitScriptConfiguration from(GatewayRateLimitProperties.ScriptProperties properties) {
         if (properties == null) {
             throw new IllegalArgumentException("Gateway rate limit script configuration is required");
@@ -71,6 +78,11 @@ public record RateLimitScriptConfiguration(
                         ? Set.of(443) : Set.copyOf(properties.getAllowedRemotePorts()));
     }
 
+    /**
+     * 构造无自定义脚本的配置。
+     *
+     * @return 初始脚本配置
+     */
     public static RateLimitScriptConfiguration empty() {
         return new RateLimitScriptConfiguration(
                 null,
