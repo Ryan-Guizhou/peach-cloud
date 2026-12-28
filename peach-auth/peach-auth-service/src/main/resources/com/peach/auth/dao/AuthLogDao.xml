@@ -29,32 +29,64 @@
 
     <sql id="allColumnSet">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID = #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="operatorUserId != null and operatorUserId != ''">
+            <if test="operatorUserId != null">
                 OPERATOR_USER_ID = #{operatorUserId,jdbcType=VARCHAR},
             </if>
-            <if test="operatorCode != null and operatorCode != ''">
+            <if test="operatorCode != null">
                 OPERATOR_CODE = #{operatorCode,jdbcType=VARCHAR},
             </if>
-            <if test="operatorName != null and operatorName != ''">
+            <if test="operatorName != null">
                 OPERATOR_NAME = #{operatorName,jdbcType=VARCHAR},
             </if>
-            <if test="userId != null and userId != ''">
+            <if test="userId != null">
                 USER_ID = #{userId,jdbcType=VARCHAR},
             </if>
-            <if test="userCode != null and userCode != ''">
+            <if test="userCode != null">
                 USER_CODE = #{userCode,jdbcType=VARCHAR},
             </if>
-            <if test="userName != null and userName != ''">
+            <if test="userName != null">
                 USER_NAME = #{userName,jdbcType=VARCHAR},
             </if>
-            <if test="authDescribe != null and authDescribe != ''">
+            <if test="authDescribe != null">
                 AUTH_DESCRIBE = #{authDescribe,jdbcType=VARCHAR},
             </if>
-            <if test="operatTime != null and operatTime != ''">
+            <if test="operatTime != null">
                 OPERAT_TIME = #{operatTime,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
+    <sql id="itemAllColumnSet">
+        <trim suffixOverrides=",">
+            <if test="item.orgId != null">
+                ORG_ID = #{item.orgId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.operatorUserId != null">
+                OPERATOR_USER_ID = #{item.operatorUserId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.operatorCode != null">
+                OPERATOR_CODE = #{item.operatorCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.operatorName != null">
+                OPERATOR_NAME = #{item.operatorName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.userId != null">
+                USER_ID = #{item.userId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.userCode != null">
+                USER_CODE = #{item.userCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.userName != null">
+                USER_NAME = #{item.userName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.authDescribe != null">
+                AUTH_DESCRIBE = #{item.authDescribe,jdbcType=VARCHAR},
+            </if>
+            <if test="item.operatTime != null">
+                OPERAT_TIME = #{item.operatTime,jdbcType=VARCHAR},
             </if>
         </trim>
     </sql>
@@ -62,31 +94,31 @@
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 ORG_ID,
             </if>
-            <if test="operatorUserId != null and operatorUserId != ''">
+            <if test="operatorUserId != null">
                 OPERATOR_USER_ID,
             </if>
-            <if test="operatorCode != null and operatorCode != ''">
+            <if test="operatorCode != null">
                 OPERATOR_CODE,
             </if>
-            <if test="operatorName != null and operatorName != ''">
+            <if test="operatorName != null">
                 OPERATOR_NAME,
             </if>
-            <if test="userId != null and userId != ''">
+            <if test="userId != null">
                 USER_ID,
             </if>
-            <if test="userCode != null and userCode != ''">
+            <if test="userCode != null">
                 USER_CODE,
             </if>
-            <if test="userName != null and userName != ''">
+            <if test="userName != null">
                 USER_NAME,
             </if>
-            <if test="authDescribe != null and authDescribe != ''">
+            <if test="authDescribe != null">
                 AUTH_DESCRIBE,
             </if>
-            <if test="operatTime != null and operatTime != ''">
+            <if test="operatTime != null">
                 OPERAT_TIME,
             </if>
         </trim>
@@ -94,31 +126,31 @@
 
     <sql id="updateSelectiveValue">
         <trim suffixOverrides=",">
-            <if test="orgId != null and orgId != ''">
+            <if test="orgId != null">
                 #{orgId,jdbcType=VARCHAR},
             </if>
-            <if test="operatorUserId != null and operatorUserId != ''">
+            <if test="operatorUserId != null">
                 #{operatorUserId,jdbcType=VARCHAR},
             </if>
-            <if test="operatorCode != null and operatorCode != ''">
+            <if test="operatorCode != null">
                 #{operatorCode,jdbcType=VARCHAR},
             </if>
-            <if test="operatorName != null and operatorName != ''">
+            <if test="operatorName != null">
                 #{operatorName,jdbcType=VARCHAR},
             </if>
-            <if test="userId != null and userId != ''">
+            <if test="userId != null">
                 #{userId,jdbcType=VARCHAR},
             </if>
-            <if test="userCode != null and userCode != ''">
+            <if test="userCode != null">
                 #{userCode,jdbcType=VARCHAR},
             </if>
-            <if test="userName != null and userName != ''">
+            <if test="userName != null">
                 #{userName,jdbcType=VARCHAR},
             </if>
-            <if test="authDescribe != null and authDescribe != ''">
+            <if test="authDescribe != null">
                 #{authDescribe,jdbcType=VARCHAR},
             </if>
-            <if test="operatTime != null and operatTime != ''">
+            <if test="operatTime != null">
                 #{operatTime,jdbcType=VARCHAR},
             </if>
         </trim>
@@ -208,14 +240,14 @@
         WHERE LOG_ID =                                    #{logId,jdbcType=VARCHAR}
     </update>
 
-    <select id="selectById" parameterType="string" resultType="com.peach.auth.entity.AuthLogDO">
+    <select id="selectById" parameterType="string" resultType="com.peach.auth.vo.AuthLogVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_AUTH_LOG
         WHERE LOG_ID = #{value,jdbcType=VARCHAR}
     </select>
 
-    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.auth.entity.AuthLogDO">
+    <select id="selectByIds" parameterType="java.util.List" resultType="com.peach.auth.vo.AuthLogVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_AUTH_LOG
@@ -225,7 +257,7 @@
         </foreach>
     </select>
 
-    <select id="select" parameterType="com.peach.auth.entity.AuthLogDO" resultType="com.peach.auth.entity.AuthLogDO">
+    <select id="select" parameterType="com.peach.auth.entity.AuthLogDO" resultType="com.peach.auth.vo.AuthLogVO">
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_AUTH_LOG

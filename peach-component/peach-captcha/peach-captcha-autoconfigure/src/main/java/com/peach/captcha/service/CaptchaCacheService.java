@@ -6,7 +6,6 @@ package com.peach.captcha.service;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:40
- * @Description 图片验证码缓存服务
  */
 public interface CaptchaCacheService {
 

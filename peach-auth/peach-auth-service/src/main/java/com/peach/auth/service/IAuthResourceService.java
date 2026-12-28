@@ -14,7 +14,18 @@ import com.peach.auth.vo.AuthResourceVO;
  */
 public interface IAuthResourceService {
 
+    /**
+     * 分页查询资源授权明细。
+     *
+     * @param authResourceQO 资源授权条件
+     * @return 资源授权分页数据
+     */
     PageInfo<AuthResourceVO> pageList(AuthResourceQO authResourceQO);
 
+    /**
+     * 保存角色在各功能下的资源权限。
+     *
+     * @param roleResourceAuthDTO 角色资源授权命令
+     */
     void saveRoleResources(RoleResourceAuthDTO roleResourceAuthDTO);
 }

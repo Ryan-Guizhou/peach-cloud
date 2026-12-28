@@ -129,6 +129,11 @@ public class FunctionServiceImpl implements IFunctionService {
         administratorProvisioner.synchronizeDefinitions();
     }
 
+    /**
+     * 校验父功能存在且不会形成循环层级。
+     *
+     * @param row 业务记录
+     */
     private void validateParent(FunctionDO row) {
         String parent = row.getParentFuncCode();
         Set<String> visited = new HashSet<>();

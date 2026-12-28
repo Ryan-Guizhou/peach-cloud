@@ -32,11 +32,6 @@ public class AuthSchedulerConsumer implements MqMessageHandler<JobExecutionComma
         this.executor = executor;
     }
 
-    /**
-     * 委托执行器处理命令，禁止绕过租约直接调用 Handler。
-     * @param command 调度命令
-     * @param context 消费上下文
-     */
     @Override
     public void handle(JobExecutionCommand command, MqConsumeContext context) {
         executor.execute(command);

@@ -120,6 +120,11 @@ public class RouterServiceImpl implements IRouterService {
         return routerDao.countByRouterCode(query) > 0;
     }
 
+    /**
+     * 检查路由引用的功能定义。
+     *
+     * @param row 业务记录
+     */
     private void validateFunction(RouterDO row) {
         if (row.getFuncCode() == null || row.getFuncCode().isBlank()) {
             ThrowUtil.throwIf(Integer.valueOf(1).equals(row.getIsAuth()),

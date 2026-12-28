@@ -19,6 +19,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CaptchaImageResourcesTest {
 
+    /**
+     * 验证默认图片加载成功且旋转验证资源可用。
+     */
     @Test void defaultImagesLoadWithoutErrorsAndKeepRotationImageAvailable() {
         Logger logger = (Logger) LoggerFactory.getLogger(CaptchaImageUtil.class);
         var events = new ListAppender<ILoggingEvent>();

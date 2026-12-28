@@ -12,7 +12,7 @@ import java.io.Serializable;
 
 /**
  * 用户机构关系统一返回视图。
- * <p>用于登录后返回可切换机构列表和默认机构信息。</p>
+ * 用于登录后返回可切换机构列表和默认机构信息。
  *
  * @Author Mr Shu
  * @Version 1.0.0

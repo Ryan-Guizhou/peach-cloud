@@ -28,6 +28,8 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class LoginInitConfigCache {
+    /** 只包含公开登录参数的可回源缓存。 */
+    public static final String CACHE = "peach-auth-login-config";
 
     private final SettingFeignClient settingFeignClient;
     private final ObjectMapper objectMapper;
@@ -56,7 +58,7 @@ public class LoginInitConfigCache {
      * @param version 当前平台配置版本
      * @return 登录配置，加载失败时返回 null
      */
-    @Cacheable(cacheNames = "peach-auth-login-config", key = "#p0", unless = "#result == null || #result.isEmpty()")
+    @Cacheable(cacheNames = CACHE, key = "#p0", unless = "#result == null || #result.isEmpty()")
     public Map<String, String> load(long version) {
         return loadFromSetting();
     }
@@ -90,7 +92,7 @@ public class LoginInitConfigCache {
             }
             return values;
         } catch (RuntimeException exception) {
-            log.warn("Load login value set failed", exception);
+            log.warn("Load login value set failed, reason={}", exception.getClass().getSimpleName());
             return null;
         }
     }

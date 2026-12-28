@@ -142,6 +142,13 @@ public class LoginLockServiceImpl implements LoginLockService {
         }
     }
 
+    /**
+     * 根据失败次数及锁定期限填充账号状态。
+     *
+     * @param status 当前状态
+     * @param result 执行结果
+     * @param afterFailure 是否刚发生失败
+     */
     private void populateStatus(LoginLockStatusVO status, List<?> result, boolean afterFailure) {
         if (result == null || result.isEmpty()) {
             return;
@@ -182,6 +189,13 @@ public class LoginLockServiceImpl implements LoginLockService {
         return KEY_PREFIX + sha256(StringUtil.trim(account).toLowerCase());
     }
 
+    /**
+     * 生成登录锁定逻辑使用的 SHA-256 摘要。
+     *
+     * @param value 待处理的值
+     * @return 十六进制摘要
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private static String sha256(String value) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

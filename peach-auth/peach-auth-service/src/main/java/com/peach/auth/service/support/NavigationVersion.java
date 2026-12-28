@@ -14,22 +14,33 @@ import java.util.UUID;
 
 /**
  * 用跨节点共享的随机版本隔离导航缓存。版本键过期后重新生成，避免恢复旧版本。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/27
+ * @CreateTime 2026/12/27 00:00
  */
 @Component
 @RequiredArgsConstructor
 public class NavigationVersion {
+    /** 全节点共享的导航版本键。 */
     private static final String REVISION = "peach:auth:navigation:revision";
+    /** 导航版本的共享存活时间。 */
     private static final Duration LIFETIME = Duration.ofHours(1);
     /** 进程内复用共享版本的窗口，单位纳秒。 */
     private static final long VERSION_REUSE_NANOS = 100_000_000L;
     private final RedisDao redis;
-    private volatile String cachedStamp;
-    private volatile long cachedAtNanos;
+    private Version cached;
 
-    /** 每次读取共享版本；排序并用长度分隔编码，避免功能组合之间串用。 */
+    /**
+     * 同步发布共享版本与本地读取时间。
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/27 17:57
+     */
+    private record Version(String stamp, long readAt) {
+    }
+
+    /** 短窗口复用共享版本；排序并用长度分隔编码，避免功能组合之间串用。 */
     public String key(Set<String> functions) {
         String stamp = currentStamp();
         if (stamp == null || stamp.isBlank()) {
@@ -47,22 +58,25 @@ public class NavigationVersion {
 
     /** 事务回滚不切换版本，旧查询仅能回填原键。 */
     public void changed() {
-        PermissionRefreshSupport.afterCommit(() -> {
-            String next = UUID.randomUUID().toString();
-            if (!redis.vSet(REVISION, next, LIFETIME)) {
-                throw new IllegalStateException("Navigation cache version update failed");
-            }
-            cachedStamp = next;
-            cachedAtNanos = System.nanoTime();
-        });
+        PermissionRefreshSupport.afterCommit(this::publish);
     }
 
-    /** 短窗口内复用刚读到的共享版本，提交后的版本切换立即覆盖本地值。 */
-    private String currentStamp() {
+    /** 写入成功后才允许复用本机版本，写入失败保留重新读取路径。 */
+    private synchronized void publish() {
+        cached = null;
+        String next = UUID.randomUUID().toString();
         long now = System.nanoTime();
-        String local = cachedStamp;
-        if (local != null && now - cachedAtNanos < VERSION_REUSE_NANOS) {
-            return local;
+        if (!redis.vSet(REVISION, next, LIFETIME)) {
+            throw new IllegalStateException("Navigation cache version update failed");
+        }
+        cached = new Version(next, now);
+    }
+
+    /** 读取和本机发布互斥，禁止旧读取覆盖提交后的新版本。 */
+    private synchronized String currentStamp() {
+        long now = System.nanoTime();
+        if (cached != null && now - cached.readAt() < VERSION_REUSE_NANOS) {
+            return cached.stamp();
         }
         Object version = redis.vGet(REVISION);
         if (version == null) {
@@ -72,8 +86,7 @@ public class NavigationVersion {
         if (!(version instanceof String stamp) || stamp.isBlank()) {
             return null;
         }
-        cachedStamp = stamp;
-        cachedAtNanos = now;
+        cached = new Version(stamp, now);
         return stamp;
     }
 }

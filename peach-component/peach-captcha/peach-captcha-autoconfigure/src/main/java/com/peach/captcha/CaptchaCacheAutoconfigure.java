@@ -21,6 +21,13 @@ import org.springframework.context.annotation.Bean;
 @AutoConfiguration
 public class CaptchaCacheAutoconfigure {
 
+    /**
+     * 按验证码配置选择缓存服务。
+     *
+     * @param captchaProperties 验证码配置
+     * @param beanFactory 组件工厂
+     * @return 验证码缓存实现
+     */
     @Bean
     @ConditionalOnMissingBean(CaptchaCacheService.class)
     public CaptchaCacheService captchaCacheService(CaptchaProperties captchaProperties, BeanFactory beanFactory) {

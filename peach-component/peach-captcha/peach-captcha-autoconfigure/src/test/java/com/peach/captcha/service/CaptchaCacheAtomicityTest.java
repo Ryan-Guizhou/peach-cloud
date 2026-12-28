@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/11
+ * @CreateTime 2026/11/11 00:00
  */
 class CaptchaCacheAtomicityTest {
 
@@ -33,6 +33,9 @@ class CaptchaCacheAtomicityTest {
         MemoryCacheUtil.clear();
     }
 
+    /**
+     * 验证并发请求只能消费同一凭证一次。
+     */
     @Test
     void shouldConsumeCredentialOnlyOnceAcrossConcurrentRequests() throws Exception {
         CaptchaCacheService cache = new MemoryCaptchaCacheService();
@@ -54,6 +57,9 @@ class CaptchaCacheAtomicityTest {
         assertNull(cache.get("captcha-test-once"));
     }
 
+    /**
+     * 验证获取验证码时使用原子计数限流。
+     */
     @Test
     void shouldApplyGetLimitUsingAtomicCounter() {
         CaptchaCacheService cache = new MemoryCaptchaCacheService();

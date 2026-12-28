@@ -36,6 +36,11 @@ public class CaptchaDemoRunner implements ApplicationRunner {
         log.info("captcha demo finished");
     }
 
+    /**
+     * 演示从生成验证码到校验通过的流程。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runGenerateAndPass() {
         log.info("=== Captcha generate + check + verification demo ===");
         CaptchaVO generated = generateExample.generate("qs-pass");
@@ -50,6 +55,11 @@ public class CaptchaDemoRunner implements ApplicationRunner {
         log.info("pass flow finished, checkOk=true, verifyOk=true");
     }
 
+    /**
+     * 演示错误答案被拒绝的流程。
+     *
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void runReject() {
         log.info("=== Captcha reject demo ===");
         CaptchaVO wrongTarget = generateExample.generate("qs-wrong");

@@ -45,6 +45,12 @@ public final class IpUtil {
         throw new IllegalStateException("Utility class");
     }
 
+    /**
+     * 检查地址各段是否符合 IPv4 取值范围。
+     *
+     * @param ip 网络地址
+     * @return 地址是否符合规则
+     */
     public static boolean isValidIpv4(String ip) {
         if (ip == null || ip.isEmpty()) {
             return false;
@@ -66,6 +72,12 @@ public final class IpUtil {
         return true;
     }
 
+    /**
+     * 从请求及代理信息解析客户端地址。
+     *
+     * @param request 请求参数
+     * @return 客户端地址
+     */
     public static String getIpAddr(HttpServletRequest request) {
         String ip = null;
         try {
@@ -83,6 +95,12 @@ public final class IpUtil {
         return null;
     }
 
+    /**
+     * 从转发信息提取可用地址。
+     *
+     * @param request 请求参数
+     * @return 解析出的代理地址
+     */
     private static String resolveForwardedIp(HttpServletRequest request) {
         String ip = request.getHeader("X-Original-Forwarded-For");
         if (StringUtils.isEmpty(ip) || UNKNOWN.equalsIgnoreCase(ip)) {
@@ -106,6 +124,12 @@ public final class IpUtil {
         return ip;
     }
 
+    /**
+     * 解析本机地址作为回退值。
+     *
+     * @param request 请求参数
+     * @return 本机地址
+     */
     private static String resolveLocalHostIp(HttpServletRequest request) {
         String ip = request.getRemoteAddr();
         if (!LOCALHOST_IPV6.equalsIgnoreCase(ip) && !LOCALHOST_IPV4.equalsIgnoreCase(ip)) {
@@ -119,6 +143,12 @@ public final class IpUtil {
         }
     }
 
+    /**
+     * 取转发链中的首个地址。
+     *
+     * @param ip 网络地址
+     * @return 首个转发地址
+     */
     private static String firstForwardedIp(String ip) {
         if (!StringUtils.isEmpty(ip) && ip.indexOf(IP_UTILS_FLAG) >= 0) {
             return ip.substring(0, ip.indexOf(IP_UTILS_FLAG));

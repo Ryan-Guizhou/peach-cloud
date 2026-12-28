@@ -32,6 +32,7 @@ import java.util.Properties;
 @Slf4j
 public class RotatePuzzleCaptchaServiceImpl extends AbstractCacheService {
 
+    /** 旋转验证保存目标角度的属性名。 */
     private static final String ANGLE_ATTRIBUTE = "angle";
 
 
@@ -203,6 +204,13 @@ public class RotatePuzzleCaptchaServiceImpl extends AbstractCacheService {
         return rotatedImage;
     }
 
+    /**
+     * 解析用户提交的旋转角度。
+     *
+     * @param pointJson 坐标数据
+     * @param secretKey 加密密钥
+     * @return 用户旋转角度
+     */
     private Double parseUserAngle(String pointJson, String secretKey) {
         try {
             String decrypted = AesUtil.aesDecrypt(pointJson, secretKey);

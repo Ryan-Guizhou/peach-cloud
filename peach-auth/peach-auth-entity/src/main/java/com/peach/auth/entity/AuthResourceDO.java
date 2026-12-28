@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * AuthResource实体。
+ * 保存功能下的资源授权及操作类型。
  *
  * @Author Mr Shu
  * @Version 1.0.0

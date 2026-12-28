@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * 机构数据访问。
- * <p>负责机构基础 CRUD 以及带查询条件的列表查询。</p>
+ * 负责机构基础 CRUD 以及带查询条件的列表查询。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -19,6 +19,12 @@ import java.util.List;
 @MybatisDao
 public interface OrganizationDao extends PeachDao<OrganizationDO, OrganizationVO> {
 
+    /**
+     * 按机构查询条件加载匹配的组织。
+     *
+     * @param organizationQO 机构筛选条件
+     * @return 机构列表
+     */
     List<OrganizationVO> selectByQO(OrganizationQO organizationQO);
 
     /**

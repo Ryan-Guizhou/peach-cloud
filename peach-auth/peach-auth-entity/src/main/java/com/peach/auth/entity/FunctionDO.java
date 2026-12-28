@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * Function实体。
+ * 维护功能编码及其在权限体系中的定义。
  *
  * @Author Mr Shu
  * @Version 1.0.0

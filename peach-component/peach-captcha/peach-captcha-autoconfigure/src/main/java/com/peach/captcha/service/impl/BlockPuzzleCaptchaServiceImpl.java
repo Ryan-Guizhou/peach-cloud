@@ -102,10 +102,10 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
         } catch (Exception e) {
             log.error("captcha point parse error", e);
             afterValidateFail(captchaVO);
-            return Response.fail(e.getMessage());
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
 
-        if (cachePoint.x() - Integer.parseInt(SLIP_OFFSET) > frontPoint.x()
+        if (frontPoint == null || cachePoint.x() - Integer.parseInt(SLIP_OFFSET) > frontPoint.x()
                 || frontPoint.x() > cachePoint.x() + Integer.parseInt(SLIP_OFFSET)
                 || cachePoint.y() != frontPoint.y()) {
             afterValidateFail(captchaVO);
@@ -120,7 +120,7 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
         } catch (Exception e) {
             log.error("AES encrypt error ", e);
             afterValidateFail(captchaVO);
-            return Response.fail(e.getMessage());
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
         String secondKey = KeyBuilder
                 .from(CaptchaRedisKey.RUNNING_CAPTCHA_SECOND,value)
@@ -149,7 +149,7 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
             return Response.success();
         } catch (Exception e) {
             log.error("captcha verification error", e);
-            return Response.fail(e.getMessage());
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
 
     }
@@ -217,11 +217,20 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
             log.debug("captcha image challenge generated");
             return dataVO;
         } catch (Exception e) {
-            log.error("pictureTemplatesCut error:{}", e.getMessage(), e);
+            log.error("Failed to cut captcha puzzle", e);
             return null;
         }
     }
 
+    /**
+     * 处理拼图验证码的底图和滑块数据。
+     *
+     * @param slidingOriginalImage 滑块原始底图
+     * @param slidingBlockingBase64 滑块编码数据
+     * @param slidingOriginalWidth 底图宽度
+     * @param slidingBlockingWidth 滑块宽度
+     * @param x 横坐标
+     */
     private void extracted(final BufferedImage slidingOriginalImage, final String slidingBlockingBase64, final int slidingOriginalWidth, final int slidingBlockingWidth, final int x) {
         if (INTERFERENCE_OPTIONS > 0) {
             int position = 0;
@@ -293,6 +302,14 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
 
     }
 
+    /**
+     * 按模板轮廓裁剪拼图块。
+     *
+     * @param oriImage 原始图像
+     * @param templateImage 拼图模板
+     * @param newImage 目标图像
+     * @param x 横坐标
+     */
     private void cutByTemplate(BufferedImage oriImage, BufferedImage templateImage, BufferedImage newImage, int x) {
         //临时数组遍历用于高斯模糊存周边像素值
         int[][] martrix = new int[3][3];
@@ -331,6 +348,14 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
 
     }
 
+    /**
+     * 读取指定坐标的图像像素。
+     *
+     * @param img 输入图片
+     * @param x 横坐标
+     * @param y 纵坐标
+     * @param pixels 像素数组
+     */
     private static void readPixel(BufferedImage img, int x, int y, int[] pixels) {
         int xStart = x - 1;
         int yStart = y - 1;
@@ -356,6 +381,12 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
         }
     }
 
+    /**
+     * 填充像素邻域矩阵。
+     *
+     * @param matrix 像素矩阵
+     * @param values 候选值集合
+     */
     private static void fillMatrix(int[][] matrix, int[] values) {
         int filled = 0;
         for (int[] x : matrix) {
@@ -365,6 +396,12 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
         }
     }
 
+    /**
+     * 计算邻域矩阵的像素平均值。
+     *
+     * @param matrix 像素矩阵
+     * @return 平均像素值
+     */
     private static int avgMatrix(int[][] matrix) {
         int r = 0;
         int g = 0;
@@ -399,6 +436,15 @@ public class BlockPuzzleCaptchaServiceImpl extends AbstractCacheService{
         return rgb < 0 && downRgb >= 0;
     }
 
+    /**
+     * 按底图与滑块尺寸生成可移动坐标。
+     *
+     * @param slidingOriginalWidth 底图宽度
+     * @param slidingOriginalHeight 底图高度
+     * @param slidingBlockingWidth 滑块宽度
+     * @param slidingBlockingHeight 滑块高度
+     * @return 滑块目标位置
+     */
     private PointVO generateSlidingPoint(int slidingOriginalWidth, int slidingOriginalHeight, int slidingBlockingWidth, int slidingBlockingHeight) {
         var random = PeachSecureRandom.get();
         int widthDifference = slidingOriginalWidth - slidingBlockingWidth;

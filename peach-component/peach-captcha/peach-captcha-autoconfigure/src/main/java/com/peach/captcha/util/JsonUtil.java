@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Json工具类。
+ * 在验证码协议对象与 JSON 文本之间转换。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -56,11 +56,18 @@ public final class JsonUtil {
         try {
             return PointVO.parseJson(text);
         } catch (Exception ex) {
-            log.error("JSON parsing failed, text={}", text, ex);
+            log.warn("Invalid captcha coordinates, reason={}", ex.getClass().getSimpleName());
             return null;
         }
     }
 
+    /**
+     * 将验证码协议对象序列化为 JSON。
+     *
+     * @param object 序列化对象
+     * @return 序列化文本
+     * @throws UnsupportedOperationException 底层实现不支持该操作
+     */
     public static String toJsonString(Object object) {
         if (ObjectUtil.isNull(object)) {
             return "{}";

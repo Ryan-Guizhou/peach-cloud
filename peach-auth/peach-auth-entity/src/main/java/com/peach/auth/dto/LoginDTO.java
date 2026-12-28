@@ -38,7 +38,7 @@ public class LoginDTO implements Serializable {
     @Size(max = 32, message = "validation.field.length", groups = LoginGroup.Login.class)
     private String orgId;
 
-    @Schema(description = "滑块验证码二次校验凭证，启用验证码时须先通过 /auth/checkCaptcha 获取")
+    @Schema(description = "登录验证码二次校验凭证，启用验证码时须先通过 /auth/checkCaptcha 获取")
     @Size(max = 2048, message = "Captcha credential must not exceed 2048 characters", groups = {LoginGroup.Login.class})
     private String captchaVerification;
 

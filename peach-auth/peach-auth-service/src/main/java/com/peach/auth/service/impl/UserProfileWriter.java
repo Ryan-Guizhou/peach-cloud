@@ -29,6 +29,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 public class UserProfileWriter {
 
+    /** 单个账号保留的历史头像数量上限。 */
     private static final int MAX_AVATAR_HISTORY = 10;
 
     private final UserDao userDao;

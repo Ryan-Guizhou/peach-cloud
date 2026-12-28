@@ -7,6 +7,10 @@ import com.peach.common.util.desensitize.DesensitizeUtil;
 
 /**
  * 用户敏感字段加解密与展示脱敏辅助。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/1 20:02
  */
 public final class UserSensitiveFieldSupport {
 
@@ -14,6 +18,11 @@ public final class UserSensitiveFieldSupport {
         throw new IllegalStateException("Utility class");
     }
 
+    /**
+     * 对用户敏感字段执行存储前加密。
+     *
+     * @param user 用户信息
+     */
     public static void encryptUserFields(UserDO user) {
         if (user == null) {
             return;
@@ -23,6 +32,11 @@ public final class UserSensitiveFieldSupport {
         user.setIdentityCode(SensitiveFieldCipher.encrypt(user.getIdentityCode()));
     }
 
+    /**
+     * 还原用户信息中的加密字段。
+     *
+     * @param user 用户信息
+     */
     public static void decryptUserFields(UserVO user) {
         if (user == null) {
             return;

@@ -35,6 +35,13 @@ public class LoginPermissionAssembler {
     private final AuthResourceDao authResourceDao;
     private final NavigationCatalog navigation;
 
+    /**
+     * 汇总当前机构下的菜单和资源权限。
+     *
+     * @param currentUserOrg 当前用户机构关系
+     * @param roleList 角色列表
+     * @return 当前机构权限快照
+     */
     public LoginPermissionSnapshotVO assemble(UserOrgVO currentUserOrg,
                                               List<RoleVO> roleList) {
         LoginPermissionSnapshotVO snapshot = new LoginPermissionSnapshotVO();
@@ -60,6 +67,12 @@ public class LoginPermissionAssembler {
         return snapshot;
     }
 
+    /**
+     * 提取用户已绑定的角色编码。
+     *
+     * @param roleList 角色列表
+     * @return 不重复的角色编码
+     */
     private Set<String> collectRoleCodes(List<RoleVO> roleList) {
         if (CollectionUtils.isEmpty(roleList)) {
             return Set.of();
@@ -70,6 +83,13 @@ public class LoginPermissionAssembler {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    /**
+     * 加载角色获准访问的功能编码。
+     *
+     * @param orgId 机构标识
+     * @param roleCodes 角色编码集合
+     * @return 获准访问的功能集合
+     */
     private Set<String> loadAuthorizedFunctionCodes(String orgId,
                                                     Set<String> roleCodes) {
         if (roleCodes.isEmpty()) {
@@ -86,6 +106,13 @@ public class LoginPermissionAssembler {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    /**
+     * 获取指定角色的资源授权记录。
+     *
+     * @param orgId 机构标识
+     * @param roleCodes 角色编码集合
+     * @return 资源授权明细
+     */
     private List<AuthResourceVO> loadAuthorizedResources(String orgId,
                                                          Set<String> roleCodes) {
         if (roleCodes.isEmpty()) {
@@ -107,6 +134,12 @@ public class LoginPermissionAssembler {
         return new ArrayList<>(resourceMap.values());
     }
 
+    /**
+     * 将资源授权转换为权限列表。
+     *
+     * @param resourceList 资源列表
+     * @return 资源权限列表
+     */
     private List<String> buildPermissionList(List<AuthResourceVO> resourceList) {
         if (CollectionUtils.isEmpty(resourceList)) {
             return List.of();
@@ -120,6 +153,13 @@ public class LoginPermissionAssembler {
         return new ArrayList<>(permissionSet);
     }
 
+    /**
+     * 从授权记录中提取资源编码。
+     *
+     * @param resourceList 资源列表
+     * @param opType 操作类型
+     * @return 指定操作对应的资源编码，无匹配时为空列表
+     */
     private List<String> extractResourceCodes(List<AuthResourceVO> resourceList, String opType) {
         if (CollectionUtils.isEmpty(resourceList) || StringUtil.isBlank(opType)) {
             return List.of();

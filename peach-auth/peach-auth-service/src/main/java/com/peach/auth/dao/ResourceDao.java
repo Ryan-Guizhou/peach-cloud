@@ -18,7 +18,18 @@ import java.util.List;
 @MybatisDao
 public interface ResourceDao extends PeachDao<ResourceDO, ResourceVO> {
 
+    /**
+     * 查询满足筛选条件的功能资源。
+     *
+     * @param resourceQO 资源筛选条件
+     * @return 资源列表
+     */
     List<ResourceVO> selectByQO(ResourceQO resourceQO);
-    /** 统计资源在当前应用与功能下的授权引用。 */
+    /**
+     * 统计资源在当前应用与功能下的授权引用。
+     *
+     * @param query 查询条件
+     * @return 授权引用数
+     */
     int countReferences(ResourceDO query);
 }

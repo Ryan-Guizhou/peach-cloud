@@ -4,12 +4,12 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.common.RsaPasswordUtil;
 import com.peach.auth.dto.LoginDTO;
-import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.SwitchContextDTO;
 import com.peach.auth.group.LoginGroup;
 import com.peach.auth.service.IUserService;
 import com.peach.auth.service.support.LoginAuditContext;
-import com.peach.captcha.constant.CaptchaEnum;
+import com.peach.auth.service.support.LoginInitConfigSupport;
+import com.peach.auth.service.support.LoginSessionCoordinator;
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.service.CaptchaService;
 import com.peach.common.constant.SaTokenConstant;
@@ -17,7 +17,6 @@ import com.peach.common.response.Response;
 import com.peach.common.util.StringUtil;
 import com.peach.satoken.context.SecurityContextHolder;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +45,8 @@ public class LoginController {
     private final IUserService userService;
 
     private final CaptchaService captchaService;
+    private final LoginInitConfigSupport loginPolicy;
+    private final LoginSessionCoordinator sessions;
 
     /**
      * 将登录结果写入本次审计上下文，只有业务认证成功才标记登录成功。
@@ -91,14 +92,15 @@ public class LoginController {
             LoginAuditContext.account(actor.getUserCode());
             LoginAuditContext.identity(actor.getUserId(), actor.getOrgId());
         }
-        Object userId = StpUtil.getLoginId();
-        if (actor == null) {
-            var session = StpUtil.getTokenSession();
-            LoginAuditContext.identity(String.valueOf(userId),
-                    session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
-        }
+        // 被顶替或已退出时重复登出仍成功，审计读取不能重新创建旧会话。
+        Object userId = StpUtil.getLoginIdDefaultNull();
         if (StringUtil.isNotBlank(userId)) {
-            StpUtil.logout(userId);
+            if (actor == null) {
+                var session = StpUtil.getStpLogic().getTokenSessionByToken(StpUtil.getTokenValue(), false);
+                LoginAuditContext.identity(String.valueOf(userId),
+                        session == null ? null : session.getString(SaTokenConstant.TOKEN_SESSION_ORG_ID));
+            }
+            sessions.logout(String.valueOf(userId));
             log.info("User logout succeeded, userId={}", userId);
         } else {
             log.info("logout skipped, no active session");
@@ -107,12 +109,6 @@ public class LoginController {
         success.setMsg("Logout succeeded");
         LoginAuditContext.success();
         return success;
-    }
-
-    @PostMapping("/register")
-    @Operation(summary = "用户注册")
-    public Response register(@Parameter(description = "注册信息", required = true) @RequestBody RegisterDTO registerDTO) {
-        return userService.register(registerDTO);
     }
 
     @PostMapping("/forget")
@@ -151,18 +147,39 @@ public class LoginController {
         return Response.success(userService.initLogin());
     }
 
+    /** 管理端预览只返回图像，不返回验证令牌或密钥。 */
+    @PostMapping("/previewCaptcha")
+    @Operation(summary = "预览登录验证码")
+    public Response previewCaptcha(@RequestBody CaptchaVO request) {
+        if (!"CLICKWORD".equals(request.getCaptchaType()) && !"BLOCKPUZZLE".equals(request.getCaptchaType())) {
+            return Response.fail("Unsupported captcha type");
+        }
+        Response response = captchaService.get(request);
+        if (!response.isSuccess() || !(response.getData() instanceof CaptchaVO source)) {
+            return Response.fail("Captcha preview unavailable");
+        }
+        CaptchaVO preview = new CaptchaVO();
+        preview.setSlidingOriginalImageBase64(source.getSlidingOriginalImageBase64());
+        preview.setPicClickBase64(source.getPicClickBase64());
+        preview.setPicClickpromptBase64(source.getPicClickpromptBase64());
+        return Response.success(preview);
+    }
+
     /**
-     * 未指定类型时使用滑块验证码，并交由已有验证码服务生成挑战。
+     * 按平台配置选择验证码，并交由已有验证码服务生成挑战。
      * @param captchaVO 可选的验证码请求
      * @return 验证码服务的挑战结果
      */
     @PostMapping("/getCaptcha")
-    @Operation(summary = "获取滑块验证码")
+    @Operation(summary = "获取登录验证码")
     public Response getCaptcha(@RequestBody(required = false) CaptchaVO captchaVO) {
         CaptchaVO request = captchaVO == null ? new CaptchaVO() : captchaVO;
-        if (StringUtil.isBlank(request.getCaptchaType())) {
-            request.setCaptchaType(CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode());
+        String required = loginPolicy.requiredCaptchaType();
+        if (required == null || (StringUtil.isNotBlank(request.getCaptchaType())
+                && !required.equals(request.getCaptchaType()))) {
+            return Response.fail("Captcha policy changed, reload login settings");
         }
+        request.setCaptchaType(required);
         return captchaService.get(request);
     }
 
@@ -172,7 +189,7 @@ public class LoginController {
      * @return 验证码服务的校验结果或参数失败响应
      */
     @PostMapping("/checkCaptcha")
-    @Operation(summary = "校验滑块验证码")
+    @Operation(summary = "校验登录验证码")
     public Response checkCaptcha(@RequestBody CaptchaVO captchaVO) {
         if (captchaVO == null) {
             return Response.fail("Captcha parameters must not be blank");
@@ -180,9 +197,12 @@ public class LoginController {
         if (StringUtil.isBlank(captchaVO.getClientUid()) && StringUtil.isBlank(captchaVO.getBrowserInfo())) {
             return Response.fail("Client uid must not be blank");
         }
-        if (StringUtil.isBlank(captchaVO.getCaptchaType())) {
-            captchaVO.setCaptchaType(CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode());
+        String required = loginPolicy.requiredCaptchaType();
+        if (required == null || (StringUtil.isNotBlank(captchaVO.getCaptchaType())
+                && !required.equals(captchaVO.getCaptchaType()))) {
+            return Response.fail("Captcha policy changed, reload login settings");
         }
+        captchaVO.setCaptchaType(required);
         Response response = captchaService.check(captchaVO);
         if (response != null && response.isSuccess()) {
             response.setMsg("Captcha verified");

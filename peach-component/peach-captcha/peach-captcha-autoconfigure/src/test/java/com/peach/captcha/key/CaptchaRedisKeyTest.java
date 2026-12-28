@@ -5,6 +5,13 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * 验证验证码缓存键的组成与隔离。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/9 19:00
+ */
 class CaptchaRedisKeyTest {
 
     @Test
@@ -14,6 +21,9 @@ class CaptchaRedisKeyTest {
         assertThat(key).isEqualTo("PEACH:CAPTCHA:REQ:LIMIT:client-1-GET");
     }
 
+    /**
+     * 验证运行期验证码键格式。
+     */
     @Test
     void shouldBuildRunningCaptchaKeys() {
         assertThat(KeyBuilder.from(CaptchaRedisKey.RUNNING_CAPTCHA, "token-1").getRealKey())

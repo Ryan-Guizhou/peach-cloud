@@ -59,6 +59,38 @@
         </trim>
     </sql>
 
+    <sql id="itemAllColumnSet">
+        <trim suffixOverrides=",">
+            <if test="item.funcCode != null">
+                FUNC_CODE = #{item.funcCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.resourceType != null">
+                RESOURCE_TYPE = #{item.resourceType,jdbcType=VARCHAR},
+            </if>
+            <if test="item.resourceCode != null">
+                RESOURCE_CODE = #{item.resourceCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.resourceName != null">
+                RESOURCE_NAME = #{item.resourceName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.isDelete != null">
+                IS_DELETE = #{item.isDelete,jdbcType=INTEGER},
+            </if>
+            <if test="item.createdTime != null">
+                CREATED_TIME = #{item.createdTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.creatorId != null">
+                CREATOR_ID = #{item.creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifyTime != null">
+                MODIFY_TIME = #{item.modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifierId != null">
+                MODIFIER_ID = #{item.modifierId,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">
             <if test="funcCode != null">
@@ -279,7 +311,8 @@
     </select>
     <select id="countReferences" resultType="int">
         SELECT COUNT(*) FROM PEACH_AUTH_RESOURCE
-        WHERE FUNC_CODE = #{funcCode}
+        WHERE COALESCE(IS_DELETE, 0) = 0
+          AND FUNC_CODE = #{funcCode}
           AND RESOURCE_CODE = #{resourceCode}
     </select>
 </mapper>

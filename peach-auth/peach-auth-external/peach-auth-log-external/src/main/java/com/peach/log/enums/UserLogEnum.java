@@ -1,7 +1,7 @@
 package com.peach.log.enums;
 
 /**
- * UserLog枚举。
+ * 汇集操作审计的模块、动作和日志级别。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -20,6 +20,10 @@ public final class UserLogEnum {
 
     /**
      * 模块枚举
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/22 23:05
      */
     public enum Module {
         USERSERVICE("USERSERVICE", "用户服务"),
@@ -48,6 +52,12 @@ public final class UserLogEnum {
             return moduleName;
         }
 
+        /**
+         * 按审计模块编码查找模块定义。
+         *
+         * @param moduleCode 模块编码
+         * @return 审计模块定义
+         */
         public static Module getModuleEnumByModuleCode(String moduleCode) {
             for (Module moduleEnum : Module.values()) {
                 if (moduleEnum.getModuleCode().equals(moduleCode)) {
@@ -60,6 +70,10 @@ public final class UserLogEnum {
 
     /**
      * 操作类型枚举
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/22 23:05
      */
     public enum OptType {
         DELETE("DELETE", "删除"),
@@ -85,6 +99,12 @@ public final class UserLogEnum {
             return optTypeName;
         }
 
+        /**
+         * 按动作编码解析审计操作类型。
+         *
+         * @param optTypeCode 操作类型编码
+         * @return 操作类型定义
+         */
         public static OptType getOptTypeEnumByOptTypeCode(String optTypeCode) {
             for (OptType optTypeEnum : OptType.values()) {
                 if (optTypeEnum.getOptTypeCode().equals(optTypeCode)) {
@@ -97,6 +117,10 @@ public final class UserLogEnum {
 
     /**
      * 日志级别枚举
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/11/22 23:05
      */
     public enum LogLevel {
         INFO("INFO", "INFO"),
@@ -122,6 +146,12 @@ public final class UserLogEnum {
             return logLevelName;
         }
 
+        /**
+         * 按日志级别编码查找审计等级。
+         *
+         * @param logLevelCode 日志等级编码
+         * @return 日志等级定义
+         */
         public static LogLevel getLogLevelEnumByLogLevelCode(String logLevelCode) {
             for (LogLevel logLevelEnum : LogLevel.values()) {
                 if (logLevelEnum.getLogLevelCode().equals(logLevelCode)) {

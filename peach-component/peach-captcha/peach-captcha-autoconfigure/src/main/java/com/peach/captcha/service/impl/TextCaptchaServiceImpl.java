@@ -34,8 +34,10 @@ import java.util.Properties;
 @Slf4j
 public class TextCaptchaServiceImpl extends AbstractCacheService {
 
+    /** 验证底图宽度（像素）。 */
     private static final int IMAGE_WIDTH = 160;
 
+    /** 验证底图高度（像素）。 */
     private static final int IMAGE_HEIGHT = 60;
 
     /**

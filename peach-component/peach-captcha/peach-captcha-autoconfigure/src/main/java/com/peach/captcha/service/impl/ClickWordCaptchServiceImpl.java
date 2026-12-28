@@ -48,48 +48,36 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
      * Total number of words / 点选文字字体总个数
      */
     private int wordTotalCount = 4;
-    
+
     /**
      * Whether font color is random / 点选文字字体颜色是否随机
      */
     private boolean fontColorRandom = true;
 
-    /**
-     * Initialize configuration / 初始化配置
-     * @param config Properties
-     */
+    // Initialize configuration / 初始化配置
     @Override
     public void init(Properties config) {
         super.init(config);
-        applyClickWordFontType(config);
+        CLICK_WORD_FRONT_STR = config.getProperty(CaptchaPropertiesConst.CAPTCHA_FONT_TYPE, "SourceHanSansCN-Normal.otf");
         try {
             int size = Integer.parseInt(config.getProperty(CaptchaPropertiesConst.CAPTCHA_FONT_SIZE, HAN_ZI_SIZE + ""));
 
             if (CLICK_WORD_FRONT_STR.toLowerCase().endsWith(".ttf")
                     || CLICK_WORD_FRONT_STR.toLowerCase().endsWith(".ttc")
                     || CLICK_WORD_FRONT_STR.toLowerCase().endsWith(".otf")) {
-                this.clickWordFont = Font.createFont(Font.TRUETYPE_FONT,
-                                getClass().getResourceAsStream("/fonts/" + CLICK_WORD_FRONT_STR))
-                        .deriveFont(Font.BOLD, size);
+                try (var stream = getClass().getResourceAsStream("/fonts/" + CLICK_WORD_FRONT_STR)) {
+                    this.clickWordFont = Font.createFont(Font.TRUETYPE_FONT, stream).deriveFont(Font.BOLD, size);
+                }
             } else {
                 int style = Integer.parseInt(config.getProperty(CaptchaPropertiesConst.CAPTCHA_FONT_STYLE, Font.BOLD + ""));
                 this.clickWordFont = new Font(CLICK_WORD_FRONT_STR, style, size);
             }
         } catch (Exception ex) {
-            log.error("load font error:{}", ex.getMessage());
+            throw new IllegalStateException("Cannot load click captcha font", ex);
         }
         this.wordTotalCount = Integer.parseInt(config.getProperty(CaptchaPropertiesConst.CAPTCHA_WORD_COUNT, "4"));
     }
 
-    private void applyClickWordFontType(Properties config) {
-        CLICK_WORD_FRONT_STR = config.getProperty(CaptchaPropertiesConst.CAPTCHA_FONT_TYPE, "SourceHanSansCN-Normal.otf");
-    }
-
-    /**
-     * Get Captcha / 获取验证码
-     * @param captchaVO Captcha parameters
-     * @return Response
-     */
     @Override
     public Response get(CaptchaVO captchaVO) {
         Response response = super.get(captchaVO);
@@ -113,21 +101,16 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
         return Response.success(imageData);
     }
 
-    /**
-     * Check Captcha / 校验验证码
-     * @param captchaVO Captcha parameters (including encrypted coordinates) / 验证码参数（包含加密的坐标信息）
-     * @return Response
-     */
     @Override
     public Response check(CaptchaVO captchaVO) {
         Response response = super.check(captchaVO);
         if (!validatedReq(response)){
             return response;
         }
-        
+
         // 1. Get Key from Redis / 获取 Redis 中的 Key
         String codeKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA, captchaVO.getToken())
+                .from(CaptchaRedisKey.CLICK_CHALLENGE, captchaVO.getToken())
                 .getRealKey();
         // 原子消费一次性验证码，防止并发重复创建二次验证凭证。
         String s = consumeCaptchaByKey(codeKey);
@@ -157,12 +140,15 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
                 // Decrypt using corresponding key / 使用对应的密钥解密
                 String decryptedPointJson = AesUtil.aesDecrypt(encryptedPointList.get(i), secretKey);
                 PointVO point = JsonUtil.parseObject(decryptedPointJson, PointVO.class);
+                if (point == null) {
+                    return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
+                }
                 userPoints.add(point);
             }
 
         } catch (Exception e) {
-            log.error("verify parse error", e);
-            return Response.fail(e.getMessage());
+            log.warn("Invalid click captcha answer, reason={}", e.getClass().getSimpleName());
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
 
         if (cachePoints == null || userPoints == null || cachePoints.size() != userPoints.size()) {
@@ -187,18 +173,18 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
             value = AesUtil.aesEncrypt(captchaVO.getToken().concat("@").concat(JsonUtil.toJsonString(userPoints)), secretKey);
         } catch (Exception e) {
             log.error("AES encrypt error", e);
-            return Response.fail(e.getMessage());
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
-        
+
         String secondKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA_SECOND, value)
+                .from(CaptchaRedisKey.CLICK_RECEIPT, value)
                 .getRealKey();
         setCaptchaCahche(secondKey, captchaVO.getToken());
-        
-        captchaVO.setResult(true);
-        captchaVO.setCaptchaVerification(value);
-        
-        return Response.success();
+
+        CaptchaVO receipt = new CaptchaVO();
+        receipt.setResult(true);
+        receipt.setCaptchaVerification(value);
+        return Response.success(receipt);
     }
 
     @Override
@@ -207,19 +193,18 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
         if (!validatedReq(response)){
             return response;
         }
-        
+
         String codeKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA_SECOND, captchaVO.getCaptchaVerification())
+                .from(CaptchaRedisKey.CLICK_RECEIPT, captchaVO.getCaptchaVerification())
                 .getRealKey();
 
-        if (!existCaptchaKey(codeKey)){
+        if (consumeCaptchaByKey(codeKey) == null) {
             log.warn("captcha secondary verification cache entry not found");
             return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
-        deleteCaptchKey(codeKey);
         return Response.success();
     }
-    
+
     /**
      * Generate non-overlapping random coordinates / 生成不重叠的随机坐标
      */
@@ -228,7 +213,7 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
         for (int i = 0; i < 100; i++) {
             int x = RandomUtils.getRandomInt(20, width - 20 - HAN_ZI_SIZE);
             int y = RandomUtils.getRandomInt(20 + HAN_ZI_SIZE, height - 20);
-            
+
             boolean overlap = false;
             for (PointVO p : existPoints) {
                 // Distance check to prevent overlap / 距离判断，防止重叠
@@ -282,7 +267,7 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
         graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
         graphics.drawImage(backgroundImage, 0, 0, null);
-        
+
         // Draw watermark / 绘制水印
         if (this.waterMarkFont != null) {
              graphics.setFont(waterMarkFont);
@@ -343,9 +328,6 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
 
         // Calculate center coordinates for clicked characters and assign independent key / 计算需要点击的汉字的中心坐标，并为每个点分配独立的密钥
         String secretKey = AesUtil.getKey();
-        if (CAPTCHA_AES_STATUS){
-            secretKey = AesUtil.getKey();
-        }
         for (Integer index : checkIndices) {
             PointVO p = pointList.get(index);
             String word = words.get(index);
@@ -369,7 +351,7 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
         tipG.fillRect(0, 0, 240, 40);
 
         tipG.setColor(Color.BLACK);
-        tipG.setFont(new Font(CLICK_WORD_FRONT_STR, Font.BOLD, 20));
+        tipG.setFont(clickWordFont.deriveFont(Font.BOLD, 20f));
         tipG.drawString("请依次点击：", 10, 25);
 
         int xOffset = 130;
@@ -401,7 +383,7 @@ public class ClickWordCaptchServiceImpl extends AbstractCacheService {
         vo.setSecretKey(secretKey);
 
         String codeKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA, vo.getToken())
+                .from(CaptchaRedisKey.CLICK_CHALLENGE, vo.getToken())
                 .getRealKey();
 
         // Store correct coordinates in Redis / 将正确坐标存入 Redis

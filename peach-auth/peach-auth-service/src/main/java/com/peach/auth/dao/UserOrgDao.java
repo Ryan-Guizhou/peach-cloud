@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * 用户Org数据访问。
- * <p>用于维护用户与机构之间的绑定关系，以及登录时的当前机构上下文查询。</p>
+ * 用于维护用户与机构之间的绑定关系，以及登录时的当前机构上下文查询。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -19,6 +19,12 @@ import java.util.List;
 @MybatisDao
 public interface UserOrgDao extends PeachDao<UserOrgDO, UserOrgVO> {
 
+    /**
+     * 列出用户的机构归属。
+     *
+     * @param userId 用户标识
+     * @return 用户机构关系列表
+     */
     List<UserOrgVO> selectByUserId(@Param("userId") String userId);
 
     /**

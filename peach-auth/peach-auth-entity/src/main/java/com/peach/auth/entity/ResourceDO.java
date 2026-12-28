@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * Resource实体。
+ * 描述功能下可独立分配权限的资源。
  *
  * @Author Mr Shu
  * @Version 1.0.0

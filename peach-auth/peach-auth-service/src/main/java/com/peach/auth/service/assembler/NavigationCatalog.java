@@ -21,9 +21,10 @@ import java.util.Set;
 
 /**
  * 仅按本次已授权的功能编码复用平台导航定义。用户、机构、角色和资源权限每次重新计算。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/12/27
+ * @CreateTime 2026/12/27 00:00
  */
 @Service
 @RequiredArgsConstructor
@@ -33,9 +34,10 @@ public class NavigationCatalog {
 
     /**
      * 导航展示数据，使用可反序列化的列表类型，不能用于接口授权。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
-     * @CreateTime 2026/12/27
+     * @CreateTime 2026/12/27 00:00
      */
     @Data
     public static class Definitions {
@@ -58,6 +60,12 @@ public class NavigationCatalog {
         return TransactionSynchronizationManager.isActualTransactionActive();
     }
 
+    /**
+     * 加载导航菜单及所需的层级信息。
+     *
+     * @param funcCodes 功能编码集合
+     * @return 可见菜单集合
+     */
     private List<MenuVO> loadMenus(Set<String> funcCodes) {
         if (funcCodes.isEmpty()) {
             return new ArrayList<>();
@@ -105,6 +113,12 @@ public class NavigationCatalog {
         return new ArrayList<>(result.values());
     }
 
+    /**
+     * 加载功能路由及公共路由。
+     *
+     * @param funcCodes 功能编码集合
+     * @return 可用路由集合
+     */
     private List<RouterVO> loadRouters(Set<String> funcCodes) {
         Map<String, RouterVO> routerMap = new LinkedHashMap<>();
         List<RouterVO> publicRouters = routerDao.selectPublicRouters();

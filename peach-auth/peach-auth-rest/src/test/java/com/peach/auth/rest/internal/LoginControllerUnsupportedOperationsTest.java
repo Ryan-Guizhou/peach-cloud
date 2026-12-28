@@ -38,7 +38,7 @@ class LoginControllerUnsupportedOperationsTest {
      * @return 操作名称与对应的方法引用
      */
     private static Stream<Arguments> operations() {
-        LoginController controller = new LoginController(mock(IUserService.class), mock(CaptchaService.class));
+        LoginController controller = new LoginController(mock(IUserService.class), mock(CaptchaService.class), null, null);
         return Stream.of(
                 Arguments.of("forget", (Supplier<Response>) controller::forget),
                 Arguments.of("reset", (Supplier<Response>) controller::reset),

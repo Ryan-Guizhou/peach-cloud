@@ -133,6 +133,13 @@ public final class TransferUtil {
         return StatusEnum.BUSINESS_FAIL_CODE.name();
     }
 
+    /**
+     * 将文本长度限制在指定范围内。
+     *
+     * @param value 待处理的值
+     * @param length 长度限制
+     * @return 长度受限的文本
+     */
     private static String bound(String value, int length) {
         if (value == null) {
             return null;

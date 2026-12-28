@@ -33,7 +33,7 @@ import java.util.Set;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2026/11/06
+ * @CreateTime 2026/11/6 00:00
  */
 @Slf4j
 @Component
@@ -65,6 +65,12 @@ public class LoginPermissionCacheRefresher {
         });
     }
 
+    /**
+     * 按受影响的角色刷新用户权限。
+     *
+     * @param orgId 机构标识
+     * @param roleCode 角色编码
+     */
     public void refreshUsersByRole(String orgId, String roleCode) {
         if (StringUtil.isBlank(orgId) || StringUtil.isBlank(roleCode)) {
             return;
@@ -81,6 +87,12 @@ public class LoginPermissionCacheRefresher {
         }
     }
 
+    /**
+     * 按用户编码刷新对应机构下的权限。
+     *
+     * @param orgId 机构标识
+     * @param userCode 用户编码
+     */
     public void refreshUserByCode(String orgId, String userCode) {
         if (StringUtil.isBlank(orgId) || StringUtil.isBlank(userCode)) {
             return;
@@ -119,6 +131,13 @@ public class LoginPermissionCacheRefresher {
         writeCache(userVO, currentUserOrg, snapshot);
     }
 
+    /**
+     * 写入新的用户权限快照。
+     *
+     * @param userVO 用户视图
+     * @param currentUserOrg 当前用户机构关系
+     * @param snapshot 状态快照
+     */
     public void writeCache(UserVO userVO, UserOrgVO currentUserOrg,
                            LoginPermissionSnapshotVO snapshot) {
         String userId = userVO.getUserId();
@@ -163,6 +182,11 @@ public class LoginPermissionCacheRefresher {
         });
     }
 
+    /**
+     * 清除身份变更影响的共享缓存键。
+     *
+     * @param userId 用户标识
+     */
     private void clearSharedKeys(String userId) {
         redis.delete(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId);
         redis.delete(SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId);
@@ -175,6 +199,13 @@ public class LoginPermissionCacheRefresher {
                 SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, SatokenConstant.USER_PROFILE_FIELD_USER_NAME, userName));
     }
 
+    /**
+     * 解析需要刷新权限的用户机构关系。
+     *
+     * @param userId 用户标识
+     * @param orgId 机构标识
+     * @return 用户机构关系
+     */
     private UserOrgVO resolveUserOrg(String userId, String orgId) {
         List<UserOrgVO> userOrgList = userOrgDao.selectByUserId(userId);
         if (CollectionUtils.isEmpty(userOrgList)) {

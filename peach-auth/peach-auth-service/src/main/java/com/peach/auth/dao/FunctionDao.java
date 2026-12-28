@@ -24,9 +24,19 @@ public interface FunctionDao extends PeachDao<FunctionDO, FunctionVO> {
      */
     List<FunctionVO> selectByQO(FunctionQO query);
 
-    /** 锁定功能定义；调用方必须在事务内使用，同一功能的资源维护共享此锁。 */
+    /**
+     * 锁定功能定义；调用方必须在事务内使用，同一功能的资源维护共享此锁。
+     *
+     * @param query 查询条件
+     * @return 命中的功能记录，未命中时为空
+     */
     FunctionVO lockByCode(FunctionDO query);
 
-    /** 统计当前功能下的下级、资源、菜单、路由及授权引用。 */
+    /**
+     * 统计当前功能下的下级、资源、菜单、路由及授权引用。
+     *
+     * @param query 查询条件
+     * @return 关联引用数量
+     */
     int countReferences(FunctionDO query);
 }

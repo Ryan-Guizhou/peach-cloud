@@ -113,6 +113,80 @@
         </trim>
     </sql>
 
+    <sql id="itemAllColumnSet">
+        <trim suffixOverrides=",">
+            <if test="item.menuName != null">
+                MENU_NAME = #{item.menuName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.menuCode != null">
+                MENU_CODE = #{item.menuCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.isLeaf != null">
+                IS_LEAF = #{item.isLeaf,jdbcType=INTEGER},
+            </if>
+            <if test="item.menuUrl != null">
+                MENU_URL = #{item.menuUrl,jdbcType=VARCHAR},
+            </if>
+            <if test="item.menuParam != null">
+                MENU_PARAM = #{item.menuParam,jdbcType=VARCHAR},
+            </if>
+            <if test="item.parentMenuId != null">
+                PARENT_MENU_ID = #{item.parentMenuId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.menuLevel != null">
+                MENU_LEVEL = #{item.menuLevel,jdbcType=VARCHAR},
+            </if>
+            <if test="item.sortNo != null">
+                SORT_NO = #{item.sortNo,jdbcType=INTEGER},
+            </if>
+            <if test="item.collapseIcon != null">
+                COLLAPSE_ICON = #{item.collapseIcon,jdbcType=VARCHAR},
+            </if>
+            <if test="item.expandIcon != null">
+                EXPAND_ICON = #{item.expandIcon,jdbcType=VARCHAR},
+            </if>
+            <if test="item.menuSeq != null">
+                MENU_SEQ = #{item.menuSeq,jdbcType=VARCHAR},
+            </if>
+            <if test="item.openMode != null">
+                OPEN_MODE = #{item.openMode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.subcount != null">
+                SUBCOUNT = #{item.subcount,jdbcType=VARCHAR},
+            </if>
+            <if test="item.funcCode != null">
+                FUNC_CODE = #{item.funcCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.isDelete != null">
+                IS_DELETE = #{item.isDelete,jdbcType=INTEGER},
+            </if>
+            <if test="item.isDisable != null">
+                IS_DISABLE = #{item.isDisable,jdbcType=INTEGER},
+            </if>
+            <if test="item.isShow != null">
+                IS_SHOW = #{item.isShow,jdbcType=INTEGER},
+            </if>
+            <if test="item.sfBlank != null">
+                SF_BLANK = #{item.sfBlank,jdbcType=INTEGER},
+            </if>
+            <if test="item.menuIcon != null">
+                MENU_ICON = #{item.menuIcon,jdbcType=VARCHAR},
+            </if>
+            <if test="item.createdTime != null">
+                CREATED_TIME = #{item.createdTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.creatorId != null">
+                CREATOR_ID = #{item.creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifyTime != null">
+                MODIFY_TIME = #{item.modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifierId != null">
+                MODIFIER_ID = #{item.modifierId,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">

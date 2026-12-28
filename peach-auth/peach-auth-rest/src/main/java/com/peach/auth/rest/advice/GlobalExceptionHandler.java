@@ -124,6 +124,12 @@ public class GlobalExceptionHandler {
         return Response.paramError(message);
     }
 
+    /**
+     * 将请求体解析异常转换为统一响应。
+     *
+     * @param exception 原始异常
+     * @return 请求体错误响应
+     */
     @ExceptionHandler({HttpMessageNotReadableException.class, MaxUploadSizeExceededException.class})
     public Response handleRequestBody(Exception exception) {
         log.warn("Request body rejected, errorType={}", exception.getClass().getSimpleName());

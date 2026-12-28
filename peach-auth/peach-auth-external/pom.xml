@@ -16,7 +16,7 @@
         <artifactId>peach-auth</artifactId>
         <version>${revision}</version>
     </parent>
-    
+
     <modules>
         <module>peach-auth-log-external</module>
         <module>peach-auth-openfeign-external</module>

@@ -114,6 +114,11 @@ public class ResouceServceImpl implements IResouceService {
         }
     }
 
+    /**
+     * 在资源变更前锁定所属功能。
+     *
+     * @param row 业务记录
+     */
     private void lockFunction(ResourceDO row) {
         ThrowUtil.throwIf(StringUtil.isBlank(row.getFuncCode()),
                 () -> new BusinessException("Function code must not be blank"));

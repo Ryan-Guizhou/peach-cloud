@@ -20,6 +20,9 @@ import static org.mockito.Mockito.*;
  */
 class LoginMenuHierarchyTest {
 
+    /**
+     * 验证菜单快照仅包含授权叶子及其祖先。
+     */
     @Test void snapshotIncludesOnlyAuthorisedLeavesAndTheirAncestors() {
         var functions = mock(AuthFunctionDao.class); var resources = mock(AuthResourceDao.class);
         var menus = mock(MenuDao.class); var routers = mock(RouterDao.class);

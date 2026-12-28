@@ -20,10 +20,34 @@ import java.util.List;
 @MybatisDao
 public interface UserDao extends PeachDao<UserDO, UserVO> {
 
+    /**
+     * 用账号和凭证匹配登录用户。
+     *
+     * @param username 登录账号
+     * @param password 登录凭证
+     * @return 匹配的用户，未命中时为空
+     */
     UserVO login(@Param("username") String username, @Param("password") String password);
 
+    /**
+     * 查询符合管理端筛选条件的用户。
+     *
+     * @param userQO 用户筛选条件
+     * @return 用户列表
+     */
     List<UserVO> selectByQO(UserQO userQO);
 
+    /**
+     * 更新用户可编辑的基本资料。
+     *
+     * @param userId 用户标识
+     * @param userName 用户名称
+     * @param mobilePhone 手机号码
+     * @param email 邮件地址
+     * @param modifyTime 修改时间
+     * @param modifierId 修改人标识
+     * @return 更新的用户数
+     */
     int updateProfileBasic(@Param("userId") String userId, @Param("userName") String userName,
 
                            @Param("mobilePhone") String mobilePhone, @Param("email") String email,

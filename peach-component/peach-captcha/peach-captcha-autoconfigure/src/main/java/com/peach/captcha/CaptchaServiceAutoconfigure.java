@@ -26,11 +26,22 @@ public class CaptchaServiceAutoconfigure {
     @ConditionalOnMissingBean(CaptchaService.class)
     public CaptchaService captchaService(CaptchaProperties config, CaptchaCacheService cacheService){
         log.info("Initialize Captcha, type={}, cacheType={}", config.getServiceType(), config.getCacheType());
+        return createService(config, cacheService, config.getServiceType().getCode());
+    }
+
+    /**
+     * 按指定类型建立独立服务，复用当前应用的缓存与图片配置。
+     * @param config 应用验证码属性
+     * @param cacheService 当前应用的缓存服务
+     * @param type 已注册的验证码类型
+     * @return 初始化完成的验证码服务
+     */
+    public static CaptchaService createService(CaptchaProperties config, CaptchaCacheService cacheService, String type) {
         Properties properties = new Properties();
         // 缓存类型
         properties.setProperty(CaptchaPropertiesConst.CAPTCHA_CACHETYPE, config.getCacheType().getCode());
         // 验证码类型
-        properties.setProperty(CaptchaPropertiesConst.CAPTCHA_TYPE, config.getServiceType().getCode());
+        properties.setProperty(CaptchaPropertiesConst.CAPTCHA_TYPE, type);
         // 滑块底图路径
         properties.setProperty(CaptchaPropertiesConst.ORIGINAL_PATH_SILIDER, config.getJigsaw());
         // 点选底图路径
@@ -71,8 +82,4 @@ public class CaptchaServiceAutoconfigure {
 
         return CaptchaServiceFactory.getCaptchaService(properties, cacheService);
     }
-
-
-
-
 }

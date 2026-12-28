@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * IFunction服务类。
- * <p>提供功能分页、查询以及基础增删改能力。</p>
+ * 提供功能分页、查询以及基础增删改能力。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -4,8 +4,8 @@ import com.peach.auth.common.AuthLoginValueSetConst;
 import com.peach.auth.vo.LoginInitVO;
 import com.peach.captcha.constant.CaptchaEnum;
 import com.peach.common.util.StringUtil;
+import io.micrometer.core.instrument.Metrics;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
@@ -18,7 +18,6 @@ import java.util.Map;
  * @Version 1.0.0
  * @CreateTime 2026/11/27 11:10
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class LoginInitConfigSupport {
@@ -40,6 +39,12 @@ public class LoginInitConfigSupport {
 
     private final LoginInitConfigCache loginInitConfigCache;
 
+    /**
+     * 构建公开的登录初始化参数。
+     *
+     * @param publicKey 配置公钥
+     * @return 登录初始化信息
+     */
     public LoginInitVO buildLoginInit(String publicKey) {
         Map<String, String> config = loadLoginConfigMap();
         LoginInitVO initVO = new LoginInitVO();
@@ -47,25 +52,36 @@ public class LoginInitConfigSupport {
         initVO.setSystemDescription(config.getOrDefault(AuthLoginValueSetConst.SYSTEM_DESCRIPTION, DEFAULT_SYSTEM_DESCRIPTION));
         initVO.setPublicKey(publicKey);
         initVO.setEncryptionAlgorithm(config.getOrDefault(AuthLoginValueSetConst.ENCRYPTION_ALGORITHM, DEFAULT_ENCRYPTION_ALGORITHM));
-        initVO.setCaptchaType(config.getOrDefault(AuthLoginValueSetConst.CAPTCHA_TYPE,
-                CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode()));
+        initVO.setCaptchaType(captchaType(config));
         initVO.setCaptchaRequired(parseBoolean(config.get(AuthLoginValueSetConst.CAPTCHA_ENABLED), true));
         initVO.setLoginConfig(config);
         return initVO;
     }
 
-    public boolean isCaptchaRequired() {
-        return parseBoolean(loadLoginConfigMap().get(AuthLoginValueSetConst.CAPTCHA_ENABLED), true);
-    }
-
-    public String resolveCaptchaType() {
-        String captchaType = loadLoginConfigMap().get(AuthLoginValueSetConst.CAPTCHA_TYPE);
-        if (StringUtil.isBlank(captchaType)) {
-            return CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode();
+    /**
+     * 从同一次配置读取中确定登录挑战。
+     * @return 验证码类型，关闭时返回空值
+     */
+    public String requiredCaptchaType() {
+        Map<String, String> config = loadLoginConfigMap();
+        if (!parseBoolean(config.get(AuthLoginValueSetConst.CAPTCHA_ENABLED), true)) {
+            return null;
         }
-        return StringUtil.trim(captchaType);
+        return captchaType(config);
     }
 
+    /** 限制登录端只选择已装配的验证码类型，未知值回退到滑块。 */
+    private String captchaType(Map<String, String> config) {
+        String click = CaptchaEnum.CaptchaServiceType.CLICKWORD.getCode();
+        return click.equals(config.get(AuthLoginValueSetConst.CAPTCHA_TYPE))
+                ? click : CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode();
+    }
+
+    /**
+     * 读取登录相关配置并按键组织。
+     *
+     * @return 配置键值映射
+     */
     private Map<String, String> loadLoginConfigMap() {
         Map<String, String> defaults = defaultConfig();
         Long version = loginInitConfigCache.currentVersion();
@@ -73,7 +89,7 @@ public class LoginInitConfigSupport {
                 ? loginInitConfigCache.loadFromSetting()
                 : loginInitConfigCache.load(version);
         if (loaded == null) {
-            log.warn("Failed to load login value set from setting service, using defaults");
+            Metrics.counter("peach.login.policy.fallback").increment();
             return defaults;
         }
         if (loaded.isEmpty()) {
@@ -84,6 +100,11 @@ public class LoginInitConfigSupport {
         return merged;
     }
 
+    /**
+     * 构造缺少配置时的登录默认值。
+     *
+     * @return 默认配置映射
+     */
     private Map<String, String> defaultConfig() {
         Map<String, String> defaults = new LinkedHashMap<>();
         defaults.put(AuthLoginValueSetConst.SYSTEM_NAME, DEFAULT_SYSTEM_NAME);
@@ -94,10 +115,18 @@ public class LoginInitConfigSupport {
         return defaults;
     }
 
+    /**
+     * 解析开关值并处理未配置的情况。
+     *
+     * @param value 待处理的值
+     * @param defaultValue 默认值
+     * @return 开关的有效值
+     */
     private static boolean parseBoolean(String value, boolean defaultValue) {
         if (StringUtil.isBlank(value)) {
             return defaultValue;
         }
-        return "1".equals(value) || "true".equalsIgnoreCase(StringUtil.trim(value)) || "Y".equalsIgnoreCase(StringUtil.trim(value));
+        String flag = StringUtil.trim(value);
+        return !("0".equals(flag) || "false".equalsIgnoreCase(flag) || "N".equalsIgnoreCase(flag));
     }
 }

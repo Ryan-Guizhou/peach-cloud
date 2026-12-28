@@ -50,6 +50,12 @@ public class AuthLogServiceImpl implements IAuthLogService {
         authLogDao.insert(authLogDO);
     }
 
+    /**
+     * 构造授权审计的查询条件。
+     *
+     * @param authLogQO 授权日志条件
+     * @return 审计查询对象
+     */
     private AuthLogDO buildQuery(AuthLogQO authLogQO) {
         AuthLogDO authLogDO = new AuthLogDO();
         authLogDO.setOrgId(AdminScope.actor().getOrgId());

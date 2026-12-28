@@ -114,6 +114,12 @@ public class LoginAuditFilter extends OncePerRequestFilter {
         return safeIp(current);
     }
 
+    /**
+     * 为登录审计提取可安全记录的客户端地址。
+     *
+     * @param value 待处理的值
+     * @return 可记录的地址
+     */
     private static String safeIp(String value) {
         if (value == null || !value.matches("[0-9a-fA-F:.]{1,45}")) {
             return "unknown";
@@ -129,6 +135,12 @@ public class LoginAuditFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * 从请求信息识别浏览器类型。
+     *
+     * @param value 待处理的值
+     * @return 浏览器标识
+     */
     private static String browser(String value) {
         String ua = value == null ? "" : value.substring(0, Math.min(value.length(), 1024)).toLowerCase(Locale.ROOT);
         String family = ua.contains("edg/") ? "Edge"

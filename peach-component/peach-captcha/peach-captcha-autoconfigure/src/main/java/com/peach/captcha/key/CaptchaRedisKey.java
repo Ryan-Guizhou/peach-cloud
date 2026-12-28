@@ -4,10 +4,10 @@ import com.peach.common.key.KeyDefinition;
 
 /**
  * 验证码组件的 Redis Key 定义。
- * <p>
+ *
  * 该枚举只维护 peach-captcha 内部使用的 key 模板和说明信息，通过 peach-common 的
  * {@link com.peach.common.key.KeyBuilder} 统一格式化最终 key。
- * </p>
+ *
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -22,7 +22,13 @@ public enum CaptchaRedisKey implements KeyDefinition {
     RUNNING_CAPTCHA("PEACH:CAPTCHA:RUNNING:{0}", "CAPTCHA", "一次验证码的一次性 token", "验证码有效期秒数", "Ryan"),
 
     /** 二次验证码校验 token key。 */
-    RUNNING_CAPTCHA_SECOND("PEACH:CAPTCHA:RUNNING:SECOND:{0}", "CAPTCHA", "二次校验验证码的一次性 token", "验证码有效期秒数", "Ryan");
+    RUNNING_CAPTCHA_SECOND("PEACH:CAPTCHA:RUNNING:SECOND:{0}", "CAPTCHA", "二次校验验证码的一次性 token", "验证码有效期秒数", "Ryan"),
+
+    /** 文字点选挑战独立于滑块挑战。 */
+    CLICK_CHALLENGE("PEACH:CAPTCHA:CLICK:{0}", "CAPTCHA", "点选挑战", "验证码有效期秒数", "Ryan"),
+
+    /** 文字点选二次验证凭证。 */
+    CLICK_RECEIPT("PEACH:CAPTCHA:CLICK_RECEIPT:{0}", "CAPTCHA", "点选回执", "验证码有效期秒数", "Ryan");
 
     private final String pattern;
 
@@ -34,6 +40,15 @@ public enum CaptchaRedisKey implements KeyDefinition {
 
     private final String author;
 
+    /**
+     * 保存验证码键模板和字段用途。
+     *
+     * @param pattern 匹配模式
+     * @param moduleCode 模块编码
+     * @param keyIntroduce 键用途说明
+     * @param valueIntroduce 值用途说明
+     * @param author 维护人
+     */
     CaptchaRedisKey(String pattern, String moduleCode, String keyIntroduce, String valueIntroduce, String author) {
         this.pattern = pattern;
         this.moduleCode = moduleCode;

@@ -5,9 +5,9 @@ import com.peach.captcha.service.impl.cache.MemoryCaptchaCacheService;
 /**
  * 历史静态内存验证码缓存兼容入口。
  *
- * <p>Spring 自动配置不再经过这个全局入口；各上下文拥有独立的
+ * Spring 自动配置不再经过这个全局入口；各上下文拥有独立的
  * {@link MemoryCaptchaCacheService}。旧静态 API 只保留一个有界实例，
- * 不再创建 ScheduledExecutor 或 JVM shutdown hook。</p>
+ * 不再创建 ScheduledExecutor 或 JVM shutdown hook。
  *
  * @Author Mr Shu
  * @Version 1.0.0

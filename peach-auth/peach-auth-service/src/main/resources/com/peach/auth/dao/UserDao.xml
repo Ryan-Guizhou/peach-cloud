@@ -124,6 +124,83 @@
         </trim>
     </sql>
 
+    <sql id="itemAllColumnSet">
+        <trim suffixOverrides=",">
+            <if test="item.userCode != null">
+                USER_CODE = #{item.userCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.password != null">
+                PASSWORD = #{item.password,jdbcType=VARCHAR},
+            </if>
+            <if test="item.userName != null">
+                USER_NAME = #{item.userName,jdbcType=VARCHAR},
+            </if>
+            <if test="item.identityCode != null">
+                IDENTITY_CODE = #{item.identityCode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.invlidate != null">
+                INVLIDATE = #{item.invlidate,jdbcType=VARCHAR},
+            </if>
+            <if test="item.authMode != null">
+                AUTH_MODE = #{item.authMode,jdbcType=VARCHAR},
+            </if>
+            <if test="item.status != null">
+                STATUS = #{item.status,jdbcType=VARCHAR},
+            </if>
+            <if test="item.unlockTime != null">
+                UNLOCK_TIME = #{item.unlockTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.menuStyle != null">
+                MENU_STYLE = #{item.menuStyle,jdbcType=VARCHAR},
+            </if>
+            <if test="item.menuRole != null">
+                MENU_ROLE = #{item.menuRole,jdbcType=VARCHAR},
+            </if>
+            <if test="item.lastestLogin != null">
+                LASTEST_LOGIN = #{item.lastestLogin,jdbcType=VARCHAR},
+            </if>
+            <if test="item.errorCount != null">
+                ERROR_COUNT = #{item.errorCount,jdbcType=VARCHAR},
+            </if>
+            <if test="item.startDate != null">
+                START_DATE = #{item.startDate,jdbcType=VARCHAR},
+            </if>
+            <if test="item.endDate != null">
+                END_DATE = #{item.endDate,jdbcType=VARCHAR},
+            </if>
+            <if test="item.mobilePhone != null">
+                MOBILE_PHONE = #{item.mobilePhone,jdbcType=VARCHAR},
+            </if>
+            <if test="item.email != null">
+                EMAIL = #{item.email,jdbcType=VARCHAR},
+            </if>
+            <if test="item.defaultOrgId != null">
+                DEFAULT_ORG_ID = #{item.defaultOrgId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.isDelete != null">
+                IS_DELETE = #{item.isDelete,jdbcType=INTEGER},
+            </if>
+            <if test="item.isModify != null">
+                IS_MODIFY = #{item.isModify,jdbcType=INTEGER},
+            </if>
+            <if test="item.passwdModifyTime != null">
+                PASSWD_MODIFY_TIME = #{item.passwdModifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.createdTime != null">
+                CREATED_TIME = #{item.createdTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.creatorId != null">
+                CREATOR_ID = #{item.creatorId,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifyTime != null">
+                MODIFY_TIME = #{item.modifyTime,jdbcType=VARCHAR},
+            </if>
+            <if test="item.modifierId != null">
+                MODIFIER_ID = #{item.modifierId,jdbcType=VARCHAR},
+            </if>
+        </trim>
+    </sql>
+
 
     <sql id="updateSelectiveColumn">
         <trim suffixOverrides=",">

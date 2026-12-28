@@ -17,6 +17,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class LoginInfoSerializationTest {
 
+    /**
+     * 验证全局忽略空值时仍保留登录结果的空集合。
+     */
     @Test
     void shouldPreserveEmptyCollectionsWhenGlobalSerializationOmitsEmptyValues() throws Exception {
         var mapper = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_EMPTY);

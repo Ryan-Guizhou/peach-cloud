@@ -47,12 +47,8 @@ public class DefaultFrequencyLimitHandler implements FrequencyLimitHandler {
         this.config = config;
         this.captchCacheService = captchCacheService;
     }
-    /**
-     * 验证码获取频率限制
-     * 每分钟超过120次或者每分钟失败5次，锁定5分钟
-     * @param captchaVO
-     * @return
-     */
+    // 验证码获取频率限制
+    // 每分钟超过120次或者每分钟失败5次，锁定5分钟
     @Override
     public Response validateGet(CaptchaVO captchaVO) {
         if (!validateParams(captchaVO)){

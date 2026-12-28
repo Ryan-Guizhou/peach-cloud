@@ -29,6 +29,9 @@ class RouterCodeTest {
 
     @AfterEach void clear() { SecurityContextHolder.clear(); }
 
+    /**
+     * 验证新增路由忽略客户端编码且更新保留原码。
+     */
     @Test void allocationIgnoresClientCodeAndUpdateRetainsHistory() {
         var actor = new UserContext();
         actor.setOrgId("org");

@@ -1,7 +1,6 @@
 package com.peach.auth.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
-import cn.dev33.satoken.stp.parameter.SaLoginParameter;
 import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
@@ -25,6 +24,7 @@ import com.peach.auth.service.support.AdminScope;
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.auth.service.support.LoginInitConfigSupport;
 import com.peach.auth.service.support.LoginPermissionCacheRefresher;
+import com.peach.auth.service.support.LoginSessionCoordinator;
 import com.peach.auth.service.support.RoleDefaultRouteSupport;
 import com.peach.auth.service.support.UserSensitiveFieldSupport;
 import com.peach.auth.vo.LoginInitVO;
@@ -83,6 +83,7 @@ public class UserServiceImpl implements IUserService {
     private final LoginPermissionAssembler loginPermissionAssembler;
 
     private final LoginPermissionCacheRefresher loginPermissionCacheRefresher;
+    private final LoginSessionCoordinator sessions;
 
 
     @Override
@@ -132,7 +133,7 @@ public class UserServiceImpl implements IUserService {
         // 数据库排序规则可能忽略大小写，存储的 Base64 凭证须精确匹配。
         if (userVO == null || !base64Password.equals(userVO.getPassword())) {
             LoginAuditContext.reason("BAD_CREDENTIALS");
-            log.warn("Username or password validation failed, username={}", username);
+            log.warn("Login credentials rejected");
             LoginLockStatusVO failureStatus = loginLockService.recordFailure(username);
             if (failureStatus.isLocked()) {
                 LoginAuditContext.reason("ACCOUNT_LOCKED");
@@ -156,21 +157,14 @@ public class UserServiceImpl implements IUserService {
             return Response.fail("No matching organization was found");
         }
 
-        StpUtil.login(userId, new SaLoginParameter().setIsConcurrent(true).setIsShare(false));
-        refreshTokenSessionContext(currentUserOrg);
-        String token = StpUtil.getTokenValue();
-        log.info("User login succeeded, userId={}, orgId={}", userId, currentUserOrg.getOrgId());
-
         RoleQO roleQO = new RoleQO();
         roleQO.setUserCode(userVO.getUserCode());
         roleQO.setOrgId(currentUserOrg.getOrgId());
         List<RoleVO> roleList = iRoleService.selectByUserCode(roleQO);
         LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
                 currentUserOrg, roleList);
-        refreshLoginPermissionCache(userVO, currentUserOrg, snapshot);
-
-        LoginInfo loginInfo = buildLoginInfo(userVO, currentUserOrg, token, userOrgList, snapshot);
-        return Response.success(loginInfo);
+        LoginInfo info = buildLoginInfo(userVO, currentUserOrg, null, userOrgList, snapshot);
+        return sessions.replace(info, () -> refreshLoginPermissionCache(userVO, currentUserOrg, snapshot));
     }
 
     @Override
@@ -218,28 +212,29 @@ public class UserServiceImpl implements IUserService {
     }
 
     /**
-     * 按登录配置验证滑块回执，开启校验时拒绝缺失或无效的回执。
+     * 按登录配置验证验证码回执，开启校验时拒绝缺失或无效的回执。
      *
-     * @param captchaVerification 前端取得的滑块验证回执
+     * @param captchaVerification 前端取得的验证码回执
      * @param clientUid 验证回执关联的客户端标识
      * @return 可继续登录时返回成功，否则返回验证失败原因
      */
     private Response verifyLoginCaptcha(String captchaVerification, String clientUid) {
-        if (!loginInitConfigSupport.isCaptchaRequired()) {
+        String type = loginInitConfigSupport.requiredCaptchaType();
+        if (type == null) {
             return Response.success();
         }
         if (StringUtil.isBlank(captchaVerification)) {
-            return Response.fail("Complete the slider verification first");
+            return Response.fail("Complete the captcha verification first");
         }
         CaptchaVO captchaVO = new CaptchaVO();
-        captchaVO.setCaptchaType(loginInitConfigSupport.resolveCaptchaType());
+        captchaVO.setCaptchaType(type);
         captchaVO.setCaptchaVerification(StringUtil.trim(captchaVerification));
         if (StringUtil.isNotBlank(clientUid)) {
             captchaVO.setClientUid(StringUtil.trim(clientUid));
         }
         Response response = captchaService.verification(captchaVO);
         if (response == null || !response.isSuccess()) {
-            return Response.fail("Slider verification failed or expired, verify again");
+            return Response.fail("Captcha verification failed or expired, verify again");
         }
         return response;
     }

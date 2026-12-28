@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.LoginLogDao">
-    <sql id="columns">LOG_ID AS logId, OCCURRED_AT AS occurredAt, EVENT_TYPE AS eventType, RESULT AS result, REASON_CODE AS reasonCode, ACCOUNT AS account, ACCOUNT_HASH AS accountHash, USER_ID AS userId, ORG_ID AS orgId, IP_ADDRESS AS ipAddress, BROWSER AS browser, DURATION_MS AS durationMs, TRACE_ID AS traceId</sql>
+    <sql id="columns">
+        LOG_ID AS logId,                                  OCCURRED_AT AS occurredAt,                        EVENT_TYPE AS eventType,                          RESULT AS result,
+        REASON_CODE AS reasonCode,                        ACCOUNT AS account,                               ACCOUNT_HASH AS accountHash,                      USER_ID AS userId,
+        ORG_ID AS orgId,                                  IP_ADDRESS AS ipAddress,                          BROWSER AS browser,                               DURATION_MS AS durationMs,
+        TRACE_ID AS traceId
+    </sql>
     <insert id="insert">
         INSERT INTO PEACH_LOGIN_LOG (LOG_ID, OCCURRED_AT, EVENT_TYPE, RESULT, REASON_CODE, ACCOUNT, ACCOUNT_HASH, USER_ID, ORG_ID, IP_ADDRESS, BROWSER, DURATION_MS, TRACE_ID)
         VALUES (#{logId}, #{occurredAt}, #{eventType}, #{result}, #{reasonCode}, #{account}, #{accountHash}, #{userId}, #{orgId}, #{ipAddress}, #{browser}, #{durationMs}, #{traceId})

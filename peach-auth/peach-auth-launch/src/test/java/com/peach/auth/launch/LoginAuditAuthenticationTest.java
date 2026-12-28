@@ -47,13 +47,20 @@ class LoginAuditAuthenticationTest {
     }
 
     @AfterEach void clear() { LoginAuditContext.clear(); }
+
+    /**
+     * 验证验证码失败在查询账号前记入审计。
+     */
     @Test void captchaFailureIsRecordedBeforeAccountLookup() {
-        when(init.isCaptchaRequired()).thenReturn(true);
+        when(init.requiredCaptchaType()).thenReturn("BLOCKPUZZLE");
         assertFalse(service.login(request).isSuccess());
         assertEquals("CAPTCHA_FAILED", LoginAuditContext.finish().getReasonCode());
         verifyNoInteractions(users, locks);
     }
 
+    /**
+     * 验证锁定账号跳过凭证处理并留下记录。
+     */
     @Test void lockedAccountIsRecordedWithoutCredentialProcessing() {
         var locked = new LoginLockStatusVO(); locked.setLocked(true);
         when(locks.checkLock("audit-account")).thenReturn(locked);

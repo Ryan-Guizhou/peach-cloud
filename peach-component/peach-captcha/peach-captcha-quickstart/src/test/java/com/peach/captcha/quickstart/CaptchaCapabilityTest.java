@@ -22,15 +22,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = "quickstart.captcha.demo.enabled=false")
 class CaptchaCapabilityTest {
 
-    @Autowired
-    private CaptchaGenerateExample generateExample;
+    private final CaptchaGenerateExample generateExample;
 
-    @Autowired
-    private CaptchaCheckExample checkExample;
+    private final CaptchaCheckExample checkExample;
 
-    @Autowired
-    private CaptchaVerifyExample verifyExample;
+    private final CaptchaVerifyExample verifyExample;
 
+    /** 生成、校验和二次验证共用同一缓存，便于断言凭证只能消费一次。 */
+    @Autowired
+    CaptchaCapabilityTest(CaptchaGenerateExample generateExample,
+            CaptchaCheckExample checkExample,
+            CaptchaVerifyExample verifyExample) {
+        this.generateExample = generateExample;
+        this.checkExample = checkExample;
+        this.verifyExample = verifyExample;
+    }
+
+    /**
+     * 验证生成、校验和二次验证的完整流程。
+     */
     @Test
     void shouldGenerateThenCheckAndVerify() {
         CaptchaVO generated = generateExample.generate("it-pass");
@@ -53,6 +63,9 @@ class CaptchaCapabilityTest {
         assertThat(reused.getCode()).isEqualTo(StatusEnum.API_CAPTCHA_INVALID.getCode());
     }
 
+    /**
+     * 验证错误答案无法通过校验。
+     */
     @Test
     void shouldRejectWrongAnswer() {
         CaptchaVO generated = generateExample.generate("it-wrong");
@@ -61,6 +74,9 @@ class CaptchaCapabilityTest {
         assertThat(response.getCode()).isEqualTo(StatusEnum.FAIL.getCode());
     }
 
+    /**
+     * 验证过期或缺失令牌被拒绝。
+     */
     @Test
     void shouldRejectExpiredAndMissingToken() {
         CaptchaVO generated = generateExample.generate("it-expired");

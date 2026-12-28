@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * Role实体。
+ * 保存机构内角色标识与角色属性。
  *
  * @Author Mr Shu
  * @Version 1.0.0

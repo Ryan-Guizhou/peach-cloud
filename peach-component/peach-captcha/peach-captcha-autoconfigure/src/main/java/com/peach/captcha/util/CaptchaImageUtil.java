@@ -32,10 +32,13 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 public final class CaptchaImageUtil {
 
+    /** 默认加载的验证图片数量。 */
     private static final Integer DEFAULT_IMAGE_COUNT = 6;
 
+    /** 图片资源文件的后缀约定。 */
     private static final String IMAGES_SUFFIX = ".png";
 
+    /** 图片资源路径分隔符。 */
     private static final String PATH_SEPARATOR = "/";
 
     private CaptchaImageUtil() {
@@ -145,6 +148,10 @@ public final class CaptchaImageUtil {
 
     /**
      * 每个 CaptchaService 独享的不可变图片资源快照；不会受到其他上下文重新初始化影响。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/1/21 19:13
      */
     public static final class ImageSet {
         private final Map<String, String> slidingOriginal;
@@ -153,6 +160,15 @@ public final class CaptchaImageUtil {
         private final Map<String, String> rotateBlock;
         private final Map<String, String> picClick;
 
+        /**
+         * 将不同验证方式的图片组织为独立快照。
+         *
+         * @param slidingOriginal 拼图底图资源
+         * @param slidingBlock 滑块资源
+         * @param rotateOriginal 旋转底图资源
+         * @param rotateBlock 旋转块资源
+         * @param picClick 点选图片资源
+         */
         private ImageSet(Map<String, String> slidingOriginal, Map<String, String> slidingBlock,
                          Map<String, String> rotateOriginal, Map<String, String> rotateBlock,
                          Map<String, String> picClick) {
@@ -196,6 +212,12 @@ public final class CaptchaImageUtil {
             return value == null ? null : CaptchaImageUtil.getBase64StrToImage(value);
         }
 
+        /**
+         * 从可用图片中抽取样本。
+         *
+         * @param values 候选值集合
+         * @return 抽取的图片内容
+         */
         private static String sample(Map<String, String> values) {
             if (values.isEmpty()) {
                 return null;
@@ -239,6 +261,13 @@ public final class CaptchaImageUtil {
         return imagesMap;
     }
 
+    /**
+     * 从类路径打开验证码图片资源。
+     *
+     * @param classLoader 资源类加载器
+     * @param completePath 完整资源路径
+     * @return 资源输入流
+     */
     private static InputStream openClasspathResource(ClassLoader classLoader, String completePath) {
         InputStream stream = classLoader.getResourceAsStream(completePath);
         if (stream != null) {
@@ -295,7 +324,7 @@ public final class CaptchaImageUtil {
             byte[] bytes = baos.toByteArray();
             return Base64Util.encodeToString(bytes);
         } catch (IOException e) {
-            log.error("getImageToBase64Str error:{}",e.getMessage());
+            log.error("Failed to encode captcha image", e);
             throw new RuntimeException(e);
         }
     }
@@ -309,7 +338,7 @@ public final class CaptchaImageUtil {
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(Base64Util.decodeFromString(base64String))){
             return ImageIO.read(inputStream);
         } catch (IOException e) {
-            log.error("getBase64StrToImage error:{}",e.getMessage());
+            log.error("Failed to decode captcha image", e);
             throw new RuntimeException(e);
         }
     }

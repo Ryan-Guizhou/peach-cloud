@@ -13,7 +13,6 @@ import java.util.concurrent.ThreadLocalRandom;
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/1/21 13:50
- * @Description 随机工具类 / Random tool class
  */
 @Slf4j
 public final class RandomUtils {

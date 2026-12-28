@@ -15,7 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 工作台页面浏览上报与统计查询。
- * @Author Peach
+ *
+ * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/25 21:10
  */

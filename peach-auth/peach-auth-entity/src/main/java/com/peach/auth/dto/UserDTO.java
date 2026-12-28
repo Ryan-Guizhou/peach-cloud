@@ -14,7 +14,7 @@ import java.io.Serializable;
 
 /**
  * 用户DTO。
- * <p>用于用户基础信息维护和机构关系绑定，不包含登录态和权限结果。</p>
+ * 用于用户基础信息维护和机构关系绑定，不包含登录态和权限结果。
  *
  * @Author Mr Shu
  * @Version 1.0.0

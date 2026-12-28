@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * Menu实体。
+ * 保存菜单层级和前端导航配置。
  *
  * @Author Mr Shu
  * @Version 1.0.0

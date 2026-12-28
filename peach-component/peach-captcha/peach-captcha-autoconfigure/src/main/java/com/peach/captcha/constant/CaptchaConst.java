@@ -13,6 +13,7 @@ public final class CaptchaConst {
         throw new IllegalStateException("Utility class");
     }
 
+    /** 验证码标识附加的后缀。 */
     public static final String CAPTCHA_SUFFIX = "peach.captcha";
 
     /**

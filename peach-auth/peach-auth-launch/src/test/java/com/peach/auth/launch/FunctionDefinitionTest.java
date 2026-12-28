@@ -1,5 +1,6 @@
 package com.peach.auth.launch;
 
+import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.FunctionDao;
 import com.peach.auth.dto.FunctionDTO;
 import com.peach.auth.entity.FunctionDO;
@@ -38,6 +39,9 @@ class FunctionDefinitionTest {
     @Mock private CodeGenerator codeGenerator;
     @InjectMocks private FunctionServiceImpl service;
 
+    /**
+     * 建立功能管理测试的身份上下文。
+     */
     @BeforeEach void context() {
         UserContext user = new UserContext();
         user.setOrgId("org");
@@ -45,8 +49,16 @@ class FunctionDefinitionTest {
         SecurityContextHolder.set(user);
     }
 
-    @AfterEach void clear() { SecurityContextHolder.clear(); }
+    @AfterEach
+    void clear() {
+        // 模拟 DAO 不经过分页拦截器，必须主动释放当前线程的分页状态。
+        PageMethod.clearPage();
+        SecurityContextHolder.clear();
+    }
 
+    /**
+     * 验证功能编码一经创建不可修改。
+     */
     @Test void rejectsChangingAnExistingCode() {
         FunctionVO existing = new FunctionVO();
         existing.setFuncId("id");
@@ -59,6 +71,11 @@ class FunctionDefinitionTest {
         verify(dao, never()).updateById(any());
     }
 
+    /**
+     * 准备已存在的功能定义。
+     *
+     * @return 已有功能记录
+     */
     private FunctionVO existing() {
         FunctionVO row = new FunctionVO();
         row.setFuncId("id");
@@ -72,6 +89,9 @@ class FunctionDefinitionTest {
         assertThrows(BusinessException.class, () -> service.selectById("id"));
     }
 
+    /**
+     * 验证仍被引用的功能不能删除。
+     */
     @Test void refusesDeletingReferencedFunctions() {
         FunctionVO row = existing();
         when(dao.lockByCode(row)).thenReturn(row);
@@ -80,6 +100,9 @@ class FunctionDefinitionTest {
         verify(dao, never()).delById(any());
     }
 
+    /**
+     * 验证无引用的叶子功能可删除。
+     */
     @Test void deletesUnreferencedLeaf() {
         FunctionVO row = existing();
         when(dao.lockByCode(row)).thenReturn(row);
@@ -87,6 +110,9 @@ class FunctionDefinitionTest {
         verify(dao).delById("id");
     }
 
+    /**
+     * 验证不能将后代指定为父功能。
+     */
     @Test void refusesDescendantAsParent() {
         FunctionVO row = existing();
         FunctionVO child = new FunctionVO();
@@ -101,6 +127,9 @@ class FunctionDefinitionTest {
         verify(dao, never()).updateById(any());
     }
 
+    /**
+     * 验证列表只向下传递查询筛选项。
+     */
     @Test void listPassesClientFiltersOnly() {
         var query = new FunctionQO();
         query.setFuncCode("F0002");
@@ -109,6 +138,9 @@ class FunctionDefinitionTest {
         verify(dao).selectByQO(query);
     }
 
+    /**
+     * 核验新增功能时分配标识并填充默认值。
+     */
     @Test void generatesIdAndDefaultsOnCreate() {
         when(codeGenerator.next("FUNCTION")).thenReturn("F0001");
         FunctionDTO input = new FunctionDTO();

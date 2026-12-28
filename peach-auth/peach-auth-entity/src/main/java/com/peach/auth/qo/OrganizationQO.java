@@ -11,7 +11,7 @@ import java.io.Serializable;
 
 /**
  * 机构查询参数。
- * <p>用于机构列表、分页和详情查询，默认按机构和状态过滤。</p>
+ * 用于机构列表、分页和详情查询，默认按机构和状态过滤。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -20,11 +20,34 @@ import java.util.List;
 @MybatisDao
 public interface RouterDao extends PeachDao<RouterDO, RouterVO> {
 
+    /**
+     * 按路由条件查询页面定义。
+     *
+     * @param routerQO 路由筛选条件
+     * @return 路由列表
+     */
     List<RouterVO> selectByQO(RouterQO routerQO);
 
+    /**
+     * 统计占用路由编码的记录，更新时排除自身。
+     *
+     * @param routerDO 待检查的路由
+     * @return 占用编码的记录数
+     */
     int countByRouterCode(RouterDO routerDO);
 
+    /**
+     * 查询指定功能对应的路由。
+     *
+     * @param funcCodes 功能编码集合
+     * @return 功能路由列表
+     */
     List<RouterVO> selectByFuncCodes(@Param("funcCodes") Collection<String> funcCodes);
 
+    /**
+     * 加载无需功能授权的公共路由。
+     *
+     * @return 公共路由列表
+     */
     List<RouterVO> selectPublicRouters();
 }

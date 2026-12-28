@@ -28,7 +28,7 @@ import jakarta.validation.constraints.NotBlank;
 
 /**
  * 角色管理。
- * <p>提供角色列表查询、单条查询以及基础增删改入口。</p>
+ * 提供角色列表查询、单条查询以及基础增删改入口。
  *
  * @Author Mr Shu
  * @Version 1.0.0

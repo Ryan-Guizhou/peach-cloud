@@ -14,7 +14,18 @@ import com.peach.auth.vo.AuthLogVO;
  */
 public interface IAuthLogService {
 
+    /**
+     * 分页查询授权变更记录。
+     *
+     * @param authLogQO 授权日志条件
+     * @return 审计记录分页数据
+     */
     PageInfo<AuthLogVO> pageList(AuthLogQO authLogQO);
 
+    /**
+     * 记录本次授权操作。
+     *
+     * @param authLogDO 授权日志记录
+     */
     void saveLog(AuthLogDO authLogDO);
 }

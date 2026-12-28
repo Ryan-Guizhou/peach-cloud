@@ -52,3 +52,7 @@ Runnable sample code is in `peach-captcha-quickstart` and covers success, a wron
 - Cluster deployments require cache semantics shared across instances; in-memory cache is not a production shared-cache guarantee.
 - Never log plaintext captcha values, cache credentials or user-sensitive data.
 - Successful-validation deletion, failure counts and throttling follow current implementation/configuration, not historical README assumptions.
+
+## Login challenges
+
+Auth selects `BLOCKPUZZLE` or `CLICKWORD` from the login policy. To use multiple types, pass the properties, application cache and registered type to `CaptchaServiceAutoconfigure.createService`. The starter still supplies a single configured service by default. The two types use independent challenge and receipt keys. Receipts are single-use.

@@ -30,8 +30,10 @@ public class CaptchaServiceFactory {
         throw new IllegalStateException("Utility class");
     }
 
+    /** 按缓存类型索引的验证码缓存提供者。 */
     protected static final Map<String, CaptchaCacheProvider> PROVIDERS = new ConcurrentHashMap<>();
 
+    /** 按验证方式索引的服务提供者。 */
     protected static final Map<String, CaptchaServiceProvider> INSTANCES = new ConcurrentHashMap<>();
 
     static {

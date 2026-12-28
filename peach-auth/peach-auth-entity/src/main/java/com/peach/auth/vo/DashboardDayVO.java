@@ -9,7 +9,8 @@ import java.io.Serializable;
 
 /**
  * 单日浏览与新增人数。
- * @Author Peach
+ *
+ * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/25 21:10
  */

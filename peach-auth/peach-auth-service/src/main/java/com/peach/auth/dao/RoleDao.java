@@ -19,8 +19,20 @@ import org.apache.ibatis.annotations.Param;
 @MybatisDao
 public interface RoleDao extends PeachDao<RoleDO, RoleVO> {
 
+    /**
+     * 获取用户绑定的角色。
+     *
+     * @param roleQO 角色筛选条件
+     * @return 用户角色列表
+     */
     List<RoleVO> selectByUser(RoleQO roleQO);
 
+    /**
+     * 按角色属性筛选角色列表。
+     *
+     * @param roleQO 角色筛选条件
+     * @return 匹配的角色
+     */
     List<RoleVO> selectByQO(RoleQO roleQO);
 
     /**

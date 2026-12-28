@@ -15,9 +15,25 @@ import java.util.List;
  */
 public interface IUserOperLogService {
 
+    /**
+     * 分页检索用户操作审计记录。
+     *
+     * @param userOperLogQO 操作日志筛选条件
+     * @return 操作日志分页数据
+     */
     PageInfo<UserOperLogVO> pageList(UserOperLogQO userOperLogQO);
 
+    /**
+     * 保存单条用户操作日志。
+     *
+     * @param userOperLogVO 待写操作记录
+     */
     void insert(UserOperLogVO userOperLogVO);
 
+    /**
+     * 批量写入收集的操作日志。
+     *
+     * @param userOperLogVOList 操作记录批次
+     */
     void batchInsert(List<UserOperLogVO> userOperLogVOList);
 }

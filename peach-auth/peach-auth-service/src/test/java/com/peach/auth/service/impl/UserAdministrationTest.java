@@ -35,8 +35,11 @@ class UserAdministrationTest {
 
     private final UserDao users = mock(UserDao.class);
     private final UserOrgDao organizations = mock(UserOrgDao.class);
-    private final UserServiceImpl service = new UserServiceImpl(users, organizations, null, null, null, null, null, null);
+    private final UserServiceImpl service = new UserServiceImpl(users, organizations, null, null, null, null, null, null, null);
 
+    /**
+     * 初始化用户管理测试依赖。
+     */
     @BeforeEach
     void setUp() {
         UserContext actor = new UserContext();
@@ -50,6 +53,9 @@ class UserAdministrationTest {
         SecurityContextHolder.clear();
     }
 
+    /**
+     * 验证新用户标识由服务端生成并绑定可信机构。
+     */
     @Test
     void shouldGenerateIdentityAndBindTheNewAccountToTheTrustedOrganization() {
         UserDTO input = new UserDTO();
@@ -72,6 +78,9 @@ class UserAdministrationTest {
         assertThat(membership.getValue().getIsDefault()).isEqualTo(1);
     }
 
+    /**
+     * 验证拒绝管理其他机构用户。
+     */
     @Test
     void shouldRejectAUserOutsideTheCurrentOrganization() {
         UserVO user = new UserVO();

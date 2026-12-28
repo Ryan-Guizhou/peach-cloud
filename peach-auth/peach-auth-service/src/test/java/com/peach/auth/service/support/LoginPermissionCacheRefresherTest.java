@@ -27,6 +27,9 @@ import static org.mockito.Mockito.when;
  */
 class LoginPermissionCacheRefresherTest {
 
+    /**
+     * 验证目标机构失效时清理上下文且不切换机构。
+     */
     @Test
     void shouldClearTheTargetContextInsteadOfFallingBackToAnotherOrganization() {
         RedisTextDao redis = mock(RedisTextDao.class);

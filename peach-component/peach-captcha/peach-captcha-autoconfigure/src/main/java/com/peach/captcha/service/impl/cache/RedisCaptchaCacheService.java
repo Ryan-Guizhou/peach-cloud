@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class RedisCaptchaCacheService implements CaptchaCacheService {
 
+    /** 在 Redis 中原子递增验证计数的脚本。 */
     private static final RedisScript<Long> INCREMENT_SCRIPT = RedisScript.of(
             new ClassPathResource("lua/captcha-increment-with-ttl.lua"), Long.class);
 

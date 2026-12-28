@@ -148,6 +148,12 @@ public class UserProfileServiceImpl implements IUserProfileService {
         });
     }
 
+    /**
+     * 核验上传头像是否满足文件限制。
+     *
+     * @param file 源文件
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private void validateAvatar(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Choose an avatar image");
@@ -177,6 +183,12 @@ public class UserProfileServiceImpl implements IUserProfileService {
         }
     }
 
+    /**
+     * 加载当前用户可用的历史头像。
+     *
+     * @param userId 用户标识
+     * @return 历史头像列表
+     */
     private List<AvatarHistoryVO> loadAvatarHistory(String userId) {
         List<AvatarHistoryVO> history = userAvatarHistoryDao.selectActiveByUserId(userId);
         if (CollectionUtils.isEmpty(history)) {
@@ -188,6 +200,12 @@ public class UserProfileServiceImpl implements IUserProfileService {
         return history;
     }
 
+    /**
+     * 解析头像文件对应的访问地址。
+     *
+     * @param fileId 文件标识
+     * @return 头像访问地址
+     */
     private String resolveAvatarUrl(String fileId) {
         try {
             FileDownloadUrlVO result = requireData(fileFeignClient.getUrl(fileId),
@@ -199,6 +217,11 @@ public class UserProfileServiceImpl implements IUserProfileService {
         }
     }
 
+    /**
+     * 尝试清理未被采用的头像文件。
+     *
+     * @param fileId 文件标识
+     */
     private void safeDeleteFile(String fileId) {
         try {
             Response response = fileFeignClient.delete(fileId);
@@ -210,6 +233,14 @@ public class UserProfileServiceImpl implements IUserProfileService {
         }
     }
 
+    /**
+     * 规范化必填资料并拒绝空值。
+     *
+     * @param value 待处理的值
+     * @param message 消息内容
+     * @return 规范化后的必填值
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private String normalizeRequired(String value, String message) {
         String normalized = normalizeOptional(value);
         if (StringUtil.isBlank(normalized)) {
@@ -222,6 +253,12 @@ public class UserProfileServiceImpl implements IUserProfileService {
         return StringUtil.trim(value);
     }
 
+    /**
+     * 从历史头像中定位当前选中项。
+     *
+     * @param history 头像历史记录
+     * @return 当前头像，未选中时为空
+     */
     private AvatarHistoryVO findCurrent(List<AvatarHistoryVO> history) {
         for (AvatarHistoryVO item : history) {
             if (Integer.valueOf(1).equals(item.getIsCurrent())) {
@@ -231,6 +268,13 @@ public class UserProfileServiceImpl implements IUserProfileService {
         return null;
     }
 
+    /**
+     * 要求历史记录中存在当前选中的头像。
+     *
+     * @param history 头像历史记录
+     * @return 当前选中的头像
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private AvatarHistoryVO requireCurrent(List<AvatarHistoryVO> history) {
         AvatarHistoryVO current = findCurrent(history);
         if (current == null) {
@@ -239,6 +283,15 @@ public class UserProfileServiceImpl implements IUserProfileService {
         return current;
     }
 
+    /**
+     * 校验远程调用结果并提取业务数据。
+     *
+     * @param response 调用响应
+     * @param type 目标类型
+     * @param message 消息内容
+     * @return 响应中的业务数据
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private <T> T requireData(Response response, Class<T> type, String message) {
         if (response == null || !response.isSuccess() || response.getData() == null) {
             throw new IllegalStateException(message);
@@ -246,6 +299,13 @@ public class UserProfileServiceImpl implements IUserProfileService {
         return objectMapper.convertValue(response.getData(), type);
     }
 
+    /**
+     * 写入个人资料缓存中的指定字段。
+     *
+     * @param userId 用户标识
+     * @param field 属性名
+     * @param value 待处理的值
+     */
     private void putProfileCacheField(String userId, String field, @Nullable String value) {
         if (value != null) {
             redis.putHashField(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, field, value);

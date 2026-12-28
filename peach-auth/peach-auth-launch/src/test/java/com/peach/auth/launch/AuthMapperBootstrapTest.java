@@ -17,6 +17,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class AuthMapperBootstrapTest {
 
+    /**
+     * 验证认证模块所有映射文件均可解析。
+     */
     @Test
     void shouldParseEveryAuthMapper() throws Exception {
         var configuration = new Configuration();

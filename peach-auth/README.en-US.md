@@ -99,3 +99,11 @@ Grants, definition changes and organization lifecycle changes refresh API caches
 The auth service caches menu and route definitions by shared revision and granted function set for 10 minutes by default. Reads inside a transaction go directly to the database. Committed menu and route changes rotate the Redis revision. User and role grants still come from the database. The gateway reads API permissions by user and organization.
 
 Grant changes refresh affected users after commit. Disabling or deleting a user or changing a password schedules logout and cache cleanup. A refresh failure reaches the caller after the database has committed. Check and refresh affected permissions when Redis recovers.
+
+## Sessions and login verification
+
+Administrators create accounts. Public registration is disabled. The optional remember control stores only the account name. Pressing Enter or clicking Sign in opens the configured challenge when required and submits automatically after verification.
+
+Each account has one active login across organizations and devices. Auth uses a per-user Redisson lock, initializes the new session and replaces earlier tokens before returning the new token. Logout targets the requesting token. Old clients learn of invalidation through WebSocket or the next HTTP request. Switching organizations keeps the current token.
+
+Apply V9 first, publish the Sa-Token and gateway allowlist changes from the deployment templates to Nacos, and update all Auth nodes using a shared Redis. Existing sessions are replaced on the next sign-in. See the [Guide](../docs/platform-settings-guide.md) for policy settings.

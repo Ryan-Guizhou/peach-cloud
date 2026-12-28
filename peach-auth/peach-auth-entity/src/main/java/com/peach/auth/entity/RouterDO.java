@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * Router实体。
+ * 将路由编码与功能及页面组件关联。
  *
  * @Author Mr Shu
  * @Version 1.0.0

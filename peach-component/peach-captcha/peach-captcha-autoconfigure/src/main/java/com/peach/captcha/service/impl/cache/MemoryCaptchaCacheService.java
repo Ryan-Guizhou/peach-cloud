@@ -18,7 +18,9 @@ import java.util.Objects;
  */
 public class MemoryCaptchaCacheService implements CaptchaCacheService {
 
+    /** 本地验证码缓存的默认条目上限。 */
     private static final int DEFAULT_MAX_ENTRIES = 1000;
+    /** 单条验证码缓存值的长度上限。 */
     private static final int MAX_VALUE_LENGTH = 65536;
 
     private final Map<String, Entry> entries = new ConcurrentHashMap<>();
@@ -106,6 +108,12 @@ public class MemoryCaptchaCacheService implements CaptchaCacheService {
         entries.clear();
     }
 
+    /**
+     * 读取仍在有效期内的缓存项。
+     *
+     * @param key 业务键
+     * @return 有效缓存条目
+     */
     private Entry readCurrent(String key) {
         if (key == null) {
             return null;
@@ -118,6 +126,12 @@ public class MemoryCaptchaCacheService implements CaptchaCacheService {
         return current;
     }
 
+    /**
+     * 在写入前检查本地缓存容量。
+     *
+     * @param now 当前时间
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
     private void enforceCapacity(Instant now) {
         if (entries.size() < maxEntries) {
             return;
@@ -128,6 +142,14 @@ public class MemoryCaptchaCacheService implements CaptchaCacheService {
         }
     }
 
+    /**
+     * 校验缓存写入参数和有效期。
+     *
+     * @param key 业务键
+     * @param value 待处理的值
+     * @param ttl 有效期
+     * @throws IllegalArgumentException 输入不满足操作要求
+     */
     private static void validateWrite(String key, String value, long ttl) {
         if (key == null || key.isBlank() || key.length() > 512 || value == null
                 || value.length() > MAX_VALUE_LENGTH || ttl < 1L || ttl > 604800L) {
@@ -135,6 +157,13 @@ public class MemoryCaptchaCacheService implements CaptchaCacheService {
         }
     }
 
+    /**
+     * 将缓存内容与其失效条件保存在同一条记录中。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/1/22 15:28
+     */
     private record Entry(String value, Instant expiresAt) {
     }
 }

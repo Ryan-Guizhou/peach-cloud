@@ -116,6 +116,11 @@ public class MenuServiceImpl implements IMenuService {
         }
     }
 
+    /**
+     * 检查菜单关联的父节点与功能是否有效。
+     *
+     * @param row 业务记录
+     */
     private void validateRelations(MenuDO row) {
         HashSet<String> visited = new HashSet<>();
         visited.add(row.getMenuId());

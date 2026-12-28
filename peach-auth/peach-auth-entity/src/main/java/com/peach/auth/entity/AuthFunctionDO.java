@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * AuthFunction实体。
+ * 保存授权主体与功能编码的关联关系。
  *
  * @Author Mr Shu
  * @Version 1.0.0

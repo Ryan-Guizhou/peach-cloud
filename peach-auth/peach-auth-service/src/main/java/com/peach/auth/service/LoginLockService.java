@@ -4,6 +4,10 @@ import com.peach.auth.vo.LoginLockStatusVO;
 
 /**
  * 登录密码错误锁定服务。
+ *
+ * @Author Mr Shu
+ * @Version 1.0.0
+ * @CreateTime 2026/9/1 20:02
  */
 public interface LoginLockService {
 

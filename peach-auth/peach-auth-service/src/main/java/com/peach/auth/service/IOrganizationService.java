@@ -7,7 +7,7 @@ import com.peach.auth.vo.OrganizationVO;
 
 /**
  * IOrganization服务类。
- * <p>提供机构的分页查询、单条查询和基础增删改能力。</p>
+ * 提供机构的分页查询、单条查询和基础增删改能力。
  *
  * @Author Mr Shu
  * @Version 1.0.0

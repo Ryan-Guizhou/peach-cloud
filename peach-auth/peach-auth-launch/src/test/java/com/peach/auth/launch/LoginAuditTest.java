@@ -35,6 +35,9 @@ class LoginAuditTest {
 
     @AfterEach void clear() { SecurityContextHolder.clear(); LoginAuditContext.clear(); }
 
+    /**
+     * 验证请求之间清理审计上下文且账号仅保留脱敏值。
+     */
     @Test void contextOnlyStoresMaskedAccountAndClearsBetweenRequests() {
         LoginAuditContext.begin("LOGIN", "127.0.0.1", "Chrome / Windows", "trace");
         LoginAuditContext.account("admin-account");
@@ -49,6 +52,9 @@ class LoginAuditTest {
         assertNull(LoginAuditContext.finish());
     }
 
+    /**
+     * 验证缺少平台权限时拒绝未分配的查询范围。
+     */
     @Test void rejectsUnassignedScopeWithoutSeparatePlatformPermission() {
         var dao = mock(LoginLogDao.class);
         var service = new LoginLogService(dao);
@@ -60,6 +66,9 @@ class LoginAuditTest {
         verify(dao, never()).selectByQO(any());
     }
 
+    /**
+     * 验证平台权限也不能跨机构查看审计详情。
+     */
     @Test void recordDetailCannotCrossOrganizationEvenWithPlatformPermission() {
         var dao = mock(LoginLogDao.class);
         var service = new LoginLogService(dao);
@@ -70,6 +79,9 @@ class LoginAuditTest {
         assertThrows(BusinessException.class, () -> service.selectById("id"));
     }
 
+    /**
+     * 验证审计写入失败不影响认证结果和上下文清理。
+     */
     @Test void writerFailureNeverChangesAuthenticationResponseAndContextIsCleared() throws Exception {
         var writer = mock(LoginLogWriter.class);
         doThrow(new IllegalStateException("unavailable")).when(writer).save(any());
@@ -90,6 +102,9 @@ class LoginAuditTest {
         assertNull(LoginAuditContext.finish());
     }
 
+    /**
+     * 验证代理解析在首个不可信节点停止。
+     */
     @Test void trustedProxyParsingStopsAtFirstUntrustedHop() {
         var properties = new LoginAuditProperties(); properties.setTrustedProxies(List.of("127.0.0.1"));
         var filter = new LoginAuditFilter(mock(LoginLogWriter.class), properties);
@@ -98,6 +113,9 @@ class LoginAuditTest {
         assertEquals("203.0.113.2", filter.sourceIp(request));
     }
 
+    /**
+     * 验证验证码审计仅记录失败事件。
+     */
     @Test void onlyFailedCaptchaEventsAreWritten() throws Exception {
         var writer = mock(LoginLogWriter.class);
         var filter = new LoginAuditFilter(writer, new LoginAuditProperties());
@@ -108,6 +126,9 @@ class LoginAuditTest {
         verify(writer).save(argThat(row -> "CAPTCHA_FAILED".equals(row.getReasonCode()) && "FAILED".equals(row.getResult())));
     }
 
+    /**
+     * 验证未知异常原样抛出且异常文本不写入审计。
+     */
     @Test void genericExceptionIsRecordedWithoutExceptionTextAndRethrown() {
         var writer = mock(LoginLogWriter.class);
         var filter = new LoginAuditFilter(writer, new LoginAuditProperties());
@@ -118,6 +139,9 @@ class LoginAuditTest {
         assertNull(LoginAuditContext.finish());
     }
 
+    /**
+     * 验证账号摘要不会序列化到响应。
+     */
     @Test void accountDigestIsNotSerializedInResponses() throws Exception {
         LoginLogDO row = new LoginLogDO(); row.setAccountHash("internal-digest");
         String json = new ObjectMapper().writeValueAsString(row);

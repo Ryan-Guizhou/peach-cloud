@@ -14,7 +14,7 @@ import java.util.Arrays;
 import java.util.Base64;
 
 /**
- * Aes工具类。
+ * 负责验证码数据的 AES 加解密与密钥处理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -22,10 +22,13 @@ import java.util.Base64;
  */
 public final class AesUtil {
 
+    /** 验证码加解密使用的算法标识。 */
     private static final String ALGORITHM = "AES/GCM/NoPadding";
 
+    /** GCM 初始化向量字节数。 */
     private static final int GCM_IV_LENGTH = 12;
 
+    /** GCM 认证标签长度。 */
     private static final int GCM_TAG_LENGTH = 128;
 
     private AesUtil() {

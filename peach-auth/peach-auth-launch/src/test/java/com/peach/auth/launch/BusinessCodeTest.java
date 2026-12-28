@@ -1,5 +1,6 @@
 package com.peach.auth.launch;
 
+import com.github.pagehelper.page.PageMethod;
 import com.peach.auth.dao.*;
 import com.peach.auth.dto.*;
 import com.peach.auth.entity.*;
@@ -47,6 +48,9 @@ class BusinessCodeTest {
     @InjectMocks RoleServiceImpl roleService;
     AutoCloseable mocks;
 
+    /**
+     * 准备业务编码测试的登录上下文与依赖。
+     */
     @BeforeEach void setup() {
         mocks = MockitoAnnotations.openMocks(this);
         var actor = new UserContext();
@@ -58,8 +62,17 @@ class BusinessCodeTest {
         when(generator.next("ROLE")).thenReturn("RL0001");
     }
 
-    @AfterEach void cleanup() throws Exception { SecurityContextHolder.clear(); mocks.close(); }
+    /** 模拟查询不触发 MyBatis 的分页清理，避免后续加锁查询被追加分页子句。 */
+    @AfterEach
+    void cleanup() throws Exception {
+        PageMethod.clearPage();
+        SecurityContextHolder.clear();
+        mocks.close();
+    }
 
+    /**
+     * 验证编号与标识来自服务端可信上下文。
+     */
     @Test void createsServerCodesAndIdsUsingTrustedContext() {
         var menu = new MenuDTO(); menu.setMenuCode("client"); menu.setMenuId("client-id");
         menuService.add(menu);
@@ -78,6 +91,9 @@ class BusinessCodeTest {
                 && "org".equals(row.getOrgId())));
     }
 
+    /**
+     * 验证已删除菜单不可读写或重复删除。
+     */
     @Test void menuCannotReadUpdateOrDeleteADeletedMenu() {
         var deleted = new MenuVO(); deleted.setIsDelete(1);
         when(menus.selectById("gone")).thenReturn(deleted);
@@ -88,6 +104,9 @@ class BusinessCodeTest {
         verify(menus, never()).delById(anyString()); verify(menus, never()).updateById(any());
     }
 
+    /**
+     * 验证菜单编码不可篡改且父级和功能归属受限。
+     */
     @Test void menuPreservesCodeAndRejectsForeignParentOrFunction() {
         var existing = new MenuVO(); existing.setMenuId("id"); existing.setMenuCode("M0007"); existing.setFuncCode("F0002");
         when(menus.selectById("id")).thenReturn(existing); when(functions.count(any())).thenReturn(1);
@@ -101,12 +120,18 @@ class BusinessCodeTest {
         verify(menus, never()).insert(any());
     }
 
+    /**
+     * 验证菜单查询仅透传允许的筛选项。
+     */
     @Test void menuQueryPassesOnlyClientFiltersToDao() {
         var query = new MenuQO(); query.setMenuCode("MENU_A");
         menuService.pageList(query);
         verify(menus).selectByQO(argThat(q -> "MENU_A".equals(q.getMenuCode())));
     }
 
+    /**
+     * 验证新增时无需提交服务端生成的标识。
+     */
     @Test void insertValidationDoesNotRequireServerGeneratedCodesOrMenuId() {
         try (var factory = Validation.buildDefaultValidatorFactory()) {
             var validator = factory.getValidator();
@@ -116,6 +141,9 @@ class BusinessCodeTest {
         }
     }
 
+    /**
+     * 验证角色更新可省略原编码且不可改码。
+     */
     @Test void roleUpdatePreservesOmittedCodeAndRejectsChanges() {
         var existing = new RoleVO(); existing.setRoleId("role"); existing.setRoleCode("RL0009"); existing.setOrgId("org");
         when(workspace.lockRole(eq("role"), any())).thenReturn(existing);
@@ -125,6 +153,9 @@ class BusinessCodeTest {
         verifyNoInteractions(generator);
     }
 
+    /**
+     * 验证流水号耗尽时不写入业务行。
+     */
     @Test void exhaustedSequencesDoNotInsertBusinessRows() {
         when(generator.next("MENU")).thenThrow(new CodeGeneratorException("Exhausted"));
         when(generator.next("FUNCTION")).thenThrow(new CodeGeneratorException("Exhausted"));
@@ -135,6 +166,9 @@ class BusinessCodeTest {
         verify(menus, never()).insert(any()); verify(functions, never()).insert(any()); verify(roles, never()).insert(any());
     }
 
+    /**
+     * 核验菜单映射只保留客户端筛选条件。
+     */
     @Test void menuMapperKeepsOnlyClientFilters() throws Exception {
         var configuration = new Configuration();
         String resource = "com/peach/auth/dao/MenuDao.xml";
@@ -155,6 +189,9 @@ class BusinessCodeTest {
                 inserted.getParameterMappings().stream().map(ParameterMapping::getProperty).toList());
     }
 
+    /**
+     * 验证非法父功能不会消耗编码序列。
+     */
     @Test void invalidFunctionParentDoesNotConsumeASequence() {
         var input = new FunctionDTO(); input.setFuncCode("client"); input.setParentFuncCode("missing");
         assertThrows(BusinessException.class, () -> functionService.add(input));

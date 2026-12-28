@@ -46,6 +46,9 @@ class RoleAssignmentBoundaryTest {
     private final RoleWorkspaceService service = new RoleWorkspaceService(roles, grants, mock(FunctionDao.class),
             mock(ResourceDao.class), refresher, mock(AuthLogSupport.class));
 
+    /**
+     * 准备机构与角色绑定测试数据。
+     */
     @BeforeEach
     void setUp() {
         UserContext actor = new UserContext();
@@ -54,6 +57,9 @@ class RoleAssignmentBoundaryTest {
         SecurityContextHolder.set(actor);
     }
 
+    /**
+     * 清理角色授权测试的登录身份。
+     */
     @AfterEach
     void clear() {
         SecurityContextHolder.clear();
@@ -62,6 +68,9 @@ class RoleAssignmentBoundaryTest {
         }
     }
 
+    /**
+     * 验证查询授权目标前先拒绝伪造机构。
+     */
     @Test
     void shouldRejectAForgedOrganizationBeforeLookingUpTargets() {
         UserRoleAuthDTO input = command();
@@ -71,6 +80,9 @@ class RoleAssignmentBoundaryTest {
         verify(grants, never()).deleteUserRoles(anyString(), anyString());
     }
 
+    /**
+     * 验证未知角色不会覆盖既有绑定。
+     */
     @Test
     void shouldRejectUnknownRolesBeforeReplacingExistingBindings() {
         when(roles.select(any())).thenReturn(List.of());
@@ -78,6 +90,9 @@ class RoleAssignmentBoundaryTest {
         verify(grants, never()).deleteUserRoles(anyString(), anyString());
     }
 
+    /**
+     * 验证采用真实角色类型且提交后只刷新目标机构。
+     */
     @Test
     void shouldUseTheActualRoleTypeAndRefreshOnlyTheTargetOrganizationAfterCommit() {
         RoleVO role = new RoleVO();

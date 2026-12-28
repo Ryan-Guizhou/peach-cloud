@@ -19,12 +19,10 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.yaml.snakeyaml.Yaml;
 
 import java.net.URI;
 import java.net.http.*;
 import java.time.LocalDateTime;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -47,14 +45,16 @@ class LoginAuditDatabaseTest {
     @EnableTransactionManagement
     static class Transactions { }
 
+    /**
+     * 验证独立审计事务不随外层回滚且查询范围受限。
+     */
     @Test void requiresNewPersistsAcrossOuterRollbackAndMapperScopesAreEnforced() throws Exception {
         String address = System.getenv().getOrDefault("NACOS_SERVER_ADDR", "127.0.0.1:8848");
         String namespace = System.getenv().getOrDefault("NACOS_NAMESPACE", "dba0fbb1-fe66-464e-afce-33ba45c43b2b");
         var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://" + address + "/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId=" + namespace)).GET().build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(200, response.statusCode());
         var body = new ObjectMapper().readTree(response.body());
-        Map<?, ?> config = new Yaml().load(body.path("data").asText());
-        var hikari = (Map<?, ?>) ((Map<?, ?>) ((Map<?, ?>) config.get("spring")).get("datasource")).get("hikari");
+        var hikari = DatabaseTestSettings.hikari(body.path("data").asText());
         var ds = new DriverManagerDataSource(hikari.get("jdbc-url").toString(), hikari.get("username").toString(), hikari.get("password").toString());
         var factory = new SqlSessionFactoryBean(); factory.setDataSource(ds);
         factory.setMapperLocations(new ClassPathResource("com/peach/auth/dao/LoginLogDao.xml"));
@@ -99,6 +99,14 @@ class LoginAuditDatabaseTest {
             }
         }
     }
+    /**
+     * 构造带作用域的登录审计样本。
+     *
+     * @param id 目标标识
+     * @param org 所属机构
+     * @param time 业务时间
+     * @return 测试登录事件
+     */
     private static LoginLogDO record(String id, String org, LocalDateTime time) {
         LoginLogDO row = new LoginLogDO(); row.setLogId(id); row.setOrgId(org); row.setOccurredAt(DateUtil.formatTime(time));
         row.setEventType("LOGIN"); row.setResult("FAILED"); row.setReasonCode("BAD_CREDENTIALS");

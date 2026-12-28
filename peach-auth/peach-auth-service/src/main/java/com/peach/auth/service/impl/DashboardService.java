@@ -18,7 +18,8 @@ import java.util.HashMap;
 
 /**
  * 工作台只按登录上下文和当前有效授权选择统计范围。
- * @Author Peach
+ *
+ * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/25 21:10
  */
@@ -47,6 +48,13 @@ public class DashboardService {
         return summarize(null, days);
     }
 
+    /**
+     * 校验当前操作者是否有权访问工作台。
+     *
+     * @param resource 目标资源
+     * @return 通过资源授权校验的当前用户
+     * @throws BusinessException 当前用户没有该资源的访问权限
+     */
     private UserContext requireAccess(String resource) {
         UserContext actor = AdminScope.actor();
         if (!dao.authorized(actor, resource)) {

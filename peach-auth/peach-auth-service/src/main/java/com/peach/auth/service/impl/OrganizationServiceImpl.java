@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 机构服务实现类。
- * <p>负责机构的分页、查询以及基础增删改，不承载跨机构权限逻辑。</p>
+ * 负责机构的分页、查询以及基础增删改，不承载跨机构权限逻辑。
  *
  * @Author Mr Shu
  * @Version 1.0.0

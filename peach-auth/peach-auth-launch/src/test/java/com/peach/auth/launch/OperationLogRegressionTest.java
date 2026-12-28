@@ -29,6 +29,9 @@ import static org.mockito.Mockito.*;
  */
 class OperationLogRegressionTest {
 
+    /**
+     * 准备操作日志测试身份。
+     */
     @BeforeEach void context() {
         var actor = new UserContext();
         actor.setOrgId("org"); actor.setUserCode("fixture-user");
@@ -36,6 +39,9 @@ class OperationLogRegressionTest {
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(new MockHttpServletRequest("POST", "/fixture")));
     }
 
+    /**
+     * 清理操作日志测试上下文。
+     */
     @AfterEach void clear() {
         UserOperLogQueue.getInstance().getAllUserOperLog();
         SecurityContextHolder.clear();
@@ -44,6 +50,9 @@ class OperationLogRegressionTest {
 
     @UserOperLog public Response fixture() { return Response.success(); }
 
+    /**
+     * 核验日志写入映射包含必需的机构标识。
+     */
     @Test void mapperInsertIncludesMandatoryOrganisation() throws Exception {
         String resource = "com/peach/userservice/dao/UserOperLogDao.xml";
         var config = new Configuration();
@@ -54,6 +63,9 @@ class OperationLogRegressionTest {
         assertTrue(sql.contains("ORG_ID"));
     }
 
+    /**
+     * 验证批量写入失败时保留待重试记录。
+     */
     @Test void failedBatchRemainsAvailableForRetry() {
         UserOperLogQueue.getInstance().getAllUserOperLog();
         var service = mock(IUserOperLogService.class);
@@ -66,6 +78,9 @@ class OperationLogRegressionTest {
         verify(service, times(2)).batchInsert(argThat(batch -> batch.size() == 1 && "retry-fixture".equals(batch.getFirst().getId())));
     }
 
+    /**
+     * 验证记录业务失败时保留原始异常。
+     */
     @Test void exceptionalBusinessResultIsStillRecordedWithoutReplacingException() throws Throwable {
         var invocation = mock(MethodInvocation.class);
         when(invocation.getMethod()).thenReturn(getClass().getMethod("fixture"));

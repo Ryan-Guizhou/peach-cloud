@@ -34,8 +34,10 @@ import java.util.Map;
 @Slf4j
 public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
 
+    /** 拼图底图宽度（像素）。 */
     private static final int IMAGE_WIDTH = 200;
 
+    /** 拼图底图高度（像素）。 */
     private static final int IMAGE_HEIGHT = 60;
 
     /** 生成题库题目与随机位置的密码学安全随机源。 */
@@ -170,6 +172,13 @@ public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
         }
     }
 
+    /**
+     * 判断知识问答的答案是否匹配。
+     *
+     * @param right 正确答案
+     * @param user 用户信息
+     * @return 答案是否正确
+     */
     private boolean checkAnswer(String right, String user) {
         if (user == null) {
             return false;
@@ -179,6 +188,12 @@ public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
                 || (right.contains(user) && right.length() < user.length() + 2);
     }
 
+    /**
+     * 绘制知识问答验证码图片。
+     *
+     * @param text 绘制文本
+     * @return 生成的问答图片
+     */
     private BufferedImage generateImage(String text) {
         BufferedImage image = new BufferedImage(IMAGE_WIDTH, IMAGE_HEIGHT, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2d = image.createGraphics();
@@ -209,6 +224,11 @@ public class KnowledgeCaptchaServiceImpl extends AbstractCacheService {
         return image;
     }
 
+    /**
+     * 为验证图片添加干扰图形。
+     *
+     * @param g 绘图上下文
+     */
     private void drawInterference(Graphics2D g) {
         g.setColor(new Color(200, 200, 200));
         for (int i = 0; i < 10; i++) {

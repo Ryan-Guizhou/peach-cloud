@@ -14,7 +14,18 @@ import com.peach.auth.vo.AuthFunctionVO;
  */
 public interface IAuthFunctionService {
 
+    /**
+     * 分页查询功能授权关系。
+     *
+     * @param authFunctionQO 功能授权条件
+     * @return 功能授权分页数据
+     */
     PageInfo<AuthFunctionVO> pageList(AuthFunctionQO authFunctionQO);
 
+    /**
+     * 保存角色与功能的绑定关系。
+     *
+     * @param roleFunctionAuthDTO 角色功能授权命令
+     */
     void saveRoleFunctions(RoleFunctionAuthDTO roleFunctionAuthDTO);
 }

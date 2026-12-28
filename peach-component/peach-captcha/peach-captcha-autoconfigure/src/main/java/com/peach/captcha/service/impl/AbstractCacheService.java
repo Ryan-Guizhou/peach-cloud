@@ -34,8 +34,10 @@ import java.util.Objects;
 @Slf4j
 public abstract class AbstractCacheService implements CaptchaService {
 
+    /** 未指定字体时加载的字体资源。 */
     private static final String DEFAULT_FONT_FILE = "WenQuanZhengHei.ttf";
 
+    /** 进程内验证码缓存的类型标识。 */
     private static final String MEMORY_CACHE_TYPE = "MEMORY";
 
     /**
@@ -147,6 +149,11 @@ public abstract class AbstractCacheService implements CaptchaService {
         }
     }
 
+    /**
+     * 应用验证码缓存与有效期配置。
+     *
+     * @param config 运行配置
+     */
     private void applyConfig(Properties config) {
         WATER_MARK = config.getProperty(CaptchaPropertiesConst.CAPTCHA_WATER_MARK, "PEACHSOFT");
         SLIP_OFFSET = config.getProperty(CaptchaPropertiesConst.CAPTCHA_SLIP_OFFSET, "5");
@@ -166,15 +173,15 @@ public abstract class AbstractCacheService implements CaptchaService {
         try {
             if (WATER_MARK_STR.toLowerCase().endsWith(TTF) || WATER_MARK_STR.toLowerCase().endsWith(TTC)
                     || WATER_MARK_STR.toLowerCase().endsWith(".otf")) {
-                this.waterMarkFont = Font.createFont(Font.TRUETYPE_FONT,
-                                getClass().getResourceAsStream("/fonts/" + WATER_MARK_STR))
-                        .deriveFont(Font.BOLD, HAN_ZI_SIZE / 2f);
+                try (var stream = getClass().getResourceAsStream("/fonts/" + WATER_MARK_STR)) {
+                    this.waterMarkFont = Font.createFont(Font.TRUETYPE_FONT, stream).deriveFont(Font.BOLD, HAN_ZI_SIZE / 2f);
+                }
             } else {
                 this.waterMarkFont = new Font(WATER_MARK_STR, Font.BOLD, HAN_ZI_SIZE / 2);
             }
 
         } catch (Exception e) {
-            log.error("load font error:{}", e);
+            log.error("Failed to load captcha watermark font", e);
         }
     }
 
@@ -183,6 +190,13 @@ public abstract class AbstractCacheService implements CaptchaService {
         return invokeFrequencyLimit(captchaVO, true);
     }
 
+    /**
+     * 按客户端维度执行验证码频率限制。
+     *
+     * @param captchaVO 验证码请求
+     * @param check 校验选项
+     * @return 限流检查响应
+     */
     private Response invokeFrequencyLimit(CaptchaVO captchaVO, boolean check) {
         if (frequencyLimitHandler == null) {
             return null;
@@ -221,6 +235,12 @@ public abstract class AbstractCacheService implements CaptchaService {
         return cacheService;
     }
 
+    /**
+     * 提取验证请求的客户端标识。
+     *
+     * @param captchaVO 验证码请求
+     * @return 验证客户端标识
+     */
     protected String getValidateClientId(CaptchaVO captchaVO){
         if (StringUtil.isBlank(captchaVO.getBrowserInfo())) {
             if (StringUtil.isNotBlank(captchaVO.getClientUid())){
@@ -312,6 +332,12 @@ public abstract class AbstractCacheService implements CaptchaService {
         return getCacheService(CACHE_TYPE).getAndDelete(captchaKey);
     }
 
+    /**
+     * 计算中英文混排文本的绘制长度。
+     *
+     * @param s 输入文本
+     * @return 文本绘制长度
+     */
     protected int getEnOrChLength(String s) {
         int enCount = 0;
         int chCount = 0;

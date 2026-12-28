@@ -28,7 +28,6 @@ import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.*;
-import org.yaml.snakeyaml.Yaml;
 
 import java.net.URI;
 import java.net.http.*;
@@ -63,20 +62,26 @@ class AdminWorkspaceDatabaseTest {
         public Response failure() { throw new IllegalStateException("private payload"); }
     }
 
+    /**
+     * 核验工作台操作和审计记录实际写入 MySQL。
+     */
     @Test void workflowsAndAuditActuallyReachMysql() throws Exception {
         String address = System.getenv().getOrDefault("NACOS_SERVER_ADDR", "127.0.0.1:8848");
         String namespace = System.getenv().getOrDefault("NACOS_NAMESPACE", "dba0fbb1-fe66-464e-afce-33ba45c43b2b");
         var response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://"+address+"/nacos/v2/cs/config?dataId=peach-datasource.yml&group=PEACH-CLOUD&namespaceId="+namespace)).GET().build(),HttpResponse.BodyHandlers.ofString());
         assertEquals(200,response.statusCode());
         var body = new ObjectMapper().readTree(response.body());
-        Map<?,?> data = new Yaml().load(body.path("data").asText());
-        var db = (Map<?,?>)((Map<?,?>)((Map<?,?>)data.get("spring")).get("datasource")).get("hikari");
+        var db = DatabaseTestSettings.hikari(body.path("data").asText());
         var source = new UnpooledDataSource("com.mysql.cj.jdbc.Driver",db.get("jdbc-url").toString(),db.get("username").toString(),db.get("password").toString());
         Configuration config = new Configuration(new Environment("test",new JdbcTransactionFactory(),source));
         var pagination = new PageInterceptor(); var props = new Properties(); props.setProperty("helperDialect","mysql"); pagination.setProperties(props); config.addInterceptor(pagination);
         var resolver = new PathMatchingResourcePatternResolver();
-        for (String pattern : List.of("classpath*:com/peach/auth/dao/*.xml","classpath*:com/peach/userservice/dao/*.xml")) for (var resource : resolver.getResources(pattern)) {
-            try (var stream = resource.getInputStream()) { new XMLMapperBuilder(stream,config,resource.toString(),config.getSqlFragments()).parse(); }
+        for (String pattern : List.of("classpath*:com/peach/auth/dao/*.xml", "classpath*:com/peach/userservice/dao/*.xml")) {
+            for (var resource : resolver.getResources(pattern)) {
+                try (var stream = resource.getInputStream()) {
+                    new XMLMapperBuilder(stream, config, resource.toString(), config.getSqlFragments()).parse();
+                }
+            }
         }
         SqlSessionFactory factory = new SqlSessionFactoryBuilder().build(config);
         String org = uuid();
@@ -125,15 +130,29 @@ class AdminWorkspaceDatabaseTest {
                 ProxyFactory proxy=new ProxyFactory(new Fixture()); proxy.setProxyTargetClass(true); proxy.addAdvice(new UserOperLogInterceptor()); Fixture target=(Fixture)proxy.getProxy();
                 target.success(Map.of("password","private fixture value")); assertThrows(IllegalStateException.class,target::failure);
                 var records=UserOperLogQueue.getInstance().getAllUserOperLog(); assertEquals(2,records.size());
-                for(var record:records) { assertEquals(org,record.getOrgId()); assertNull(record.getResponseData()); assertFalse(record.getOptContent().contains("private")); UserOperLogQueue.getInstance().addOperLogQueue(record); }
+                for (var record : records) {
+                    assertEquals(org, record.getOrgId());
+                    assertNull(record.getResponseData());
+                    assertFalse(record.getOptContent().contains("private"));
+                    UserOperLogQueue.getInstance().addOperLogQueue(record);
+                }
                 var logger=new UserOperLogServiceImpl(session.getMapper(UserOperLogDao.class),factory); new UserOperLogTask(logger).handleUserOperLog(); logger.batchInsert(records);
                 try (SqlSession read=factory.openSession()) {
                     var dao=read.getMapper(UserOperLogDao.class); var filter=new UserOperLogDO(); filter.setOrgId(org);
                     assertEquals(2,dao.count(filter)); assertEquals(Set.of("Y","N"),records.stream().map(r -> dao.selectById(r.getId()).getIsSuccess()).collect(Collectors.toSet()));
                 } finally {
-                    try(var connection=source.getConnection();var delete=connection.prepareStatement("DELETE FROM USER_OPER_LOG WHERE ORG_ID=?")) { delete.setString(1,org);delete.executeUpdate(); }
+                    try (var connection = source.getConnection();
+                         var delete = connection.prepareStatement("DELETE FROM USER_OPER_LOG WHERE ORG_ID=?")) {
+                        delete.setString(1, org);
+                        delete.executeUpdate();
+                    }
                 }
-            } finally { session.rollback(); SecurityContextHolder.clear(); RequestContextHolder.resetRequestAttributes(); UserOperLogQueue.getInstance().getAllUserOperLog(); }
+            } finally {
+                session.rollback();
+                SecurityContextHolder.clear();
+                RequestContextHolder.resetRequestAttributes();
+                UserOperLogQueue.getInstance().getAllUserOperLog();
+            }
         }
     }
     private static String uuid() { return UUID.randomUUID().toString().replace("-",""); }

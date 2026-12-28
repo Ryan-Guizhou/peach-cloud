@@ -23,6 +23,9 @@ import static org.mockito.Mockito.when;
  */
 class AdministratorProvisionerTest {
 
+    /**
+     * 清除管理员初始化测试身份。
+     */
     @AfterEach
     void clear() {
         SecurityContextHolder.clear();
@@ -31,6 +34,9 @@ class AdministratorProvisionerTest {
         }
     }
 
+    /**
+     * 验证管理员实际绑定并在事务提交后刷新。
+     */
     @Test
     void shouldProvisionRealBindingsAndRefreshOnlyAfterCommit() {
         RoleDao roles = mock(RoleDao.class);

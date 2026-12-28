@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 
 /**
- * AuthParty实体。
+ * 记录机构内角色与授权对象的绑定关系。
  *
  * @Author Mr Shu
  * @Version 1.0.0

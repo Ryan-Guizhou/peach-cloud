@@ -32,6 +32,13 @@ public class AuthLogSupport {
 
     private final RoleDao roleDao;
 
+    /**
+     * 记录角色的授权变更。
+     *
+     * @param orgId 机构标识
+     * @param roleCode 角色编码
+     * @param authDescribe 授权变更说明
+     */
     public void recordRoleGrant(String orgId, String roleCode, String authDescribe) {
         AuthLogDO authLogDO = baseLog(orgId);
         fillOperator(authLogDO);
@@ -40,6 +47,13 @@ public class AuthLogSupport {
         authLogService.saveLog(authLogDO);
     }
 
+    /**
+     * 记录用户角色绑定变更。
+     *
+     * @param orgId 机构标识
+     * @param userCode 用户编码
+     * @param authDescribe 授权变更说明
+     */
     public void recordUserRoleGrant(String orgId, String userCode, String authDescribe) {
         AuthLogDO authLogDO = baseLog(orgId);
         fillOperator(authLogDO);
@@ -48,12 +62,23 @@ public class AuthLogSupport {
         authLogService.saveLog(authLogDO);
     }
 
+    /**
+     * 构造授权日志的公共字段。
+     *
+     * @param orgId 机构标识
+     * @return 授权审计基础记录
+     */
     private AuthLogDO baseLog(String orgId) {
         AuthLogDO authLogDO = new AuthLogDO();
         authLogDO.setOrgId(orgId);
         return authLogDO;
     }
 
+    /**
+     * 填充授权日志的操作者信息。
+     *
+     * @param authLogDO 授权日志记录
+     */
     private void fillOperator(AuthLogDO authLogDO) {
         OperatorSnapshot operator = resolveOperator();
         authLogDO.setOperatorUserId(operator.userId());
@@ -61,6 +86,13 @@ public class AuthLogSupport {
         authLogDO.setOperatorName(operator.userName());
     }
 
+    /**
+     * 将角色信息写入授权目标字段。
+     *
+     * @param authLogDO 授权日志记录
+     * @param orgId 机构标识
+     * @param roleCode 角色编码
+     */
     private void fillRoleTarget(AuthLogDO authLogDO, String orgId, String roleCode) {
         String safeRoleCode = StringUtil.isBlank(roleCode) ? UNKNOWN : StringUtil.trim(roleCode);
         authLogDO.setUserId(safeRoleCode);
@@ -76,6 +108,12 @@ public class AuthLogSupport {
         }
     }
 
+    /**
+     * 将用户信息写入授权目标字段。
+     *
+     * @param authLogDO 授权日志记录
+     * @param userCode 用户编码
+     */
     private void fillUserTarget(AuthLogDO authLogDO, String userCode) {
         String safeUserCode = StringUtil.isBlank(userCode) ? UNKNOWN : StringUtil.trim(userCode);
         UserDO query = new UserDO();
@@ -93,6 +131,11 @@ public class AuthLogSupport {
         authLogDO.setUserName(safeUserCode);
     }
 
+    /**
+     * 获取授权发生时的操作者快照。
+     *
+     * @return 操作者快照
+     */
     private OperatorSnapshot resolveOperator() {
         try {
             String userId = StpUtil.getLoginIdAsString();
@@ -112,6 +155,13 @@ public class AuthLogSupport {
         }
     }
 
+    /**
+     * 固化当前操作者信息，供后续审计记录使用。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/9/9 19:00
+     */
     private record OperatorSnapshot(String userId, String userCode, String userName) {
 
         static OperatorSnapshot unknown() {

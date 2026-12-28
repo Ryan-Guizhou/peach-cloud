@@ -35,6 +35,12 @@ public record PointVO(
         return String.format("{\"secretKey\":\"%s\",\"x\":%d,\"y\":%d}", secretKey, x, y);
     }
 
+    /**
+     * 从 JSON 恢复验证码坐标。
+     *
+     * @param jsonStr JSON文本
+     * @return 解析后的坐标
+     */
     public static PointVO parseJson(String jsonStr) {
         Map<String, Object> m = HashMap.newHashMap(64);
         Arrays.stream(jsonStr

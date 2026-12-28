@@ -19,7 +19,7 @@ import jakarta.annotation.PostConstruct;
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2025-11-25 17:47
+ * @CreateTime 2025/11/25 17:47
  */
 @Slf4j
 @AutoConfiguration

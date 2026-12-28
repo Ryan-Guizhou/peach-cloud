@@ -12,7 +12,7 @@ import java.io.Serializable;
 
 /**
  * 机构返回视图。
- * <p>基于机构主数据封装前端展示字段，不承载写入语义。</p>
+ * 基于机构主数据封装前端展示字段，不承载写入语义。
  *
  * @Author Mr Shu
  * @Version 1.0.0
