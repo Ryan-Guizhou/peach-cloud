@@ -1,11 +1,10 @@
 package com.peach.setting.openfeign.fallback;
 
 import com.peach.common.constant.ServiceContextConstant;
-import com.peach.openfeign.support.PeachFeignFallbackSupport;
 import com.peach.common.response.Response;
+import com.peach.openfeign.support.PeachFeignFallbackSupport;
 import com.peach.setting.openfeign.SettingFeignClient;
 import org.springframework.cloud.openfeign.FallbackFactory;
-
 
 /**
  * Setting Feign 降级工厂。
@@ -16,7 +15,7 @@ import org.springframework.cloud.openfeign.FallbackFactory;
  */
 public class SettingFeignClientFallbackFactory implements FallbackFactory<SettingFeignClient> {
 
-private final PeachFeignFallbackSupport fallbackSupport;
+    private final PeachFeignFallbackSupport fallbackSupport;
 
     public SettingFeignClientFallbackFactory(PeachFeignFallbackSupport fallbackSupport) {
         this.fallbackSupport = fallbackSupport;
@@ -35,7 +34,6 @@ private final PeachFeignFallbackSupport fallbackSupport;
      * @Version 1.0.0
      * @CreateTime 2026/3/20 16:58
      */
-
     private static final class FallbackSettingFeignClient implements SettingFeignClient {
 
         @Override

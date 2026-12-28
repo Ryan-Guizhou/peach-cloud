@@ -9,6 +9,7 @@ import java.util.List;
 
 /**
  * 声明启动时允许预热的平台目录编码，未提供清单时跳过对应任务。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 11:00

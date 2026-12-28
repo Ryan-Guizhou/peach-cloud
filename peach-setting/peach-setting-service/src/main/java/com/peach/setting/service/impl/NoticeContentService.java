@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 
 /**
  * 编辑公告的内容翻译；发布时另行冻结，不随公共语言包下发。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:40
@@ -32,7 +33,11 @@ public class NoticeContentService {
     private final MultiMessageDao dao;
     private final SettingVersionCache cache;
 
-    /** 为管理端编辑补齐草稿翻译，发布快照不经过此入口。 */
+    /**
+     * 为管理端编辑补齐草稿翻译，发布快照不经过此入口。
+     *
+     * @param value
+     */
     public void populate(NoticeVO value) {
         populateAll(List.of(value));
     }
@@ -94,7 +99,9 @@ public class NoticeContentService {
         }
     }
 
-    /** 在公告写入事务内创建专属内容Key，兼容已有Key输入。 */
+    /**
+     * 在公告写入事务内创建专属内容Key，兼容已有Key输入。
+     */
     public void apply(NoticeDTO command, NoticeDO target) {
         if (command.getTitleZh() == null && command.getContentZh() == null) {
             if (target.getId() == null || (command.getId() == null
@@ -123,6 +130,7 @@ public class NoticeContentService {
 
     /**
      * 在公告事务中保存专属内容翻译，避免正文进入公共前端语言包。
+     *
      * @param key 公告专属内容Key
      * @param locale 内容语言编码
      * @param content 公告标题或正文

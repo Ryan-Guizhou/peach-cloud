@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 白名单管理权限下的专用启停入口，不开放其他业务参数。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:54
@@ -29,6 +30,7 @@ public class IpWhitelistPolicyService {
 
     /**
      * 读取实际已发布开关，不把数据库待发布值显示为已生效。
+     *
      * @return 当前网关使用的开关
      */
     public boolean enabled() {
@@ -45,6 +47,7 @@ public class IpWhitelistPolicyService {
     }
     /**
      * 专用资源权限下只更新白名单开关，提交后发布当前版本，故障保留待发布状态。
+     *
      * @param enabled 目标开关
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)

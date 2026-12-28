@@ -2,7 +2,8 @@ package com.peach.setting.dto;
 
 import java.io.Serial;
 
-import com.peach.setting.common.enums.MultiMessageGroup;
+import com.peach.common.constant.ValidationMessageKey;
+import com.peach.setting.group.MultiMessageGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -10,7 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
- * 多语言消息DTO。
+ * 多语言文案维护命令，新增要求 Key、语言与内容，更新只要求主键。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -24,19 +25,19 @@ public class MultiMessageDTO implements Serializable {
     private static final long serialVersionUID = 4148762014332806498L;
 
     @Schema(description = "消息ID")
-    @NotBlank(groups = {MultiMessageGroup.UpdatetGroup.class}, message = "消息ID不能为空")
+    @NotBlank(groups = {MultiMessageGroup.UpdateGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String id;
 
     @Schema(description = "消息Key")
-    @NotBlank(groups = {MultiMessageGroup.InsertGroup.class}, message = "消息Key不能为空")
+    @NotBlank(groups = {MultiMessageGroup.InsertGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String messageKey;
 
     @Schema(description = "语言区域")
-    @NotBlank(groups = {MultiMessageGroup.InsertGroup.class}, message = "语言区域不能为空")
+    @NotBlank(groups = {MultiMessageGroup.InsertGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String locale;
 
     @Schema(description = "消息内容")
-    @NotBlank(groups = {MultiMessageGroup.InsertGroup.class}, message = "消息内容不能为空")
+    @NotBlank(groups = {MultiMessageGroup.InsertGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String messageContent;
 
     @Schema(description = "模块编码")

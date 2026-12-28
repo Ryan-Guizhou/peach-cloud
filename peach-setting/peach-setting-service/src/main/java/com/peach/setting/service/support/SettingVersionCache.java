@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 
 /**
  * 以数据库已提交版本隔离缓存，旧查询回填不会污染新版本。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:29
@@ -24,25 +25,42 @@ import java.util.function.Supplier;
 @Component
 @RequiredArgsConstructor
 public class SettingVersionCache {
-    /** 平台配置目录的多级缓存名称。 */
+
+    /**
+     * 平台配置目录的多级缓存名称。
+     */
     public static final String CATALOG = "peach-setting-catalog";
-    /** 平台字典列表的缓存命名空间。 */
+    /**
+     * 平台字典列表的缓存命名空间。
+     */
     public static final String DICT_ITEMS = "dictItemDao";
-    /** 平台普通值集列表的缓存命名空间。 */
+    /**
+     * 平台普通值集列表的缓存命名空间。
+     */
     public static final String VALUE_SET_ITEMS = "valueSetItemDao";
-    /** 登录页公开参数独立于普通值集。 */
+    /**
+     * 登录页公开参数独立于普通值集。
+     */
     public static final String LOGIN_OPTIONS = "publicLoginConfig";
-    /** 共享缓存只允许在非写事务中使用。 */
+    /**
+     * 共享缓存只允许在非写事务中使用。
+     */
     private static final String ENABLED = "#root.target.cacheAllowed()";
 
-    /** 进程内复用数据库版本的窗口，单位纳秒。 */
+    /**
+     * 进程内复用数据库版本的窗口，单位纳秒。
+     */
     private static final long VERSION_REUSE_NANOS = 100_000_000L;
 
-    private final SettingRevisionDao revisionDao;
-    private final SettingRevisionPublisher publisher;
     private volatile Version cached;
 
-    /** 版本和读取起点一起发布，写事务不得将未提交版本传播到其他线程。 */
+    private final SettingRevisionDao revisionDao;
+
+    private final SettingRevisionPublisher publisher;
+
+    /**
+     * 版本和读取起点一起发布，写事务不得将未提交版本传播到其他线程。
+     */
     public long version() {
         if (!cacheAllowed()) {
             return revisionDao.selectVersion();
@@ -54,7 +72,9 @@ public class SettingVersionCache {
         return reload();
     }
 
-    /** 在互斥区二次确认版本窗口，避免并发回源放大。 */
+    /**
+     * 在互斥区二次确认版本窗口，避免并发回源放大。
+     */
     private synchronized long reload() {
         long now = System.nanoTime();
         if (cached == null || now - cached.readAt() >= VERSION_REUSE_NANOS) {
@@ -69,6 +89,7 @@ public class SettingVersionCache {
 
     /**
      * 本地版本短期快照。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/12/27 17:57
@@ -76,14 +97,18 @@ public class SettingVersionCache {
     private record Version(long value, long readAt) {
     }
 
-    /** 缓存单条公共配置。显式指定键，避免把回源函数或查询原文放入缓存键。 */
+    /**
+     * 缓存单条公共配置。显式指定键，避免把回源函数或查询原文放入缓存键。
+     */
     @Cacheable(cacheNames = CATALOG, cacheResolver = "settingCacheResolver", condition = ENABLED,
             key = "#root.target.key(#p0, 'object', #p2, #p1)", unless = "#result == null")
     public <T> T read(String namespace, String identity, Class<T> type, Supplier<T> loader) {
         return loader.get();
     }
 
-    /** 保持跨节点反序列化的集合类型稳定，不缓存缺失或空列表。 */
+    /**
+     * 保持跨节点反序列化的集合类型稳定，不缓存缺失或空列表。
+     */
     @Cacheable(cacheNames = CATALOG, cacheResolver = "settingCacheResolver", condition = ENABLED,
             key = "#root.target.key(#p0, 'list', #p2, #p1)", unless = "#result == null || #result.isEmpty()")
     public <T> List<T> readList(String namespace, String identity, Class<T> type, Supplier<List<T>> loader) {
@@ -91,13 +116,17 @@ public class SettingVersionCache {
         return result == null ? null : new ArrayList<>(result);
     }
 
-    /** 写事务直接查询数据库，防止未提交的数据被共享。 */
+    /**
+     * 写事务直接查询数据库，防止未提交的数据被共享。
+     */
     public boolean cacheAllowed() {
         return !TransactionSynchronizationManager.isActualTransactionActive()
                 || TransactionSynchronizationManager.isCurrentTransactionReadOnly();
     }
 
-    /** 必须由业务事务调用，提交失败时版本一并回滚。 */
+    /**
+     * 必须由业务事务调用，提交失败时版本一并回滚。
+     */
     public void changed() {
         if (revisionDao.increaseVersion() != 1) {
             throw new BusinessException("Setting revision is missing");
@@ -110,6 +139,7 @@ public class SettingVersionCache {
 
     /**
      * 同时隔离查询形状和返回类型，业务编码与主键相同也不会共用缓存。
+     *
      * @param namespace 业务命名空间
      * @param shape 单条或列表
      * @param type 返回元素类型

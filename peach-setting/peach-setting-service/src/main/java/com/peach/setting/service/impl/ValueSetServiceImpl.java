@@ -47,6 +47,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     private final SettingVersionCache settingVersionCache;
 
     private final ValueSetItemDao valueSetItemDao;
+
     private final IQuickCodeService quickCodes;
 
     @Override
@@ -144,7 +145,9 @@ public class ValueSetServiceImpl implements IValueSetService {
                 () -> valueSetItemDao.selectByValueSetCode(valueSetCode));
     }
 
-    /** 仅汇总登录页允许公开的参数，任一参数不可用时不缓存部分结果。 */
+    /**
+     * 仅汇总登录页允许公开的参数，任一参数不可用时不缓存部分结果。
+     */
     private List<ValueSetItemVO> loadLoginOptions() {
         var options = quickCodes.publicLoginOptions();
         return List.of("SYSTEM_NAME", "SYSTEM_DESCRIPTION", "ENCRYPTION_ALGORITHM", "CAPTCHA_ENABLED", "CAPTCHA_TYPE")
@@ -225,6 +228,7 @@ public class ValueSetServiceImpl implements IValueSetService {
     }
     /**
      * 确认值集为自定义静态来源，登录兼容值集不能继续维护静态参数。
+     *
      * @param code 待验证的稳定业务编码
      */
     private void requireCustomSource(String code) {
@@ -239,6 +243,7 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     /**
      * 校验值集来源类型及其必要引用，只允许注册的动态来源。
+     *
      * @param value 待验证的完整配置定义
      */
     private void validateDefinition(ValueSetDO value) {
@@ -258,4 +263,3 @@ public class ValueSetServiceImpl implements IValueSetService {
         return PlatformSettings.SCOPE;
     }
 }
-

@@ -39,6 +39,7 @@ import java.util.stream.Collectors;
 
 /**
  * 公告受众快照、版本生命周期和机构内幂等阅读。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:39
@@ -47,15 +48,27 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class NoticePublicationService {
-    /** 公告生效区间的严格时间格式。 */
+
+    /**
+     * 公告生效时间的严格解析格式，拒绝非法日期。
+     */
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss")
             .withResolverStyle(ResolverStyle.STRICT);
+
     private final NoticePublicationDao dao;
+
     private final NoticeDao noticeDao;
+
     private final MultiMessageDao messageDao;
+
     private final NoticeDispatchService dispatch;
 
-    /** 编辑与删除必须锁住所属机构草稿，已发布版本禁止原地修改。 */
+    /**
+     * 编辑与删除必须锁住所属机构草稿，已发布版本禁止原地修改。
+     *
+     * @param id
+     * @return
+     */
     public NoticeVO lockDraft(String id) {
         actor();
         var value = dao.lockNotice(id, AuditContext.requireOrgId());
@@ -65,12 +78,21 @@ public class NoticePublicationService {
         return value;
     }
 
-    /** 历史发布版本不能随草稿删除。 */
+    /**
+     * 历史发布版本不能随草稿删除。
+     *
+     * @param id
+     * @return
+     */
     public boolean historyEmpty(String id) {
         return dao.selectLatest(id, AuditContext.requireOrgId()) == null;
     }
 
-    /** 给管理卡片补齐最新版本的阅读进度。 */
+    /**
+     * 给管理卡片补齐最新版本的阅读进度。
+     *
+     * @param notice
+     */
     public void fillStatistics(NoticeVO notice) {
         fillStatistics(List.of(notice));
     }
@@ -100,13 +122,18 @@ public class NoticePublicationService {
         }
     }
 
-    /** 返回当前发布者有实际公告发布权限的机构。 */
+    /**
+     * 返回当前发布者有实际公告发布权限的机构。
+     *
+     * @return
+     */
     public List<SettingOptionVO> organizations() {
         return dao.selectAuthorizedOrganizations(actor());
     }
 
     /**
      * 兼容旧候选列表接口，只返回已授权机构内的首屏，不用于完整遍历。
+     *
      * @param kind 候选类型
      * @param orgId 待验证的目标机构
      * @param keyword 检索词
@@ -127,6 +154,7 @@ public class NoticePublicationService {
 
     /**
      * 在发布者已授权机构内分页检索候选，旧列表入口仍兼容首屏结果。
+     *
      * @param query 候选类型、机构、检索词和分页
      * @return 当前候选页及完整总数
      */
@@ -152,7 +180,9 @@ public class NoticePublicationService {
         return new PageResult<>(page.getList(), page.getTotal());
     }
 
-    /** 锁定草稿并创建不可变发布版本，受众在同一事务内去重持久化。 */
+    /**
+     * 锁定草稿并创建不可变发布版本，受众在同一事务内去重持久化。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void publish(NoticePublishDTO command) {
         String actorId = actor();
@@ -210,7 +240,9 @@ public class NoticePublicationService {
         TransactionUtils.runAfterCommit(this::dispatchBestEffort);
     }
 
-    /** 撤回当前版本；阅读写入与撤回共享发布行锁。 */
+    /**
+     * 撤回当前版本；阅读写入与撤回共享发布行锁。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void revoke(String noticeId) {
         String orgId = AuditContext.requireOrgId();
@@ -232,7 +264,9 @@ public class NoticePublicationService {
         TransactionUtils.runAfterCommit(this::dispatchBestEffort);
     }
 
-    /** 管理端分页查看当前发布机构的历史。 */
+    /**
+     * 管理端分页查看当前发布机构的历史。
+     */
     public PageResult<NoticePublicationVO> history(NoticePublicationQO query, String locale) {
         actor();
         PlatformSettings.requirePage(query);
@@ -242,7 +276,9 @@ public class NoticePublicationService {
         return new PageResult<>(page.getList(), page.getTotal());
     }
 
-    /** 接收中心只返回当前机构内仍有资格查看的有效公告。 */
+    /**
+     * 接收中心只返回当前机构内仍有资格查看的有效公告。
+     */
     public PageResult<NoticePublicationVO> inbox(NoticePublicationQO query, String locale) {
         PlatformSettings.requirePage(query);
         String userId = actor();
@@ -263,12 +299,16 @@ public class NoticePublicationService {
         return new PageResult<>(page.getList(), page.getTotal());
     }
 
-    /** 按当前凭证用户和机构统计仍有效的未读公告。 */
+    /**
+     * 按当前凭证用户和机构统计仍有效的未读公告。
+     */
     public long unreadCount() {
         return dao.countUnread(actor(), AuditContext.requireOrgId());
     }
 
-    /** 详情每次回查发布状态、快照接收资格和当前机构绑定。 */
+    /**
+     * 详情每次回查发布状态、快照接收资格和当前机构绑定。
+     */
     public NoticePublicationVO detail(String publicationId, String locale) {
         String userId = actor();
         if (dao.recipientExists(publicationId, userId, AuditContext.requireOrgId()) != 1) {
@@ -284,7 +324,9 @@ public class NoticePublicationService {
         return value;
     }
 
-    /** 用户不能代他人上报阅读；首次阅读通过条件更新去重。 */
+    /**
+     * 用户不能代他人上报阅读；首次阅读通过条件更新去重。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void read(String publicationId) {
         String userId = actor();
@@ -306,7 +348,9 @@ public class NoticePublicationService {
         }
     }
 
-    /** 发布机构内有统计接口权限的管理员可查看阅读明细。 */
+    /**
+     * 发布机构内有统计接口权限的管理员可查看阅读明细。
+     */
     public PageResult<NoticeRecipientVO> recipients(NoticePublicationQO query) {
         PlatformSettings.requirePage(query);
         var publication = dao.selectById(query.getPublicationId());
@@ -319,7 +363,9 @@ public class NoticePublicationService {
         return new PageResult<>(page.getList(), page.getTotal());
     }
 
-    /** 兼容旧阅读入口，仅映射当前机构最新发布版本。 */
+    /**
+     * 兼容旧阅读入口，仅映射当前机构最新发布版本。
+     */
     public String latestPublicationId(String noticeId) {
         var latest = dao.selectLatest(noticeId, AuditContext.requireOrgId());
         if (latest == null) {
@@ -330,6 +376,7 @@ public class NoticePublicationService {
 
     /**
      * 复制启用的内容翻译，缺少公告基线语言时拒绝发布。
+     *
      * @param key 草稿标题或正文Key
      * @return 语言到内容的JSON快照
      */
@@ -346,6 +393,7 @@ public class NoticePublicationService {
 
     /**
      * 按请求语言展示已冻结内容，并移除原始JSON字段。
+     *
      * @param value 发布视图
      * @param locale 请求语言
      */
@@ -361,6 +409,7 @@ public class NoticePublicationService {
 
     /**
      * 读取可信操作者，缺少身份时拒绝业务调用。
+     *
      * @return 当前用户ID
      */
     private String actor() {
@@ -369,6 +418,7 @@ public class NoticePublicationService {
 
     /**
      * 严格校验公告生效区间，不允许发布已到期版本。
+     *
      * @param from 可选开始时间
      * @param to 可选结束时间
      */
@@ -384,7 +434,9 @@ public class NoticePublicationService {
         }
     }
 
-    /** 首次触达失败时保留接收账本，由补偿任务续发，不回滚已完成的发布。 */
+    /**
+     * 首次触达失败时保留接收账本，由补偿任务续发，不回滚已完成的发布。
+     */
     private void dispatchBestEffort() {
         try {
             dispatch.dispatch();

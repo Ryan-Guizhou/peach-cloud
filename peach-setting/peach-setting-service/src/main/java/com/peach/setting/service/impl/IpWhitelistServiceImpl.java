@@ -117,6 +117,7 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
 
     /**
      * 规范化双栈地址或网段，非法输入返回业务错误，不记录用户提交的地址。
+     *
      * @param literal 地址或CIDR字面量
      * @return 规范化网段
      */

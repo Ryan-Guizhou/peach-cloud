@@ -45,6 +45,7 @@ public interface MultiMessageDao extends PeachDao<MultiMessageDO, MulitMessageVO
 
     /**
      * 查询公共语言包资源，排除公告正文等独立内容。
+     *
      * @return 当前可发布的启用资源，最多返回上限加一条以便检测超限
      */
     List<MulitMessageVO> selectPublishedResources();

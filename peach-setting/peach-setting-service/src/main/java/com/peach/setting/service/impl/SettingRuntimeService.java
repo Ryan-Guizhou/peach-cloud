@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * 提供前端启动和在线版本核对的只读视图。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:44
@@ -18,11 +19,16 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class SettingRuntimeService {
+
     private final RedisTextDao redis;
+
     private final SettingVersionCache cache;
+
     private final PublishedJsonCache<TranslationSnapshot> snapshots = new PublishedJsonCache<>();
+
     /**
      * 从当前Redis发布快照提取前端资源，快照缺失时明确失败。
+     *
      * @return 仅包含前端资源和版本信息的公共视图
      */
     public FrontendTranslationsVO frontend() {

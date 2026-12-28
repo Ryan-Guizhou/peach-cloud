@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 
 /**
  * 限制每类预热的编码数量与调度时间，单个编码异常不影响其余编码。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 11:00
@@ -18,16 +19,23 @@ import java.util.stream.Stream;
 @Slf4j
 abstract class AbstractCatalogWarmupHandler extends AbstractCacheWarmupHandler {
 
-    /** 每类目录一次启动最多处理的去重编码数。 */
+    /**
+     * 每类目录一次启动最多处理的去重编码数。
+     */
     private static final int MAX_CODES = 32;
-    /** 仅限制发起新查询的时间窗口，已发出的查询由客户端超时控制。 */
+
+    /**
+     * 仅限制发起新查询的时间窗口，已发出的查询由客户端超时控制。
+     */
     private static final long BUDGET_NANOS = Duration.ofSeconds(5).toNanos();
 
     private final List<String> codes;
+
     private final Consumer<String> loader;
 
     /**
      * 固定本次启动的预热清单，只保留一条超限记录用于判断是否拒绝该批任务。
+     *
      * @param configuredCodes 配置中的原始编码
      * @param loader 业务缓存加载入口
      */

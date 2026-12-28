@@ -3,11 +3,12 @@ package com.peach.setting.qo;
 import java.io.Serial;
 
 import com.peach.common.PageQuery;
-import jakarta.validation.constraints.Size;
+import com.peach.common.constant.ValidationMessageKey;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 
 /**
@@ -35,7 +36,7 @@ public class MulitMessageQO extends PageQuery implements Serializable {
     private String messageKey;
 
     @Schema(description = "消息键或文案内容关键词")
-    @Size(max = 256, message = "validation.keyword.length")
+    @Size(max = 256, message = ValidationMessageKey.KEYWORD_LENGTH)
     private String keyword;
 
     @Schema(description = "语言区域")

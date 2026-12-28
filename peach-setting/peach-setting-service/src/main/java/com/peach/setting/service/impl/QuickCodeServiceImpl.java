@@ -30,6 +30,7 @@ import java.util.Set;
 
 /**
  * 校验业务参数定义，并在事务提交后发布新版本。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:33
@@ -38,15 +39,22 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class QuickCodeServiceImpl implements IQuickCodeService {
-    /** 公开登录验证码开关编码。 */
+    /**
+     * 公开登录验证码开关编码。
+     */
     private static final String ENABLED = "AUTH_LOGIN.CAPTCHA_ENABLED";
-    /** 公开登录验证码类型编码。 */
+    /**
+     * 公开登录验证码类型编码。
+     */
     private static final String TYPE = "AUTH_LOGIN.CAPTCHA_TYPE";
 
     private final QuickCodeDao dao;
+
     private final SettingVersionCache cache;
 
-    /** 除网关资源授权外，核对调用者在当前机构的系统管理员绑定。 */
+    /**
+     * 校验当前登录用户在凭证机构内具备系统管理员身份，缺失登录上下文或身份不足时抛出业务异常。
+     */
     private void requireAdministrator() {
         String userId = AuditContext.currentUserId().orElseThrow(() -> new BusinessException("Login required"));
         if (!dao.isAdministrator(userId, AuditContext.requireOrgId())) {
@@ -214,6 +222,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
 
     /**
      * 专用网关策略只能通过白名单管理入口修改，不能借通用参数权限越权。
+     *
      * @param code 参数稳定编码
      */
     private void requireGenericParameter(String code) {
@@ -227,6 +236,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
 
     /**
      * 显式清空与非空赋值不能同时出现，不支持的字段拒绝写入。
+     *
      * @param command 本次命令
      * @param value 合并后的参数定义
      */
@@ -270,6 +280,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
 
     /**
      * 校验合并后的类型、状态和边界；不接受缺少有效值的布尔或数值参数。
+     *
      * @param value 完整参数定义
      */
     private void validate(QuickCodeDO value) {
@@ -300,6 +311,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
 
     /**
      * 非空值须满足类型与数值范围，不把空字符串隐式转换为默认值。
+     *
      * @param definition 参数定义
      * @param text 待校验的当前值或默认值
      */

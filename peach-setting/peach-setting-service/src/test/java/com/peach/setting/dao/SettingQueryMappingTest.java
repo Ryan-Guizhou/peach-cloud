@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 直接解析真实 Mapper 和查询对象，验证动态 SQL 属性契约。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/23 21:40
@@ -30,6 +31,7 @@ class SettingQueryMappingTest {
 
     /**
      * 解析配置服务真实 Mapper，供后续断言检查动态 SQL 属性。
+     *
      * @throws Exception 映射资源读取或解析失败
      */
     @BeforeAll static void parseMappers() throws Exception {
@@ -45,6 +47,7 @@ class SettingQueryMappingTest {
 
     /**
      * 验证各查询模型能够生成对应分页 SQL，避免运行时引用缺失属性。
+     *
      * @return 各 Mapper 查询入口的动态场景
      */
     @TestFactory Stream<DynamicTest> queryObjectsMatchTheirMapperConditions() {
@@ -57,7 +60,9 @@ class SettingQueryMappingTest {
                 }));
     }
 
-    /** 验证白名单查询保留禁用状态及机构条件，不引用审计属性。 */
+    /**
+     * 验证白名单查询保留禁用状态及机构条件，不引用审计属性。
+     */
     @Test void whitelistFiltersRetainScopeAndDisabledStatusWithoutAuditFields() {
         var query = new IpWhitelistQO();
         query.setId("entry"); query.setIpAddress("192.0.2.1"); query.setIpDesc("fixture");
@@ -69,7 +74,9 @@ class SettingQueryMappingTest {
         assertTrue(sql.getSql().contains("ORDER BY MODIFY_TIME DESC, CREATED_TIME DESC"));
     }
 
-    /** 验证实体查询仍支持审计条件，避免分页模型整改破坏内部统计。 */
+    /**
+     * 验证实体查询仍支持审计条件，避免分页模型整改破坏内部统计。
+     */
     @Test void entityQueriesKeepAuditConditions() {
         var entity = new IpWhitelistDO();
         entity.setCreatedTime("2026-11-23 00:00:00");
@@ -77,7 +84,9 @@ class SettingQueryMappingTest {
         assertTrue(sql.getParameterMappings().stream().anyMatch(mapping -> mapping.getProperty().equals("createdTime")));
     }
 
-    /** 验证公告分页不会丢弃业务筛选或发布机构条件。 */
+    /**
+     * 验证公告分页不会丢弃业务筛选或发布机构条件。
+     */
     @Test void shouldRetainNoticeFiltersAndOrganizationScope() {
         var query = new NoticeQO();
         query.setOrgId("publisher");
@@ -96,6 +105,7 @@ class SettingQueryMappingTest {
 
     /**
      * 验证列表别名和批量插入属性与各实体映射一致。
+     *
      * @return 相关配置实体的映射场景
      */
     @TestFactory Stream<DynamicTest> organizationColumnsAndBatchPropertiesStayIntact() {
@@ -123,7 +133,9 @@ class SettingQueryMappingTest {
                 }));
     }
 
-    /** 验证站内信更新和撤回均携带可信机构条件。 */
+    /**
+     * 验证站内信更新和撤回均携带可信机构条件。
+     */
     @Test void siteMessageMutationsRequireOrganizationScope() {
         var entity = new SiteMessageDO();
         entity.setId("message");

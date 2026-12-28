@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 按当前版本补齐网关策略和翻译快照，失败由配置发布任务补偿。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 10:58

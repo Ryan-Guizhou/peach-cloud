@@ -19,14 +19,11 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "peach.scheduler", name = "enabled", havingValue = "true", matchIfMissing = true)
 @MqConsumer(topic = "scheduler-execute-peach-setting", tag = "execute",
         consumerGroup = "peach-setting-scheduler-demo-executor", idempotent = true)
-
 public class SettingSchedulerDemoConsumer implements MqMessageHandler<JobExecutionCommand> {
+
     private final PeachJobExecutor executor;
 
-    /**
-     * 创建命令消费者。
-     * @param executor 受管任务执行器
-     */
+
     public SettingSchedulerDemoConsumer(PeachJobExecutor executor) {
         this.executor = executor;
     }

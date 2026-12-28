@@ -3,7 +3,8 @@ package com.peach.setting.rest.internal;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
-import com.peach.setting.common.enums.IpWhitelistGroup;
+import com.peach.common.constant.ValidationMessageKey;
+import com.peach.setting.group.IpWhitelistGroup;
 import com.peach.setting.dto.IpWhitelistDTO;
 import com.peach.setting.dto.IpWhitelistPolicyDTO;
 import com.peach.setting.qo.IpWhitelistQO;
@@ -42,6 +43,7 @@ import java.util.List;
 public class IpWhitelistController {
 
     private final IIpWhitelistService ipWhitelistService;
+
     private final IpWhitelistPolicyService policyService;
 
     @GetMapping("/policy")
@@ -65,7 +67,8 @@ public class IpWhitelistController {
 
     @GetMapping("/selectById/{id}")
     @Operation(summary = "查询IP白名单详情")
-    public Response selectById(@NotBlank(message = "主键ID不能为空") @PathVariable String id) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @PathVariable String id) {
         return Response.success(ipWhitelistService.selectById(id));
     }
 
@@ -82,7 +85,7 @@ public class IpWhitelistController {
     @Operation(summary = "更新IP白名单")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新IP白名单,ID:['+#p0.id+'],IP:['+#p0.ipAddress+']'")
-    public Response update(@Validated({IpWhitelistGroup.UpdatetGroup.class}) @RequestBody IpWhitelistDTO data) {
+    public Response update(@Validated({IpWhitelistGroup.UpdateGroup.class}) @RequestBody IpWhitelistDTO data) {
         ipWhitelistService.update(data);
         return Response.success();
     }
@@ -91,10 +94,10 @@ public class IpWhitelistController {
     @Operation(summary = "删除IP白名单")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'删除IP白名单,ID集合数量:['+#p0.size()+']'")
-    public Response delete(@NotNull(message = "validation.field.required")
-            @Size(min = 1, max = 100, message = "validation.batch.count")
-            @RequestBody List<@NotBlank(message = "validation.field.required")
-                    @Size(max = 64, message = "validation.field.length") String> ids) {
+    public Response delete(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(min = 1, max = 100, message = ValidationMessageKey.BATCH_COUNT)
+            @RequestBody List<@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+                    @Size(max = 64, message = ValidationMessageKey.FIELD_LENGTH) String> ids) {
         ipWhitelistService.delete(ids);
         return Response.success();
     }

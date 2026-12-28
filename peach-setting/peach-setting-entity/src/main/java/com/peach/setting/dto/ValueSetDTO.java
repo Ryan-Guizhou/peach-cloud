@@ -1,6 +1,7 @@
 package com.peach.setting.dto;
 
-import com.peach.setting.common.enums.ValueSetGroup;
+import com.peach.common.constant.ValidationMessageKey;
+import com.peach.setting.group.ValueSetGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -10,7 +11,7 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * 值集DTO。
+ * 公共值集来源维护命令，新增要求编码与名称，更新只要求主键。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -24,15 +25,15 @@ public class ValueSetDTO implements Serializable {
     private static final long serialVersionUID = -2509469467596655810L;
 
     @Schema(description = "主键ID")
-    @NotBlank(groups = {ValueSetGroup.UpdatetGroup.class}, message = "主键ID不能为空")
+    @NotBlank(groups = {ValueSetGroup.UpdateGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String id;
 
     @Schema(description = "值集编码")
-    @NotBlank(groups = {ValueSetGroup.InsertGroup.class}, message = "值集编码不能为空")
+    @NotBlank(groups = {ValueSetGroup.InsertGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String valueSetCode;
 
     @Schema(description = "值集名称")
-    @NotBlank(groups = {ValueSetGroup.InsertGroup.class}, message = "值集名称不能为空")
+    @NotBlank(groups = {ValueSetGroup.InsertGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String valueSetName;
 
     @Schema(description = "模块编码")
@@ -41,8 +42,9 @@ public class ValueSetDTO implements Serializable {
     @Schema(description = "来源类型")
     private String sourceType;
 
-    @Size(max = 64, groups = {ValueSetGroup.InsertGroup.class, ValueSetGroup.UpdatetGroup.class}, message = "Source code is too long")
     @Schema(description = "引用字典编码或受控动态来源")
+    @Size(max = 64, groups = {ValueSetGroup.InsertGroup.class, ValueSetGroup.UpdateGroup.class},
+            message = ValidationMessageKey.FIELD_LENGTH)
     private String sourceCode;
 
     @Schema(description = "描述")

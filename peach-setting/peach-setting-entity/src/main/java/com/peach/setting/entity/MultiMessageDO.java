@@ -15,21 +15,17 @@ import java.io.Serializable;
 
 /**
  * 多语言消息。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/6/6 20:30
  */
-
 @Data
 @Entity
 @Table(name = "PEACH_MULTI_MESSAGE")
 @Schema(description = "多语言消息")
 @EqualsAndHashCode(callSuper = true)
 public class MultiMessageDO extends PeachDO implements Serializable {
-
-    @Column(name = "IS_DELETE")
-    @Schema(description = "是否删除")
-    private Integer isDelete = 0;
 
     @Serial
     private static final long serialVersionUID = -2673161574061145964L;
@@ -74,5 +70,8 @@ public class MultiMessageDO extends PeachDO implements Serializable {
     @Column(name = "STATUS")
     @Schema(description = "状态")
     private Integer status;
-}
 
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
+}

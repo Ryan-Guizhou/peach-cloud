@@ -12,6 +12,7 @@ import java.util.List;
 
 /**
  * 复用目录缓存代理，在回源时限制条数，拒绝把不完整的列表写入正式缓存。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 11:00
@@ -20,15 +21,22 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SettingCatalogWarmupService {
 
-    /** 每个编码允许预热的最大条数。 */
+    /**
+     * 每个编码允许预热的最大条数。
+     */
     private static final int MAX_ITEMS = 500;
 
     private final SettingVersionCache cache;
+
     private final DictItemDao dictionaries;
+
     private final ValueSetItemDao valueSets;
+
     private final IValueSetService loginOptions;
 
-    /** 登录配置始终由业务入口聚合，避免绕过公开字段筛选。 */
+    /**
+     * 登录配置始终由业务入口聚合，避免绕过公开字段筛选。
+     */
     public void warmLoginOptions() {
         loginOptions.itemListByValueSetCode(IValueSetService.LOGIN_CONFIG_CODE);
         requireHit(SettingVersionCache.LOGIN_OPTIONS, IValueSetService.LOGIN_CONFIG_CODE, ValueSetItemVO.class);
@@ -36,6 +44,7 @@ public class SettingCatalogWarmupService {
 
     /**
      * 预热启用的平台字典，空结果或超限时终止当前编码的加载。
+     *
      * @param code 字典编码
      */
     public void warmDictionary(String code) {
@@ -46,6 +55,7 @@ public class SettingCatalogWarmupService {
 
     /**
      * 只处理普通值集，登录页使用独立的公开参数查询。
+     *
      * @param code 值集编码
      */
     public void warmValueSet(String code) {
@@ -59,6 +69,7 @@ public class SettingCatalogWarmupService {
 
     /**
      * 正常查询允许缓存故障时回源，预热复查使用相同代理并拒绝再次回源。
+     *
      * @param namespace 业务命名空间
      * @param code 目录编码
      * @param type 缓存条目类型
@@ -76,6 +87,7 @@ public class SettingCatalogWarmupService {
 
     /**
      * 在缓存代理写入前检查回源结果。
+     *
      * @param items 含额外探测行的候选数据
      * @param <T> 平台目录条目类型
      * @return 完整的非空列表

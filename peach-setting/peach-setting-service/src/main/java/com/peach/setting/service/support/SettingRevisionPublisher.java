@@ -31,6 +31,7 @@ import java.util.function.Predicate;
 
 /**
  * 发布已提交配置快照，Redis 故障保留数据库待发布状态。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:34
@@ -38,30 +39,46 @@ import java.util.function.Predicate;
 @Service
 @RequiredArgsConstructor
 public class SettingRevisionPublisher {
-    /** 单键原子发布，拒绝旧版本覆盖并允许修复损坏的缓存。 */
+
+    /**
+     * 单键原子发布，拒绝旧版本覆盖并允许修复损坏的缓存。
+     */
     private static final DefaultRedisScript<Long> PUBLISH = new DefaultRedisScript<>(
             "local old=redis.call('GET',KEYS[1]); "
             + "if old then local ok,value=pcall(cjson.decode,old); "
             + "if ok and type(value)=='table' and tonumber(value.revision) "
             + "and tonumber(value.revision)>tonumber(ARGV[1]) then return 0 end end; "
             + "redis.call('SET',KEYS[1],ARGV[2]); return 1", Long.class);
-    private final SettingRevisionDao revisionDao;
-    private final IpWhitelistDao ipDao;
-    private final QuickCodeDao quickCodeDao;
-    private final MultiMessageDao messageDao;
-    private final LanguageDao languageDao;
+
     private final RedisTextDao redis;
+
     private final ObjectMapper mapper;
+
+    private final IpWhitelistDao ipDao;
+
+    private final LanguageDao languageDao;
+
+    private final QuickCodeDao quickCodeDao;
+
+    private final MultiMessageDao messageDao;
+
+    private final SettingRevisionDao revisionDao;
+
     private final PublishedJsonCache<Long> policyVersions = new PublishedJsonCache<>();
+
     private final PublishedJsonCache<Long> translationVersions = new PublishedJsonCache<>();
 
-    /** 独立事务避免提交回调的数据库写入悬挂在已提交事务上。 */
+    /**
+     * 独立事务避免提交回调的数据库写入悬挂在已提交事务上。
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void publish() {
         publishSnapshot(false);
     }
 
-    /** 管理员主动刷新时强制重建当前版本的两份快照。 */
+    /**
+     * 管理员主动刷新时强制重建当前版本的两份快照。
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void forcePublish() {
         publishSnapshot(true);
@@ -69,6 +86,7 @@ public class SettingRevisionPublisher {
 
     /**
      * 先构建再锁定版本行，避免并发发布相同版本时重复写入和广播。
+     *
      * @param force 人工刷新时忽略已有快照
      * @throws IllegalStateException 配置变化、资源超限或发布失败
      */
@@ -114,6 +132,7 @@ public class SettingRevisionPublisher {
 
     /**
      * 只有发布状态与两个完整快照都匹配才允许跳过本次发布。
+     *
      * @param version 当前数据库版本
      * @return 是否可以复用已有快照
      */
@@ -127,6 +146,7 @@ public class SettingRevisionPublisher {
 
     /**
      * 按网关使用的 JSON 解析规则检查快照，损坏数据不复用旧结果。
+     *
      * @param json 当前发布原文
      * @param validator 资源结构检查
      * @return 通过检查的版本，缺字段或内容损坏时返回空
@@ -146,6 +166,7 @@ public class SettingRevisionPublisher {
 
     /**
      * 按网关的网络规则检查每个地址，非法字面量由快照校验入口判为失效。
+     *
      * @param snapshot 网关策略
      * @return 是否包含完整的策略开关与网络列表
      * @throws IllegalArgumentException 存在非法网络地址
@@ -165,6 +186,7 @@ public class SettingRevisionPublisher {
 
     /**
      * 确认基线语言和默认语言均已启用，且两端资源具备可读取的结构。
+     *
      * @param snapshot 翻译快照
      * @return 是否符合发布协议
      */
@@ -177,6 +199,7 @@ public class SettingRevisionPublisher {
 
     /**
      * 校验翻译资源的语言和消息两层映射。
+     *
      * @param translations 待校验的资源
      * @return 是否符合消费端映射结构
      */
@@ -188,6 +211,7 @@ public class SettingRevisionPublisher {
 
     /**
      * 从启用语言和可发布资源构造快照，基线或默认语言无效时拒绝发布。
+     *
      * @param version 待发布的配置版本
      * @return 当前版本的前后端分类翻译快照
      */

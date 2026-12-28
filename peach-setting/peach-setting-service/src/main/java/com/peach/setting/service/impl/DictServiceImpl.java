@@ -202,6 +202,7 @@ public class DictServiceImpl implements IDictService {
     }
     /**
      * 拒绝删除程序依赖的内置字典编码，其他字典仍由调用方验证范围。
+     *
      * @param code 待验证的稳定业务编码
      */
     private void protectBuiltIn(String code) {

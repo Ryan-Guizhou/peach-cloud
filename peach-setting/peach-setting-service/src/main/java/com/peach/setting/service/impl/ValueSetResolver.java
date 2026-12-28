@@ -24,6 +24,7 @@ import java.util.List;
 
 /**
  * 值集按静态项、字典引用和受控动态查询解析，禁止配置任意SQL。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:48
@@ -31,10 +32,15 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class ValueSetResolver {
+
     private final ValueSetDao dao;
+
     private final NoticePublicationDao options;
+
     private final IDictService dictionaries;
+
     private final IValueSetService values;
+
     private final SettingVersionCache cache;
 
     /**
@@ -53,6 +59,7 @@ public class ValueSetResolver {
 
     /**
      * 按值集定义解析受控候选，动态来源必须校验当前用户与机构范围。
+     *
      * @param query 已校验的候选查询与分页条件
      * @return 当前页候选及完整候选总数
      */
@@ -89,7 +96,9 @@ public class ValueSetResolver {
         return page(result, query);
     }
 
-    /** 仅缓存启用的定义和平台静态选项，检索词和页码不参与缓存。 */
+    /**
+     * 仅缓存启用的定义和平台静态选项，检索词和页码不参与缓存。
+     */
     private OptionCatalog loadCatalog(String code) {
         ValueSetDO condition = new ValueSetDO();
         condition.setValueSetCode(code);
@@ -135,6 +144,7 @@ public class ValueSetResolver {
 
     /**
      * 对已筛选的静态候选安全分页，超出末页时返回空集合。
+     *
      * @param rows 已完成筛选的候选列表
      * @param query 已校验的候选查询与分页条件
      * @return 分页候选与筛选后的总数

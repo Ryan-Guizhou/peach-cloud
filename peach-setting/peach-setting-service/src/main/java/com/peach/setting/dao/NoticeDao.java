@@ -37,6 +37,7 @@ public interface NoticeDao extends PeachDao<NoticeDO, NoticeVO> {
 
     /**
      * 仅处理能唯一定位的旧公告，锁定后串行写入阅读记录。
+     *
      * @param noticeCode 原公告编码
      * @return 唯一公告，编码重复时拒绝处理
      */
@@ -44,6 +45,7 @@ public interface NoticeDao extends PeachDao<NoticeDO, NoticeVO> {
 
     /**
      * 按机构和公告主键更新阅读数。
+     *
      * @param orgId 公告所属机构
      * @param id 公告主键
      * @return 更新行数

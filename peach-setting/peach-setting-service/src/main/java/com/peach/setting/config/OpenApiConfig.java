@@ -25,9 +25,10 @@ import java.util.List;
 @Configuration
 public class OpenApiConfig {
 
-    /** 接口文档声明的授权请求头。 */
+    /**
+     * 接口文档声明的授权请求头名称。
+     */
     private static final String AUTHORIZATION_HEADER = "Authorization";
-
 
     @Value("${peach.openapi.title:PEACH-CLOUD 设置中心 API}")
     private String title;
@@ -79,9 +80,9 @@ public class OpenApiConfig {
                         .addSecuritySchemes("Referer",
                                 new SecurityScheme()
                                         .name("Referer")
-                                .type(SecurityScheme.Type.APIKEY)
-                                .in(SecurityScheme.In.HEADER)
-                                .description("Referer 来源头")));
+                                        .type(SecurityScheme.Type.APIKEY)
+                                        .in(SecurityScheme.In.HEADER)
+                                        .description("Referer 来源头")));
         if (serverUrl != null && !serverUrl.isBlank()) {
             openAPI.servers(List.of(new Server()
                     .url(serverUrl.trim())

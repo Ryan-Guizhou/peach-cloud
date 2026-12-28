@@ -26,4 +26,3 @@ public class DictItemVO extends DictItemDO implements Serializable {
     @Serial
     private static final long serialVersionUID = 8570016596288281688L;
 }
-

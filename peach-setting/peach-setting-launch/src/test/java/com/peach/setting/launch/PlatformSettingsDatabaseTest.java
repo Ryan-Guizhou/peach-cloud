@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 在独立MySQL库守住快码真实SQL、可空字段更新和管理员公告发布授权，不使用现有业务库写入测试数据。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/13 13:05
@@ -45,7 +46,9 @@ class PlatformSettingsDatabaseTest {
     private NoticePublicationDao publications;
     private NoticeReadRecordDao noticeReads;
 
-    /** 初始化本测试独占的当前V1数据库，并装配实际Mapper XML；失败不触碰环境提供的源库。 */
+    /**
+     * 初始化本测试独占的当前V1数据库，并装配实际Mapper XML；失败不触碰环境提供的源库。
+     */
     @BeforeAll
     void initializeDatabase() throws Exception {
         String url = System.getenv("PEACH_FLYWAY_JDBC_URL");
@@ -75,7 +78,9 @@ class PlatformSettingsDatabaseTest {
         noticeReads = session.getMapper(NoticeReadRecordDao.class);
     }
 
-    /** 仅释放本类创建的连接池和随机命名测试库，保留环境指定的原库。 */
+    /**
+     * 仅释放本类创建的连接池和随机命名测试库，保留环境指定的原库。
+     */
     @AfterAll
     void releaseDatabase() {
         if (source != null) {
@@ -89,7 +94,9 @@ class PlatformSettingsDatabaseTest {
         }
     }
 
-    /** 登录策略只能通过专用更新语句生效，授权绑定同时约束机构和身份。 */
+    /**
+     * 登录策略只能通过专用更新语句生效，授权绑定同时约束机构和身份。
+     */
     @Test
     void loginPolicyUsesDedicatedWritesAndAdministratorMembership() {
         var jdbc = new JdbcTemplate(source);
@@ -108,7 +115,9 @@ class PlatformSettingsDatabaseTest {
         assertThat(parameters.selectByQO(new QuickCodeQO())).noneMatch(row -> row.getCode().startsWith("AUTH_LOGIN.CAPTCHA_"));
     }
 
-    /** 验证实际 MySQL 能读取包含边界值别名的内置网关策略。 */
+    /**
+     * 验证实际 MySQL 能读取包含边界值别名的内置网关策略。
+     */
     @Test
     void shouldReadBuiltInPolicyWithMySqlCompatibleAliases() {
         var policy = parameters.selectByCode("GATEWAY_IP_WHITELIST_ENABLED");
@@ -117,7 +126,9 @@ class PlatformSettingsDatabaseTest {
         assertThat(policy.getMaxValue()).isNull();
     }
 
-    /** 验证参数值与上下界可以清空，同时保留默认值定义。 */
+    /**
+     * 验证参数值与上下界可以清空，同时保留默认值定义。
+     */
     @Test
     void shouldPersistExplicitlyClearedParameterValuesAndBounds() {
         QuickCodeDO value = new QuickCodeDO();
@@ -156,7 +167,9 @@ class PlatformSettingsDatabaseTest {
         assertThat(publications.selectAuthorizedOrganizations(actor)).hasSize(2);
     }
 
-    /** 验证三种删除入口保留历史行，普通读取和更新均排除已删除记录。 */
+    /**
+     * 验证三种删除入口保留历史行，普通读取和更新均排除已删除记录。
+     */
     @Test
     void shouldRetainHistoryAndExcludeLogicallyDeletedNoticeReads() {
         for (int mode = 0; mode < 3; mode++) {
@@ -187,7 +200,9 @@ class PlatformSettingsDatabaseTest {
         }
     }
 
-    /** 验证阅读记录更新允许清空字符串，未传字段仍保留原值。 */
+    /**
+     * 验证阅读记录更新允许清空字符串，未传字段仍保留原值。
+     */
     @Test
     void shouldPersistEmptyNoticeReadTimeWithoutClearingOmittedFields() {
         var record = noticeReadFixture();
@@ -204,6 +219,7 @@ class PlatformSettingsDatabaseTest {
 
     /**
      * 创建独立机构和业务键的阅读夹具，避免各删除入口互相影响。
+     *
      * @return 未删除的阅读记录
      */
     private NoticeReadRecordDO noticeReadFixture() {

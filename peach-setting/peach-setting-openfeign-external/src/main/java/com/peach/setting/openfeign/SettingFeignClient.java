@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 
 /**
  * setting 服务 Feign 客户端定义。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/2/9 15:01

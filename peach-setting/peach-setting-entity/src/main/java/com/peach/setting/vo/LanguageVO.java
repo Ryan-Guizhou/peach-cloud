@@ -26,4 +26,3 @@ public class LanguageVO extends LanguageDO implements Serializable {
     @Serial
     private static final long serialVersionUID = 2761467000186757421L;
 }
-

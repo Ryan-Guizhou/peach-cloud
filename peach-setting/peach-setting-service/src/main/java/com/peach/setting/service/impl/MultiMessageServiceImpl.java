@@ -236,7 +236,9 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         qo.setOrgId(PlatformSettings.SCOPE);
     }
 
-    /** 基线语言行作为语言维护锁，缺失时拒绝在不完整基础数据上继续写入。 */
+    /**
+     * 基线语言行作为语言维护锁，缺失时拒绝在不完整基础数据上继续写入。
+     */
     private void lockLanguages() {
         if (languageDao.lockBaseline() == null) {
             throw new BusinessException("The baseline language is missing");
@@ -245,6 +247,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     /**
      * 校验合并后的语言状态，默认语言和简体中文必须启用。
+     *
      * @param language 完整语言状态
      */
     private void validateLanguage(LanguageDO language) {
@@ -257,7 +260,9 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         }
     }
 
-    /** 在当前事务中证明基线有效且恰有一个启用默认语言，失败回滚维护操作。 */
+    /**
+     * 在当前事务中证明基线有效且恰有一个启用默认语言，失败回滚维护操作。
+     */
     private void requireLanguageInvariant() {
         LanguageQO query = new LanguageQO();
         query.setOrgId(PlatformSettings.SCOPE);
@@ -270,6 +275,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     /**
      * 校验公共语言编码，拒绝无法稳定匹配的区域格式。
+     *
      * @param locale 请求语言编码
      */
     private void validateLocale(String locale) {
@@ -280,6 +286,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     /**
      * 限定新增或变更分类的发布方向。旧分类仍按历史使用范围发布。
+     *
      * @param type 文案类型
      * @param scope 使用范围
      */

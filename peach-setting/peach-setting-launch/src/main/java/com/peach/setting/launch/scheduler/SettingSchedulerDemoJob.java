@@ -17,9 +17,9 @@ import org.springframework.stereotype.Component;
 @Component
 @PeachJob(value = "settingSchedulerDemo", jobCode = "setting_scheduler_interval_demo",
         jobName = "Setting 固定周期联调测试", description = "setting 服务调度链路测试")
-
 @ConditionalOnProperty(name = "peach.scheduler.demo.enabled", havingValue = "true")
 public class SettingSchedulerDemoJob implements JobHandler {
+
     @Override
     public JobResult execute(JobContext context) {
         return JobResult.success();

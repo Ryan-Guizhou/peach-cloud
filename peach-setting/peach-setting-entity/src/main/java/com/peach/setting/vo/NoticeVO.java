@@ -29,15 +29,19 @@ public class NoticeVO extends NoticeDO implements Serializable {
 
     @Schema(description = "接收人ID列表")
     private List<String> receiverIdList;
+
     @Schema(description = "简体中文标题")
     private String titleZh;
+
     @Schema(description = "简体中文正文")
     private String contentZh;
+
     @Schema(description = "英文标题")
     private String titleEn;
+
     @Schema(description = "英文正文")
     private String contentEn;
+
     @Schema(description = "最新发布版本接收人次")
     private long recipientCount;
 }
-

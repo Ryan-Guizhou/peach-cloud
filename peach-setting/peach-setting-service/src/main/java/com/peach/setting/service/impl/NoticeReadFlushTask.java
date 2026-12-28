@@ -2,7 +2,7 @@ package com.peach.setting.service.impl;
 
 import com.peach.redis.tool.RedisDao;
 import com.peach.redis.manager.MultiCacheManagerService;
-import com.peach.setting.common.enums.SettingConst;
+import com.peach.setting.common.constant.SettingConst;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,16 +20,22 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class NoticeReadFlushTask {
 
-    /** 旧键模板中第一个变量之前的固定前缀。 */
+    /**
+     * 已读回执去重键的固定前缀，取自常量模板中占位符之前的部分。
+     */
     private static final String PREFIX = SettingConst.NOTICE_READ_PENDING_KEY_PREFIX.substring(0, SettingConst.NOTICE_READ_PENDING_KEY_PREFIX.indexOf('{'));
 
-    /** 跨批次推进，坏记录保留但不会一直阻塞后续有效记录。 */
     private long offset;
+
     private final RedisDao redisDao;
+
     private final LegacyNoticeReadService legacyReads;
+
     private final MultiCacheManagerService multiCacheManagerService;
 
-    /** 小批量读取，数据库提交后再确认。异常记录保留供后续重试。 */
+    /**
+     * 周期批量消费暂存的已读回执，逐条落库并推进游标，无法匹配的旧格式条目只记录告警。
+     */
     @Scheduled(fixedDelay = 15000)
     public void flushNoticeReadRecord() {
         String queue = SettingConst.NOTICE_READ_PENDING_LIST;

@@ -27,10 +27,6 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class LanguageDO extends PeachDO implements Serializable {
 
-    @Column(name = "IS_DELETE")
-    @Schema(description = "是否删除")
-    private Integer isDelete = 0;
-
     @Serial
     private static final long serialVersionUID = -7803072824918809031L;
 
@@ -70,4 +66,8 @@ public class LanguageDO extends PeachDO implements Serializable {
     @Column(name = "SORT_ORDER")
     @Schema(description = "排序")
     private Integer sortOrder;
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
 }

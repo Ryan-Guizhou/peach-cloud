@@ -26,4 +26,3 @@ public class SiteMessageVO extends SiteMessageDO implements Serializable {
     @Serial
     private static final long serialVersionUID = -8087512995309515173L;
 }
-

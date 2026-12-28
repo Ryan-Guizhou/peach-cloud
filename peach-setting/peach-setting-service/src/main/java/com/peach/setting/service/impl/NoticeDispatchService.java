@@ -18,6 +18,7 @@ import java.util.Map;
 
 /**
  * 以接收记录作为可重试触达事实源；在线通知不承诺客户端已收到。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:39
@@ -29,7 +30,11 @@ public class NoticeDispatchService {
     private final NoticePublicationDao dao;
     private final RedisTextDao redis;
 
-    /** 有界发送待发布或撤回事件，失败保留重试状态。 */
+    /**
+     * 在独立事务内领取待触达记录并逐条发送，单条失败只记录延后重试，不回滚其他已发送结果。
+     *
+     * @return 是否存在需要后续补偿的失败记录
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW,
             isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public boolean dispatch() {
@@ -48,7 +53,9 @@ public class NoticeDispatchService {
         return !failed;
     }
 
-    /** 只发送变更标识，接收端回查权限受控接口获取正文和统计。 */
+    /**
+     * 只发送变更标识，接收端回查权限受控接口获取正文和统计。
+     */
     public void notifyUser(String userId, String eventType, String publicationId, String orgId) {
         WebSocketMessageDTO event = new WebSocketMessageDTO();
         event.setMode(MessageEnum.WsPushMode.SINGLE);

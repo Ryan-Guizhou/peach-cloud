@@ -49,7 +49,6 @@ public class NoticeServiceImpl implements INoticeService {
 
     private final SiteMessageDao siteMessageDao;
 
-
     @Override
     public PageResult<NoticeVO> noticePageList(NoticeQO qo) {
         fillCurrentOrg(qo);
@@ -173,4 +172,3 @@ public class NoticeServiceImpl implements INoticeService {
         qo.setOrgId(AuditContext.requireOrgId());
     }
 }
-

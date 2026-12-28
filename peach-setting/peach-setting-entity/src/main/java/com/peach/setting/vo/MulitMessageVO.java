@@ -11,7 +11,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serializable;
 
 /**
- * 批量消息VO。
+ * 多语言文案的管理视图，直接复用持久化字段。
  *
  * @Author Mr Shu
  * @Version 1.0.0

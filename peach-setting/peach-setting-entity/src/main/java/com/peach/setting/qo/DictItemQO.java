@@ -45,4 +45,3 @@ public class DictItemQO extends PageQuery implements Serializable {
     @Schema(description = "状态")
     private Integer status;
 }
-

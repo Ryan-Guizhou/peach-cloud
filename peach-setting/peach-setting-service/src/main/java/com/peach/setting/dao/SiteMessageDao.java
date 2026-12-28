@@ -37,6 +37,7 @@ public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
 
     /**
      * 查询当前用户在当前机构内可读的已发送消息，不接受请求声明的接收人。
+     *
      * @param id 消息ID
      * @param orgId 可信机构ID
      * @param receiverId 可信用户ID
@@ -47,6 +48,7 @@ public interface SiteMessageDao extends PeachDao<SiteMessageDO, SiteMessageVO> {
 
     /**
      * 条件更新本人已发送消息，已读状态保持幂等。
+     *
      * @param id 消息ID
      * @param orgId 可信机构ID
      * @param receiverId 可信用户ID

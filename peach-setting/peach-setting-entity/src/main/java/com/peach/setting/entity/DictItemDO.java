@@ -27,10 +27,6 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class DictItemDO extends PeachDO implements Serializable {
 
-    @Column(name = "IS_DELETE")
-    @Schema(description = "是否删除")
-    private Integer isDelete = 0;
-
     @Serial
     private static final long serialVersionUID = -2618271816071584335L;
 
@@ -70,4 +66,8 @@ public class DictItemDO extends PeachDO implements Serializable {
     @Column(name = "STATUS")
     @Schema(description = "状态")
     private Integer status;
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
 }

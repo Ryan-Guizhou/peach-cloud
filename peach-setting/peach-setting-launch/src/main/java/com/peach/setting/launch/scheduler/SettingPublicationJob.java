@@ -12,18 +12,22 @@ import org.springframework.stereotype.Component;
 
 /**
  * 补偿配置发布与公告触达，业务状态支持重复领取。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:41
  */
-@Component
 @Slf4j
+@Component
 @RequiredArgsConstructor
 @PeachJob(value = "settingPublication", jobCode = "setting_publication_retry",
         jobName = "平台配置发布与公告触达补偿", description = "重试待发布版本与公告接收事件")
 public class SettingPublicationJob implements JobHandler {
+
     private final SettingRevisionPublisher publisher;
+
     private final NoticeDispatchService dispatch;
+
     @Override
     public JobResult execute(JobContext context) {
         boolean settingsPublished = false;

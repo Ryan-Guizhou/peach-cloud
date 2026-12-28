@@ -27,10 +27,6 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class ValueSetItemDO extends PeachDO implements Serializable {
 
-    @Column(name = "IS_DELETE")
-    @Schema(description = "是否删除")
-    private Integer isDelete = 0;
-
     @Serial
     private static final long serialVersionUID = -384043292077429178L;
 
@@ -78,4 +74,8 @@ public class ValueSetItemDO extends PeachDO implements Serializable {
     @Column(name = "EXTRA_JSON")
     @Schema(description = "扩展JSON")
     private String extraJson;
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
 }

@@ -27,10 +27,6 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class IpWhitelistDO extends PeachDO implements Serializable {
 
-    @Column(name = "IS_DELETE")
-    @Schema(description = "是否删除")
-    private Integer isDelete = 0;
-
     @Serial
     private static final long serialVersionUID = 8745007457982485873L;
 
@@ -54,4 +50,8 @@ public class IpWhitelistDO extends PeachDO implements Serializable {
     @Column(name = "ORG_ID")
     @Schema(description = "机构ID")
     private String orgId;
+
+    @Column(name = "IS_DELETE")
+    @Schema(description = "是否删除")
+    private Integer isDelete = 0;
 }

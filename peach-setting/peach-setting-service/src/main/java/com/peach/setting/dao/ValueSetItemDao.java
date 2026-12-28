@@ -37,6 +37,7 @@ public interface ValueSetItemDao extends PeachDao<ValueSetItemDO, ValueSetItemVO
 
     /**
      * 按正常查询顺序读取预热候选，额外一行用于识别超限。
+     *
      * @param valueSetCode 值集编码
      * @param limit 最大候选条数
      * @return 有界候选列表

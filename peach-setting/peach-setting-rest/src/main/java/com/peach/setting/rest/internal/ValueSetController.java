@@ -3,10 +3,11 @@ package com.peach.setting.rest.internal;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
-import com.peach.setting.common.enums.ValueSetGroup;
-import com.peach.setting.common.enums.ValueSetItemGroup;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.setting.dto.ValueSetDTO;
 import com.peach.setting.dto.ValueSetItemDTO;
+import com.peach.setting.group.ValueSetGroup;
+import com.peach.setting.group.ValueSetItemGroup;
 import com.peach.setting.qo.ValueSetItemQO;
 import com.peach.setting.qo.ValueSetQO;
 import com.peach.setting.qo.ValueSetResolveQO;
@@ -45,15 +46,15 @@ import java.util.List;
 @Tag(name = "值集管理接口", description = "值集管理接口")
 @RequiredArgsConstructor
 public class ValueSetController {
+
     private final ValueSetResolver resolver;
 
-    /** 按值集定义解析分页候选。 */
+    private final IValueSetService valueSetService;
+
     @PostMapping("/resolve")
     public Response resolve(@Validated @RequestBody ValueSetResolveQO query) {
         return Response.success(resolver.resolve(query));
     }
-
-    private final IValueSetService valueSetService;
 
     @PostMapping("/pageList")
     @Operation(summary = "分页查询值集")
@@ -63,7 +64,8 @@ public class ValueSetController {
 
     @GetMapping("/selectById/{id}")
     @Operation(summary = "查询值集详情")
-    public Response selectById(@NotBlank(message = "主键ID不能为空") @PathVariable String id) {
+    public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @PathVariable String id) {
         return Response.success(valueSetService.selectById(id));
     }
 
@@ -80,7 +82,7 @@ public class ValueSetController {
     @Operation(summary = "更新值集")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新值集:['+#p0+']'")
-    public Response update(@Validated({ValueSetGroup.UpdatetGroup.class}) @RequestBody ValueSetDTO data) {
+    public Response update(@Validated({ValueSetGroup.UpdateGroup.class}) @RequestBody ValueSetDTO data) {
         valueSetService.update(data);
         return Response.success();
     }
@@ -89,10 +91,10 @@ public class ValueSetController {
     @Operation(summary = "删除值集")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除值集,值集ID集合:['+#p0+']'")
-    public Response delete(@NotNull(message = "validation.field.required")
-            @Size(min = 1, max = 100, message = "validation.batch.count")
-            @RequestBody List<@NotBlank(message = "validation.field.required")
-                    @Size(max = 64, message = "validation.field.length") String> ids) {
+    public Response delete(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(min = 1, max = 100, message = ValidationMessageKey.BATCH_COUNT)
+            @RequestBody List<@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+                    @Size(max = 64, message = ValidationMessageKey.FIELD_LENGTH) String> ids) {
         valueSetService.delete(ids);
         return Response.success();
     }
@@ -105,13 +107,15 @@ public class ValueSetController {
 
     @GetMapping("/item/selectById/{id}")
     @Operation(summary = "查询值集项详情")
-    public Response itemSelectById(@NotBlank(message = "主键ID不能为空") @PathVariable String id) {
+    public Response itemSelectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @PathVariable String id) {
         return Response.success(valueSetService.itemSelectById(id));
     }
 
     @GetMapping("/item/list/{valueSetCode}")
     @Operation(summary = "根据值集编码查询值集项列表")
-    public Response itemList(@NotBlank(message = "值集编码不能为空") @PathVariable String valueSetCode) {
+    public Response itemList(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @PathVariable String valueSetCode) {
         return Response.success(valueSetService.itemListByValueSetCode(valueSetCode));
     }
 
@@ -128,7 +132,7 @@ public class ValueSetController {
     @Operation(summary = "更新值集项")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新值集项:['+#p0+']'")
-    public Response updateItem(@Validated({ValueSetItemGroup.UpdatetGroup.class}) @RequestBody ValueSetItemDTO data) {
+    public Response updateItem(@Validated({ValueSetItemGroup.UpdateGroup.class}) @RequestBody ValueSetItemDTO data) {
         valueSetService.updateItem(data);
         return Response.success();
     }
@@ -137,10 +141,10 @@ public class ValueSetController {
     @Operation(summary = "删除值集项")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除值集项,值集项ID集合:['+#p0+']'")
-    public Response deleteItem(@NotNull(message = "validation.field.required")
-            @Size(min = 1, max = 100, message = "validation.batch.count")
-            @RequestBody List<@NotBlank(message = "validation.field.required")
-                    @Size(max = 64, message = "validation.field.length") String> ids) {
+    public Response deleteItem(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(min = 1, max = 100, message = ValidationMessageKey.BATCH_COUNT)
+            @RequestBody List<@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+                    @Size(max = 64, message = ValidationMessageKey.FIELD_LENGTH) String> ids) {
         valueSetService.deleteItem(ids);
         return Response.success();
     }

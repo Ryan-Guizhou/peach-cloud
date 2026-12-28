@@ -1,10 +1,10 @@
 package com.peach.setting.rest.internal;
 
-import jakarta.validation.Valid;
 import com.peach.common.PeachGroup;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.qo.QuickCodeQO;
@@ -18,10 +18,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
 /**
  * 平台业务参数管理，资源权限沿用值集功能的独立接口资源。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:41
@@ -31,7 +34,9 @@ import jakarta.validation.constraints.NotBlank;
 @RequiredArgsConstructor
 @RequestMapping("/setting/quickCode")
 public class QuickCodeController {
+
     private final IQuickCodeService service;
+
     @GetMapping("/loginPolicy")
     public Response loginPolicy() {
         return Response.success(service.loginPolicy());
@@ -49,10 +54,12 @@ public class QuickCodeController {
     public Response pageList(@Valid @RequestBody QuickCodeQO query) {
         return Response.success(service.pageList(query));
     }
+
     @GetMapping("/selectById")
-    public Response selectById(@RequestParam @NotBlank(message = "Parameter id is required") String id) {
+    public Response selectById(@RequestParam @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {
         return Response.success(service.selectById(id));
     }
+
     @PostMapping("/add")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'Create business parameter'")
@@ -60,6 +67,7 @@ public class QuickCodeController {
         service.add(command);
         return Response.success();
     }
+
     @PostMapping("/update")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Update business parameter'")
@@ -67,10 +75,11 @@ public class QuickCodeController {
         service.update(command);
         return Response.success();
     }
+
     @DeleteMapping("/delById")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Delete business parameter'")
-    public Response delById(@RequestParam @NotBlank(message = "Parameter id is required") String id) {
+    public Response delById(@RequestParam @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {
         service.delById(id);
         return Response.success();
     }

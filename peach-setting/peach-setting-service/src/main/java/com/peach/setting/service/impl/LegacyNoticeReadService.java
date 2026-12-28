@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 历史公告队列的幂等写入，记录和计数一起提交。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/27 17:57
@@ -22,7 +23,9 @@ public class LegacyNoticeReadService {
     private final NoticeDao noticeDao;
     private final NoticeReadRecordDao noticeReadRecordDao;
 
-    /** 旧事件无机构字段，禁止在公告编码有歧义时任意选取一条。 */
+    /**
+     * 旧事件无机构字段，禁止在公告编码有歧义时任意选取一条。
+     */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void persist(String noticeCode, String readUserId, String readTime) {
         var notice = noticeDao.lockLegacyNotice(noticeCode);

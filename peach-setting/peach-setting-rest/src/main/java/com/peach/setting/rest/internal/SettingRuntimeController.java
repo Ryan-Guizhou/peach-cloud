@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 只读公共资源入口；禁止返回后台文案和业务参数集合。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:44
@@ -17,11 +18,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/setting/runtime")
 public class SettingRuntimeController {
+
     private final SettingRuntimeService service;
+
     @GetMapping("/frontend")
     public Response frontend() {
         return Response.success(service.frontend());
     }
+
     @GetMapping("/version")
     public Response version() {
         return Response.success(service.version());

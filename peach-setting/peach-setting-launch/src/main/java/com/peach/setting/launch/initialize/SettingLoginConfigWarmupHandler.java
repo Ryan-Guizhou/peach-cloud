@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 通过公开值集入口预热平台登录配置。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/28 10:58

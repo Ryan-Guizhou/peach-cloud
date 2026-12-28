@@ -27,4 +27,3 @@ public class NoticeReadRecordVO extends NoticeReadRecordDO implements Serializab
     private static final long serialVersionUID = 4688846489045407067L;
 
 }
-

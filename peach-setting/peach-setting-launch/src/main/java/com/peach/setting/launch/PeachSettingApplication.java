@@ -14,8 +14,6 @@ import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
-import java.io.IOException;
-
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -24,6 +22,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.sql.DataSource;
+import java.io.IOException;
 
 /**
  * setting 服务启动类。
@@ -46,9 +45,9 @@ public class PeachSettingApplication {
         SpringApplication.run(PeachSettingApplication.class, args);
     }
 
-
     /**
      * 按数据源配置创建连接池，业务事务由 Spring 管理，独立 JDBC 写入保留默认提交语义。
+     *
      * @param properties 数据源配置
      * @return 配置服务共用连接池
      */
@@ -60,6 +59,7 @@ public class PeachSettingApplication {
 
     /**
      * 将配置服务和直接依赖的 Mapper XML 装配到同一数据源及事务上下文。
+     *
      * @param dataSource 配置服务连接池
      * @return 使用项目 MyBatis 配置的会话工厂
      * @throws IOException Mapper 或 MyBatis 配置资源读取失败

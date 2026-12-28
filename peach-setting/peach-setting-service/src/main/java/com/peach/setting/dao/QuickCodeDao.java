@@ -11,6 +11,7 @@ import java.util.List;
 
 /**
  * 读写业务参数表，查询排除逻辑删除记录。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:33
@@ -19,12 +20,14 @@ import java.util.List;
 public interface QuickCodeDao extends PeachDao<QuickCodeDO, QuickCodeVO> {
     /**
      * 查询未删除参数，分页由调用方控制。
+     *
      * @param qo 管理查询条件
      * @return 参数视图列表
      */
     List<QuickCodeVO> selectByQO(QuickCodeQO qo);
     /**
      * 按稳定编码读取未删除参数，启用与公开读取检查由消费服务执行。
+     *
      * @param code 参数编码
      * @return 参数视图，不存在时为空
      */
@@ -32,6 +35,7 @@ public interface QuickCodeDao extends PeachDao<QuickCodeDO, QuickCodeVO> {
 
     /**
      * 锁定待合并更新的未删除参数，避免并发部分更新互相覆盖。
+     *
      * @param id 参数ID
      * @return 当前参数，不存在时为空
      */
@@ -39,6 +43,7 @@ public interface QuickCodeDao extends PeachDao<QuickCodeDO, QuickCodeVO> {
 
     /**
      * 写入合并并校验后的完整定义，允许参数值、默认值和数值边界清空。
+     *
      * @param value 完整参数定义，编码及创建审计不修改
      * @return 更新记录数
      */
@@ -46,6 +51,7 @@ public interface QuickCodeDao extends PeachDao<QuickCodeDO, QuickCodeVO> {
 
     /**
      * 查询当前机构中有效的系统管理员绑定。
+     *
      * @param userId 当前用户
      * @param orgId 当前机构
      * @return 是否具备系统管理员身份
@@ -54,18 +60,21 @@ public interface QuickCodeDao extends PeachDao<QuickCodeDO, QuickCodeVO> {
 
     /**
      * 以同一数据库快照读取公开登录参数。
+     *
      * @return 公开且启用的五项设置
      */
     List<QuickCodeVO> selectLoginOptions();
 
     /**
      * 以固定顺序锁定两项策略。
+     *
      * @return 当前登录策略记录
      */
     List<QuickCodeVO> lockLoginPolicy();
 
     /**
      * 仅更新专用登录策略，允许幂等保存。
+     *
      * @param value 已锁定且验证过的登录参数
      * @return 实际更新的记录数
      */

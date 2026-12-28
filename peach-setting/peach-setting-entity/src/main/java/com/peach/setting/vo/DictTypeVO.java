@@ -11,7 +11,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serializable;
 
 /**
- * 字典类型VO。
+ * 字典类型的管理视图，直接复用持久化字段。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,4 +26,3 @@ public class DictTypeVO extends DictTypeDO implements Serializable {
     @Serial
     private static final long serialVersionUID = 2202626088212638336L;
 }
-

@@ -26,4 +26,3 @@ public class SettingCacheResolver extends SimpleCacheResolver {
         return super.getCacheNames(context);
     }
 }
-

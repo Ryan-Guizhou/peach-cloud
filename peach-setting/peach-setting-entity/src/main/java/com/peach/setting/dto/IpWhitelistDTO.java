@@ -2,7 +2,8 @@ package com.peach.setting.dto;
 
 import java.io.Serial;
 
-import com.peach.setting.common.enums.IpWhitelistGroup;
+import com.peach.common.constant.ValidationMessageKey;
+import com.peach.setting.group.IpWhitelistGroup;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -10,7 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import java.io.Serializable;
 
 /**
- * IpWhitelist传输对象。
+ * IP 白名单维护命令，新增要求 IP 地址，更新只要求主键。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -24,11 +25,11 @@ public class IpWhitelistDTO implements Serializable {
     private static final long serialVersionUID = -5454457856425869542L;
 
     @Schema(description = "主键ID")
-    @NotBlank(groups = {IpWhitelistGroup.UpdatetGroup.class}, message = "IP白名单ID不能为空")
+    @NotBlank(groups = {IpWhitelistGroup.UpdateGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String id;
 
     @Schema(description = "IP地址")
-    @NotBlank(groups = {IpWhitelistGroup.InsertGroup.class}, message = "IP地址不能为空")
+    @NotBlank(groups = {IpWhitelistGroup.InsertGroup.class}, message = ValidationMessageKey.FIELD_REQUIRED)
     private String ipAddress;
 
     @Schema(description = "IP说明")

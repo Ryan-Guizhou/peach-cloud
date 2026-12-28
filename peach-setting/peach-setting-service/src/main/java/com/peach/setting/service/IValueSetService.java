@@ -19,7 +19,9 @@ import java.util.List;
  */
 public interface IValueSetService {
 
-    /** 独立聚合公开登录参数的保留值集编码。 */
+    /**
+     * 独立聚合公开登录参数的保留值集编码。
+     */
     String LOGIN_CONFIG_CODE = "AUTH_LOGIN_CONFIG";
 
     /**

@@ -26,4 +26,3 @@ public class ValueSetItemVO extends ValueSetItemDO implements Serializable {
     @Serial
     private static final long serialVersionUID = -8244537256844423845L;
 }
-

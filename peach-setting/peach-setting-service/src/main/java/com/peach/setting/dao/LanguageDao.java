@@ -33,6 +33,7 @@ public interface LanguageDao extends PeachDao<LanguageDO, LanguageVO> {
 
     /**
      * 锁定不能删除的基线语言，串行处理默认语言切换与停用，缺失时返回空。
+     *
      * @return 基线语言ID
      */
     String lockBaseline();
