@@ -49,7 +49,9 @@ import java.util.concurrent.TimeoutException;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
 
-    /** 网关异常序列化失败时的兜底响应。 */
+    /**
+     * 网关异常序列化失败时的兜底响应。
+     */
     private static final byte[] FALLBACK_ERROR_BYTES =
             "{\"code\":\"500\",\"msg\":\"网关处理异常，请稍后重试\"}".getBytes(StandardCharsets.UTF_8);
 
@@ -71,6 +73,7 @@ public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
 
     /**
      * 无语言快照时仍可输出原始错误响应。
+     *
      * @param objectMapper 响应序列化器
      */
     public GatewayGlobalExceptionHandler(ObjectMapper objectMapper) {
@@ -80,6 +83,7 @@ public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
 
     /**
      * 使用网关已有的非阻塞连接读取平台语言包。
+     *
      * @param objectMapper 响应序列化器
      * @param translations 网关语言资源
      */

@@ -70,6 +70,7 @@ public final class GatewayFilterSupport {
 
     /**
      * 写出已选定语言的拒绝提示，避免对同一响应重复查找语言资源。
+     *
      * @param exchange 网关上下文
      * @param status 响应状态
      * @param text 本地化安全提示

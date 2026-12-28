@@ -41,13 +41,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class NacosRateLimitRefreshIntegrationTest {
 
-    /** 限流刷新测试发布的配置标识。 */
+    /**
+     * 限流刷新测试发布的配置标识。
+     */
     private static final String DATA_ID = "gateway-rate-limit-integration.yml";
 
-    /** 隔离测试限流配置的分组。 */
+    /**
+     * 隔离测试限流配置的分组。
+     */
     private static final String GROUP = "PEACH-CLOUD";
 
-    /** 验证配置热更新的 Nacos 容器。 */
+    /**
+     * 验证配置热更新的 Nacos 容器。
+     */
     @Container
     private static final NacosContainer NACOS = new NacosContainer();
 

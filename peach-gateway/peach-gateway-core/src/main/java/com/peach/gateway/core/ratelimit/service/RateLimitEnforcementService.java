@@ -40,7 +40,9 @@ public class RateLimitEnforcementService {
     private final TrustedProxyClientIpResolver clientIpResolver;
     private final RateLimitMetrics metrics;
     private final RateLimitScriptRepository scriptRepository;
-    /** 请求内共享限流配置的属性名。 */
+    /**
+     * 请求内共享限流配置的属性名。
+     */
     private static final String CONFIGURATION_ATTRIBUTE =
             RateLimitEnforcementService.class.getName() + ".configuration";
 

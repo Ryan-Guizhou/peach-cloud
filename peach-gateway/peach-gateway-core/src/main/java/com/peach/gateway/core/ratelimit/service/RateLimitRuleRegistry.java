@@ -35,22 +35,34 @@ import java.util.stream.Collectors;
 @Component
 public class RateLimitRuleRegistry {
 
-    /** 限流规则可配置的最大突发容量。 */
+    /**
+     * 限流规则可配置的最大突发容量。
+     */
     private static final int MAX_BURST_CAPACITY = 1_000_000;
 
-    /** 滑动日志允许的请求数上限。 */
+    /**
+     * 滑动日志允许的请求数上限。
+     */
     private static final int MAX_SLIDING_LOG_LIMIT = 1_000;
 
-    /** 滑动日志规则的单次成本上限。 */
+    /**
+     * 滑动日志规则的单次成本上限。
+     */
     private static final int MAX_SLIDING_LOG_COST = 100;
 
-    /** 单个请求可同时匹配的规则数。 */
+    /**
+     * 单个请求可同时匹配的规则数。
+     */
     private static final int MAX_MATCHED_RULES_PER_REQUEST = 64;
 
-    /** 限流时间窗口上限（毫秒）。 */
+    /**
+     * 限流时间窗口上限（毫秒）。
+     */
     private static final long MAX_WINDOW_MILLIS = Duration.ofDays(365).toMillis();
 
-    /** 单次加载允许的规则总数。 */
+    /**
+     * 单次加载允许的规则总数。
+     */
     private static final int MAX_RULE_COUNT = 500;
 
     private final GatewayRateLimitProperties properties;

@@ -19,7 +19,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class RateLimitLuaScriptValidatorTest {
 
-    /** 集成测试覆盖的限流脚本资源。 */
+    /**
+     * 集成测试覆盖的限流脚本资源。
+     */
     private static final List<String> SCRIPT_NAMES = List.of(
             "fixed-window.lua",
             "sliding-window-log.lua",

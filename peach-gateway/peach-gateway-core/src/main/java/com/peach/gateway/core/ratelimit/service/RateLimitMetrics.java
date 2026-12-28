@@ -26,13 +26,19 @@ public class RateLimitMetrics {
 
     private final ObjectProvider<MeterRegistry> registryProvider;
 
-    /** 统计限流脚本重载结果的指标。 */
+    /**
+     * 统计限流脚本重载结果的指标。
+     */
     private static final String SCRIPT_RELOAD_METRIC = "peach.gateway.rate.limit.scripts.reloads";
 
-    /** 脚本重载成功的标签值。 */
+    /**
+     * 脚本重载成功的标签值。
+     */
     private static final String SCRIPT_RELOAD_SUCCESS = "success";
 
-    /** 脚本重载失败的标签值。 */
+    /**
+     * 脚本重载失败的标签值。
+     */
     private static final String SCRIPT_RELOAD_FAILURE = "failure";
 
     private final AtomicInteger scriptsReady = new AtomicInteger();

@@ -22,7 +22,9 @@ import reactor.core.scheduler.Schedulers;
 @Component
 public class GatewayTokenContextResolver {
 
-    /** 在请求内复用令牌上下文的属性键。 */
+    /**
+     * 在请求内复用令牌上下文的属性键。
+     */
     private static final String EXCHANGE_ATTRIBUTE = "peach.gateway.token-context";
 
     /**

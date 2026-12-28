@@ -17,6 +17,7 @@ import java.util.zip.CRC32;
 
 /**
  * 首版直接创建完整表结构和系统种子，不重放历史升级链。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 22:00
@@ -30,6 +31,7 @@ public final class V1__Peach_schema extends BaseJavaMigration {
 
     /**
      * 读取首版资源并统一换行符，使校验和不受 Windows 换行影响；资源缺失时拒绝迁移。
+     *
      * @param resource 首版资源文件名
      * @return UTF-8 编码的资源内容
      * @throws IllegalStateException 资源无法读取

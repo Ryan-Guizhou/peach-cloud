@@ -16,6 +16,7 @@ import java.util.Set;
 
 /**
  * 串行校验与迁移共享 MySQL；连接持有命名锁到整个启动迁移完成，防止并发首次接管竞态。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 22:00
@@ -94,7 +95,9 @@ public final class PeachMigrationStrategy implements FlywayMigrationStrategy {
         }
         throw new FlywayException("Initial database version requires an empty schema; existing development databases must use a new schema");
     }
-    /** 将库名转换为长度受限、跨实例一致的 MySQL 迁移锁名称。 */
+    /**
+     * 将库名转换为长度受限、跨实例一致的 MySQL 迁移锁名称。
+     */
     private static String lockName(String schema) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(schema.getBytes(StandardCharsets.UTF_8));

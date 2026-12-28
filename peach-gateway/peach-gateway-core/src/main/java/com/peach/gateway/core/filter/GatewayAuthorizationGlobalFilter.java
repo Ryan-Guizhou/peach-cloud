@@ -43,7 +43,9 @@ import java.util.Locale;
 @Component
 public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
-    /** 网关路径的分段分隔符。 */
+    /**
+     * 网关路径的分段分隔符。
+     */
     private static final String PATH_SEPARATOR = "/";
 
     private final GatewaySaTokenProperties properties;
@@ -58,6 +60,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 注入认证配置及可信上下文解析器，Redis缺失时由请求认证链拒绝判定。
+     *
      * @param properties 网关认证配置
      * @param redisProvider 网关响应式 Redis 访问组件提供器
      * @param tokenContextResolver 可信凭证上下文解析器
@@ -250,6 +253,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 按当前请求和异常类型生成安全的认证拒绝说明，不输出凭证。
+     *
      * @param exchange 当前网关请求
      * @param e 待分类的异常
      * @return 可以返回客户端的安全拒绝说明

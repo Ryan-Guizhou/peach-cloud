@@ -18,7 +18,9 @@ import java.util.Map;
  */
 final class HostMetrics {
 
-    /** 采集主机指标的系统信息入口。 */
+    /**
+     * 采集主机指标的系统信息入口。
+     */
     private static final SystemInfo SYSTEM = new SystemInfo();
 
     private HostMetrics() {

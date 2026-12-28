@@ -15,13 +15,17 @@ import java.util.Map;
  */
 final class MysqlMetrics {
 
-    /** 查询 MySQL 运行状态的语句。 */
+    /**
+     * 查询 MySQL 运行状态的语句。
+     */
     private static final String STATUS = """
             SHOW GLOBAL STATUS WHERE Variable_name IN ('Threads_connected','Threads_running','Queries',
               'Com_commit','Com_rollback','Innodb_buffer_pool_reads','Innodb_buffer_pool_read_requests',
               'Bytes_sent','Bytes_received','Slow_queries','Uptime','Connections','Aborted_connects')
             """;
-    /** 统计 MySQL 表信息的语句。 */
+    /**
+     * 统计 MySQL 表信息的语句。
+     */
     private static final String TABLES = """
             SELECT TABLE_NAME, TABLE_ROWS, DATA_LENGTH, INDEX_LENGTH
               FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'

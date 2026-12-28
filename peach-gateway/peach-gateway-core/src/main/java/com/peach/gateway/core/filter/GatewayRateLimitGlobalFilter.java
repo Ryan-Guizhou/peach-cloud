@@ -33,7 +33,9 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
-    /** 限流过滤器在网关链中的次序。 */
+    /**
+     * 限流过滤器在网关链中的次序。
+     */
     private static final int FILTER_ORDER = -175;
 
     private final RateLimitEnforcementService enforcementService;

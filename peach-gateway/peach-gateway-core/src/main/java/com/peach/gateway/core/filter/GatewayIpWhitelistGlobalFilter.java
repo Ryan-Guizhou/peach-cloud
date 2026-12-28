@@ -26,6 +26,7 @@ import java.util.Map;
 
 /**
  * 使用已发布版本统一执行 IPv4、IPv6 及 CIDR 白名单。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/8/12 00:00
@@ -41,6 +42,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 复用响应式Redis与可信代理解析，不在请求中创建客户端。
+     *
      * @param provider 网关响应式 Redis 访问组件
      * @param resolver 可信代理解析器
      * @param mapper JSON映射器
@@ -75,6 +77,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 按完整发布值复用解析结果，损坏策略拒绝参与判定。
+     *
      * @param json Redis当前快照
      * @return 不可变匹配快照
      */
@@ -99,6 +102,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 对可信解析得到的客户端地址执行双栈网络匹配。
+     *
      * @param snapshot 当前规则
      * @param client 客户端地址
      * @return 是否命中
@@ -112,6 +116,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 使用当前发布的后端资源返回入口错误，资源不可用时按请求语言使用安全兜底。
+     *
      * @param exchange 当前请求
      * @param status 拒绝或策略不可用状态
      * @return 错误响应完成信号
@@ -133,6 +138,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 只读取后端文案，不向拒绝响应泄露原始语言包或解析异常。
+     *
      * @param json 当前语言快照
      * @param locale 请求语言
      * @param key 安全消息Key
@@ -174,6 +180,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 单个不可变规则快照。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/8/12 00:00
@@ -183,6 +190,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     /**
      * 区分未命中规则与当前策略不可判定，避免故障伪装成普通拒绝。
+     *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/12/13 01:48

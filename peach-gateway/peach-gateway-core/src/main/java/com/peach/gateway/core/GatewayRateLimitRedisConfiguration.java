@@ -31,13 +31,19 @@ import java.time.Duration;
 @EnableConfigurationProperties(GatewayRedisProperties.class)
 public class GatewayRateLimitRedisConfiguration {
 
-    /** Spring Boot 标准响应式字符串模板 Bean 名称，过滤器与限流执行器统一限定到该 Bean。 */
+    /**
+     * Spring Boot 标准响应式字符串模板 Bean 名称，过滤器与限流执行器统一限定到该 Bean。
+     */
     public static final String REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME = "reactiveStringRedisTemplate";
 
-    /** 网关唯一的 Lettuce 连接工厂 Bean 名称。 */
+    /**
+     * 网关唯一的 Lettuce 连接工厂 Bean 名称。
+     */
     public static final String REACTIVE_CONNECTION_FACTORY_BEAN_NAME = "gatewayRateLimitReactiveRedisConnectionFactory";
 
-    /** 网关过滤器共用非阻塞访问入口，不引入同步 Jedis 客户端。 */
+    /**
+     * 网关过滤器共用非阻塞访问入口，不引入同步 Jedis 客户端。
+     */
     @Bean
     public GatewayRedisOperations gatewayRedisOperations(
             @Qualifier(REACTIVE_STRING_REDIS_TEMPLATE_BEAN_NAME) ReactiveStringRedisTemplate template) {

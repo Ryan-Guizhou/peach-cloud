@@ -26,13 +26,19 @@ import java.util.regex.Pattern;
 @Component
 public class TrustedProxyClientIpResolver {
 
-    /** 解析代理链允许的最大跳数。 */
+    /**
+     * 解析代理链允许的最大跳数。
+     */
     private static final int MAX_FORWARDED_HOPS = 32;
 
-    /** 读取代理转发地址链的请求头。 */
+    /**
+     * 读取代理转发地址链的请求头。
+     */
     private static final String X_FORWARDED_FOR_HEADER = "X-Forwarded-For";
 
-    /** 限制输入为 IP 字面量的模式。 */
+    /**
+     * 限制输入为 IP 字面量的模式。
+     */
     private static final Pattern IP_LITERAL_PATTERN = Pattern.compile("[0-9a-fA-F:.]+");
 
     private final RateLimitRuleRegistry registry;

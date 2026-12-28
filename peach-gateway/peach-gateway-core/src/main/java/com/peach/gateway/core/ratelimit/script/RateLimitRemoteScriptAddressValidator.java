@@ -23,7 +23,9 @@ import java.util.Locale;
  */
 public final class RateLimitRemoteScriptAddressValidator {
 
-    /** 远程脚本禁止访问的元数据服务地址。 */
+    /**
+     * 远程脚本禁止访问的元数据服务地址。
+     */
     private static final List<String> BLOCKED_METADATA_HOSTS = List.of(
             "metadata",
             "metadata.google.internal",

@@ -27,13 +27,19 @@ import java.util.Set;
 @ConfigurationProperties(prefix = "peach.redis")
 public class GatewayRedisProperties {
 
-    /** 单机模式。 */
+    /**
+     * 单机模式。
+     */
     public static final String STANDALONE = "standalone";
 
-    /** 哨兵模式。 */
+    /**
+     * 哨兵模式。
+     */
     public static final String SENTINEL = "sentinel";
 
-    /** 集群模式。 */
+    /**
+     * 集群模式。
+     */
     public static final String CLUSTER = "cluster";
 
     /**

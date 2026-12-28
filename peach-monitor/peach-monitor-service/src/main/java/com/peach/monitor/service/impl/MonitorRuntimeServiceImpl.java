@@ -226,7 +226,9 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
         return info;
     }
 
-    /** 监控采集所需的 Redis 字段。 */
+    /**
+     * 监控采集所需的 Redis 字段。
+     */
     private static final Set<String> REDIS_FIELDS = Set.of("redis_version", "redis_mode", "os", "arch_bits", "role",
             "uptime_in_seconds", "connected_clients", "maxclients", "blocked_clients", "used_memory", "used_memory_rss",
             "used_memory_peak", "maxmemory", "total_system_memory", "maxmemory_policy", "mem_fragmentation_ratio",

@@ -8,6 +8,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 
 /**
  * 绑定监控服务的 Feign 调用路径和降级工厂。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/2/9 15:01

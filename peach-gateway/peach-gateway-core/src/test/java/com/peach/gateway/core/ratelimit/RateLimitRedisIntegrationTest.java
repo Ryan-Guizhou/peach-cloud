@@ -54,7 +54,9 @@ class RateLimitRedisIntegrationTest {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RateLimitRedisIntegrationTest.class);
 
-    /** 验证限流脚本的独立 Redis 实例。 */
+    /**
+     * 验证限流脚本的独立 Redis 实例。
+     */
     @Container
     private static final GenericContainer<?> REDIS =
             new GenericContainer<>("redis:7.4-alpine")

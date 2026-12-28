@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * MySQL 空库、接管、重复启动、并发迁移及失败保护集成验证。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/11/22 22:00
@@ -44,7 +45,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class PeachDatabaseMigrationTest {
     static MySQLContainer<?> mysql;
     static String url, username, password;
-    /** 迁移测试创建并需要清理的数据库名。 */
+    /**
+     * 迁移测试创建并需要清理的数据库名。
+     */
     static final List<String> schemas = new ArrayList<>();
     /**
      * 创建迁移测试数据库。

@@ -18,7 +18,9 @@ import java.util.Set;
  */
 final class RateLimitLuaScriptValidator {
 
-    /** 需校验键参数的 Redis 命令集合。 */
+    /**
+     * 需校验键参数的 Redis 命令集合。
+     */
     private static final Set<String> KEYED_REDIS_COMMANDS = Set.of(
             "GET",
             "SET",
@@ -30,7 +32,9 @@ final class RateLimitLuaScriptValidator {
             "ZADD",
             "ZRANGE");
 
-    /** 限制 Lua 脚本访问的全局名称。 */
+    /**
+     * 限制 Lua 脚本访问的全局名称。
+     */
     private static final Set<String> FORBIDDEN_GLOBALS = Set.of(
             "_G",
             "collectgarbage",

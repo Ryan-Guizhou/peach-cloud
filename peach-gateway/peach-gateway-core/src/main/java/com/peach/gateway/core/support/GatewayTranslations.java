@@ -22,7 +22,9 @@ import reactor.core.publisher.Mono;
 @Component
 public class GatewayTranslations {
 
-    /** 网关请求中保存翻译信息的键。 */
+    /**
+     * 网关请求中保存翻译信息的键。
+     */
     public static final String ATTRIBUTE = GatewayTranslations.class.getName();
     private final ObjectMapper mapper;
     private final GatewayRedisOperations redis;
@@ -30,6 +32,7 @@ public class GatewayTranslations {
 
     /**
      * 复用网关非阻塞连接，未配置时仍可返回原有安全提示。
+     *
      * @param mapper 快照解析器
      * @param provider 网关连接模板
      */
@@ -41,6 +44,7 @@ public class GatewayTranslations {
 
     /**
      * 仅在错误输出阶段读取快照，翻译失败时保持原有错误协议。
+     *
      * @param exchange 网关请求上下文
      * @param code 原始状态码
      * @param message 安全提示

@@ -9,6 +9,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * 仅在消息WebSocket握手时将浏览器查询凭证转交现有登录校验链。
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2026/12/12 20:59

@@ -27,7 +27,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RequiredArgsConstructor
 public class RateLimitScriptLoader {
 
-    /** 首次加载所有算法脚本的总等待上限。 */
+    /**
+     * 首次加载所有算法脚本的总等待上限。
+     */
     private static final Duration STARTUP_TIMEOUT = Duration.ofSeconds(30);
 
     private final RateLimitRuleRegistry ruleRegistry;
@@ -38,6 +40,7 @@ public class RateLimitScriptLoader {
 
     /**
      * 限流关闭时仍更新就绪指标。
+     *
      * @return 当前是否需要加载脚本
      */
     public boolean shouldLoadOnStartup() {
@@ -50,6 +53,7 @@ public class RateLimitScriptLoader {
 
     /**
      * 首次加载失败时保留原始异常交给初始化执行器；并发刷新已发布完整快照时沿用该快照。
+     *
      * @throws IllegalStateException 新配置取代本次加载且脚本尚未就绪
      */
     public void loadOnStartup() {
