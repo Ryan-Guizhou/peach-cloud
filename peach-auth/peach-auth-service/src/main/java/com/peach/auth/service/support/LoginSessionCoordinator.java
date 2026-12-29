@@ -30,10 +30,12 @@ import java.util.List;
 @RequiredArgsConstructor
 @Validated
 public class LoginSessionCoordinator {
+
     /**
      * 不区分设备和机构的账号级会话锁。
      */
     private static final String LOCK_PREFIX = "peach:auth:login:";
+
     private final RedissonClient redisson;
 
     /**

@@ -48,12 +48,6 @@ public class LoginController {
     private final LoginInitConfigSupport loginPolicy;
     private final LoginSessionCoordinator sessions;
 
-    /**
-     * 将登录结果写入本次审计上下文，只有业务认证成功才标记登录成功。
-     *
-     * @param loginDTO 已分组校验的登录请求
-     * @return 认证结果与允许返回的登录信息
-     */
     @Operation(summary = "用户登录")
     @PostMapping("/login")
     public Response login(@RequestBody @Validated(LoginGroup.Login.class) LoginDTO loginDTO) {
@@ -81,11 +75,6 @@ public class LoginController {
         return Response.success(RsaPasswordUtil.getPublicKeyBase64());
     }
 
-    /**
-     * 从可信上下文或令牌会话取得审计身份，退出当前登录并记录结果。
-     *
-     * @return 登出结果
-     */
     @PostMapping("/logout")
     @Operation(summary = "用户登出")
     public Response logout() {
@@ -149,12 +138,6 @@ public class LoginController {
         return Response.success(userService.initLogin());
     }
 
-    /**
-     * 预览指定类型的验证码，仅返回展示所需的图片。
-     *
-     * @param request 预览类型及绘图参数
-     * @return 验证码图片或预览失败提示
-     */
     @PostMapping("/previewCaptcha")
     @Operation(summary = "预览登录验证码")
     public Response previewCaptcha(@RequestBody CaptchaVO request) {
@@ -173,12 +156,6 @@ public class LoginController {
         return Response.success(preview);
     }
 
-    /**
-     * 按照当前登录策略生成验证码。
-     *
-     * @param captchaVO 客户端请求的验证码参数，可省略
-     * @return 验证码挑战或策略变更提示
-     */
     @PostMapping("/getCaptcha")
     @Operation(summary = "获取登录验证码")
     public Response getCaptcha(@RequestBody(required = false) CaptchaVO captchaVO) {
@@ -193,12 +170,6 @@ public class LoginController {
         return captchaService.get(request);
     }
 
-    /**
-     * 校验必要客户端标识与验证码；仅服务明确成功时更新本次审计结果。
-     *
-     * @param captchaVO 验证码请求
-     * @return 验证码服务的校验结果或参数失败响应
-     */
     @PostMapping("/checkCaptcha")
     @Operation(summary = "校验登录验证码")
     public Response checkCaptcha(@RequestBody CaptchaVO captchaVO) {

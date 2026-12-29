@@ -42,7 +42,6 @@ public class FileExternalController {
     @PostMapping(FileApiConstant.EXTERNAL_UPLOAD)
     @Operation(summary = "外部上传文件")
     public Response upload(@Valid @ModelAttribute FileExternalUploadDTO data,
-
                            @RequestPart("file") MultipartFile file) {
         return Response.success(fileDomainService.uploadExternal(data, file));
     }

@@ -27,14 +27,6 @@ public class FileFeignClientFallbackFactory implements FallbackFactory<FileFeign
         return new FallbackFileFeignClient(fallbackSupport, cause);
     }
 
-    /**
-     * Fallback文件Feign客户端。
-     *
-     * @Author Mr Shu
-     * @Version 1.0.0
-     * @CreateTime 2026/3/20 16:58
-     */
-
     private static final class FallbackFileFeignClient implements FileFeignClient {
 
         private final PeachFeignFallbackSupport fallbackSupport;

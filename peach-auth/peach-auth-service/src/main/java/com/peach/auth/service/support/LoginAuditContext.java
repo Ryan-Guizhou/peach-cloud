@@ -24,12 +24,14 @@ public final class LoginAuditContext {
      * 当前请求的登录审计记录。
      */
     private static final ThreadLocal<LoginLogDO> CURRENT = new ThreadLocal<>();
+
     /**
      * 当前请求开始处理的时间戳。
      */
     private static final ThreadLocal<Long> STARTED = new ThreadLocal<>();
 
     private LoginAuditContext() {
+        throw new IllegalStateException("Utility class");
     }
 
     /**

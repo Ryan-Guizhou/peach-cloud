@@ -22,9 +22,6 @@ import java.util.List;
 @Schema(description = "用户查询参数")
 public class UserQO extends PageQuery implements Serializable {
 
-    @Schema(description = "查询机构，由服务端当前上下文覆盖")
-    private String orgId;
-
     @Serial
     private static final long serialVersionUID = -3295610003734086092L;
 
@@ -45,4 +42,7 @@ public class UserQO extends PageQuery implements Serializable {
 
     @Schema(description = "用户ID集合")
     private List<String> userIdList;
+
+    @Schema(description = "查询机构，由服务端当前上下文覆盖")
+    private String orgId;
 }

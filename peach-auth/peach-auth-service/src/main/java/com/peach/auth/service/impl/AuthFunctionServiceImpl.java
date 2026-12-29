@@ -25,8 +25,8 @@ import org.springframework.validation.annotation.Validated;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class AuthFunctionServiceImpl implements IAuthFunctionService {
 
     private final AuthFunctionDao authFunctionDao;

@@ -32,8 +32,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class UserProfileWriter {
 
     /**
@@ -42,6 +42,7 @@ public class UserProfileWriter {
     private static final int MAX_AVATAR_HISTORY = 10;
 
     private final UserDao userDao;
+
     private final UserAvatarHistoryDao userAvatarHistoryDao;
 
     /**

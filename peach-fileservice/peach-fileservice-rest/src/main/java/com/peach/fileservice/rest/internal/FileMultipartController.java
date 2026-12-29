@@ -39,48 +39,24 @@ public class FileMultipartController {
 
     private final IFileDomainService fileDomainService;
 
-    /**
-     * 初始化分片上传。
-     *
-     * @param data 分片上传初始化参数
-     * @return 分片上传初始化结果
-     */
     @PostMapping("/init")
     @Operation(summary = "初始化分片上传")
     public Response initMultipart(@Valid @RequestBody FileMultipartInitDTO data) {
         return Response.success(fileDomainService.initMultipartUpload(data));
     }
 
-    /**
-     * 获取指定分片的预签名上传地址。
-     *
-     * @param data 分片 URL 参数
-     * @return 分片上传地址
-     */
     @PostMapping("/part-url")
     @Operation(summary = "获取分片上传地址")
     public Response partUrl(@Valid @RequestBody FileMultipartPartUrlDTO data) {
         return Response.success(fileDomainService.prepareMultipartPart(data));
     }
 
-    /**
-     * 完成分片上传。
-     *
-     * @param data 分片完成参数
-     * @return 文件上传结果
-     */
     @PostMapping("/complete")
     @Operation(summary = "完成分片上传")
     public Response completeMultipart(@Valid @RequestBody FileMultipartCompleteDTO data) {
         return Response.success(fileDomainService.completeMultipartUpload(data));
     }
 
-    /**
-     * 中止分片上传。
-     *
-     * @param sessionId 上传会话 ID
-     * @return 统一响应
-     */
     @PostMapping("/abort/{sessionId}")
     @Operation(summary = "中止分片上传")
     public Response abortMultipart(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String sessionId) {

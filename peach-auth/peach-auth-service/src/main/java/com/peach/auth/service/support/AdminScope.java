@@ -15,6 +15,7 @@ import com.peach.satoken.context.UserContext;
 public final class AdminScope {
 
     private AdminScope() {
+        throw new IllegalStateException("Utility class");
     }
 
     /**

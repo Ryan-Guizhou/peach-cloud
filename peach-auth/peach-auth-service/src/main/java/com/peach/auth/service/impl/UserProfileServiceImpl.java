@@ -44,18 +44,20 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class UserProfileServiceImpl implements IUserProfileService {
 
     /**
      * 头像文件允许的最大字节数，5MB。
      */
     private static final long MAX_AVATAR_SIZE = 5L * 1024L * 1024L;
+
     /**
      * 头像文件的业务类型。
      */
     private static final String AVATAR_BIZ_TYPE = "USER_AVATAR";
+
     /**
      * 头像文件的业务标签。
      */
@@ -68,15 +70,15 @@ public class UserProfileServiceImpl implements IUserProfileService {
 
     private final UserDao userDao;
 
+    private final RedisTextDao redis;
+
     private final UserProfileWriter writer;
-
-    private final UserAvatarHistoryDao userAvatarHistoryDao;
-
-    private final FileFeignClient fileFeignClient;
 
     private final ObjectMapper objectMapper;
 
-    private final RedisTextDao redis;
+    private final FileFeignClient fileFeignClient;
+
+    private final UserAvatarHistoryDao userAvatarHistoryDao;
 
     private final DistributedLockTemplate distributedLockTemplate;
 

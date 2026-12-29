@@ -23,9 +23,6 @@ public class LoginCaptchaService implements CaptchaService {
 
     private final Map<String, CaptchaService> providers;
 
-    /**
-     * 按应用级配置创建两个实例，共用同一凭证缓存。
-     */
     public LoginCaptchaService(CaptchaProperties properties, CaptchaCacheService cache) {
         providers = Map.of(
                 "BLOCKPUZZLE", CaptchaServiceAutoconfigure.createService(properties, cache, "BLOCKPUZZLE"),

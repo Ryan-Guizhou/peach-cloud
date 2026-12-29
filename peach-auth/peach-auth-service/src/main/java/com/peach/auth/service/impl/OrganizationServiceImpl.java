@@ -37,12 +37,14 @@ import org.springframework.validation.annotation.Validated;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class OrganizationServiceImpl implements IOrganizationService {
 
     private final OrganizationDao organizationDao;
+
     private final AdministratorProvisioner administratorProvisioner;
+
     private final LoginPermissionCacheRefresher permissionRefresher;
 
     @Override

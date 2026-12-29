@@ -34,9 +34,12 @@ import org.springframework.validation.annotation.Validated;
 public class FileStorageLifecycle {
 
     private final FileObjectDao objects;
+
     private final FileRecordDao records;
-    private final FileUploadSessionDao sessions;
+
     private final MultiZoneStorage storage;
+
+    private final FileUploadSessionDao sessions;
 
     /**
      * 在行锁内核验待删状态、引用和恢复期，远端确认删除后更新对象。

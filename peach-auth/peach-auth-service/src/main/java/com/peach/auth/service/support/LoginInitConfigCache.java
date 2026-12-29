@@ -36,8 +36,9 @@ public class LoginInitConfigCache {
      */
     public static final String CACHE = "peach-auth-login-config";
 
-    private final SettingFeignClient settingFeignClient;
     private final ObjectMapper objectMapper;
+
+    private final SettingFeignClient settingFeignClient;
 
     /**
      * 读取当前配置版本；setting 不可用时返回空，调用方改为直查并回退默认值。

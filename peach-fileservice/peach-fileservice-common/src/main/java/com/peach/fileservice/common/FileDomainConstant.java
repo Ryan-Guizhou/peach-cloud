@@ -10,12 +10,10 @@ package com.peach.fileservice.common;
  */
 public final class FileDomainConstant {
 
-    /** 前台请求获取存储实例、对象或分片会话锁的最长等待秒数。 */
+    /**
+     * 前台请求获取存储实例、对象或分片会话锁的最长等待秒数。
+     */
     public static final long LOCK_WAIT_SECONDS = 2L;
-
-    private FileDomainConstant() {
-        throw new IllegalStateException("Utility class");
-    }
 
     /**
      * 后台清理时记录的操作者。
@@ -57,6 +55,10 @@ public final class FileDomainConstant {
      * 流式处理文件的缓冲区大小。
      */
     public static final int BUFFER_SIZE = 8192;
+
+    private FileDomainConstant() {
+        throw new IllegalStateException("Utility class");
+    }
 
     /**
      * 区分正常记录和已标记删除的记录。

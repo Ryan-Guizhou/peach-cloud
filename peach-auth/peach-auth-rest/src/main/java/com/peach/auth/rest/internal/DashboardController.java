@@ -27,11 +27,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth/dashboard")
 @Tag(name = "DashboardController", description = "工作台统计")
 public class DashboardController {
+
     private final DashboardService service;
 
-    /**
-     * 上报当前页面浏览，不接受外部身份或计数。
-     */
     @PostMapping("/visit")
     @Operation(summary = "记录一次页面浏览")
     public Response visit() {
@@ -39,18 +37,12 @@ public class DashboardController {
         return Response.success();
     }
 
-    /**
-     * 查询当前机构最近一周或三十天的统计。
-     */
     @GetMapping("/organization")
     @Operation(summary = "查询本机构看板")
     public Response organization(@RequestParam(value = "days", defaultValue = "7") int days) {
         return Response.success(service.organization(days));
     }
 
-    /**
-     * 查询全系统最近一周或三十天的统计。
-     */
     @GetMapping("/global")
     @Operation(summary = "查询全系统看板")
     public Response global(@RequestParam(value = "days", defaultValue = "7") int days) {

@@ -10,7 +10,7 @@ import com.peach.common.constant.ValidationMessageKey;
  * @Version 1.0.0
  * @CreateTime 2026/12/26 18:30
  */
-final class UploadPolicy {
+public final class UploadPolicy {
 
     /**
      * 上传策略允许的最大文件字节数。
@@ -18,6 +18,7 @@ final class UploadPolicy {
     private static final long MAX_BYTES = 20L * 1024 * 1024;
 
     private UploadPolicy() {
+        throw new IllegalStateException("Utility class");
     }
 
     /**

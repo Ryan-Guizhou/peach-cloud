@@ -12,7 +12,9 @@ import com.peach.common.util.DateUtil;
  * @CreateTime 2026/11/30 16:00
  */
 public final class LogRetentionPolicy {
+
     private LogRetentionPolicy() {
+        throw new IllegalStateException("Utility class");
     }
 
     /**

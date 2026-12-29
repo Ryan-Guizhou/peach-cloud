@@ -37,14 +37,15 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class ResouceServceImpl implements IResouceService {
 
-    private final AdministratorProvisioner administratorProvisioner;
-
     private final ResourceDao resourceDao;
+
     private final FunctionDao functionDao;
+
+    private final AdministratorProvisioner administratorProvisioner;
 
     @Override
     public PageInfo<ResourceVO> pageList(ResourceQO resourceQO) {

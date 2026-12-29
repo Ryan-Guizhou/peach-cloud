@@ -31,13 +31,15 @@ import java.util.stream.Collectors;
  * @CreateTime 2026/11/22 20:00
  */
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class LoginPermissionAssembler {
 
-    private final AuthFunctionDao authFunctionDao;
-    private final AuthResourceDao authResourceDao;
     private final NavigationCatalog navigation;
+
+    private final AuthFunctionDao authFunctionDao;
+
+    private final AuthResourceDao authResourceDao;
 
     /**
      * 汇总当前机构下的菜单和资源权限。

@@ -58,12 +58,6 @@ public class OrganizationController {
         return Response.success(organizationVO);
     }
 
-    /**
-     * 将新增分组校验后的请求交给机构服务，记录操作目标并向统一异常处理器传播失败。
-     *
-     * @param organizationDTO 新增机构参数
-     * @return 服务正常返回后的响应
-     */
     @PostMapping("/add")
     @Operation(summary = "新增机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
@@ -74,12 +68,6 @@ public class OrganizationController {
         return Response.success();
     }
 
-    /**
-     * 将非空机构 ID 交给现有删除服务，并记录本次操作目标。
-     *
-     * @param orgId 目标机构 ID
-     * @return 服务正常返回后的响应
-     */
     @DeleteMapping("/delById")
     @Operation(summary = "根据机构ID删除机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
@@ -90,12 +78,6 @@ public class OrganizationController {
         return Response.success();
     }
 
-    /**
-     * 转交更新分组校验后的机构参数，服务失败时不返回成功响应。
-     *
-     * @param organizationDTO 待更新的机构参数
-     * @return 服务正常返回后的响应
-     */
     @PostMapping("/update")
     @Operation(summary = "更新机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,

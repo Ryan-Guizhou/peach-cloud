@@ -61,7 +61,6 @@ public class CloudStorageBrowserController {
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'检查对象是否存在,实例ID:['+#p0+']'")
     public Response objectExists(@PathVariable("instanceId") String instanceId,
-
                                  @RequestParam("objectKey") String objectKey) {
         log.info("Checking object existence, instanceId={}", instanceId);
         return Response.success(cloudStorageBrowserService.objectExists(instanceId, objectKey));
@@ -72,7 +71,6 @@ public class CloudStorageBrowserController {
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象列表,实例ID:['+#p0+']'")
     public Response list(@PathVariable("instanceId") String instanceId,
-
                          @Valid @RequestBody(required = false) CloudStorageListDTO data) {
         log.info("Listing cloud storage objects, instanceId={}", instanceId);
         return Response.success(cloudStorageBrowserService.list(instanceId, data));
@@ -83,7 +81,6 @@ public class CloudStorageBrowserController {
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象元数据,实例ID:['+#p0+']'")
     public Response stat(@PathVariable("instanceId") String instanceId,
-
                          @RequestParam("objectKey") String objectKey) {
         log.info("Fetching object metadata, instanceId={}", instanceId);
         return Response.success(cloudStorageBrowserService.stat(instanceId, objectKey));
@@ -102,7 +99,6 @@ public class CloudStorageBrowserController {
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'上传云存储对象,实例ID:['+#p0+']'")
     public Response upload(@PathVariable("instanceId") String instanceId,
-
                            @Valid @ModelAttribute CloudStorageUploadDTO data,
                            @RequestPart("file") MultipartFile file) {
         log.info("Uploading cloud storage object, instanceId={}", instanceId);
@@ -121,7 +117,6 @@ public class CloudStorageBrowserController {
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'创建云存储目录,实例ID:['+#p0+']'")
     public Response createDirectory(@PathVariable("instanceId") String instanceId,
-
                                     @Valid @RequestBody CloudStorageCreateDirectoryDTO data) {
         log.info("Creating cloud storage directory, instanceId={}", instanceId);
         cloudStorageBrowserService.createDirectory(instanceId, data.getPath());
@@ -140,7 +135,6 @@ public class CloudStorageBrowserController {
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储对象,实例ID:['+#p0+']'")
     public Response deleteObject(@PathVariable("instanceId") String instanceId,
-
                                  @Valid @RequestBody CloudStorageDeleteObjectDTO data) {
         log.info("Deleting cloud storage object, instanceId={}", instanceId);
         cloudStorageBrowserService.deleteObject(instanceId, data.getObjectKey());
@@ -159,7 +153,6 @@ public class CloudStorageBrowserController {
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储目录,实例ID:['+#p0+']'")
     public Response deleteDirectory(@PathVariable("instanceId") String instanceId,
-
                                     @Valid @RequestBody CloudStorageDeleteDirectoryDTO data) {
         log.info("Deleting cloud storage directory, instanceId={}", instanceId);
         cloudStorageBrowserService.deleteDirectory(instanceId, data.getPath());

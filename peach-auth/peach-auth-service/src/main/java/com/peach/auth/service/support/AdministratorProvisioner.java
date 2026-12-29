@@ -3,6 +3,7 @@ package com.peach.auth.service.support;
 import com.peach.auth.dao.RoleDao;
 import com.peach.common.constant.ValidationMessageKey;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 
@@ -15,12 +16,14 @@ import jakarta.validation.constraints.NotBlank;
  * @Version 1.0.0
  * @CreateTime 2026/12/12 16:00
  */
+@Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class AdministratorProvisioner {
 
     private final RoleDao roles;
+
     private final LoginPermissionCacheRefresher refresher;
 
     /**

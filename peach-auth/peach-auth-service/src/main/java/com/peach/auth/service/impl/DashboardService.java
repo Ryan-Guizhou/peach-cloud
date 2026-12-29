@@ -29,9 +29,10 @@ import java.util.HashMap;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class DashboardService {
+
     private final DashboardDao dao;
 
     /**

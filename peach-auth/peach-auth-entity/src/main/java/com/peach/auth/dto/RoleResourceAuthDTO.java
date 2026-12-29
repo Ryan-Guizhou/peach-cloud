@@ -37,13 +37,6 @@ public class RoleResourceAuthDTO implements Serializable {
     @Valid
     private List<RoleResourceItemDTO> resourceList;
 
-    /**
-     * 指定角色授权范围内的一项资源及其操作权限。
-     *
-     * @Author Mr Shu
-     * @Version 1.0.0
-     * @CreateTime 2026/8/13 19:15
-     */
     @Data
     @Schema(description = "角色资源授权明细")
     public static class RoleResourceItemDTO implements Serializable {

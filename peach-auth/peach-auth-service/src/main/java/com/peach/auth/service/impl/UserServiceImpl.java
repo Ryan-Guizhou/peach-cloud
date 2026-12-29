@@ -67,8 +67,8 @@ import java.util.Optional;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class UserServiceImpl implements IUserService {
 
     private final UserDao userDao;

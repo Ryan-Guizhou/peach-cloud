@@ -12,6 +12,7 @@ import com.peach.auth.vo.LoginPermissionSnapshotVO;
 public final class RoleDefaultRouteSupport {
 
     private RoleDefaultRouteSupport() {
+        throw new IllegalStateException("Utility class");
     }
 
     /**

@@ -25,6 +25,7 @@ import com.peach.response.ListObjectsResult;
 import com.peach.response.ObjectInfo;
 import com.peach.response.UploadResult;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
@@ -41,16 +42,17 @@ import java.util.List;
  * @Version 1.0.0
  * @CreateTime 2026/3/20 16:58
  */
+@Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserService {
 
     private final CloudStorageInstanceDao cloudStorageInstanceDao;
 
-    private final CloudStorageInstanceSupport cloudStorageInstanceSupport;
-
     private final CloudStorageManagerService cloudStorageManagerService;
+
+    private final CloudStorageInstanceSupport cloudStorageInstanceSupport;
 
     @Override
     @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,

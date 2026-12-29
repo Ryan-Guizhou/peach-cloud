@@ -40,17 +40,17 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class LoginPermissionCacheRefresher {
 
-    private final RedisTextDao redis;
-
     private final UserDao userDao;
 
     private final UserOrgDao userOrgDao;
 
+    private final RedisTextDao redis;
+
+    private final AuthPartyDao authPartyDao;
+
     private final IRoleService roleService;
 
     private final LoginPermissionAssembler loginPermissionAssembler;
-
-    private final AuthPartyDao authPartyDao;
 
     /**
      * 在机构生命周期写入前捕获成员，提交后清除停用机构的 API 缓存或恢复启用机构权限。

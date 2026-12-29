@@ -67,16 +67,21 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class RoleWorkspaceService {
 
     private final RoleDao roleDao;
-    private final RoleWorkspaceDao dao;
-    private final FunctionDao functionDao;
-    private final ResourceDao resourceDao;
-    private final LoginPermissionCacheRefresher refresher;
+
     private final AuthLogSupport audit;
+
+    private final RoleWorkspaceDao dao;
+
+    private final FunctionDao functionDao;
+
+    private final ResourceDao resourceDao;
+
+    private final LoginPermissionCacheRefresher refresher;
 
     /**
      * 兼容旧功能授权入口；保留仍属于已选功能的资源，统一走工作区原子保存。

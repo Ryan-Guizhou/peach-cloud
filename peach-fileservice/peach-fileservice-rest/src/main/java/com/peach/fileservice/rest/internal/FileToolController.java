@@ -30,12 +30,6 @@ public class FileToolController {
 
     private final IFileDomainService fileDomainService;
 
-    /**
-     * 计算 multipart 文件 SHA-256 摘要。
-     *
-     * @param file 文件
-     * @return 摘要和文件大小
-     */
     @PostMapping("/sha256")
     @Operation(summary = "计算文件 SHA-256")
     public Response sha256(@RequestPart("file") MultipartFile file) {

@@ -22,20 +22,30 @@ import java.util.concurrent.atomic.AtomicLong;
 @Slf4j
 public class UserOperLogQueue {
 
-    /** 单进程最多暂存五十个常规批次，待重试批次由消费任务单独持有。 */
+    /**
+     * 单进程最多暂存五十个常规批次，待重试批次由消费任务单独持有。
+     */
     private static final int CAPACITY = 10_000;
 
-    /** 业务线程在队列满时的最大额外等待毫秒数。 */
+    /**
+     * 业务线程在队列满时的最大额外等待毫秒数。
+     */
     private static final long OFFER_MILLIS = 20;
 
-    /** 持续饱和时限制告警频次，指标仍逐条记录。 */
-    private static final long WARN_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(30);
-
-    /** 单例在告警间隔初始化后创建，确保启动时首次入队失败即可告警。 */
+    /**
+     * 单例在告警间隔初始化后创建，确保启动时首次入队失败即可告警。
+     */
     private static final UserOperLogQueue INSTANCE = new UserOperLogQueue();
 
+    /**
+     * 持续饱和时限制告警频次，指标仍逐条记录。
+     */
+    private static final long WARN_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(30);
+
     private final BlockingQueue<UserOperLogVO> operLogQueue = new LinkedBlockingQueue<>(CAPACITY);
+
     private final AtomicLong lastWarning = new AtomicLong(System.nanoTime() - WARN_INTERVAL_NANOS);
+
     private final AtomicLong missed = new AtomicLong();
 
     private UserOperLogQueue() {

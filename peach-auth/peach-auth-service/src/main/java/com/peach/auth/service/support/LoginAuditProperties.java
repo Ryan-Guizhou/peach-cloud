@@ -19,5 +19,7 @@ import java.util.List;
 @Validated
 @ConfigurationProperties(prefix = "peach.auth.login-audit")
 public class LoginAuditProperties {
+
     private List<String> trustedProxies = new ArrayList<>();
+
 }

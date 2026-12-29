@@ -39,7 +39,6 @@ public class LoginLogController {
     @GetMapping("/selectById")
     @Operation(summary = "查询登录日志详情")
     public Response selectById(
-
             @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @Size(max = 32, message = ValidationMessageKey.FIELD_LENGTH)
             String logId) {

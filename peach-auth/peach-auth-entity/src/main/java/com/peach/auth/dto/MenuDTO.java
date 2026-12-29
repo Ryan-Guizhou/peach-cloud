@@ -85,8 +85,6 @@ public class MenuDTO implements Serializable {
     @Size(max = 50, message = ValidationMessageKey.FIELD_LENGTH, groups = {PeachGroup.InsertGroup.class, PeachGroup.UpdateGroup.class})
     private String funcCode;
 
-
-
     @Schema(description = "是否删除")
     private Integer isDelete;
 

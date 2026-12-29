@@ -18,6 +18,7 @@ import java.security.MessageDigest;
 public final class FileDigestUtils {
 
     private FileDigestUtils() {
+        throw new IllegalStateException("Utility class");
     }
 
     /**

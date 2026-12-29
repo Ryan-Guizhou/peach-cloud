@@ -44,6 +44,7 @@ import jakarta.validation.constraints.NotBlank;
 public class RoleController {
 
     private final IRoleService roleService;
+
     private final RoleWorkspaceService workspace;
 
     @GetMapping("/workspace")

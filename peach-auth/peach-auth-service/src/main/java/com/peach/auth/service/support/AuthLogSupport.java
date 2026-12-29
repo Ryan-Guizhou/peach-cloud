@@ -9,6 +9,7 @@ import com.peach.auth.entity.UserDO;
 import com.peach.auth.service.IAuthLogService;
 import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
  * @Version 1.0.0
  * @CreateTime 2026/11/30 18:00
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AuthLogSupport {
@@ -27,11 +29,11 @@ public class AuthLogSupport {
      */
     private static final String UNKNOWN = "UNKNOWN";
 
-    private final IAuthLogService authLogService;
-
     private final UserDao userDao;
 
     private final RoleDao roleDao;
+
+    private final IAuthLogService authLogService;
 
     /**
      * 记录角色的授权变更。

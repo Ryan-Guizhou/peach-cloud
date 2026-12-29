@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration(proxyBeanMethods = false)
 public class StorageCacheConfiguration implements CachingConfigurer {
+
     @Override
     public CacheErrorHandler errorHandler() {
         return new CatalogCacheErrorHandler(StorageInstanceCache.CACHE);

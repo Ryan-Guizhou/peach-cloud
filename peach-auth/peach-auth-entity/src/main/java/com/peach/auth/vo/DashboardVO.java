@@ -19,6 +19,7 @@ import java.util.List;
 @Schema(description = "工作台概览")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DashboardVO implements Serializable {
+
     @Serial
     private static final long serialVersionUID = 6526861881970461284L;
 

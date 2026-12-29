@@ -9,6 +9,7 @@ import com.peach.common.exception.LockException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
 import com.peach.common.util.StringUtil;
+import com.peach.common.util.ThrowUtil;
 import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.content.UploadContent;
 import com.peach.fileservice.common.FileDomainConstant;
@@ -101,19 +102,21 @@ public class FileDomainServiceImpl implements IFileDomainService {
      */
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(DateUtil.TIME_PATTERN);
 
-    private final DistributedLockTemplate locks;
-    private final FileStorageLifecycle lifecycle;
     private final FileObjectDao fileObjectDao;
 
     private final FileRecordDao fileRecordDao;
 
-    private final FileUploadSessionDao fileUploadSessionDao;
+    private final DistributedLockTemplate locks;
+
+    private final FileStorageLifecycle lifecycle;
 
     private final MultiZoneStorage multiZoneStorage;
 
     private final FileDomainProperties fileDomainProperties;
 
     private final ObjectProvider<IFileDomainService> self;
+
+    private final FileUploadSessionDao fileUploadSessionDao;
 
     @Override
     public FileDigestVO calculateSha256(MultipartFile file) {
@@ -126,9 +129,9 @@ public class FileDomainServiceImpl implements IFileDomainService {
 
     @Override
     public FileUploadVO uploadExternal(FileExternalUploadDTO data, MultipartFile file) {
-        if (data == null) {
-            throw new IllegalArgumentException("upload data is null");
-        }
+        ThrowUtil.throwIf(
+                data == null,
+                new IllegalArgumentException("upload data is null"));
         UploadPolicy.check(file);
         FileUploadCheckDTO check = new FileUploadCheckDTO();
         check.setSha256(FileDigestUtils.sha256(file));

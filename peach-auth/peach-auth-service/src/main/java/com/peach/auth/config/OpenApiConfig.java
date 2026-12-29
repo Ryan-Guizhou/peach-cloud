@@ -51,11 +51,6 @@ public class OpenApiConfig {
     @Value("${peach.openapi.server-description:网关地址}")
     private String serverDescription;
 
-    /**
-     * 构造认证服务对外公开的接口文档定义。
-     *
-     * @return 文档定义
-     */
     @Bean
     public OpenAPI completeOpenApi() {
         OpenAPI openAPI = new OpenAPI()

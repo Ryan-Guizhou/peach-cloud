@@ -25,10 +25,6 @@ public class UserOperLogDO implements Serializable {
     @Serial
     private static final long serialVersionUID = 2118532517927027530L;
 
-    @Column(name = "ORG_ID")
-    @Schema(description = "已认证机构ID")
-    private String orgId;
-
     @Id
     @Column(name = "ID")
     @Schema(description = "主键")
@@ -109,5 +105,9 @@ public class UserOperLogDO implements Serializable {
     @Column(name = "REQUEST_METHOD")
     @Schema(description = "请求方式")
     private String requestMethod;
+
+    @Column(name = "ORG_ID")
+    @Schema(description = "已认证机构ID")
+    private String orgId;
 
 }

@@ -43,10 +43,11 @@ import java.util.Set;
 @Validated
 public class FunctionServiceImpl implements IFunctionService {
 
-    private final AdministratorProvisioner administratorProvisioner;
-
     private final FunctionDao functionDao;
+
     private final CodeGenerator codeGenerator;
+
+    private final AdministratorProvisioner administratorProvisioner;
 
     @Override
     public List<FunctionVO> definitionTree() {
