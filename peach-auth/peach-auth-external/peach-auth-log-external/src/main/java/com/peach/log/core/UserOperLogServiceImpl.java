@@ -21,6 +21,7 @@ import org.apache.ibatis.session.ExecutorType;
 import org.apache.ibatis.session.SqlSession;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 
@@ -34,6 +35,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class UserOperLogServiceImpl implements IUserOperLogService {
 
 

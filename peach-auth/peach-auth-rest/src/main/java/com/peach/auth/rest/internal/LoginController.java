@@ -149,6 +149,12 @@ public class LoginController {
         return Response.success(userService.initLogin());
     }
 
+    /**
+     * 预览指定类型的验证码，仅返回展示所需的图片。
+     *
+     * @param request 预览类型及绘图参数
+     * @return 验证码图片或预览失败提示
+     */
     @PostMapping("/previewCaptcha")
     @Operation(summary = "预览登录验证码")
     public Response previewCaptcha(@RequestBody CaptchaVO request) {
@@ -167,6 +173,12 @@ public class LoginController {
         return Response.success(preview);
     }
 
+    /**
+     * 按照当前登录策略生成验证码。
+     *
+     * @param captchaVO 客户端请求的验证码参数，可省略
+     * @return 验证码挑战或策略变更提示
+     */
     @PostMapping("/getCaptcha")
     @Operation(summary = "获取登录验证码")
     public Response getCaptcha(@RequestBody(required = false) CaptchaVO captchaVO) {

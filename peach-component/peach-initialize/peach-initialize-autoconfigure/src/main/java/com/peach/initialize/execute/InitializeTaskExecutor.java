@@ -43,6 +43,12 @@ public class InitializeTaskExecutor {
     private final InitializeProperties properties;
     private final Map<String, InitializeTaskResult> results = new ConcurrentHashMap<>();
 
+    /**
+     * 创建初始化任务执行器并检查慢任务阈值。
+     *
+     * @param properties 初始化任务配置
+     * @throws IllegalArgumentException 慢任务阈值为空或非正数时抛出
+     */
     public InitializeTaskExecutor(InitializeProperties properties) {
         this.properties = properties;
         Duration threshold = properties.getSlowTaskThreshold();

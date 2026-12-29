@@ -5,6 +5,7 @@ import com.peach.common.util.DateUtil;
 import com.peach.common.util.StringUtil;
 import com.peach.config.StorageProperties;
 import com.peach.content.UploadContent;
+import com.peach.fileservice.common.FileDomainConstant;
 import com.peach.fileservice.dao.CloudStorageInstanceDao;
 import com.peach.fileservice.dto.CloudStorageListDTO;
 import com.peach.fileservice.entity.CloudStorageInstanceDO;
@@ -14,6 +15,8 @@ import com.peach.fileservice.vo.CloudStorageObjectNodeVO;
 import com.peach.fileservice.vo.CloudStorageObjectPageVO;
 import com.peach.fileservice.vo.CloudStorageUploadVO;
 import com.peach.manager.CloudStorageManagerService;
+import com.peach.redission.distrbutedlock.annoation.DistrbutedLock;
+import com.peach.redission.distrbutedlock.locker.LockType;
 import com.peach.request.DeleteObjectRequest;
 import com.peach.request.DownloadObjectRequest;
 import com.peach.request.ListObjectsRequest;
@@ -23,6 +26,7 @@ import com.peach.response.ObjectInfo;
 import com.peach.response.UploadResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
@@ -39,6 +43,7 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserService {
 
     private final CloudStorageInstanceDao cloudStorageInstanceDao;
@@ -48,16 +53,22 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
     private final CloudStorageManagerService cloudStorageManagerService;
 
     @Override
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.READ, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public boolean bucketExists(String instanceId) {
         return cloudStorageManagerService.bucketExists(providerConfig(instanceId));
     }
 
     @Override
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.READ, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public boolean objectExists(String instanceId, String objectKey) {
         return cloudStorageManagerService.objectExists(providerConfig(instanceId), objectKey);
     }
 
     @Override
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.READ, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public CloudStorageObjectPageVO list(String instanceId, CloudStorageListDTO data) {
         CloudStorageInstanceVO instanceVO = requireEnabledInstance(instanceId);
         StorageProperties.StorageProvider providerConfig = cloudStorageInstanceSupport.toProviderConfig(toInstanceDO(instanceVO));
@@ -91,6 +102,8 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
     }
 
     @Override
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.READ, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public CloudStorageObjectNodeVO stat(String instanceId, String objectKey) {
         StorageProperties.StorageProvider providerConfig = providerConfig(instanceId);
         ObjectInfo objectInfo = cloudStorageManagerService.stat(providerConfig,
@@ -99,6 +112,8 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
     }
 
     @Override
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.READ, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public CloudStorageUploadVO upload(String instanceId, String targetPath, MultipartFile file) {
         UploadPolicy.check(file);
         StorageProperties.StorageProvider providerConfig = providerConfig(instanceId);
@@ -123,17 +138,23 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
     }
 
     @Override
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.READ, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public void createDirectory(String instanceId, String path) {
         cloudStorageManagerService.createDirectory(providerConfig(instanceId), path);
     }
 
     @Override
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.READ, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public void deleteObject(String instanceId, String objectKey) {
         cloudStorageManagerService.deleteObject(providerConfig(instanceId),
                 DeleteObjectRequest.builder().objectKey(objectKey).build());
     }
 
     @Override
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.READ, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public void deleteDirectory(String instanceId, String path) {
         cloudStorageManagerService.deleteDirectory(providerConfig(instanceId), path);
     }

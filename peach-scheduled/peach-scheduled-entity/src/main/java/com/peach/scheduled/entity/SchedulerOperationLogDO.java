@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class SchedulerOperationLogDO implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 1868254752888110746L;
 
     @Schema(description = "操作类型")
     private String operation;

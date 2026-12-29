@@ -26,11 +26,6 @@ public class SettingRuntimeExternalController {
 
     private final SettingRuntimeService service;
 
-    /**
-     * 返回当前已提交的平台配置版本。
-     *
-     * @return 配置版本
-     */
     @GetMapping("/version")
     @Operation(summary = "查询平台配置版本")
     public Response version() {

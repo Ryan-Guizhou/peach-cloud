@@ -151,3 +151,13 @@ Bloom 的“可能存在”只能作为回查前置过滤。`KeyNamingStrategy`�
 ### 锁与防重注解生效范围
 
 `@DistrbutedLock` 和 `@RepeatLimit` 现在同时支持方法级与类级声明，方法级优先覆盖类级，同一次代理调用只拦截一次。类级注解会对经 Spring AOP 代理的公开业务方法生效，升级前应排查存量类级声明，避免意外增加互斥或防重范围；类内自调用仍不会经过代理。`DistributedLocker#getLock` 只返回锁对象，不会自动加锁，调用方须显式执行 `lock` / `tryLock`；锁等待遭中断时返回 `false`，并保留当前线程的中断标志。
+
+## 按机构保护业务资源
+
+同一资源的读写入口使用相同的名称和参数顺序。例如在 Spring 代理方法上使用 `@DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true, lockType = LockType.READ, waitTime = 2)`。修改配置时切换到 `WRITE`。默认时间单位为秒。启用 `scoped` 后从审计上下文获取机构，按顺序对各参数进行长度编码和摘要计算。后台任务用可信记录的机构和资源 ID 调用 `LockScope.resource(orgId, id)`，将结果作为模板的单个资源键。默认关闭此选项，保留旧键。
+
+`@RepeatLimit` 的 `durationTime = 0` 只防并发。正值表示成功后的秒数。启用机构范围时，正常完成的 void 方法计入成功，有返回值的方法遇到 null 或失败的 Peach Response 不写标记。已有事务时等提交后写标记，在事务完成后释放锁。锁等待失败时拒绝执行，数据库更新仍需复查状态。
+
+通过 `peach.lock.wait` 查看锁等待时间，按锁类型与结果区分获取成功、竞争、中断和异常。指标不包含机构、用户或资源键。
+
+装配分布式锁时，容器中已注册的方法校验处理器会将约束检查放在已有切面之前，避免非法参数访问 Redis。交互式创建及手动触发使用 `RepeatLimit.INTERACTIVE_SECONDS` 拦截成功后两秒内的重复提交。

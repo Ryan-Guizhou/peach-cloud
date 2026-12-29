@@ -29,7 +29,6 @@ import java.io.Serializable;
 public class UserOrgDO extends PeachDO implements Serializable {
 
     @Serial
-
     private static final long serialVersionUID = 254102180525275041L;
 
     @Id

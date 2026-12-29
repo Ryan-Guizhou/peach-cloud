@@ -13,6 +13,7 @@ import com.peach.message.service.IWebSocketPushService;
 import lombok.extern.slf4j.Slf4j;
 import com.peach.redis.tool.RedisDao;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 /**
  * 将单用户推送和广播事件序列化后发布到 Redis 频道。
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class WebSocketPushServiceImpl implements IWebSocketPushService {
 
     private final RedisDao redisDao;

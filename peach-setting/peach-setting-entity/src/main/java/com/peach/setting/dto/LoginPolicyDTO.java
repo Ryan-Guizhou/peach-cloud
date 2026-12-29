@@ -18,9 +18,9 @@ import java.io.Serializable;
  */
 @Schema(description = "全平台登录验证码设置")
 public record LoginPolicyDTO(
-        @NotNull
+        @NotNull(message = ValidationMessageKey.FIELD_REQUIRED)
         @Schema(description = "是否启用登录验证码") Boolean enabled,
-        @NotBlank
+        @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
         @Schema(description = "验证码类型")
         @Pattern(regexp = "BLOCKPUZZLE|CLICKWORD",
                 message = ValidationMessageKey.FIELD_PATTERN) String type) implements Serializable {

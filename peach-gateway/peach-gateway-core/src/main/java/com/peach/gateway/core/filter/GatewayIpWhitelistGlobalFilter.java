@@ -21,7 +21,6 @@ import reactor.core.publisher.Mono;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -123,7 +122,8 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
      */
     private Mono<Void> reject(ServerWebExchange exchange, HttpStatus status) {
         String requested = exchange.getRequest().getHeaders().getFirst("Accept-Language");
-        boolean english = requested != null && requested.toLowerCase(Locale.ROOT).startsWith("en");
+        boolean english = "en_US".equals(TranslationSnapshot.resolveLocale(
+                requested, List.of("zh_CN", "en_US"), "zh_CN"));
         boolean denied = status == HttpStatus.FORBIDDEN;
         String key = denied ? "gateway.ip.denied" : "gateway.ip.unavailable";
         // 兜底与已发布默认语言保持同一文案，避免快照不可用时切换语言出现口径差异。

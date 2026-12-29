@@ -1,6 +1,10 @@
 package com.peach.message.service;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.message.dto.WebSocketMessageDTO;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * 通过 WebSocket 向指定用户推送事件或向所有用户广播。
@@ -16,7 +20,7 @@ public interface IWebSocketPushService {
      *
      * @param message 推送消息
      */
-    void publish(WebSocketMessageDTO message);
+    void publish(@Valid WebSocketMessageDTO message);
 
     /**
      * 推送给指定用户
@@ -25,7 +29,10 @@ public interface IWebSocketPushService {
      * @param type 事件类型
      * @param payload 消息体
      */
-    void pushToUser(String userId, String type, Object payload);
+    void pushToUser(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String type,
+            Object payload);
 
     /**
      * 广播给全部在线用户
@@ -33,5 +40,5 @@ public interface IWebSocketPushService {
      * @param type 事件类型
      * @param payload 消息体
      */
-    void broadcast(String type, Object payload);
+    void broadcast(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String type, Object payload);
 }

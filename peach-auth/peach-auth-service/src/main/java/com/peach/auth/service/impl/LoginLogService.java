@@ -1,5 +1,6 @@
 package com.peach.auth.service.impl;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.util.StringUtil;
 
 import com.github.pagehelper.PageInfo;
@@ -17,6 +18,11 @@ import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.time.Duration;
 import java.util.Objects;
@@ -31,13 +37,15 @@ import java.util.Objects;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class LoginLogService {
     private final LoginLogDao dao;
 
     /**
      * 当前机构查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。
      */
-    public PageInfo<LoginLogDO> pageList(LoginLogQO query) {
+    public PageInfo<LoginLogDO> pageList(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid LoginLogQO query) {
         UserContext actor = AdminScope.actor();
         ThrowUtil.throwIf("UNASSIGNED".equals(query.getScope()) && dao.hasPermission(actor, "loginLog:platform") == 0,
                 () -> new BusinessException("No platform audit permission for unassigned login events"));
@@ -73,7 +81,9 @@ public class LoginLogService {
     /**
      * 按主键查询后再次检查机构归属；平台未归属权限不能读取其他机构日志。
      */
-    public LoginLogDO selectById(String id) {
+    public LoginLogDO selectById(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(max = 32, message = ValidationMessageKey.FIELD_LENGTH) String id) {
         UserContext actor = AdminScope.actor();
         LoginLogDO row = dao.selectById(id);
         ThrowUtil.throwIf(row == null

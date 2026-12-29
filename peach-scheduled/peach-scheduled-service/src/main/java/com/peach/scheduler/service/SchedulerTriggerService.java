@@ -1,38 +1,43 @@
 package com.peach.scheduler.service;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
+import com.peach.redission.repeat.annoation.RepeatLimit;
 import com.peach.scheduled.common.ExecutionEvent;
 import com.peach.scheduled.common.ExecutionState;
 import com.peach.scheduled.common.JobState;
 import com.peach.scheduled.common.TriggerType;
+import com.peach.scheduled.entity.SchedulerExecutionDO;
+import com.peach.scheduled.entity.SchedulerJobDO;
 import com.peach.scheduler.dao.SchedulerExecutionDao;
 import com.peach.scheduler.dao.SchedulerJobDao;
 import com.peach.scheduler.dao.SchedulerOperationLogDao;
 import com.peach.scheduler.dispatch.JobDispatcher;
-import com.peach.scheduled.entity.SchedulerExecutionDO;
-import com.peach.scheduled.entity.SchedulerJobDO;
 import com.peach.scheduler.model.ConcurrencyPolicy;
 import com.peach.scheduler.provider.ScheduleTriggerContext;
 import com.peach.scheduler.provider.ScheduleTriggerHandler;
 import com.peach.scheduler.transport.JobExecutionCommand;
+import jakarta.validation.constraints.NotBlank;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 调度Trigger服务类。
- * 调度模块说明。
- * 调度模块说明。
- * 调度模块说明。
+ * 按触发来源创建调度执行记录，在任务锁内复查状态并写入投递事件。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
+@Slf4j
+@Validated
 public class SchedulerTriggerService implements ScheduleTriggerHandler {
     /**
      * 自动执行调度操作时的审计身份。
@@ -43,8 +48,6 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
      * 调度任务写操作的锁标识。
      */
     private static final String SCHEDULER_JOB_LOCK = "SCHEDULER_JOB";
-
-    private static final Logger log = LoggerFactory.getLogger(SchedulerTriggerService.class);
 
     private final SchedulerJobDao jobDao;
     private final SchedulerExecutionDao executionDao;
@@ -78,7 +81,7 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void onTrigger(ScheduleTriggerContext context) {
         SchedulerJobDO job = jobDao.selectByCode(context.jobCode());
         if (job == null || job.getState() != JobState.ENABLED) {
@@ -96,8 +99,12 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
      * @param operatorId operator Id。
      * @return 执行结果。
      */
-    @Transactional
-    public String triggerManual(String jobId, String operatorId) {
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "scheduler-manual", keys = {"#p0", "#p1"},
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
+    public String triggerManual(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String jobId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String operatorId) {
         SchedulerJobDO job = jobDao.selectById(jobId);
         if (job == null || job.getState() == JobState.DELETED) {
             throw new IllegalArgumentException("Scheduler job not found: " + jobId);
@@ -116,13 +123,41 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
      * @param executionId execution Id。
      * @return 执行结果。
      */
-    @Transactional
-    public boolean dispatchRetry(String executionId) {
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public boolean dispatchRetry(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId) {
+        return dispatchRetry(executionId, false);
+    }
+
+    /**
+     * 自动恢复任务只处理已到达重试时间的执行记录。
+     *
+     * @param executionId 待重试执行标识
+     * @return 是否已重新入队
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public boolean dispatchDueRetry(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId) {
+        return dispatchRetry(executionId, true);
+    }
+
+    /**
+     * 在任务锁内复查待重试状态，区分提前人工重试与到期自动重试。
+     *
+     * @param executionId 待重试执行标识
+     * @param dueOnly 是否要求已到重试时间
+     * @return 状态迁移并写入投递事件时为真
+     */
+    private boolean dispatchRetry(String executionId, boolean dueOnly) {
         SchedulerExecutionDO execution = executionDao.selectById(executionId);
         if (execution == null || execution.getState() != ExecutionState.RETRY_WAIT) {
             return false;
         }
         return distributedLockTemplate.call(SCHEDULER_JOB_LOCK, execution.getJobId(), () -> {
+            SchedulerExecutionDO current = executionDao.selectById(executionId);
+            if (current == null || current.getState() != ExecutionState.RETRY_WAIT
+                    || (dueOnly && (current.getNextRetryTime() == null
+                    || current.getNextRetryTime().isAfter(LocalDateTime.now(ZoneId.systemDefault()))))) {
+                return false;
+            }
             SchedulerJobDO job = jobDao.selectById(execution.getJobId());
             if (job == null || job.getState() == JobState.DELETED) {
                 lifecycleService.transition(executionId, ExecutionEvent.EXHAUST,
@@ -146,13 +181,17 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
      * @param executionId execution Id。
      * @return 执行结果。
      */
-    @Transactional
-    public boolean dispatchDeferred(String executionId) {
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public boolean dispatchDeferred(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId) {
         SchedulerExecutionDO execution = executionDao.selectById(executionId);
         if (execution == null || execution.getState() != ExecutionState.CREATED) {
             return false;
         }
         return distributedLockTemplate.call(SCHEDULER_JOB_LOCK, execution.getJobId(), () -> {
+            SchedulerExecutionDO current = executionDao.selectById(executionId);
+            if (current == null || current.getState() != ExecutionState.CREATED) {
+                return false;
+            }
             SchedulerJobDO job = jobDao.selectById(execution.getJobId());
             if (job == null || job.getState() == JobState.DELETED) {
                 lifecycleService.transition(executionId, ExecutionEvent.CANCEL,
@@ -162,7 +201,7 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
             if (executionDao.countActiveByJobId(job.getId()) > 0) {
                 return false;
             }
-            dispatcher.dispatch(command(job, execution));
+            dispatcher.dispatch(command(job, current));
             lifecycleService.queue(executionId);
             return true;
         });

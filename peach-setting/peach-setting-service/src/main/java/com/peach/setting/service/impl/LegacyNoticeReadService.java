@@ -1,5 +1,6 @@
 package com.peach.setting.service.impl;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
 import com.peach.setting.dao.NoticeDao;
@@ -9,6 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * 历史公告队列的幂等写入，记录和计数一起提交。
@@ -19,15 +23,21 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class LegacyNoticeReadService {
+
     private final NoticeDao noticeDao;
+
     private final NoticeReadRecordDao noticeReadRecordDao;
 
     /**
      * 旧事件无机构字段，禁止在公告编码有歧义时任意选取一条。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void persist(String noticeCode, String readUserId, String readTime) {
+    public void persist(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String noticeCode,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String readUserId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String readTime) {
         var notice = noticeDao.lockLegacyNotice(noticeCode);
         if (notice == null || notice.getOrgId() == null || notice.getOrgId().isBlank()) {
             throw new IllegalStateException("Legacy notice is unavailable");

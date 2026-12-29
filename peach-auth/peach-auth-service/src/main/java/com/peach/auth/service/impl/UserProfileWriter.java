@@ -4,8 +4,14 @@ import com.peach.auth.dao.UserAvatarHistoryDao;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.entity.UserAvatarHistoryDO;
 import com.peach.auth.vo.AvatarHistoryVO;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -27,6 +33,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class UserProfileWriter {
 
     /**
@@ -41,7 +48,13 @@ public class UserProfileWriter {
      * 仅写入允许用户自行修改的资料，联系方式由调用方加密。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void updateBasic(String userId, String userName, String mobilePhone, String email) {
+    public void updateBasic(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(max = 50, message = ValidationMessageKey.FIELD_LENGTH) String userName,
+            @Size(max = 20, message = ValidationMessageKey.FIELD_LENGTH) String mobilePhone,
+            @Email(message = ValidationMessageKey.FIELD_PATTERN)
+            @Size(max = 100, message = ValidationMessageKey.FIELD_LENGTH) String email) {
         if (userDao.updateProfileBasic(userId, userName, mobilePhone, email, DateUtil.nowTime(), userId) != 1) {
             throw new IllegalStateException("Profile update failed");
         }
@@ -51,7 +64,10 @@ public class UserProfileWriter {
      * 确认提交后清理溢出头像，确认回滚后补偿新文件。提交结果未知时保留文件供核对。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void appendAvatar(String userId, String fileId, Consumer<String> cleanup) {
+    public void appendAvatar(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String fileId,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) Consumer<String> cleanup) {
         List<String> expired = new ArrayList<>();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
@@ -95,7 +111,9 @@ public class UserProfileWriter {
      * 从当前用户的有效历史中选择头像并重排顺序。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void selectAvatar(String userId, String avatarHistoryId) {
+    public void selectAvatar(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String avatarHistoryId) {
         List<AvatarHistoryVO> history = userAvatarHistoryDao.selectActiveByUserId(userId);
         AvatarHistoryVO selected = null;
         for (AvatarHistoryVO item : history) {

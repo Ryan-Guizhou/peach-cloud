@@ -6,6 +6,7 @@ import com.peach.common.PageResult;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
+import com.peach.redission.repeat.annoation.RepeatLimit;
 import com.peach.setting.dao.DictItemDao;
 import com.peach.setting.dao.DictTypeDao;
 import com.peach.setting.dto.DictItemDTO;
@@ -25,6 +26,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Set;
@@ -38,14 +40,15 @@ import java.util.Set;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class DictServiceImpl implements IDictService {
 
     private final DictTypeDao dictTypeDao;
 
-    private final SettingVersionCache settingVersionCache;
-
     private final DictItemDao dictItemDao;
+
+    private final SettingVersionCache settingVersionCache;
 
     @Override
     public PageResult<DictTypeVO> typePageList(DictTypeQO qo) {
@@ -62,6 +65,8 @@ public class DictServiceImpl implements IDictService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "dict", keys = {"#p0?.dictCode"},
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
     public void saveType(DictTypeDTO data) {
         DictTypeDO dictTypeDO = new DictTypeDO();
         BeanUtils.copyProperties(data, dictTypeDO);
@@ -137,6 +142,8 @@ public class DictServiceImpl implements IDictService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "dict-item", keys = {"#p0?.dictCode", "#p0?.itemCode"},
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
     public void saveItem(DictItemDTO data) {
         DictTypeDO condition = new DictTypeDO();
         condition.setDictCode(data.getDictCode());

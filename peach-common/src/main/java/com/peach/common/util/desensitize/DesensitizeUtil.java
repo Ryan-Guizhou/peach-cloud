@@ -357,4 +357,17 @@ public final class DesensitizeUtil {
         }
         return String.valueOf(ch).repeat(count);
     }
+
+    /**
+     * 为含凭证、存储地址或请求数据的异常生成仅保留类型和调用位置的日志副本。
+     * 原始消息、原因链与附加异常可能包含敏感值，均不传递给日志框架。
+     *
+     * @param failure 原始异常
+     * @return 不含业务数据的异常堆栈
+     */
+    public static Throwable forLog(Throwable failure) {
+        Throwable diagnostic = new Throwable(failure.getClass().getName());
+        diagnostic.setStackTrace(failure.getStackTrace());
+        return diagnostic;
+    }
 }

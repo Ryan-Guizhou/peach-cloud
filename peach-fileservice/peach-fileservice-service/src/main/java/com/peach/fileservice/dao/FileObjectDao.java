@@ -9,9 +9,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * 文件Object数据访问。
- * 提供文件对象（存储实体）的数据库操作，包括秒传检测、引用计数管理、
- * 存储状态更新等功能。文件对象与文件记录是一对多关系。
+ * 按机构和内容定位可复用对象，维护多条文件记录共享的引用计数和存储状态。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -36,29 +34,29 @@ public interface FileObjectDao extends PeachDao<FileObjectDO, FileObjectVO> {
     /**
      * 增加文件对象的引用计数
      *
-     * <p>当新的文件记录引用已有文件对象时调用，用于跟踪对象的使用情况。</p>
+     * 复用已有物理对象时与新增记录同事务执行。
      *
      * @param objectId 文件对象ID
      * @param count 增加的数量
      * @param modifyTime 修改时间
      * @param modifier 修改人
+     * @return 实际更新行数，未命中时返回零
      */
-    void increaseRefCount(@Param("objectId") String objectId, @Param("count") Integer count,
-
+    int increaseRefCount(@Param("objectId") String objectId, @Param("count") Integer count,
                           @Param("modifyTime") String modifyTime, @Param("modifier") String modifier);
 
     /**
      * 减少文件对象的引用计数
      *
-     * <p>当文件记录被删除时调用，引用计数为0时可物理删除存储对象。</p>
+     * 引用不足时拒绝扣减，计数归零后仍须检查恢复期。
      *
      * @param objectId 文件对象ID
      * @param count 减少的数量
      * @param modifyTime 修改时间
      * @param modifier 修改人
+     * @return 实际更新行数，未命中时返回零
      */
-    void decreaseRefCount(@Param("objectId") String objectId, @Param("count") Integer count,
-
+    int decreaseRefCount(@Param("objectId") String objectId, @Param("count") Integer count,
                           @Param("modifyTime") String modifyTime, @Param("modifier") String modifier);
 
     /**
@@ -69,9 +67,9 @@ public interface FileObjectDao extends PeachDao<FileObjectDO, FileObjectVO> {
      * @param isDelete 删除标记
      * @param modifyTime 修改时间
      * @param modifier 修改人
+     * @return 实际更新行数，未命中时返回零
      */
-    void updateStorageStatus(@Param("objectId") String objectId, @Param("storageStatus") String storageStatus,
-
+    int updateStorageStatus(@Param("objectId") String objectId, @Param("storageStatus") String storageStatus,
                              @Param("isDelete") Integer isDelete, @Param("modifyTime") String modifyTime,
                              @Param("modifier") String modifier);
 
@@ -82,4 +80,12 @@ public interface FileObjectDao extends PeachDao<FileObjectDO, FileObjectVO> {
      * @return 文件对象视图对象列表
      */
     List<FileObjectVO> selectByObjectIds(@Param("objectIds") List<String> objectIds);
+    /**
+     * 锁定机构内的物理对象，串行处理引用变更和过期清理。
+     *
+     * @param orgId 文件所属机构标识
+     * @param objectId 底层存储对象标识
+     * @return 未删除的对象，不存在或不属于该机构时返回空值
+     */
+    FileObjectVO lockObject(@Param("orgId") String orgId, @Param("objectId") String objectId);
 }

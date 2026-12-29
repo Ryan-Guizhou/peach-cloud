@@ -4,6 +4,7 @@ import com.peach.auth.dao.DashboardDao;
 import com.peach.auth.service.support.AdminScope;
 import com.peach.auth.vo.DashboardDayVO;
 import com.peach.auth.vo.DashboardVO;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.util.DateUtil;
 import com.peach.satoken.context.UserContext;
@@ -12,7 +13,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.time.LocalDate;
 import java.util.HashMap;
 
@@ -26,6 +30,7 @@ import java.util.HashMap;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class DashboardService {
     private final DashboardDao dao;
 
@@ -41,7 +46,9 @@ public class DashboardService {
      * 查询当前机构成员和该机构内的浏览记录。
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public DashboardVO organization(int days) {
+    public DashboardVO organization(
+            @Min(value = 7, message = ValidationMessageKey.FIELD_RANGE)
+            @Max(value = 30, message = ValidationMessageKey.FIELD_RANGE) int days) {
         return summarize(requireAccess("GET:/api/auth/dashboard/organization").getOrgId(), days);
     }
 
@@ -49,7 +56,9 @@ public class DashboardService {
      * 只有独立授予全局接口资源的角色才能查询全系统。
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public DashboardVO global(int days) {
+    public DashboardVO global(
+            @Min(value = 7, message = ValidationMessageKey.FIELD_RANGE)
+            @Max(value = 30, message = ValidationMessageKey.FIELD_RANGE) int days) {
         requireAccess("GET:/api/auth/dashboard/global");
         return summarize(null, days);
     }

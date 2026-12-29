@@ -17,7 +17,7 @@ import java.io.Serializable;
 public class UserDTO implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 5774460160349571894L;
 
     @Schema(description = "用户ID")
     private Long id;

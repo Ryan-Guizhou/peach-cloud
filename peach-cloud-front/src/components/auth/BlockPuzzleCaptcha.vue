@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tr } from '../../composables/translations'
 
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { fetchLoginCaptcha, verifyLoginCaptcha } from '../../api/auth'
 import { buildCaptchaPointPayload, encryptCaptchaPayload } from '../../utils/captcha-aes'
@@ -28,7 +28,10 @@ const backgroundBase64 = ref('')
 const puzzleBase64 = ref('')
 const naturalWidth = ref(DISPLAY_WIDTH)
 const sliderOffset = ref(0)
-const dragging = ref(false)
+let pointerId: number | undefined
+let generation = 0
+const unavailable = computed(() => props.disabled || loading.value || verifying.value || verified.value || !token.value)
+const offset = computed(() => 'translateX(' + sliderOffset.value * 2 + '%)')
 const verified = ref(false)
 
 const backgroundStyle = computed(() => (
@@ -36,111 +39,116 @@ const backgroundStyle = computed(() => (
 ))
 const puzzleStyle = computed(() => ({
   backgroundImage: puzzleBase64.value ? `url(data:image/png;base64,${puzzleBase64.value})` : undefined,
-  transform: `translateX(${sliderOffset.value}px)`,
+  transform: offset.value,
 }))
 const scaleRatio = computed(() => (
   naturalWidth.value > 0 ? naturalWidth.value / DISPLAY_WIDTH : 1
 ))
 
-const loadCaptcha = async () => {
+async function loadCaptcha(failure = '') {
+  const request = ++generation
+  pointerId = undefined
   loading.value = true
-  errorMessage.value = ''
+  errorMessage.value = failure
+  token.value = ''
+  secretKey.value = ''
+  backgroundBase64.value = ''
+  puzzleBase64.value = ''
   verified.value = false
   sliderOffset.value = 0
   emit('reset')
   try {
-    const challenge = await fetchLoginCaptcha(props.captchaType)
-    token.value = challenge.token
-    secretKey.value = challenge.secretKey ?? ''
-    backgroundBase64.value = challenge.slidingOriginalImageBase64 ?? ''
-    puzzleBase64.value = challenge.newSlidingBlockingImageBase64 ?? ''
-    await measureBackgroundWidth()
-  } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : tr('ui.shell.verification.challenge.unavailable')
-  } finally {
-    loading.value = false
-  }
-}
-
-const measureBackgroundWidth = async () => {
-  if (!backgroundBase64.value) {
-    naturalWidth.value = DISPLAY_WIDTH
-    return
-  }
-  await new Promise<void>((resolve) => {
+    const data = await fetchLoginCaptcha(props.captchaType)
+    if (request !== generation) return
+    if (!data.token || !data.secretKey || !data.slidingOriginalImageBase64 || !data.newSlidingBlockingImageBase64) {
+      throw new Error(tr('ui.shell.verification.challenge.unavailable'))
+    }
     const image = new Image()
-    image.onload = () => {
-      naturalWidth.value = image.naturalWidth || DISPLAY_WIDTH
-      resolve()
-    }
-    image.onerror = () => {
-      naturalWidth.value = DISPLAY_WIDTH
-      resolve()
-    }
-    image.src = `data:image/png;base64,${backgroundBase64.value}`
-  })
+    image.src = 'data:image/png;base64,' + data.slidingOriginalImageBase64
+    await image.decode()
+    if (request !== generation) return
+    naturalWidth.value = image.naturalWidth
+    token.value = data.token
+    secretKey.value = data.secretKey
+    backgroundBase64.value = data.slidingOriginalImageBase64
+    puzzleBase64.value = data.newSlidingBlockingImageBase64
+  } catch (error) {
+    if (request !== generation) return
+    errorMessage.value = error instanceof Error && !(error instanceof DOMException)
+      ? error.message : tr('ui.shell.verification.challenge.unavailable')
+  } finally {
+    if (request === generation) loading.value = false
+  }
 }
 
 const clampOffset = (value: number) => Math.max(0, Math.min(value, DISPLAY_WIDTH - 50))
 
-const updateOffsetFromClientX = (clientX: number, trackLeft: number) => {
-  sliderOffset.value = clampOffset(clientX - trackLeft - 25)
+function onPointerMove(event: PointerEvent) {
+  if (event.pointerId !== pointerId) return
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  if (rect.width) sliderOffset.value = clampOffset((event.clientX - rect.left) * DISPLAY_WIDTH / rect.width - 25)
 }
 
-const onPointerDown = (event: PointerEvent) => {
-  if (props.disabled || loading.value || verified.value) {
-    return
-  }
-  dragging.value = true
-  const track = (event.currentTarget as HTMLElement).closest('.captcha-slider')
-  if (!track) {
-    return
-  }
-  updateOffsetFromClientX(event.clientX, track.getBoundingClientRect().left)
+function onPointerDown(event: PointerEvent) {
+  if (unavailable.value || pointerId !== undefined || event.button !== 0) return
+  const track = event.currentTarget as HTMLElement
+  track.setPointerCapture(event.pointerId)
+  pointerId = event.pointerId
+  onPointerMove(event)
 }
 
-const onPointerMove = (event: PointerEvent) => {
-  if (!dragging.value) {
-    return
-  }
-  const track = (event.currentTarget as HTMLElement).closest('.captcha-slider')
-  if (!track) {
-    return
-  }
-  updateOffsetFromClientX(event.clientX, track.getBoundingClientRect().left)
+function cancelDrag(event: PointerEvent) {
+  if (event.pointerId !== pointerId) return
+  pointerId = undefined
+  sliderOffset.value = 0
 }
 
-const onPointerUp = async () => {
-  if (!dragging.value) {
-    return
-  }
-  dragging.value = false
-  await submitCaptcha()
+function onPointerUp(event: PointerEvent) {
+  if (event.pointerId !== pointerId) return
+  onPointerMove(event)
+  pointerId = undefined
+  void submitCaptcha()
 }
 
-const submitCaptcha = async () => {
-  if (!token.value || !secretKey.value) {
-    return
+function onKeyDown(event: KeyboardEvent) {
+  if (unavailable.value || pointerId !== undefined) return
+  const step = event.shiftKey ? 10 : 1
+  switch (event.key) {
+    case 'ArrowLeft': sliderOffset.value = clampOffset(sliderOffset.value - step); break
+    case 'ArrowRight': sliderOffset.value = clampOffset(sliderOffset.value + step); break
+    case 'Home': sliderOffset.value = 0; break
+    case 'End': sliderOffset.value = clampOffset(DISPLAY_WIDTH); break
+    case 'Enter':
+    case ' ': if (!event.repeat) void submitCaptcha(); break
+    default: return
   }
+  event.preventDefault()
+}
+
+async function submitCaptcha() {
+  if (unavailable.value || !secretKey.value) return
+  const request = generation
   verifying.value = true
   errorMessage.value = ''
   try {
     const actualX = Math.round(sliderOffset.value * scaleRatio.value)
     const payload = buildCaptchaPointPayload(secretKey.value, actualX, PUZZLE_Y)
     const answer = await encryptCaptchaPayload(payload, secretKey.value)
+    if (request !== generation) return
     const result = await verifyLoginCaptcha({
       captchaType: props.captchaType,
       token: token.value,
       answer,
     })
+    if (request !== generation) return
     if (!result.captchaVerification) {
       throw new Error(tr('ui.shell.missing.verification.token'))
     }
     verified.value = true
     emit('verified', result.captchaVerification)
   } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : tr('ui.shell.verification.failed')
-    await loadCaptcha()
+    if (request !== generation) return
+    await loadCaptcha(error instanceof Error ? error.message : tr('ui.shell.verification.failed'))
   } finally {
     verifying.value = false
   }
@@ -149,6 +157,8 @@ const submitCaptcha = async () => {
 watch(() => props.captchaType, () => {
   void loadCaptcha()
 })
+
+onBeforeUnmount(() => { generation++ })
 
 onMounted(() => {
   void loadCaptcha()
@@ -159,7 +169,7 @@ onMounted(() => {
   <section class="captcha-panel" :aria-busy="loading || verifying">
     <header class="captcha-panel__header">
       <span>{{ tr('ui.shell.security.verification') }}</span>
-      <button type="button" class="captcha-panel__refresh" :disabled="loading || verifying" @click="loadCaptcha">
+      <button type="button" class="captcha-panel__refresh" :disabled="loading || verifying" @click="loadCaptcha()">
         {{ tr('ui.shell.refresh') }}
       </button>
     </header>
@@ -176,10 +186,19 @@ onMounted(() => {
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
-      @pointerleave="onPointerUp"
+      @pointercancel="cancelDrag"
+      @lostpointercapture="cancelDrag"
+      role="slider"
+      :tabindex="unavailable ? -1 : 0"
+      :aria-disabled="unavailable"
+      :aria-label="tr('ui.login.slider.instructions')"
+      :aria-valuemin="0"
+      :aria-valuemax="DISPLAY_WIDTH - 50"
+      :aria-valuenow="Math.round(sliderOffset)"
+      @keydown="onKeyDown"
     >
       <div class="captcha-slider__track" />
-      <div class="captcha-slider__thumb" :style="{ transform: `translateX(${sliderOffset}px)` }">
+      <div class="captcha-slider__thumb" :style="{ transform: offset }">
         {{ verified ? 'OK' : '>>' }}
       </div>
     </div>
@@ -191,6 +210,7 @@ onMounted(() => {
 <style scoped>
 .captcha-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 8px;
 }
@@ -213,8 +233,8 @@ onMounted(() => {
 .captcha-panel__canvas {
   position: relative;
   overflow: hidden;
-  width: 310px;
-  height: 155px;
+  width: min(310px, 100%);
+  aspect-ratio: 2;
   border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-bg-soft);
@@ -224,16 +244,14 @@ onMounted(() => {
 .captcha-panel__puzzle {
   position: absolute;
   inset: 0 auto auto 0;
-  width: 310px;
-  height: 155px;
+  width: 100%;
+  height: 100%;
   background-repeat: no-repeat;
-  background-size: 310px 155px;
+  background-size: 100% 100%;
 }
 
 .captcha-panel__puzzle {
-  width: 50px;
-  height: 155px;
-  background-size: 50px 155px;
+  width: calc(100% * 50 / 310);
   pointer-events: none;
 }
 
@@ -253,7 +271,7 @@ onMounted(() => {
 
 .captcha-slider {
   position: relative;
-  width: 310px;
+  width: min(310px, 100%);
   height: 40px;
   touch-action: none;
   user-select: none;
@@ -271,7 +289,7 @@ onMounted(() => {
   top: 0;
   left: 0;
   display: grid;
-  width: 50px;
+  width: calc(100% * 50 / 310);
   height: 40px;
   place-items: center;
   border: 1px solid var(--color-border-strong);

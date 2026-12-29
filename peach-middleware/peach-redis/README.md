@@ -254,3 +254,7 @@ peach:
 - 缓存必须明确 TTL、失效、回源和一致性策略。鉴权和支付不能只靠 L1。
 - Stream 消费必须业务幂等，并明确 ACK、重试、积压和失败治理。
 - Pub/Sub、Stream 和缓存都不是强一致或 Exactly-Once。
+
+## 合并并发回源
+
+在缓存未命中的分支复用同一个 `ConcurrentCacheLoads` 实例，调用 `loads.load(key, loader)`。键须覆盖权限范围、数据类型、版本和查询条件。仅同进程、同键且时间重叠的调用共享结果，等待超过两秒后独立加载。异常会传给等待方，结束后移除占位。事务内直接回源。可变结果由调用方复制。通过 `peach.cache.load` 的 `shared` 和 `timeout` 结果观察合并与超时。

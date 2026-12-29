@@ -28,6 +28,7 @@ import com.peach.auth.vo.RoleMembersVO;
 import com.peach.auth.vo.RoleVO;
 import com.peach.auth.vo.RoleWorkspaceVO;
 import com.peach.auth.vo.UserVO;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.StringUtil;
@@ -37,7 +38,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -63,6 +68,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class RoleWorkspaceService {
 
     private final RoleDao roleDao;
@@ -78,7 +84,8 @@ public class RoleWorkspaceService {
      * @param input 旧功能授权命令
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void saveLegacyFunctions(RoleFunctionAuthDTO input) {
+    public void saveLegacyFunctions(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid RoleFunctionAuthDTO input) {
         RoleVO target = roleByCode(input.getOrgId(), input.getPartyCode());
         RoleWorkspaceVO current = snapshot(locked(target.getRoleId()));
         Set<String> selected = required(input.getFuncCodeList());
@@ -96,7 +103,8 @@ public class RoleWorkspaceService {
      * @param input 旧资源授权命令
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void saveLegacyResources(RoleResourceAuthDTO input) {
+    public void saveLegacyResources(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid RoleResourceAuthDTO input) {
         RoleVO target = roleByCode(input.getOrgId(), input.getPartyCode());
         RoleWorkspaceVO current = snapshot(locked(target.getRoleId()));
         ThrowUtil.throwIfNull(input.getResourceList(),
@@ -113,7 +121,7 @@ public class RoleWorkspaceService {
      * @param input 用户角色命令
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void saveUserRoles(UserRoleAuthDTO input) {
+    public void saveUserRoles(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid UserRoleAuthDTO input) {
         String orgId = AdminScope.actor().getOrgId();
         ThrowUtil.throwIf(!Objects.equals(orgId, input.getOrgId()),
                 () -> new BusinessException("Organization does not match the current context"));
@@ -185,7 +193,7 @@ public class RoleWorkspaceService {
     /**
      * 完整快照，不将界面筛选后的子集作为全量授权事实。
      */
-    public RoleWorkspaceVO get(String id) {
+    public RoleWorkspaceVO get(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {
         return snapshot(role(id));
     }
 
@@ -195,7 +203,7 @@ public class RoleWorkspaceService {
      * @param id 角色 ID
      * @return 可选择用户、已绑定账号和成员修订号
      */
-    public RoleMembersVO members(String id) {
+    public RoleMembersVO members(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {
         RoleVO role = role(id);
         RoleMembersVO result = new RoleMembersVO();
         List<UserVO> users = dao.users(role);
@@ -210,7 +218,7 @@ public class RoleWorkspaceService {
      * 两类授权在同一事务更新；修订号不匹配时拒绝覆盖，缓存仅在提交后刷新。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void saveGrants(RoleWorkspaceDTO input) {
+    public void saveGrants(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid RoleWorkspaceDTO input) {
         RoleVO role = locked(input.getRoleId());
         Set<String> functions = required(input.getFuncCodes());
         Set<String> resources = required(input.getResourceKeys());
@@ -301,7 +309,8 @@ public class RoleWorkspaceService {
     /**
      * 只生成差异，不新增授权，不自动写库。
      */
-    public RoleCalibrationVO calibrate(RoleWorkspaceDTO input) {
+    public RoleCalibrationVO calibrate(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid RoleWorkspaceDTO input) {
         RoleWorkspaceVO current = snapshot(role(input.getRoleId()));
         revision(input.getRevision(), current.getRevision());
         Set<String> chosen = required(input.getFuncCodes());
@@ -324,7 +333,7 @@ public class RoleWorkspaceService {
      * 仅替换本角色的成员，保留用户的其他角色；修订号防止旧成员列表覆盖新变更。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void saveMembers(RoleWorkspaceDTO input) {
+    public void saveMembers(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid RoleWorkspaceDTO input) {
         RoleVO role = locked(input.getRoleId());
         List<String> old = dao.memberCodes(role);
         revision(input.getRevision(), memberRevision(role, old));
@@ -362,7 +371,7 @@ public class RoleWorkspaceService {
      * 默认菜单必须是该角色已保存授权中的可用菜单；空值恢复工作台。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void saveDefault(RoleWorkspaceDTO input) {
+    public void saveDefault(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid RoleWorkspaceDTO input) {
         RoleVO role = locked(input.getRoleId());
         RoleWorkspaceVO current = snapshot(role);
         revision(input.getRevision(), current.getRevision());

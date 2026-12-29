@@ -9,7 +9,8 @@ export interface Translations {
 }
 
 const cacheKey = 'peach.frontend.translations.v1'
-export const locale = ref(readLocale())
+let preferredLocale = readLocale()
+export const locale = ref(preferredLocale ?? 'zh_CN')
 const current = shallowRef<Translations>()
 export const ready = computed(() => Boolean(current.value))
 export const revision = computed(() => current.value?.revision ?? 0)
@@ -18,20 +19,28 @@ export const languages = computed(() => current.value?.locales ?? [])
 function validBundle(value: unknown): value is Translations {
   if (!value || typeof value !== 'object') return false
   const bundle = value as Partial<Translations>
-  if (!Number.isSafeInteger(bundle.revision) || !Array.isArray(bundle.locales)
+  if (!Number.isSafeInteger(bundle.revision) || Number(bundle.revision) < 1 || !Array.isArray(bundle.locales)
+    || !bundle.locales.includes('zh_CN') || new Set(bundle.locales).size !== bundle.locales.length
     || !bundle.locales.every(item => typeof item === 'string' && /^[a-z]{2,3}_[A-Z]{2}$/.test(item))
     || !bundle.defaultLocale || !bundle.locales.includes(bundle.defaultLocale)
     || !bundle.resources?.zh_CN || !Object.keys(bundle.resources.zh_CN).some(key => key.startsWith('ui.shell.'))) return false
-  return Object.values(bundle.resources).every(entries => entries && typeof entries === 'object'
+  const enabled = bundle.locales
+  return Object.entries(bundle.resources).every(([language, entries]) => enabled.includes(language)
+    && entries && typeof entries === 'object' && !Array.isArray(entries)
     && Object.values(entries).every(text => typeof text === 'string'))
 }
 
 export function setLocale(value: unknown) {
   const next = String(value)
   if (!languages.value.includes(next)) return
+  preferredLocale = next
+  saveLocale(next)
+  applyLocale(next)
+}
+
+function applyLocale(next: string) {
   const changed = locale.value !== next
   locale.value = next
-  saveLocale(next)
   document.documentElement.lang = next.replace('_', '-')
   if (changed) window.dispatchEvent(new Event('peach:locale-changed'))
 }
@@ -39,7 +48,7 @@ export function setLocale(value: unknown) {
 export function installBundle(bundle: unknown, persist = true) {
   if (!validBundle(bundle)) throw new Error('Invalid frontend translations')
   current.value = bundle
-  setLocale(bundle.locales.includes(locale.value) ? locale.value : bundle.defaultLocale)
+  applyLocale(preferredLocale && bundle.locales.includes(preferredLocale) ? preferredLocale : bundle.defaultLocale)
   if (persist) {
     try { localStorage.setItem(cacheKey, JSON.stringify(bundle)) }
     catch { /* 存储受限时仍使用本次成功加载的资源。 */ }
@@ -56,7 +65,7 @@ function lookup(key: string): string | undefined {
   if (!bundle) return undefined
   for (const language of [locale.value, bundle.defaultLocale, 'zh_CN']) {
     const entries = bundle.resources[language]
-    if (entries && Object.prototype.hasOwnProperty.call(entries, key)) return entries[key]
+    if (entries && Object.prototype.hasOwnProperty.call(entries, key) && entries[key]?.trim()) return entries[key]
   }
 }
 

@@ -2,8 +2,11 @@ package com.peach.auth.service.support;
 
 import com.peach.auth.dao.AuthLogDao;
 import com.peach.auth.dao.LoginLogDao;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.util.DateUtil;
 import com.peach.log.dao.UserOperLogDao;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.constraints.NotNull;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class LogRetentionService {
     private final UserOperLogDao userOperLogDao;
     private final AuthLogDao authLogDao;
@@ -37,7 +41,8 @@ public class LogRetentionService {
      * @throws RuntimeException 数据库删除或提交失败，当前事务回滚
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class, timeout = 30)
-    public int clean(LogRetentionType type) throws InterruptedException {
+    public int clean(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) LogRetentionType type) throws InterruptedException {
         Objects.requireNonNull(type, "Log type is required");
         if (Thread.currentThread().isInterrupted()) {
             throw new InterruptedException("Log retention interrupted");

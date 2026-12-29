@@ -9,6 +9,7 @@ import lombok.Data;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.Default;
 import java.io.Serializable;
 
 /**
@@ -27,18 +28,21 @@ public class RegisterDTO implements Serializable {
 
     @Schema(description = "用户名,可以是手机号、邮箱、账号")
     @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED, groups = {LoginGroup.Register.class})
-    @Size(min = 5, max = 20, message = ValidationMessageKey.FIELD_LENGTH)
+    @Size(min = 5, max = 20, message = ValidationMessageKey.FIELD_LENGTH,
+            groups = {Default.class, LoginGroup.Register.class})
     private String username;
 
     @Schema(description = "密码")
     @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED,groups = {LoginGroup.Register.class})
-    @Size(min = 9, max = 20, message = ValidationMessageKey.FIELD_LENGTH)
+    @Size(min = 9, max = 20, message = ValidationMessageKey.FIELD_LENGTH,
+            groups = {Default.class, LoginGroup.Register.class})
     private String password;
 
 
     @Schema(description = "密码")
     @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED,groups = {LoginGroup.Register.class})
-    @Size(min = 9, max = 20, message = ValidationMessageKey.FIELD_LENGTH)
+    @Size(min = 9, max = 20, message = ValidationMessageKey.FIELD_LENGTH,
+            groups = {Default.class, LoginGroup.Register.class})
     private String confirmPassword;
 
 

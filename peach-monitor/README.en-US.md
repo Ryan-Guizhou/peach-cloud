@@ -41,3 +41,7 @@ mvn -f "peach-monitor/pom.xml" -DskipTests package
 - Frontend documentation applies only to peach-cloud-front, which is a separate Vue 3 + Vite + TypeScript project and is not part of the Maven reactor.
 - Source, scripts, SQL, and Markdown files must stay UTF-8 without BOM. Do not document generated output such as 	arget/, .flattened-pom.xml, dependency caches, or IDE files as source layout.
 - Commands and examples must be verifiable against the current repository. Do not include real secrets, tokens, private keys, production passwords, signed URLs, or complete sensitive payloads.
+
+## Overview probes
+
+Probes run sequentially by default. With `peach.virtual-thread.groups.monitor` configured for `REJECT`, database, Redis and Nacos probes run concurrently with a shared three-second wait budget. Rejected, failed or timed-out tasks return `partial` and increment `peach.monitor.probe`. Cancellation is best effort. Downstream I/O still needs its own timeouts. Individual detail queries retain their existing behavior.

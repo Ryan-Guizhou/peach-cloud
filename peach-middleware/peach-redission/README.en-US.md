@@ -153,3 +153,13 @@ A Bloom "might exist" result is only a pre-filter. Register `KeyNamingStrategy`,
 ### Lock and repeat annotation scope
 
 `@DistrbutedLock` and `@RepeatLimit` support both class-level and method-level declarations. Method-level configuration takes precedence and each proxied invocation runs one advice. Class-level annotations now affect public methods invoked through Spring AOP proxies; audit existing class annotations before rolling out to avoid unexpected serialization or rejection. Self-invocation still bypasses Spring AOP. `DistributedLocker#getLock` returns a lock handle without acquiring it; use `lock` or `tryLock` explicitly. Interrupted lock attempts return `false` while preserving the thread's interruption flag.
+
+## Organization-scoped resources
+
+Use the same name and parameter order for readers and writers. For example, annotate a proxied Spring method with `@DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true, lockType = LockType.READ, waitTime = 2)`. Use `WRITE` for configuration changes. The default unit is seconds. With `scoped` enabled, the aspect gets the organization from the audit context and hashes the ordered, length-prefixed components. Background jobs can use `LockScope.resource(orgId, id)` with trusted record identifiers as the single template resource key. The default keeps legacy keys.
+
+With `@RepeatLimit`, `durationTime = 0` guards concurrent entry only. Positive values are seconds after success. In scoped mode, completed void methods count as successful. Null values from non-void methods and failed Peach responses skip the marker. With an outer transaction, marking waits for commit and release waits for completion. Lock acquisition failures prevent execution. Recheck state on database writes.
+
+Use `peach.lock.wait` to inspect wait times by lock type and outcome (acquired, busy, interrupted or error). Tags omit organization, user and resource keys.
+
+When distributed locks are configured, registered method validation processors prepend constraint checks to existing advisors so invalid arguments are rejected before Redis access. Interactive creation and manual triggers use `RepeatLimit.INTERACTIVE_SECONDS` to reject duplicates for two seconds after success.

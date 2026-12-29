@@ -1,11 +1,10 @@
 package com.peach.redission.distrbutedlock.support;
 
-import com.peach.redission.distrbutedlock.lockinfo.impl.DistributedLockInfoHandle;
 import com.peach.redission.distrbutedlock.locker.DistributedLocker;
 import com.peach.redission.distrbutedlock.locker.LockType;
+import com.peach.redission.distrbutedlock.lockinfo.impl.DistributedLockInfoHandle;
 import com.peach.redission.distrbutedlock.manage.DistrbutedLockerFactory;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -17,7 +16,6 @@ import java.util.function.Supplier;
  * @Version 1.0.0
  * @CreateTime 2026/9/1 00:00
  */
-@Slf4j
 @RequiredArgsConstructor
 public class DistributedLockTemplate {
 
@@ -112,14 +110,12 @@ public class DistributedLockTemplate {
                       long waitTime, TimeUnit unit, Supplier<T> supplier) {
         String lockName = resolveLockName(businessName, resourceKeys);
         DistributedLocker locker = distrbutedLockerFactory.getDistrbutedLocker(lockType);
-        boolean acquired = locker.tryLock(lockName, unit, waitTime);
+        boolean acquired = LockScope.tryAcquire(locker, lockName, lockType, unit, waitTime);
         if (!acquired) {
-            throw new IllegalStateException("Failed to acquire distributed lock: " + businessName);
+            throw LockScope.busy();
         }
-        try {
+        try (LockScope scope = new LockScope(locker, lockName)) {
             return supplier.get();
-        } finally {
-            locker.unlock(lockName);
         }
     }
 
@@ -131,13 +127,6 @@ public class DistributedLockTemplate {
      * @return
      */
     private String resolveLockName(String businessName, String[] resourceKeys) {
-        StringBuilder lockName = new StringBuilder();
-        lockName.append(DistributedLockInfoHandle.LOCK_PREFIX_NAME)
-                .append(":")
-                .append(businessName)
-                .append(":")
-                .append(String.join("-", resourceKeys));
-        log.info("Resolved lock name: {}", new String(lockName));
-        return new String(lockName);
+        return DistributedLockInfoHandle.LOCK_PREFIX_NAME + ":" + businessName + ":" + String.join("-", resourceKeys);
     }
 }

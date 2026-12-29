@@ -1,9 +1,14 @@
 package com.peach.scheduler.service;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.scheduled.vo.SchedulerExecutionVO;
 import com.peach.scheduled.qo.SchedulerExecutionQO;
 import com.peach.scheduler.transport.JobExecutionResultEvent;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
@@ -22,14 +27,17 @@ public interface ISchedulerExecutionService {
      * @param executorInstance 执行器实例标识
      * @return 抢占成功返回 true
      */
-    boolean claim(String executionId, String executorInstance);
+    boolean claim(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(max = 160, message = ValidationMessageKey.FIELD_LENGTH) String executorInstance);
 
     /**
      * 处理执行结果事件。
      *
      * @param event 执行结果事件
      */
-    void processResult(JobExecutionResultEvent event);
+    void processResult(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) JobExecutionResultEvent event);
 
     /**
      * 人工重新投递等待重试的执行实例。
@@ -39,7 +47,10 @@ public interface ISchedulerExecutionService {
      * @param reason 操作原因
      * @return 重新投递成功返回 true
      */
-    boolean retry(String executionId, String operatorId, String reason);
+    boolean retry(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String operatorId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String reason);
 
     /**
      * 取消尚未开始业务执行的执行实例。
@@ -49,7 +60,10 @@ public interface ISchedulerExecutionService {
      * @param reason 操作原因
      * @return 取消后的执行实例
      */
-    SchedulerExecutionVO cancel(String executionId, String operatorId, String reason);
+    SchedulerExecutionVO cancel(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String operatorId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String reason);
 
     /**
      * 查询执行实例列表。
@@ -57,7 +71,8 @@ public interface ISchedulerExecutionService {
      * @param query 查询条件
      * @return 执行实例列表
      */
-    List<SchedulerExecutionVO> list(SchedulerExecutionQO query);
+    List<SchedulerExecutionVO> list(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid SchedulerExecutionQO query);
 
     /**
      * 根据执行实例 ID 查询详情。
@@ -65,5 +80,5 @@ public interface ISchedulerExecutionService {
      * @param executionId 执行实例 ID
      * @return 执行实例
      */
-    SchedulerExecutionVO get(String executionId);
+    SchedulerExecutionVO get(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId);
 }

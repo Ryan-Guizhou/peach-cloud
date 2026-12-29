@@ -3,11 +3,14 @@ package com.peach.auth.service.support;
 import com.peach.auth.common.AuthLoginValueSetConst;
 import com.peach.auth.vo.LoginInitVO;
 import com.peach.captcha.constant.CaptchaEnum;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.util.StringUtil;
 import io.micrometer.core.instrument.Metrics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.NotBlank;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -20,6 +23,7 @@ import java.util.Map;
  */
 @Component
 @RequiredArgsConstructor
+@Validated
 public class LoginInitConfigSupport {
 
     /**
@@ -45,7 +49,7 @@ public class LoginInitConfigSupport {
      * @param publicKey 配置公钥
      * @return 登录初始化信息
      */
-    public LoginInitVO buildLoginInit(String publicKey) {
+    public LoginInitVO buildLoginInit(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String publicKey) {
         Map<String, String> config = loadLoginConfigMap();
         LoginInitVO initVO = new LoginInitVO();
         initVO.setSystemName(config.getOrDefault(AuthLoginValueSetConst.SYSTEM_NAME, DEFAULT_SYSTEM_NAME));

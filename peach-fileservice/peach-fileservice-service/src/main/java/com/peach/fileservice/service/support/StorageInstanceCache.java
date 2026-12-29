@@ -1,6 +1,7 @@
 package com.peach.fileservice.service.support;
 
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
+import com.peach.redis.manager.ConcurrentCacheLoads;
 import org.springframework.beans.BeanUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,8 @@ import java.util.function.Supplier;
  */
 @Component
 public class StorageInstanceCache {
+
+    private final ConcurrentCacheLoads loads = new ConcurrentCacheLoads();
 
     /**
      * 存储实例目录缓存名。
@@ -40,7 +43,8 @@ public class StorageInstanceCache {
      */
     @Cacheable(cacheNames = CACHE, key = "'id:' + #p0 + ':' + #p1 + ':' + #p2", condition = ENABLED, unless = "#result == null")
     public CloudStorageInstanceVO read(String orgId, String instanceId, long version, Supplier<CloudStorageInstanceVO> loader) {
-        return copy(loader.get());
+        return copy(TransactionSynchronizationManager.isActualTransactionActive() ? loader.get()
+                : loads.load("id:" + orgId + ":" + instanceId + ":" + version, loader));
     }
 
     /**
@@ -54,7 +58,8 @@ public class StorageInstanceCache {
     @Cacheable(cacheNames = CACHE, key = "'enabled:' + #p0 + ':' + #p1", condition = ENABLED,
             unless = "#result == null || #result.isEmpty()")
     public List<CloudStorageInstanceVO> readEnabled(String orgId, long version, Supplier<List<CloudStorageInstanceVO>> loader) {
-        List<CloudStorageInstanceVO> result = loader.get();
+        List<CloudStorageInstanceVO> result = TransactionSynchronizationManager.isActualTransactionActive() ? loader.get()
+                : loads.load("enabled:" + orgId + ":" + version, loader);
         if (result == null) {
             return null;
         }

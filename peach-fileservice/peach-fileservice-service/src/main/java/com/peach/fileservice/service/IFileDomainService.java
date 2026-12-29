@@ -1,6 +1,7 @@
 package com.peach.fileservice.service;
 
 import com.peach.common.PageResult;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.fileservice.dto.FileMultipartCompleteDTO;
 import com.peach.fileservice.dto.FileMultipartInitDTO;
 import com.peach.fileservice.dto.FileMultipartPartUrlDTO;
@@ -17,10 +18,12 @@ import com.peach.fileservice.vo.FileUploadCheckVO;
 import com.peach.fileservice.vo.FileUploadVO;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 /**
- * IFileDomain服务类。
- * 提供文件上传、下载、分片上传、文件管理等核心业务功能。
- * 支持秒传检测、分片上传、逻辑删除、文件恢复等高级特性。
+ * 提供文件上传、分片合并和下载入口，并按恢复期限管理逻辑删除和过期清理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -34,7 +37,7 @@ public interface IFileDomainService {
      * @param file multipart 文件
      * @return 摘要和文件大小
      */
-    FileDigestVO calculateSha256(MultipartFile file);
+    FileDigestVO calculateSha256(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) MultipartFile file);
 
     /**
      * 处理外部上传请求。服务端负责计算摘要并复用内部上传流程。
@@ -43,7 +46,9 @@ public interface IFileDomainService {
      * @param file multipart 文件
      * @return 上传结果
      */
-    FileUploadVO uploadExternal(FileExternalUploadDTO data, MultipartFile file);
+    FileUploadVO uploadExternal(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid FileExternalUploadDTO data,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) MultipartFile file);
 
     /**
      * 查询不包含存储定位信息的外部文件详情。
@@ -51,7 +56,7 @@ public interface IFileDomainService {
      * @param fileId 业务文件ID
      * @return 外部文件详情
      */
-    FileExternalFileVO selectExternalByFileId(String fileId);
+    FileExternalFileVO selectExternalByFileId(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String fileId);
 
     /**
      * 文件上传前校验
@@ -62,7 +67,8 @@ public interface IFileDomainService {
      * @param data 文件上传校验数据传输对象，包含文件SHA256、大小、名称等信息
      * @return 文件上传校验结果，包含是否秒传、会话ID、预签名URL等
      */
-    FileUploadCheckVO uploadCheck(FileUploadCheckDTO data);
+    FileUploadCheckVO uploadCheck(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid FileUploadCheckDTO data);
 
     /**
      * 简单文件上传
@@ -73,7 +79,9 @@ public interface IFileDomainService {
      * @param file 上传的文件对象
      * @return 文件上传结果，包含文件ID、访问URL等信息
      */
-    FileUploadVO upload(FileUploadCheckDTO data, MultipartFile file);
+    FileUploadVO upload(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid FileUploadCheckDTO data,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) MultipartFile file);
 
     /**
      * 初始化分片上传
@@ -84,7 +92,8 @@ public interface IFileDomainService {
      * @param data 分片上传初始化数据传输对象，包含文件信息和分片配置
      * @return 分片上传初始化结果，包含uploadId、会话ID、分片预签名URL列表
      */
-    FileMultipartInitVO initMultipartUpload(FileMultipartInitDTO data);
+    FileMultipartInitVO initMultipartUpload(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid FileMultipartInitDTO data);
 
     /**
      * 准备分片上传URL
@@ -94,7 +103,8 @@ public interface IFileDomainService {
      * @param data 分片URL数据传输对象，包含会话ID和分片编号
      * @return 分片URL结果，包含预签名上传URL和过期时间
      */
-    FileMultipartPartVO prepareMultipartPart(FileMultipartPartUrlDTO data);
+    FileMultipartPartVO prepareMultipartPart(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid FileMultipartPartUrlDTO data);
 
     /**
      * 完成分片上传
@@ -104,7 +114,8 @@ public interface IFileDomainService {
      * @param data 分片完成数据传输对象，包含会话ID和所有分片的ETag信息
      * @return 文件上传结果，包含文件ID、访问URL等信息
      */
-    FileUploadVO completeMultipartUpload(FileMultipartCompleteDTO data);
+    FileUploadVO completeMultipartUpload(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid FileMultipartCompleteDTO data);
 
     /**
      * 中止分片上传
@@ -113,7 +124,7 @@ public interface IFileDomainService {
      *
      * @param sessionId 上传会话ID
      */
-    void abortMultipartUpload(String sessionId);
+    void abortMultipartUpload(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String sessionId);
 
     /**
      * 根据文件ID查询文件记录
@@ -121,7 +132,7 @@ public interface IFileDomainService {
      * @param fileId 文件ID
      * @return 文件记录视图对象，不存在时返回null
      */
-    FileRecordVO selectByFileId(String fileId);
+    FileRecordVO selectByFileId(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String fileId);
 
     /**
      * 获取文件下载URL
@@ -131,7 +142,7 @@ public interface IFileDomainService {
      * @param fileId 文件ID
      * @return 文件下载URL结果，包含预签名下载URL和过期时间
      */
-    FileDownloadUrlVO getDownloadUrl(String fileId);
+    FileDownloadUrlVO getDownloadUrl(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String fileId);
 
     /**
      * 分页查询文件记录列表
@@ -139,7 +150,7 @@ public interface IFileDomainService {
      * @param qo 文件查询参数对象，支持按文件名、类型、时间等条件查询
      * @return 文件记录分页结果
      */
-    PageResult<FileRecordVO> pageList(FileQueryQO qo);
+    PageResult<FileRecordVO> pageList(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid FileQueryQO qo);
 
     /**
      * 逻辑删除文件
@@ -149,7 +160,7 @@ public interface IFileDomainService {
      *
      * @param fileId 文件ID
      */
-    void logicalDelete(String fileId);
+    void logicalDelete(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String fileId);
 
     /**
      * 恢复已删除的文件
@@ -158,7 +169,7 @@ public interface IFileDomainService {
      *
      * @param fileId 文件ID
      */
-    void restore(String fileId);
+    void restore(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String fileId);
 
     /**
      * 清理过期的已删除文件

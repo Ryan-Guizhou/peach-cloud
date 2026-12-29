@@ -75,19 +75,21 @@ CUSTOM返回启用且可见的静态项；DICT通过SOURCE_CODE引用启用字�
 
 ## 4. 多语言
 
-前端内置标题通过useLocale中的aliases关联稳定Key，例如公告管理对应notice.manage。新增翻译资源应使用调用处的Key；公告编辑首期提供简体中文和英文，追加公告语言时同时扩展编辑命令和快照选择逻辑。
+前端通过 `translations.ts` 的 `t` 和 `tr` 读取稳定键。菜单优先使用 `menu.<menuCode>`，旧菜单中文标题按简体中文资源反查，缺失时保留原始标题。新增翻译资源应使用调用处的Key；公告编辑首期提供简体中文和英文，追加公告语言时同时扩展编辑命令和快照选择逻辑。
 
 语言资源分类为FRONTEND、BACKEND、BOTH、COMMON，并保留模块和文案类型。前端公共接口只返回前端及共用资源；公告正文与标题使用独立内容Key，不进入公共语言包。
 
-前端持久化当前语言，每个请求携带Accept-Language，切换时同步页面资源与组件语言。缺失资源先回退默认语言，再使用页面内置兜底。当前提供简体中文、英文的界面兜底。追加其他语言时需要补齐对应文案及组件语言适配。
+登录页和控制台均可切换语言。浏览器只保存用户明确选择的语言，未选择或所选语言不可用时跟随平台默认语言。请求携带 `Accept-Language`，切换时同步页面资源、文档语言与组件语言。缺失或空白资源先回退默认语言，再尝试简体中文和调用处提供的兜底。当前提供简体中文、英文的界面兜底。追加其他语言时需要补齐对应文案及组件语言适配。
 
 可见页面每 2 秒核对版本，恢复可见、网络重连或收到配置通知时补查。版本变化后重新加载语言包和当前页面的值集。核对期间收到新变更会追加版本检查。同一会话、版本和查询条件的并发值集请求共用一次调用，最后一个使用者退出时取消请求。切换语言直接按 messageKey 更新标签，切换身份时清空旧候选。
 
-Servlet业务服务通过PlatformResponseLocalizer在响应输出前应用已发布后端文案。直接匹配响应msg所代表的稳定Key，找不到时匹配response.<业务状态码>；业务状态码与data保持原值。异常和校验处理器最终输出Response时同样经过此入口。未登记的消息保留原安全提示，不把异常堆栈或原始报文作为翻译内容。后端文案只来自已发布 Redis 快照，classpath 资源不再作为回退。快照 JSON 未变化时复用本地解析结果，解析失败不拿旧快照冒充当前版本。
+Servlet业务服务通过PlatformResponseLocalizer在响应输出前应用已发布后端文案。按请求语言权重匹配已启用的语言，优先匹配完整区域，再匹配同语种。公告内容和网关白名单离线提示使用中英文候选。优先匹配响应 msg 对应的资源，标准响应或空提示才使用 `response.<业务状态码>`。业务状态码与 data 保持原值。异常和校验处理器最终输出Response时同样经过此入口。未登记的消息保留原安全提示，不把异常堆栈或原始报文作为翻译内容。后端文案只来自已发布 Redis 快照，classpath 资源不再作为回退。快照 JSON 未变化时复用本地解析结果，解析失败不拿旧快照冒充当前版本。
 
 语言包限制10000条启用资源、UTF-8编码后2MB；超限拒绝发布并保留待发布状态。语言维护先锁定基线语言行，合并未提交字段，校验状态和默认标记均为0或1，再在事务内证明简体中文启用且恰有一个启用默认语言；不合法修改在提交前回滚。默认语言不能被直接删除或停用。新增语言必须使用language_COUNTRY编码。
 
-异常与校验文案统一登记为后端资源：异常使用`EXCEPTION`，校验使用`VALIDATION`，二者`USAGE_SCOPE`固定为`BACKEND`，只进入后端快照。源码外发提示必须命中已登记条目，否则`TranslationSnapshot`会原样返回原文。以英文或中文原文作为`MESSAGE_KEY`是既有约定，新增提示沿用同一风格；需要插入字段名时使用`{0}`占位，例如`validation.parameter.required`。`@Valid`约束必须显式声明`message`，未声明的注解会直接输出Hibernate默认英文提示。通用长度与必填分别使用`validation.field.length`与`validation.field.required`，数值边界使用`validation.field.range`。`V7__platform_translations.sql`随Flyway执行，新库无需再单独运行`sql/migrations/v1_platform_translations.sql`；后者仅用于受控离线迁移。
+异常与校验文案统一登记为后端资源：异常使用`EXCEPTION`，校验使用`VALIDATION`，二者`USAGE_SCOPE`固定为`BACKEND`，只进入后端快照。源码外发提示必须命中已登记条目，否则`TranslationSnapshot`会原样返回原文。以英文或中文原文作为`MESSAGE_KEY`是既有约定，新增提示沿用同一风格；需要插入字段名时使用`{0}`占位，例如`validation.parameter.required`。`@Valid` 用于级联。字段和参数约束应显式声明 `message`，避免输出校验提供方的默认文案。通用长度与必填分别使用`validation.field.length`与`validation.field.required`，数值边界使用`validation.field.range`。登录临时锁定使用 `login.lock.minutes`，只插入分钟数。任务或执行记录不存在时，翻译不回显请求中的 ID。
+
+Flyway 在 V7 初始化平台资源，V9 登记登录设置，V10 补齐校验、业务提示和菜单键。V10 保留自定义文案、停用及逻辑删除状态，并推进平台版本至待发布。发布成功后检查前端版本和后端响应。使用 Flyway 的环境无需另跑 [离线语言资源脚本](../sql/migrations/v1_platform_translations.sql)。
 
 ## 5. 公告生命周期与受众
 

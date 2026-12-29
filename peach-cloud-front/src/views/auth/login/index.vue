@@ -2,7 +2,7 @@
 import { Modal as AModal } from 'ant-design-vue'
 import { tr } from '../../../composables/translations'
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { initLogin, submitLogin } from '../../../api/auth'
@@ -11,14 +11,21 @@ import ClickWordCaptcha from '../../../components/auth/ClickWordCaptcha.vue'
 import BlockPuzzleCaptcha from '../../../components/auth/BlockPuzzleCaptcha.vue'
 import { syncDynamicRoutes } from '../../../router'
 import { useAuthStore } from '../../../stores/auth'
-import type { LoginInitInfo } from '../../../types/auth'
+import type { LoginInfo, LoginInitInfo } from '../../../types/auth'
 import { encryptLoginPassword } from '../../../utils/rsa'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
 const accountKey = 'peach.login.account'
-const loginUsername = ref(localStorage.getItem(accountKey) ?? '')
+const loginUsername = ref('')
+try { loginUsername.value = localStorage.getItem(accountKey) ?? '' }
+catch { /* 禁用账号记忆时仍可手工输入。 */ }
+const usernameInput = ref<HTMLInputElement>()
+const passwordInput = ref<HTMLInputElement>()
+const pendingLogin = shallowRef<LoginInfo>()
+const sessionSaved = ref(false)
+const locked = computed(() => isSubmitting.value || !!pendingLogin.value || challengeOpen.value)
 let disposed = false
 let initialization = 0
 const loginPassword = ref('')
@@ -29,7 +36,14 @@ const challengeOpen = ref(false)
 const isInitializing = ref(true)
 const isSubmitting = ref(false)
 const initInfo = ref<LoginInitInfo | null>(null)
-const formError = ref('')
+const errorKey = ref('')
+const serverError = ref('')
+const formError = computed(() => serverError.value || (errorKey.value ? tr(errorKey.value) : ''))
+
+function setError(key = '', error?: unknown) {
+  errorKey.value = key
+  serverError.value = error instanceof Error ? error.message : ''
+}
 const captchaVerification = ref('')
 const captchaPassed = ref(false)
 
@@ -43,11 +57,11 @@ const canSubmit = computed(() => {
   return !challengeOpen.value
 })
 
-const initializeLogin = async () => {
+const initializeLogin = async (preserveError = false) => {
   const attempt = ++initialization
   initInfo.value = null
   isInitializing.value = true
-  formError.value = ''
+  if (!preserveError) setError()
   captchaVerification.value = ''
   captchaPassed.value = false
   try {
@@ -58,7 +72,7 @@ const initializeLogin = async () => {
       captchaPassed.value = true
     }
   } catch (error: unknown) {
-    if (attempt === initialization) formError.value = error instanceof Error ? error.message : tr('ui.shell.sign.in.initialization.failed.try.again')
+    if (!disposed && attempt === initialization) setError('ui.shell.sign.in.initialization.failed.try.again', error)
   } finally {
     if (attempt === initialization) isInitializing.value = false
   }
@@ -69,7 +83,7 @@ const onCaptchaVerified = (verification: string) => {
   challengeOpen.value = false
   captchaVerification.value = verification
   captchaPassed.value = true
-  formError.value = ''
+  setError()
   void handleSubmit()
 }
 
@@ -78,71 +92,115 @@ const onCaptchaReset = () => {
   captchaPassed.value = false
 }
 
-const handleSubmit = async () => {
-  if (!canSubmit.value || disposed) return
-  if (!initInfo.value) {
-    formError.value = tr('ui.shell.initialize.sign.in.before.continuing')
-    return
-  }
-  if (!loginUsername.value.trim() || !loginPassword.value) {
-    formError.value = tr('ui.shell.enter.your.account.and.password')
-    return
-  }
-  if (captchaRequired.value && !captchaPassed.value) {
-    formError.value = ''
-    challengeOpen.value = true
-    return
-  }
-
-  isSubmitting.value = true
-  formError.value = ''
+function saveAccount() {
   try {
-    const encryptedPassword = await encryptLoginPassword(loginPassword.value, initInfo.value.publicKey)
-    const loginInfo = await submitLogin({
-      username: loginUsername.value.trim(),
-      password: encryptedPassword,
-      captchaVerification: captchaRequired.value ? captchaVerification.value : undefined,
-    })
-    if (disposed) return
     if (remember.value) localStorage.setItem(accountKey, loginUsername.value.trim())
     else localStorage.removeItem(accountKey)
-    authStore.establishSession(loginInfo, false)
+  } catch { /* 保存偏好失败不影响已建立的会话。 */ }
+}
+
+async function enterWorkspace() {
+  const info = pendingLogin.value
+  if (!info || disposed) return
+  if (!sessionSaved.value) {
+    try {
+      authStore.establishSession(info, false)
+      sessionSaved.value = true
+      saveAccount()
+    } catch {
+      setError('ui.login.session.failed')
+      return
+    }
+  }
+  try {
     syncDynamicRoutes()
-    const redirect = typeof route.query.redirect === 'string'
-      && route.query.redirect.startsWith('/')
-      && !route.query.redirect.startsWith('//')
-      ? route.query.redirect
-      : ((loginInfo.roleList?.length ?? 0) === 1 && loginInfo.defaultRoute && router.getRoutes().some(item => item.path === loginInfo.defaultRoute) ? loginInfo.defaultRoute : '/workspace')
-    await router.replace(redirect)
+    const target = route.query.redirect
+    const preferred = info.defaultRoute
+    const fallback = info.roleList?.length === 1 && preferred && router.getRoutes().some(item => item.path === preferred)
+      ? preferred : '/workspace'
+    const redirect = typeof target === 'string' && /^\/(?![\\/])/.test(target)
+      && router.resolve(target).name !== 'not-found' ? target : fallback
+    const failure = await router.replace(redirect)
+    if (failure || router.currentRoute.value.name === 'login') setError('ui.login.navigation.failed')
+  } catch {
+    setError('ui.login.navigation.failed')
+  }
+}
+
+async function handleSubmit() {
+  if (!canSubmit.value || !initInfo.value || disposed) return
+  if (!pendingLogin.value) {
+    if (!loginUsername.value.trim() || !loginPassword.value) {
+      setError('ui.shell.enter.your.account.and.password')
+      const input = loginUsername.value.trim() ? passwordInput : usernameInput
+      input.value?.focus()
+      return
+    }
+    if (captchaRequired.value && !captchaPassed.value) {
+      setError()
+      challengeOpen.value = true
+      return
+    }
+  }
+  isSubmitting.value = true
+  showPassword.value = false
+  setError()
+  try {
+    if (!pendingLogin.value) {
+      const password = await encryptLoginPassword(loginPassword.value, initInfo.value.publicKey)
+      if (disposed) return
+      const info = await submitLogin({
+        username: loginUsername.value.trim(),
+        password,
+        captchaVerification: captchaRequired.value ? captchaVerification.value : undefined,
+      })
+      if (disposed) return
+      pendingLogin.value = info
+      loginPassword.value = ''
+    }
+    await enterWorkspace()
   } catch (error: unknown) {
-    formError.value = error instanceof Error ? error.message : tr('ui.shell.sign.in.failed.try.again.later')
-    const reason = formError.value
-    await initializeLogin()
-    if (initInfo.value) formError.value = reason
+    if (disposed) return
+    loginPassword.value = ''
+    setError('ui.shell.sign.in.failed.try.again.later', error)
+    void initializeLogin(true)
   } finally {
     isSubmitting.value = false
-    loginPassword.value = ''
+    if (!disposed && !pendingLogin.value) {
+      await nextTick()
+      passwordInput.value?.focus()
+    }
   }
+}
+
+function cancelChallenge() {
+  challengeOpen.value = false
+  onCaptchaReset()
+  void nextTick(() => passwordInput.value?.focus())
 }
 
 function closeOnEscape(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !challengeOpen.value) return
   event.stopPropagation()
-  challengeOpen.value = false
-  void initializeLogin()
+  cancelChallenge()
 }
 
 onBeforeUnmount(() => {
   disposed = true
+  initialization++
+  pendingLogin.value = undefined
   window.removeEventListener('keydown', closeOnEscape, true)
 })
 
 onMounted(async () => {
   window.addEventListener('keydown', closeOnEscape, true)
   await initializeLogin()
-  const reason = sessionStorage.getItem('peach.login.reason')
-  sessionStorage.removeItem('peach.login.reason')
-  if (reason && initInfo.value) formError.value = tr(reason)
+  if (disposed) return
+  try {
+    const reason = sessionStorage.getItem('peach.login.reason')
+    sessionStorage.removeItem('peach.login.reason')
+    if (reason && initInfo.value) setError(reason)
+  } catch { /* 受限浏览器可能无法读取上次退出原因。 */ }
 })
 </script>
 
@@ -168,11 +226,12 @@ onMounted(async () => {
         <span>{{ tr('ui.shell.account') }}</span>
         <div class="field__control">
           <input
+            ref="usernameInput"
             v-model="loginUsername"
             type="text"
             autocomplete="username"
             autofocus
-            :disabled="isSubmitting"
+            :disabled="locked"
             :maxlength="100"
             :placeholder="tr('ui.shell.account.phone.or.email')"
             @focus="isEmailFocused = true"
@@ -185,15 +244,18 @@ onMounted(async () => {
         <span>{{ tr('ui.shell.password') }}</span>
         <div class="field__control">
           <input
+            ref="passwordInput"
             v-model="loginPassword"
             :type="showPassword ? 'text' : 'password'"
             :placeholder="'•'.repeat(8)"
             autocomplete="current-password"
-            :disabled="isInitializing || isSubmitting"
+            :disabled="locked"
           />
           <button
             type="button"
             class="password-toggle"
+            :disabled="locked"
+            :aria-pressed="showPassword"
             :aria-label="showPassword ? tr('ui.shell.hide.password') : tr('ui.shell.show.password')"
             @click="showPassword = !showPassword"
           >
@@ -203,7 +265,7 @@ onMounted(async () => {
       </label>
 
       <a-modal v-model:open="challengeOpen" :title="tr('ui.login.verify')" :width="380"
-        :footer="null" centered destroy-on-close @cancel="initializeLogin">
+        :footer="null" centered destroy-on-close @cancel="cancelChallenge">
         <ClickWordCaptcha v-if="challengeOpen && captchaType === 'CLICKWORD'" @verified="onCaptchaVerified" />
         <BlockPuzzleCaptcha v-else-if="challengeOpen" :captcha-type="captchaType"
           @verified="onCaptchaVerified" @reset="onCaptchaReset" />
@@ -214,6 +276,7 @@ onMounted(async () => {
           <button
             type="button"
             role="checkbox"
+            :disabled="locked"
             :aria-checked="remember"
             :class="`remember-checkbox${remember ? ' is-checked' : ''}`"
             @click="remember = !remember"
@@ -227,7 +290,7 @@ onMounted(async () => {
 
       <div v-if="formError" class="form-alert" role="alert">
         <span>{{ formError }}</span>
-        <button v-if="!initInfo" type="button" @click="initializeLogin">{{ tr('ui.shell.retry.initialization') }}</button>
+        <button v-if="!initInfo && !isInitializing" type="button" @click="initializeLogin()">{{ tr('ui.shell.retry.initialization') }}</button>
       </div>
 
       <button
@@ -237,7 +300,7 @@ onMounted(async () => {
         :aria-busy="isSubmitting"
       >
         <span v-if="isSubmitting" class="button-spinner" aria-hidden="true" />
-        {{ isSubmitting ? tr('ui.shell.verifying.identity') : tr('ui.shell.sign.in.securely') }}
+        {{ pendingLogin ? tr('ui.login.continue') : isSubmitting ? tr('ui.shell.verifying.identity') : tr('ui.shell.sign.in.securely') }}
       </button>
     </form>
   </AuthShell>

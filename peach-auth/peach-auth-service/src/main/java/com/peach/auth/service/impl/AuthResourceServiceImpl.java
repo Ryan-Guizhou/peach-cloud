@@ -14,6 +14,7 @@ import com.peach.common.constant.PubCommonConst;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 /**
  * 兼容旧授权入口，写入统一复用角色工作区。
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class AuthResourceServiceImpl implements IAuthResourceService {
 
     private final AuthResourceDao authResourceDao;

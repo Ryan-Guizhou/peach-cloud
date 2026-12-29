@@ -19,7 +19,7 @@ import java.util.Map;
 public class MonitorSnapshotDTO implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2781737767843505314L;
 
     @Schema(description = "服务名称")
     private String serviceName;

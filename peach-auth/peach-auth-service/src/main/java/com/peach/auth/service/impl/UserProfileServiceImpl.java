@@ -1,6 +1,7 @@
 package com.peach.auth.service.impl;
 
 import com.peach.auth.service.support.AdminScope;
+import org.springframework.validation.annotation.Validated;
 import jakarta.annotation.Nullable;
 
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,7 @@ import java.util.Objects;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class UserProfileServiceImpl implements IUserProfileService {
 
     /**

@@ -4,6 +4,7 @@ import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
 import com.peach.common.audit.AuditContext;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.exception.BusinessException;
 import com.peach.setting.dao.NoticePublicationDao;
 import com.peach.setting.dao.ValueSetDao;
@@ -15,9 +16,13 @@ import com.peach.setting.service.support.PlatformSettings;
 import com.peach.setting.service.support.SettingVersionCache;
 import com.peach.setting.vo.SettingOptionVO;
 import com.peach.setting.vo.ValueSetVO;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,18 +35,19 @@ import java.util.List;
  * @CreateTime 2026/12/12 20:48
  */
 @Service
+@Validated
 @RequiredArgsConstructor
 public class ValueSetResolver {
 
     private final ValueSetDao dao;
 
-    private final NoticePublicationDao options;
-
-    private final IDictService dictionaries;
-
     private final IValueSetService values;
 
     private final SettingVersionCache cache;
+
+    private final IDictService dictionaries;
+
+    private final NoticePublicationDao options;
 
     /**
      * 平台级值集快照。动态来源仅保存查询类型，不保存任何用户候选。
@@ -63,7 +69,8 @@ public class ValueSetResolver {
      * @param query 已校验的候选查询与分页条件
      * @return 当前页候选及完整候选总数
      */
-    public PageResult<SettingOptionVO> resolve(ValueSetResolveQO query) {
+    public PageResult<SettingOptionVO> resolve(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid ValueSetResolveQO query) {
         PlatformSettings.requirePage(query);
         String code = query.getValueSetCode();
         OptionCatalog definition = cache.read("valueSetOptions", code, OptionCatalog.class, () -> loadCatalog(code));
@@ -88,7 +95,11 @@ public class ValueSetResolver {
                     });
             return new PageResult<>(result.getList(), result.getTotal());
         }
-        List<SettingOptionVO> result = definition.getOptions();
+        List<SettingOptionVO> result = definition.getOptions().stream().map(item -> {
+            SettingOptionVO copy = new SettingOptionVO();
+            BeanUtils.copyProperties(item, copy);
+            return copy;
+        }).toList();
         if (query.getKeyword() != null && !query.getKeyword().isBlank()) {
             result = result.stream().filter(item -> item.getValue().contains(query.getKeyword())
                     || (item.getLabel() != null && item.getLabel().contains(query.getKeyword()))).toList();

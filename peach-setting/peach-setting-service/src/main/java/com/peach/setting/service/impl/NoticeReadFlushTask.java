@@ -1,12 +1,19 @@
 package com.peach.setting.service.impl;
 
-import com.peach.redis.tool.RedisDao;
+import com.peach.common.exception.LockException;
+import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.redis.manager.MultiCacheManagerService;
+import com.peach.redis.tool.RedisDao;
+import com.peach.redission.distrbutedlock.locker.LockType;
+import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
+import com.peach.redission.distrbutedlock.support.LockScope;
 import com.peach.setting.common.constant.SettingConst;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
+import java.util.concurrent.TimeUnit;
 
 /**
  * 公告阅读记录定时落库任务。
@@ -25,6 +32,7 @@ public class NoticeReadFlushTask {
      */
     private static final String PREFIX = SettingConst.NOTICE_READ_PENDING_KEY_PREFIX.substring(0, SettingConst.NOTICE_READ_PENDING_KEY_PREFIX.indexOf('{'));
 
+    private final DistributedLockTemplate locks;
     private long offset;
 
     private final RedisDao redisDao;
@@ -54,21 +62,40 @@ public class NoticeReadFlushTask {
                 continue;
             }
             try {
-                Object value = redisDao.vGet(key);
-                if (value == null) {
-                    log.warn("Legacy notice timestamp is missing");
-                    continue;
-                }
-                legacyReads.persist(parts[0], parts[1], String.valueOf(value));
-                multiCacheManagerService.clear(SettingConst.CACHE_NOTICE);
-                if (redisDao.lRemove(queue, 0, item) > 0) {
+                if (locks.call("notice-read", new String[]{LockScope.resource(key)}, LockType.REENTRANT,
+                        0, TimeUnit.SECONDS, () -> flushEntry(queue, item, key, parts))) {
                     pending--;
-                    redisDao.delete(key);
                 }
+            } catch (LockException busy) {
+                log.debug("Legacy notice read is being processed by another worker");
             } catch (RuntimeException failure) {
-                log.warn("Legacy notice read retained for retry, reason={}", failure.getClass().getSimpleName());
+                log.warn("Legacy notice read retained for retry", DesensitizeUtil.forLog(failure));
             }
         }
         offset = entries.size() < 100 ? 0 : offset + pending;
+    }
+
+    /**
+     * 在单条记录锁内持久化历史已读时间，数据库提交后才移除队列项。
+     *
+     * @param queue 历史队列名
+     * @param item 原始队列元素
+     * @param key 已读时间缓存键
+     * @param parts 校验后的公告与用户标识
+     * @return 是否已移除历史记录
+     */
+    private boolean flushEntry(String queue, Object item, String key, String[] parts) {
+        Object value = redisDao.vGet(key);
+        if (value == null) {
+            log.warn("Legacy notice timestamp is missing");
+            return false;
+        }
+        legacyReads.persist(parts[0], parts[1], String.valueOf(value));
+        multiCacheManagerService.clear(SettingConst.CACHE_NOTICE);
+        if (redisDao.lRemove(queue, 0, item) == 0) {
+            return false;
+        }
+        redisDao.delete(key);
+        return true;
     }
 }

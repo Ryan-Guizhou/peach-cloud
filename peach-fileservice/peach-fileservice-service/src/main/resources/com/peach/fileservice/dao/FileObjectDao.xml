@@ -447,7 +447,7 @@
           AND FILE_SIZE = #{fileSize,jdbcType=BIGINT}
           AND IS_DELETE = 0
           AND STORAGE_STATUS = 'ACTIVE'
-        LIMIT 1
+        LIMIT 1 FOR UPDATE
     </select>
 
     <update id="increaseRefCount">
@@ -461,13 +461,10 @@
 
     <update id="decreaseRefCount">
         UPDATE PEACH_FILE_OBJECT
-        SET REF_COUNT = CASE
-                            WHEN COALESCE(REF_COUNT, 0) - #{count,jdbcType=INTEGER} &lt; 0 THEN 0
-                            ELSE COALESCE(REF_COUNT, 0) - #{count,jdbcType=INTEGER}
-                        END,
+        SET REF_COUNT = REF_COUNT - #{count,jdbcType=INTEGER},
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             MODIFIER_ID = #{modifier,jdbcType=VARCHAR}
-        WHERE COALESCE(IS_DELETE, 0) = 0
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND REF_COUNT &gt;= #{count,jdbcType=INTEGER}
           AND OBJECT_ID = #{objectId,jdbcType=VARCHAR}
     </update>
 
@@ -490,6 +487,12 @@
         <foreach collection="objectIds" index="index" item="id" open="(" separator="," close=")">
             #{id,jdbcType=VARCHAR}
         </foreach>
+    </select>
+    <select id="lockObject" resultType="com.peach.fileservice.vo.FileObjectVO" flushCache="true">
+        SELECT <include refid="allColumnAlias"/>
+        FROM PEACH_FILE_OBJECT
+        WHERE ORG_ID = #{orgId} AND OBJECT_ID = #{objectId} AND COALESCE(IS_DELETE, 0) = 0
+        FOR UPDATE
     </select>
 </mapper>
 

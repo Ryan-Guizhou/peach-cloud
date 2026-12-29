@@ -1,5 +1,6 @@
 package com.peach.scheduler.service;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.scheduled.common.JobEvent;
 import com.peach.scheduled.common.JobState;
 import com.peach.scheduler.dao.SchedulerJobDao;
@@ -9,6 +10,10 @@ import com.peach.scheduled.entity.SchedulerJobDO;
 import com.peach.scheduler.statemachine.JobStateMachineFactory;
 import com.peach.scheduler.statemachine.StateMachineTransitionResolver;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * 调度任务Lifecycle服务类。
@@ -17,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
+@Validated
 public class SchedulerJobLifecycleService {
     private final SchedulerJobDao jobDao;
     private final SchedulerJobVersionDao jobVersionDao;
@@ -50,7 +56,10 @@ public class SchedulerJobLifecycleService {
      * @return 执行结果。
      */
     @Transactional
-    public SchedulerJobDO transition(String jobId, JobEvent event, String operatorId) {
+    public SchedulerJobDO transition(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String jobId,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) JobEvent event,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String operatorId) {
         SchedulerJobDO job = required(jobId);
         JobState fromState = job.getState();
         JobState toState = StateMachineTransitionResolver.transit(

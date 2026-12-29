@@ -73,3 +73,7 @@ mvn -pl peach-generator/peach-generator-launch -am -Dspring-boot.run.profiles=de
 | Startup fails because the datasource is unbound | Whether Nacos imports `peach-datasource.yml` and whether `spring.datasource.hikari` is complete | Supply the connection settings, then confirm the Hikari property names |
 | `/generator/health` returns 404 | Gateway route and whether `scanBasePackages` covers `com.peach.generator` | Check the Nacos route and the application scan range |
 | Metadata reads return nothing | The metadata endpoints are not implemented on this branch | Do not debug database permissions first; confirm the implementation has been merged |
+
+## Integration criteria for future templates
+
+This module currently has no runnable generation templates. Follow the [method validation guide](../docs/jsr-validation-guide.md) for service parameter constraints on interfaces and `@Validated` on implementations, covering pagination, details, creation, updates and batch deletion. Use [duplicate submission guards](../peach-middleware/peach-redission/README.en-US.md) only with stable business keys when duplicate rejection is appropriate. Readers and writers must share a resource key through commit. Generated queries must enforce organization and object permissions.

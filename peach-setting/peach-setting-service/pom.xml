@@ -14,6 +14,10 @@
     <dependencies>
         <dependency>
             <groupId>com.peach</groupId>
+            <artifactId>peach-redission-repeat-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.peach</groupId>
             <artifactId>peach-message-entity</artifactId>
         </dependency>
         <dependency>

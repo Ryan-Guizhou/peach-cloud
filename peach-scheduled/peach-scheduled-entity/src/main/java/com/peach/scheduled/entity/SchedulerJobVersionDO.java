@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class SchedulerJobVersionDO implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 1888372934222213904L;
 
     @Schema(description = "任务主键")
     private String jobId;

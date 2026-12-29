@@ -1,9 +1,12 @@
 package com.peach.scheduler.service;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.scheduled.dto.HandlerRegistrationDTO;
 import com.peach.scheduled.qo.SchedulerHandlerQO;
 import com.peach.scheduled.vo.SchedulerHandlerVO;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 /**
@@ -20,7 +23,7 @@ public interface ISchedulerHandlerService {
      *
      * @param request Handler 注册请求
      */
-    void register(HandlerRegistrationDTO request);
+    void register(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid HandlerRegistrationDTO request);
 
     /**
      * 将心跳超时的 Handler 标记为离线。
@@ -33,6 +36,7 @@ public interface ISchedulerHandlerService {
      * @param query 查询条件
      * @return 匹配的 Handler
      */
-    List<SchedulerHandlerVO> list(SchedulerHandlerQO query);
+    List<SchedulerHandlerVO> list(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid SchedulerHandlerQO query);
 
 }

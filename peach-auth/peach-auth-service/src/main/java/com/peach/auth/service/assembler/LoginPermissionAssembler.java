@@ -7,11 +7,14 @@ import com.peach.auth.vo.AuthResourceVO;
 import com.peach.auth.vo.LoginPermissionSnapshotVO;
 import com.peach.auth.vo.RoleVO;
 import com.peach.auth.vo.UserOrgVO;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -29,6 +32,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class LoginPermissionAssembler {
 
     private final AuthFunctionDao authFunctionDao;
@@ -42,8 +46,9 @@ public class LoginPermissionAssembler {
      * @param roleList 角色列表
      * @return 当前机构权限快照
      */
-    public LoginPermissionSnapshotVO assemble(UserOrgVO currentUserOrg,
-                                              List<RoleVO> roleList) {
+    public LoginPermissionSnapshotVO assemble(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) UserOrgVO currentUserOrg,
+            List<RoleVO> roleList) {
         LoginPermissionSnapshotVO snapshot = new LoginPermissionSnapshotVO();
         snapshot.setRoleList(roleList == null ? List.of() : roleList);
 

@@ -448,7 +448,7 @@
             r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
             o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
         FROM PEACH_FILE_RECORD r
-        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND r.ORG_ID = o.ORG_ID
         <where>
             <if test="orgId != null and orgId != ''">
                 AND r.ORG_ID = #{orgId,jdbcType=VARCHAR}
@@ -484,7 +484,7 @@
             r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
             o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
         FROM PEACH_FILE_RECORD r
-        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND r.ORG_ID = o.ORG_ID
         WHERE r.FILE_ID = #{fileId,jdbcType=VARCHAR}
         LIMIT 1
     </select>
@@ -519,6 +519,7 @@
             MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR},
             MODIFIER_ID = #{modifier,jdbcType=VARCHAR}
         WHERE IS_DELETE = 1
+          AND (EXPIRE_DELETE_TIME IS NULL OR EXPIRE_DELETE_TIME = '' OR EXPIRE_DELETE_TIME &gt;= #{modifyTime})
           AND FILE_ID = #{fileId,jdbcType=VARCHAR}
     </update>
 
@@ -532,10 +533,18 @@
             r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
             o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
         FROM PEACH_FILE_RECORD r
-        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND r.ORG_ID = o.ORG_ID
         WHERE r.IS_DELETE = 1
+          AND o.STORAGE_STATUS = 'DELETE_PENDING' AND COALESCE(o.IS_DELETE, 0) = 0
+          AND o.REF_COUNT = 0
           AND r.EXPIRE_DELETE_TIME IS NOT NULL
           AND r.EXPIRE_DELETE_TIME &lt;= #{nowTime,jdbcType=VARCHAR}
         ORDER BY r.EXPIRE_DELETE_TIME ASC
+    </select>
+    <select id="countProtectedRecords" resultType="int">
+        SELECT COUNT(*) FROM PEACH_FILE_RECORD
+        WHERE OBJECT_ID = #{objectId}
+          AND (ORG_ID IS NULL OR ORG_ID != #{orgId} OR COALESCE(IS_DELETE, 0) != 1
+               OR EXPIRE_DELETE_TIME IS NULL OR EXPIRE_DELETE_TIME = '' OR EXPIRE_DELETE_TIME &gt;= #{nowTime})
     </select>
 </mapper>

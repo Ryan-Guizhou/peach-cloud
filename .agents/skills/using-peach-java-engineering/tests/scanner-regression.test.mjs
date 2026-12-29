@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { checkJava, inspectJava } from "../scripts/check-java.mjs";
+import { checkJava, checkJavaFindings, inspectJava, javaSourceResolver } from "../scripts/check-java.mjs";
 import { checkDaoXml } from "../scripts/check-dao-xml.mjs";
 
 const header = `/**
@@ -194,4 +194,27 @@ test("full audit CLI reports scoped findings with locations and does not compare
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
+});
+
+test("QO ancestry follows explicit imports, same-package parents and qualified names", () => {
+    const sources = new Map([
+        ["demo.Base", "package demo;\npublic class Base extends com.peach.common.PeachEntity {}"],
+        ["demo.PageQuery", "package demo;\npublic class PageQuery extends Base {}"],
+    ]);
+    const check = source => checkJavaFindings(source, "ListQO.java", name => sources.get(name))
+        .filter(item => item.rule === "model.qo");
+    assert.equal(check("import demo.PageQuery;\nclass ListQO extends PageQuery {}").length, 0);
+    assert.equal(check("class ListQO extends com.peach.common.PeachEntity {}").length, 0);
+    assert.equal(check("class ListQO extends unknown.PageQuery {}").length, 1);
+    assert.equal(check("import other.PeachEntity;\nclass ListQO extends PeachEntity {}").length, 1);
+    sources.set("demo.Base", "package demo;\nclass Base extends PageQuery {}");
+    assert.equal(check("class ListQO extends demo.PageQuery {}").length, 1);
+    sources.set("demo.Base", "package demo;\nclass Base /* extends com.peach.common.PeachEntity */ {}");
+    assert.equal(check("class ListQO extends demo.PageQuery {}").length, 1);
+});
+
+test("QO parent lookup rejects ambiguous source paths", () => {
+    const files = ["a/src/main/java/demo/Base.java", "b/src/main/java/demo/Base.java"];
+    assert.equal(javaSourceResolver(files, file => file)("demo.Base"), undefined);
+    assert.equal(javaSourceResolver(files.slice(0, 1), file => file)("demo.Base"), files[0]);
 });

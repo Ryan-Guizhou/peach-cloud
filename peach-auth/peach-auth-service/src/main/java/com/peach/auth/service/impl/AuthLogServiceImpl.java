@@ -15,6 +15,7 @@ import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 /**
  * 认证日志服务实现类。
@@ -26,6 +27,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class AuthLogServiceImpl implements IAuthLogService {
 
     private final AuthLogDao authLogDao;

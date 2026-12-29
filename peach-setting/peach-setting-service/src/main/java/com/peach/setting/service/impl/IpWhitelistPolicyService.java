@@ -23,9 +23,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class IpWhitelistPolicyService {
+
     private final QuickCodeDao dao;
-    private final SettingVersionCache cache;
+
     private final RedisTextDao redis;
+
+    private final SettingVersionCache cache;
+
     private final PublishedJsonCache<IpWhitelistPolicy> policies = new PublishedJsonCache<>();
 
     /**

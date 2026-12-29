@@ -9,8 +9,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * 文件上传会话数据访问。
- * 提供分片上传会话的数据库操作，包括会话状态更新、过期会话查询等功能。
+ * 管理分片会话的行锁、过期候选查询和条件状态更新。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -26,9 +25,9 @@ public interface FileUploadSessionDao extends PeachDao<FileUploadSessionDO, File
      * @param sessionStatus 会话状态（INITIATED/UPLOADING/COMPLETED/ABORTED/EXPIRED/FAILED）
      * @param modifyTime 修改时间
      * @param modifier 修改人
+     * @return 实际更新行数，未命中时返回零
      */
-    void updateSessionStatus(@Param("sessionId") String sessionId, @Param("sessionStatus") String sessionStatus,
-
+    int updateSessionStatus(@Param("sessionId") String sessionId, @Param("sessionStatus") String sessionStatus,
                              @Param("modifyTime") String modifyTime, @Param("modifier") String modifier);
 
     /**
@@ -40,4 +39,12 @@ public interface FileUploadSessionDao extends PeachDao<FileUploadSessionDO, File
      * @return 过期的上传会话列表
      */
     List<FileUploadSessionVO> selectExpiredSessions(@Param("nowTime") String nowTime);
+    /**
+     * 锁定机构内的上传会话，避免完成与取消并发覆盖。
+     *
+     * @param orgId 文件所属机构标识
+     * @param sessionId 分片上传会话标识
+     * @return 未删除的会话，不存在或不属于该机构时返回空值
+     */
+    FileUploadSessionVO lockSession(@Param("orgId") String orgId, @Param("sessionId") String sessionId);
 }

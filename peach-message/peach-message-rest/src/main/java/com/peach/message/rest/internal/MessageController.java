@@ -47,6 +47,14 @@ public class MessageController {
 
     private final IMessageService messageService;
 
+    /**
+     * 分页查询当前用户收到的站内信。
+     *
+     * @param pageNum 页码，从一开始
+     * @param pageSize 每页条数
+     * @param readFlag 已读状态，省略时查询全部状态
+     * @return 站内信分页结果
+     */
     @GetMapping("/query")
     @Operation(summary = "查询站内信列表")
     public Response query(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
@@ -101,6 +109,11 @@ public class MessageController {
         return messageService.pageList(qo);
     }
 
+    /**
+     * 统计当前用户的未读站内信。
+     *
+     * @return 未读消息数量
+     */
     @GetMapping("/unread-count")
     @Operation(summary = "查询未读数")
     public Response queryUnreadCount() {
@@ -148,6 +161,11 @@ public class MessageController {
         return messageService.read(data);
     }
 
+    /**
+     * 将当前用户的全部站内信标记为已读。
+     *
+     * @return 批量标记结果
+     */
     @PostMapping("/read-all")
     @Operation(summary = "全部标记已读")
     public Response readAll() {

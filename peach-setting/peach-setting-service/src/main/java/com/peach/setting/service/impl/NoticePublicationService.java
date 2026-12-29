@@ -4,9 +4,12 @@ import com.alibaba.fastjson.JSON;
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
+import com.peach.common.PeachGroup;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.audit.AuditContext;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
+import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.setting.dao.MultiMessageDao;
 import com.peach.setting.dao.NoticeDao;
 import com.peach.setting.dao.NoticePublicationDao;
@@ -26,14 +29,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.groups.ConvertGroup;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -46,6 +53,7 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class NoticePublicationService {
 
@@ -55,9 +63,9 @@ public class NoticePublicationService {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss")
             .withResolverStyle(ResolverStyle.STRICT);
 
-    private final NoticePublicationDao dao;
-
     private final NoticeDao noticeDao;
+
+    private final NoticePublicationDao dao;
 
     private final MultiMessageDao messageDao;
 
@@ -69,7 +77,7 @@ public class NoticePublicationService {
      * @param id
      * @return
      */
-    public NoticeVO lockDraft(String id) {
+    public NoticeVO lockDraft(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {
         actor();
         var value = dao.lockNotice(id, AuditContext.requireOrgId());
         if (value == null || "PUBLISHED".equals(value.getPublishStatus())) {
@@ -84,7 +92,7 @@ public class NoticePublicationService {
      * @param id
      * @return
      */
-    public boolean historyEmpty(String id) {
+    public boolean historyEmpty(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {
         return dao.selectLatest(id, AuditContext.requireOrgId()) == null;
     }
 
@@ -139,7 +147,10 @@ public class NoticePublicationService {
      * @param keyword 检索词
      * @return 机构列表或候选首屏
      */
-    public List<SettingOptionVO> options(String kind, String orgId, String keyword) {
+    public List<SettingOptionVO> options(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String kind,
+            String orgId,
+            String keyword) {
         if ("ORGANIZATION".equals(kind)) {
             return organizations();
         }
@@ -158,7 +169,8 @@ public class NoticePublicationService {
      * @param query 候选类型、机构、检索词和分页
      * @return 当前候选页及完整总数
      */
-    public PageResult<SettingOptionVO> optionPage(SettingOptionQO query) {
+    public PageResult<SettingOptionVO> optionPage(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid SettingOptionQO query) {
         PlatformSettings.requirePage(query);
         if (query.getKeyword() != null && query.getKeyword().length() > 100) {
             throw new BusinessException("Option keyword is too long");
@@ -184,7 +196,9 @@ public class NoticePublicationService {
      * 锁定草稿并创建不可变发布版本，受众在同一事务内去重持久化。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void publish(NoticePublishDTO command) {
+    public void publish(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.InsertGroup.class) NoticePublishDTO command) {
         String actorId = actor();
         String orgId = AuditContext.requireOrgId();
         var notice = dao.lockNotice(command.getId(), orgId);
@@ -244,7 +258,7 @@ public class NoticePublicationService {
      * 撤回当前版本；阅读写入与撤回共享发布行锁。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void revoke(String noticeId) {
+    public void revoke(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String noticeId) {
         String orgId = AuditContext.requireOrgId();
         actor();
         var notice = dao.lockNotice(noticeId, orgId);
@@ -267,26 +281,30 @@ public class NoticePublicationService {
     /**
      * 管理端分页查看当前发布机构的历史。
      */
-    public PageResult<NoticePublicationVO> history(NoticePublicationQO query, String locale) {
+    public PageResult<NoticePublicationVO> history(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid NoticePublicationQO query, String locale) {
         actor();
         PlatformSettings.requirePage(query);
         PageInfo<NoticePublicationVO> page = PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> dao.selectHistory(query.getNoticeId(), AuditContext.requireOrgId()));
-        page.getList().forEach(item -> localize(item, locale));
+        String language = TranslationSnapshot.resolveLocale(locale, List.of("zh_CN", "en_US"), "zh_CN");
+        page.getList().forEach(item -> localize(item, language));
         return new PageResult<>(page.getList(), page.getTotal());
     }
 
     /**
      * 接收中心只返回当前机构内仍有资格查看的有效公告。
      */
-    public PageResult<NoticePublicationVO> inbox(NoticePublicationQO query, String locale) {
+    public PageResult<NoticePublicationVO> inbox(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid NoticePublicationQO query, String locale) {
         PlatformSettings.requirePage(query);
         String userId = actor();
         String orgId = AuditContext.requireOrgId();
         PageInfo<NoticePublicationVO> page = PageMethod.startPage(query.getPageNum(), query.getPageSize())
                 .doSelectPageInfo(() -> dao.selectInbox(userId, orgId, query.getReadFlag()));
+        String language = TranslationSnapshot.resolveLocale(locale, List.of("zh_CN", "en_US"), "zh_CN");
         page.getList().forEach(item -> {
-            localize(item, locale);
+            localize(item, language);
             if (item.getContent() != null) {
                 String content = item.getContent();
                 int length = content.offsetByCodePoints(0, Math.min(150, content.codePointCount(0, content.length())));
@@ -309,13 +327,15 @@ public class NoticePublicationService {
     /**
      * 详情每次回查发布状态、快照接收资格和当前机构绑定。
      */
-    public NoticePublicationVO detail(String publicationId, String locale) {
+    public NoticePublicationVO detail(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String publicationId,
+            String locale) {
         String userId = actor();
         if (dao.recipientExists(publicationId, userId, AuditContext.requireOrgId()) != 1) {
             throw new BusinessException("Notice is unavailable");
         }
         NoticePublicationVO value = dao.selectById(publicationId);
-        localize(value, locale);
+        localize(value, TranslationSnapshot.resolveLocale(locale, List.of("zh_CN", "en_US"), "zh_CN"));
         value.setTargetJson(null);
         value.setRecipientCount(null);
         value.setReadCount(null);
@@ -328,7 +348,7 @@ public class NoticePublicationService {
      * 用户不能代他人上报阅读；首次阅读通过条件更新去重。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
-    public void read(String publicationId) {
+    public void read(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String publicationId) {
         String userId = actor();
         String orgId = AuditContext.requireOrgId();
         var publication = dao.lockPublication(publicationId);
@@ -351,7 +371,8 @@ public class NoticePublicationService {
     /**
      * 发布机构内有统计接口权限的管理员可查看阅读明细。
      */
-    public PageResult<NoticeRecipientVO> recipients(NoticePublicationQO query) {
+    public PageResult<NoticeRecipientVO> recipients(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid NoticePublicationQO query) {
         PlatformSettings.requirePage(query);
         var publication = dao.selectById(query.getPublicationId());
         actor();
@@ -366,7 +387,7 @@ public class NoticePublicationService {
     /**
      * 兼容旧阅读入口，仅映射当前机构最新发布版本。
      */
-    public String latestPublicationId(String noticeId) {
+    public String latestPublicationId(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String noticeId) {
         var latest = dao.selectLatest(noticeId, AuditContext.requireOrgId());
         if (latest == null) {
             throw new BusinessException("Notice has no published version");
@@ -395,10 +416,9 @@ public class NoticePublicationService {
      * 按请求语言展示已冻结内容，并移除原始JSON字段。
      *
      * @param value 发布视图
-     * @param locale 请求语言
+     * @param language 已匹配的公告语言
      */
-    private void localize(NoticePublicationVO value, String locale) {
-        String language = locale != null && locale.toLowerCase(Locale.ROOT).startsWith("en") ? "en_US" : "zh_CN";
+    private void localize(NoticePublicationVO value, String language) {
         var titles = JSON.parseObject(value.getTitleJson());
         var contents = JSON.parseObject(value.getContentJson());
         value.setTitle(titles.getString(language) == null ? titles.getString("zh_CN") : titles.getString(language));

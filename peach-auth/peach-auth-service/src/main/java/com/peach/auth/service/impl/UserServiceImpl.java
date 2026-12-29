@@ -43,6 +43,7 @@ import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.Base64Util;
 import com.peach.common.util.StringUtil;
 import com.peach.common.util.ThrowUtil;
+import com.peach.redission.repeat.annoation.RepeatLimit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -51,6 +52,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
+import org.springframework.validation.annotation.Validated;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -66,6 +68,7 @@ import java.util.Optional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class UserServiceImpl implements IUserService {
 
     private final UserDao userDao;
@@ -409,6 +412,8 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "user-create", keys = "#p0?.userCode?.trim()",
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
     public void add(UserDTO userDTO) {
         UserDO userDO = new UserDO();
         BeanUtils.copyProperties(userDTO, userDO);

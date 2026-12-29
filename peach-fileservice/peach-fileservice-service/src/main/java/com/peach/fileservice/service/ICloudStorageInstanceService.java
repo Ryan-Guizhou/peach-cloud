@@ -1,20 +1,19 @@
 package com.peach.fileservice.service;
 
+import com.peach.common.PeachGroup;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.fileservice.dto.CloudStorageInstanceSaveDTO;
 import com.peach.fileservice.qo.CloudStorageInstanceQO;
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.groups.ConvertGroup;
 import java.util.List;
 
 /**
- * 云存储实例的维护契约，承载凭证配置、启停与连通性校验。
- *
- * 负责管理系统中的云存储实例信息，包括：
- * 云存储实例新增、修改、删除、启停用、连接测试以及实例查询等功能。
- *
- *
- * 云存储实例主要用于维护不同类型存储服务的连接配置，
- * 例如对象存储（OSS、OBS、COS、S3）、文件存储（NAS）等。
+ * 维护机构内存储实例的连接配置与凭证，提供启停、连通性校验和实例查询。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -28,7 +27,9 @@ public interface ICloudStorageInstanceService {
      * @param data 云存储实例保存参数
      * @return 新增后的云存储实例信息
      */
-    CloudStorageInstanceVO add(CloudStorageInstanceSaveDTO data);
+    CloudStorageInstanceVO add(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.InsertGroup.class) CloudStorageInstanceSaveDTO data);
 
     /**
      * 更新云存储实例。
@@ -36,7 +37,9 @@ public interface ICloudStorageInstanceService {
      * @param data 云存储实例更新参数
      * @return 更新后的云存储实例信息
      */
-    CloudStorageInstanceVO update(CloudStorageInstanceSaveDTO data);
+    CloudStorageInstanceVO update(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.UpdateGroup.class) CloudStorageInstanceSaveDTO data);
 
     /**
      * 删除云存储实例。
@@ -48,7 +51,7 @@ public interface ICloudStorageInstanceService {
      *
      * @param instanceId 云存储实例ID
      */
-    void delete(String instanceId);
+    void delete(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId);
 
     /**
      * 启用云存储实例。
@@ -59,7 +62,7 @@ public interface ICloudStorageInstanceService {
      *
      * @param instanceId 云存储实例ID
      */
-    void enable(String instanceId);
+    void enable(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId);
 
     /**
      * 禁用云存储实例。
@@ -71,7 +74,7 @@ public interface ICloudStorageInstanceService {
      *
      * @param instanceId 云存储实例ID
      */
-    void disable(String instanceId);
+    void disable(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId);
 
     /**
      * 测试云存储连接。
@@ -84,7 +87,9 @@ public interface ICloudStorageInstanceService {
      * @param data 云存储实例连接配置参数
      * @return true表示连接成功，false表示连接失败
      */
-    boolean testConnection(CloudStorageInstanceSaveDTO data);
+    boolean testConnection(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.InsertGroup.class) CloudStorageInstanceSaveDTO data);
 
     /**
      * 根据实例ID查询云存储实例。
@@ -92,7 +97,7 @@ public interface ICloudStorageInstanceService {
      * @param instanceId 云存储实例ID
      * @return 云存储实例信息
      */
-    CloudStorageInstanceVO selectById(String instanceId);
+    CloudStorageInstanceVO selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId);
 
     /**
      * 查询云存储实例列表。
@@ -100,7 +105,7 @@ public interface ICloudStorageInstanceService {
      * @param data 查询条件参数
      * @return 云存储实例列表
      */
-    List<CloudStorageInstanceVO> list(CloudStorageInstanceQO data);
+    List<CloudStorageInstanceVO> list(@Valid CloudStorageInstanceQO data);
 
     /**
      * 查询已启用的云存储实例列表。

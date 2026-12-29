@@ -102,3 +102,11 @@ The Maven command verifies compilation and packaging only. Real provider upload,
 Standard and object browser uploads are limited to 20 MiB and avatars to 5 MiB. Check gateway and Spring multipart limits at deployment. Multipart sessions are scoped to the uploader and accept at most 10,000 parts per completion request.
 
 Administrative LOCAL and NAS instances use a relative directory such as `documents/reports`. The service places it under the organization ID inside `peach.file.browser-root` (default `./data/peach-browser`). Reserve this root for the service and keep it separate from avatar and business storage. Before upgrading, check existing instances, migrate their files and convert their root paths to relative directories. The service does not move files automatically.
+
+## Concurrency and cleanup
+
+Browsing and uploading hold a storage instance read lock. Updates, enablement changes and deletion use the corresponding write lock within the organization. Acquisition waits up to two seconds. Previously issued download and direct-upload URLs retain their expiry. Content locks use organization, digest and size. Preparing parts takes a session read lock. Completion, cancellation and expiry take a write lock.
+
+Cleanup attempts a write lock per item and rechecks references and retention before changing state on storage confirmation. Contention and failures increment `peach.storage.cleanup.deferred`. Storage operations and database commits are separate. Reconcile remote objects and sessions when outcomes are uncertain.
+
+On a confirmed rollback after upload or multipart initiation, the service attempts to delete the new object or abort the new session. After a multipart merge rolls back, a separate transaction records failure before attempting to remove that session’s object. Use the logged resource ID to reconcile unknown outcomes or failed compensation.

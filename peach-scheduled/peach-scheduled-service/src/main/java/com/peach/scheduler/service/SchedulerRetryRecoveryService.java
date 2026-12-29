@@ -134,7 +134,7 @@ public class SchedulerRetryRecoveryService {
                             "JOB_MISSING", "Scheduler job no longer exists", "system");
                     continue;
                 }
-                triggerService.dispatchRetry(execution.getExecutionId());
+                triggerService.dispatchDueRetry(execution.getExecutionId());
             } catch (RuntimeException ex) {
                 log.error("Scheduler retry dispatch failed, executionId={}, errorType={}",
                         execution.getExecutionId(), ex.getClass().getName(), ex);

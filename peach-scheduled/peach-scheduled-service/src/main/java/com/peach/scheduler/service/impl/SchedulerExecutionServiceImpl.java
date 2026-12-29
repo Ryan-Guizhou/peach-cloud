@@ -15,7 +15,9 @@ import com.peach.scheduler.service.SchedulerExecutionLifecycleService;
 import com.peach.scheduler.service.SchedulerTriggerService;
 import com.peach.scheduler.transport.JobExecutionResultEvent;
 import org.springframework.beans.BeanUtils;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -23,14 +25,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 调度执行服务实现类。
- * 负责执行租约抢占、结果收敛、失败重试、人工重试、人工取消和 DO 到 VO 的边界转换。
- * 所有状态变更委托给执行生命周期服务，避免绕过状态机和乐观锁。
+ * 处理执行租约、结果上报和人工操作，委托生命周期服务校验状态迁移与乐观锁。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
+@Validated
 public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService {
 
     /**
@@ -112,7 +113,7 @@ public class SchedulerExecutionServiceImpl implements ISchedulerExecutionService
     // 调度模块说明。
     // 调度模块说明。
     // 调度模块说明。
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     @Override
     public boolean retry(String executionId, String operatorId, String reason) {
         SchedulerExecutionDO execution = required(executionId);

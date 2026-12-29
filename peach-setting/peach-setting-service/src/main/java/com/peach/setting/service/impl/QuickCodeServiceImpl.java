@@ -6,6 +6,7 @@ import com.peach.common.PageResult;
 import com.peach.common.audit.AuditContext;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
+import com.peach.redission.repeat.annoation.RepeatLimit;
 import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
@@ -22,6 +23,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -37,6 +39,7 @@ import java.util.Set;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class QuickCodeServiceImpl implements IQuickCodeService {
     /**
@@ -133,6 +136,8 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "parameter", keys = {"#p0?.code"},
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
     public void add(QuickCodeDTO command) {
         PlatformSettings.requireActor();
         requireGenericParameter(command.getCode());

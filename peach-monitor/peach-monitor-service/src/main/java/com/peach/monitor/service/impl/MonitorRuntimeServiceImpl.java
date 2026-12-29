@@ -2,6 +2,10 @@ package com.peach.monitor.service.impl;
 
 import com.peach.monitor.entity.monitor.MonitorSnapshotDTO;
 import com.peach.monitor.service.IMonitorRuntimeService;
+import com.peach.virtualthread.config.BackpressurePolicy;
+import com.peach.virtualthread.config.VirtualThreadProperties;
+import com.peach.virtualthread.registry.VirtualExecutorRegistry;
+import io.micrometer.core.instrument.Metrics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
@@ -9,6 +13,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -29,7 +34,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import javax.sql.DataSource;
 
 /**
@@ -41,6 +52,7 @@ import javax.sql.DataSource;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
 
     private final Environment environment;
@@ -48,6 +60,81 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
     private final ObjectProvider<RedisConnectionFactory> redisConnectionFactory;
     private final ObjectProvider<DiscoveryClient> discovery;
     private final BrokerMetrics brokerMetrics;
+    private final ObjectProvider<VirtualExecutorRegistry> executors;
+    private final ObjectProvider<VirtualThreadProperties> virtualThreads;
+
+    /** 总览专用执行组，缺失时沿用串行探测。 */
+    private static final String GROUP = "monitor";
+
+    /** 三个探测任务共用的等待上限，单位为纳秒。 */
+    private static final long OVERVIEW_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(3);
+
+    /**
+     * 专用执行组支持快速拒绝时并行探测，其他情况保持串行。
+     *
+     * @param result 接收数据库状态的总览
+     * @param middleware 接收中间件状态的结果集
+     */
+    private void overview(MonitorSnapshotDTO result, Map<String, Object> middleware) {
+        var registry = executors.getIfAvailable();
+        var properties = virtualThreads.getIfAvailable();
+        var group = properties == null ? null : properties.getGroups().get(GROUP);
+        if (registry == null || group == null || group.getBackpressure() != BackpressurePolicy.REJECT
+                || !registry.groupNames().contains(GROUP)) {
+            result.setDatabaseInfo(database(false));
+            middleware.put("redis", redis(false));
+            middleware.put("nacos", nacos(false));
+            return;
+        }
+        long deadline = System.nanoTime() + OVERVIEW_TIMEOUT_NANOS;
+        var databaseProbe = submit(registry, () -> database(false));
+        var redisProbe = submit(registry, () -> redis(false));
+        var nacosProbe = submit(registry, () -> nacos(false));
+        result.setDatabaseInfo(await(databaseProbe, deadline));
+        middleware.put("redis", await(redisProbe, deadline));
+        middleware.put("nacos", await(nacosProbe, deadline));
+    }
+
+    /**
+     * 向监控组提交单个探测，组满时记录拒绝并返回空值。
+     *
+     * @param registry 受管执行组注册表
+     * @param probe 单个组件的探测动作
+     * @return 探测句柄，拒绝时为空
+     */
+    private Future<Map<String, Object>> submit(VirtualExecutorRegistry registry, Callable<Map<String, Object>> probe) {
+        try {
+            return registry.submit(GROUP, probe);
+        } catch (RejectedExecutionException busy) {
+            Metrics.counter("peach.monitor.probe", "result", "rejected").increment();
+            return null;
+        }
+    }
+
+    /**
+     * 在共享截止时间内读取结果，超时或中断时尝试取消该探测。
+     *
+     * @param probe 探测句柄，拒绝提交时为空
+     * @param deadline 基于单调时钟的纳秒截止时间
+     * @return 组件状态，失败时返回部分可用标记
+     */
+    private Map<String, Object> await(Future<Map<String, Object>> probe, long deadline) {
+        if (probe == null) {
+            return Map.of("status", "partial");
+        }
+        try {
+            return probe.get(Math.max(0L, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            probe.cancel(true);
+        } catch (TimeoutException timeout) {
+            probe.cancel(true);
+            Metrics.counter("peach.monitor.probe", "result", "timeout").increment();
+        } catch (ExecutionException | CancellationException failed) {
+            Metrics.counter("peach.monitor.probe", "result", "failed").increment();
+        }
+        return Map.of("status", "partial");
+    }
 
     @Override
     public MonitorSnapshotDTO snapshot() {
@@ -70,9 +157,7 @@ public class MonitorRuntimeServiceImpl implements IMonitorRuntimeService {
             default -> {
                 result.setHostInfo(buildHostInfo());
                 result.setJvmInfo(buildJvmInfo());
-                result.setDatabaseInfo(database(false));
-                middleware.put("redis", redis(false));
-                middleware.put("nacos", nacos(false));
+                overview(result, middleware);
             }
         }
         result.setTimestamp(System.currentTimeMillis());

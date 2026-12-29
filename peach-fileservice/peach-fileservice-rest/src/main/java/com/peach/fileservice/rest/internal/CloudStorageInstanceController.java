@@ -129,6 +129,12 @@ public class CloudStorageInstanceController {
         return Response.success(cloudStorageService.selectById(instanceId));
     }
 
+    /**
+     * 按可选条件查询当前机构的存储实例。
+     *
+     * @param data 实例筛选条件，可省略
+     * @return 匹配的存储实例列表
+     */
     @PostMapping("/list")
     @Operation(summary = "查询云存储实例列表")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,

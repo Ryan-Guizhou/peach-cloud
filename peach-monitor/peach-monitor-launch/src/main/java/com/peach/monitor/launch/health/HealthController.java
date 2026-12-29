@@ -29,6 +29,11 @@ public class HealthController {
 
     private final IMonitorRuntimeService monitorRuntimeService;
 
+    /**
+     * 返回当前服务的健康状态。
+     *
+     * @return 监控运行快照中的健康信息
+     */
     @GetMapping("/health")
     @Operation(summary = "监控健康检查")
     public Response health() {

@@ -40,6 +40,9 @@ public @interface DistrbutedLock {
      */
     String [] keys();
 
+    /** 使用可信机构和参数摘要生成新业务的资源键，默认保留原键协议。 */
+    boolean scoped() default false;
+
     /**
      * 尝试加锁失败最多等待时间
      *

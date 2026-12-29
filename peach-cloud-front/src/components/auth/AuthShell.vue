@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { tr } from '../../composables/translations'
-
+import { computed } from 'vue'
+import { languages, locale, setLocale, t, tr } from '../../composables/translations'
 import PeachCloudLogo from './PeachCloudLogo.vue'
 
 defineProps<{
@@ -10,6 +10,8 @@ defineProps<{
   showPassword?: boolean
   passwordLength?: number
 }>()
+
+const selectedLanguage = computed({ get: () => locale.value, set: setLocale })
 </script>
 
 <template>
@@ -49,6 +51,11 @@ defineProps<{
 
     <main class="form-panel">
       <div class="form-wrap form-wrap--wide">
+        <div v-if="languages.length > 1" class="auth-language">
+          <select v-model="selectedLanguage" :aria-label="tr('ui.shell.language')">
+            <option v-for="code in languages" :key="code" :value="code">{{ t('language.' + code, code) }}</option>
+          </select>
+        </div>
         <div class="mobile-brand">
           <PeachCloudLogo :compact="true" />
         </div>
@@ -57,3 +64,8 @@ defineProps<{
     </main>
   </div>
 </template>
+
+<style scoped>
+.auth-language { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.auth-language select { padding: 6px 10px; border: 1px solid #d9d9d9; border-radius: 6px; background: #fff; color: inherit; }
+</style>

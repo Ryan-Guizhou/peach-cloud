@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 
-export function scanTree(root, accept, check) {
+export function scanTree(root, accept, check, createResolver) {
     const files = [];
     function walk(dir) {
         for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -15,8 +15,9 @@ export function scanTree(root, accept, check) {
         }
     }
     walk(root);
+    const resolveSource = createResolver?.(files, file => readFileSync(file, "utf8"));
     return { files: files.length, findings: files.flatMap(file =>
-        check(readFileSync(file, "utf8"), relative(root, file).replaceAll("\\", "/"))) };
+        check(readFileSync(file, "utf8"), relative(root, file).replaceAll("\\", "/"), resolveSource)) };
 }
 
 export function runScanCli({ kind, scan }) {

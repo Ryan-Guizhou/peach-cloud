@@ -8,7 +8,7 @@ export function checkJava(source, fileLabel = "File.java") {
     return checkJavaFindings(source, fileLabel).map(x => `${x.file}: ${x.message}`);
 }
 
-export function checkJavaFindings(source, fileLabel = "File.java") {
+export function checkJavaFindings(source, fileLabel = "File.java", resolveSource) {
     const text = source.replace(/\r\n/g, "\n");
     const errors = [];
     let location = 0;
@@ -83,7 +83,7 @@ export function checkJavaFindings(source, fileLabel = "File.java") {
         rule = "java.blocks";
         report(issue.message);
     }
-    for (const issue of checkModels(text, declarations, types, fields)) {
+    for (const issue of checkModels(text, declarations, types, fields, resolveSource)) {
         location = issue.start;
         rule = issue.rule;
         report(issue.message);
@@ -96,7 +96,7 @@ export function checkJavaTree(root) {
 }
 
 export function scanJavaTree(root) {
-    return scanTree(root, name => name.endsWith(".java") && name !== "package-info.java", checkJavaFindings);
+    return scanTree(root, name => name.endsWith(".java") && name !== "package-info.java", checkJavaFindings, javaSourceResolver);
 }
 
 function maskNonCode(text) {
@@ -500,7 +500,47 @@ function checkMissingBraces(code) {
     return errors;
 }
 
-function checkModels(text, code, types, fields) {
+// 仅按源码根下的全限定名定位父类，重复定义和缺少源码均不视为继承证据。
+export function javaSourceResolver(files, read) {
+    const index = new Map();
+    for (const file of files) {
+        const match = file.replaceAll("\\", "/").match(/(?:^|\/)src\/main\/java\/(.+)\.java$/);
+        if (!match) continue;
+        const name = match[1].replaceAll("/", ".");
+        index.set(name, index.has(name) ? null : file);
+    }
+    const cache = new Map();
+    return name => {
+        const file = index.get(name);
+        if (!file) return undefined;
+        if (!cache.has(name)) cache.set(name, read(file));
+        return cache.get(name);
+    };
+}
+
+function inheritsPeachEntity(code, head, resolveSource) {
+    const seen = new Set();
+    while (true) {
+        const parent = head.match(/\bclass\s+\w+\s+extends\s+([\w.]+)/)?.[1];
+        if (!parent) return false;
+        const pkg = code.match(/\bpackage\s+([\w.]+)\s*;/)?.[1];
+        const imports = [...code.matchAll(/\bimport\s+([\w.]+)\s*;/g)].map(match => match[1]);
+        const qualified = parent.includes(".") ? parent :
+            imports.find(name => name.endsWith("." + parent)) ?? (pkg ? pkg + "." + parent : parent);
+        if (qualified === "com.peach.common.PeachEntity") return true;
+        if (seen.has(qualified)) return false;
+        seen.add(qualified);
+        const source = resolveSource?.(qualified);
+        if (!source) return false;
+        code = maskAnnotations(maskNonCode(source));
+        const packageName = code.match(/\bpackage\s+([\w.]+)\s*;/)?.[1];
+        const type = findTypes(code).find(item => item.kind === "class" && packageName + "." + item.name === qualified);
+        if (!type) return false;
+        head = code.slice(type.start, type.open);
+    }
+}
+
+function checkModels(text, code, types, fields, resolveSource) {
     const errors = [];
     const report = (rule, item, message) => errors.push({ rule, start: item.start, message });
     for (const type of types) {
@@ -508,7 +548,7 @@ function checkModels(text, code, types, fields) {
         const head = code.slice(type.start, type.open);
         const own = fields.filter(field => field.owner === type.start);
         if (/DTO$/.test(type.name) && /\bextends\s+[\w.]*DO\b/.test(head)) report("model.dto", type, `${type.name} DTO must not extend DO`);
-        if (/QO$/.test(type.name) && !/\bextends\s+(?:[\w.]+\.)?PeachEntity\b/.test(head)) report("model.qo", type, `${type.name} QO must extend PeachEntity`);
+        if (/QO$/.test(type.name) && !inheritsPeachEntity(code, head, resolveSource)) report("model.qo", type, `${type.name} QO must extend PeachEntity`);
         if (!/\bextends\b/.test(head) && !/\bSerializable\b/.test(head)) report("java.serial-version", type, `${type.name} model is missing Serializable`);
         const serial = own.find(field => field.name === "serialVersionUID");
         if (!serial) report("java.serial-version", type, `${type.name} is missing its own serialVersionUID`);

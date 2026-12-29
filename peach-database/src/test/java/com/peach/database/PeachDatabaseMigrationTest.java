@@ -133,8 +133,8 @@ class PeachDatabaseMigrationTest {
     @Test
     void initializesCompleteFirstVersionAndKeepsRestartChanges() {
         var source=source();migrate(source);var jdbc=new JdbcTemplate(source);
-        assertEquals(9,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
-        assertEquals("9",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
+        assertEquals(10,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY",Integer.class));
+        assertEquals("10",jdbc.queryForObject("SELECT VERSION FROM PEACH_FLYWAY_HISTORY ORDER BY INSTALLED_RANK DESC LIMIT 1",String.class));
         assertEquals(33,jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER",Integer.class));
         assertEquals(5, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_RESOURCE WHERE FUNC_CODE='F0034' AND IS_DELETE=0", Integer.class));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM PEACH_ROUTER WHERE ROUTER_URL='/login-settings' AND FUNC_CODE='F0034'", Integer.class));
@@ -195,7 +195,7 @@ class PeachDatabaseMigrationTest {
             a.get(90, TimeUnit.SECONDS);
             b.get(90, TimeUnit.SECONDS);
         }
-        assertEquals(9, new JdbcTemplate(source).queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY", Integer.class));
+        assertEquals(10, new JdbcTemplate(source).queryForObject("SELECT COUNT(*) FROM PEACH_FLYWAY_HISTORY", Integer.class));
         flyway(source).validate();
     }
 

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkJavaFindings, inspectJava } from '../.agents/skills/using-peach-java-engineering/scripts/check-java.mjs';
+import { checkJavaFindings, inspectJava, javaSourceResolver } from '../.agents/skills/using-peach-java-engineering/scripts/check-java.mjs';
 import { checkDaoFindings } from '../.agents/skills/using-peach-java-engineering/scripts/check-dao-xml.mjs';
 
 function git(cwd, args) {
@@ -99,10 +99,10 @@ function previousLineMapper(patch) {
     };
 }
 
-export function inspectSource(source, file) {
+export function inspectSource(source, file, resolveSource) {
     const findings = [];
     const add = (rule, message, line = 1, severity = 'error', anchor = 'line') => findings.push({ file, line, rule, severity, anchor, message });
-    if (file.endsWith('.java')) findings.push(...checkJavaFindings(source, file).map(x => ({ ...x, severity: x.severity ?? 'error' })));
+    if (file.endsWith('.java')) findings.push(...checkJavaFindings(source, file, resolveSource).map(x => ({ ...x, severity: x.severity ?? 'error' })));
     else if (file.endsWith('Dao.xml')) {
         findings.push(...checkDaoFindings(source, file).map(x => ({ ...x,
             severity: x.rule === 'dao.peach-dao' || x.rule === 'mybatis.fragments'
@@ -159,9 +159,18 @@ export function runQualityCheck({ cwd = process.cwd(), base = process.env.QUALIT
         .filter(file => existsSync(join(cwd, file)) && !lstatSync(join(cwd, file)).isSymbolicLink()).sort();
     const findings = [];
     const perFile = new Map();
+    const resolveSource = javaSourceResolver(sources, file => readFileSync(join(cwd, file), 'utf8'));
+    let previousResolver;
+    function resolvePrevious(name) {
+        if (!previousResolver) {
+            const paths = git(cwd, ['ls-tree', '-r', '--name-only', '-z', changes.base]).split('\0').filter(isSource);
+            previousResolver = javaSourceResolver(paths, path => git(cwd, ['show', changes.base + ':' + path]));
+        }
+        return previousResolver(name);
+    }
     for (const file of sources) {
         const text = readFileSync(join(cwd, file), { encoding: 'utf8' });
-        const items = inspectSource(text, file);
+        const items = inspectSource(text, file, resolveSource);
         findings.push(...items);
         perFile.set(file, items);
     }
@@ -175,7 +184,7 @@ export function runQualityCheck({ cwd = process.cwd(), base = process.env.QUALIT
             const previousPath = changes.previousPaths[file] ?? file;
             // Missing paths are new files; other Git failures must remain fatal.
             const entries = changes.base ? git(cwd, ['ls-tree', '-z', changes.base, '--', previousPath]).split('\0').filter(Boolean) : [];
-            const previous = entries.length ? inspectSource(git(cwd, ['show', `${changes.base}:${previousPath}`]), file) : [];
+            const previous = entries.length ? inspectSource(git(cwd, ['show', `${changes.base}:${previousPath}`]), file, resolvePrevious) : [];
             const patch = entries.length ? git(cwd, ['diff', '--no-ext-diff', '--no-color', '--unified=0', '--find-renames', changes.base, '--', ...new Set([previousPath, file])]) : '';
             blocking.push(...compareFindings(current, previous, previousLineMapper(patch)));
         }

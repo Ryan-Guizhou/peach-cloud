@@ -24,6 +24,11 @@ import java.util.Map;
 @Tag(name = "HealthController", description = "代码生成服务健康检查")
 public class HealthController {
 
+    /**
+     * 返回当前服务的健康状态。
+     *
+     * @return 服务标识与健康状态
+     */
     @Operation(summary = "代码生成服务健康检查")
     @GetMapping("/health")
     public Map<String,Object> health() {

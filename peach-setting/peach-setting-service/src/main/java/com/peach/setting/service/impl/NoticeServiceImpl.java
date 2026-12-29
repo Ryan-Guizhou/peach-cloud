@@ -8,6 +8,7 @@ import com.peach.common.constant.PubCommonConst;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
+import com.peach.redission.repeat.annoation.RepeatLimit;
 import com.peach.setting.dao.NoticeDao;
 import com.peach.setting.dao.SiteMessageDao;
 import com.peach.setting.dto.NoticeDTO;
@@ -25,6 +26,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,16 +40,17 @@ import java.util.Optional;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class NoticeServiceImpl implements INoticeService {
 
     private final NoticeDao noticeDao;
 
-    private final NoticePublicationService publications;
+    private final SiteMessageDao siteMessageDao;
 
     private final NoticeContentService contentService;
 
-    private final SiteMessageDao siteMessageDao;
+    private final NoticePublicationService publications;
 
     @Override
     public PageResult<NoticeVO> noticePageList(NoticeQO qo) {
@@ -113,6 +116,7 @@ public class NoticeServiceImpl implements INoticeService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "notice", keys = {"#p0?.id"}, scoped = true, durationTime = 0)
     public void publishNotice(NoticePublishDTO data) {
         publications.publish(data);
     }

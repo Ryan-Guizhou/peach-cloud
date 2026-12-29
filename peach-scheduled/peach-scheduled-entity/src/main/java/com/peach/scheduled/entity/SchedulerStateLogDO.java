@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class SchedulerStateLogDO implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 6929615444400509498L;
 
     @Schema(description = "聚合类型")
     private String aggregateType;

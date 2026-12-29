@@ -242,3 +242,7 @@ The repository provides `peach-redis-autoconfigure`, `peach-redis-starter` and `
 - Caches need an explicit TTL, invalidation, reload and consistency policy. Do not authorize or take payments from L1 alone.
 - Stream consumers need business idempotency and an explicit ACK, retry, backlog and failure policy.
 - Pub/Sub, Stream and cache are not strong consistency or exactly-once.
+
+## Coalescing concurrent cache misses
+
+Reuse a `ConcurrentCacheLoads` instance and call `loads.load(key, loader)` on a miss. Include authorization scope, type, version and query criteria in the key. Overlapping calls in one process share the result for that key. After two seconds a waiter loads independently. Waiters receive loader failures and completed entries are removed. Load directly inside transactions and copy mutable results. The `shared` and `timeout` results of `peach.cache.load` track reuse and timeouts.

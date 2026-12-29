@@ -34,6 +34,12 @@ public class MonitorController {
 
     private final IMonitorRuntimeService monitorRuntimeService;
 
+    /**
+     * 构造指定编号的示例用户以验证服务连通性。
+     *
+     * @param id 数字形式的用户编号
+     * @return 示例用户信息
+     */
     @Operation(summary = "基础联通性检查")
     @GetMapping("/{id}")
     public UserDTO index(@PathVariable("id") String id) {

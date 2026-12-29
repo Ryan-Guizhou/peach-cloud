@@ -166,3 +166,9 @@ mvn -pl peach-auth/peach-auth-launch -am -Dspring-boot.run.profiles=dev spring-b
 账号跨设备、机构共用一个登录名额。认证服务按用户 ID 获取 Redisson 锁，初始化新会话并替换旧凭证后才返回新 Token。主动退出只注销发起请求的凭证。旧端通过 WebSocket 或下一次 HTTP 请求获知失效。机构切换沿用当前凭证。
 
 升级时先应用 V9，将两份部署模板中的 Sa-Token 和网关白名单变更同步到实际 Nacos，统一升级认证节点。所有节点须连接同一个 Redis。部署本身不清理既有会话，用户下次登录时替换历史凭证。登录设置的配置边界详见 [Guide](../docs/platform-settings-guide.md)。
+
+## 审计积压
+
+`peach.audit.backlog` 统计进程内排队记录和等待重试的批次。停机时最多追加五批，每批最多 200 条，遇到失败停止并记录剩余数量。进程异常退出仍可能丢失未入库记录。
+
+每个进程的队列上限为 10,000 条，另保留失败待重试批次。入队最多等待 20 毫秒，满载或等待中断时业务继续，本次审计记录不会入库。`peach.audit.not.enqueued` 按 `full` 和 `interrupted` 分别计数，持续拥塞期间每 30 秒最多告警一次。

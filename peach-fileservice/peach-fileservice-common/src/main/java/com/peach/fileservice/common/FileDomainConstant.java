@@ -10,6 +10,9 @@ package com.peach.fileservice.common;
  */
 public final class FileDomainConstant {
 
+    /** 前台请求获取存储实例、对象或分片会话锁的最长等待秒数。 */
+    public static final long LOCK_WAIT_SECONDS = 2L;
+
     private FileDomainConstant() {
         throw new IllegalStateException("Utility class");
     }

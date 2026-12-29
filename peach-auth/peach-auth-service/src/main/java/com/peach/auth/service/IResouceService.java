@@ -4,6 +4,13 @@ import com.github.pagehelper.PageInfo;
 import com.peach.auth.dto.ResourceDTO;
 import com.peach.auth.qo.ResourceQO;
 import com.peach.auth.vo.ResourceVO;
+import com.peach.common.PeachGroup;
+import com.peach.common.constant.ValidationMessageKey;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.groups.ConvertGroup;
 
 /**
  * IResouce服务类。
@@ -21,7 +28,7 @@ public interface IResouceService {
      * @param resourceQO 查询条件
      * @return 分页结果
      */
-    PageInfo<ResourceVO> pageList(ResourceQO resourceQO);
+    PageInfo<ResourceVO> pageList(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid ResourceQO resourceQO);
 
     /**
      * 根据ID查询资源。
@@ -29,26 +36,30 @@ public interface IResouceService {
      * @param id 资源ID
      * @return 资源信息
      */
-    ResourceVO selectById(String id);
+    ResourceVO selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id);
 
     /**
      * 新增资源。
      *
      * @param resourceDTO 资源实体
      */
-    void add(ResourceDTO resourceDTO);
+    void add(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.InsertGroup.class) ResourceDTO resourceDTO);
 
     /**
      * 根据ID删除资源。
      *
      * @param id 资源ID
      */
-    void delById(String id);
+    void delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id);
 
     /**
      * 更新资源。
      *
      * @param resourceDTO 资源实体
      */
-    void update(ResourceDTO resourceDTO);
+    void update(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.UpdateGroup.class) ResourceDTO resourceDTO);
 }

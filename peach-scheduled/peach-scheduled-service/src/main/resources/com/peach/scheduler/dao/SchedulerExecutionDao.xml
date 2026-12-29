@@ -30,7 +30,7 @@
         FINISH_TIME,                                      DURATION_MS,                                      TRACE_ID,                                         ERROR_TYPE,
         ERROR_MESSAGE,                                    VERSION,                                          CREATED_TIME,                                     MODIFY_TIME
     </sql>
-    <select id="selectById" resultMap="ExecutionMap">
+    <select id="selectById" resultMap="ExecutionMap" flushCache="true">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION WHERE EXECUTION_ID = #{executionId}
     </select>
     <insert id="insertIgnore" parameterType="com.peach.scheduled.entity.SchedulerExecutionDO">

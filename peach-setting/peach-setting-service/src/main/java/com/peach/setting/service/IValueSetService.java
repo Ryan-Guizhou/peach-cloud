@@ -1,6 +1,8 @@
 package com.peach.setting.service;
 
 import com.peach.common.PageResult;
+import com.peach.common.PeachGroup;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.setting.dto.ValueSetDTO;
 import com.peach.setting.dto.ValueSetItemDTO;
 import com.peach.setting.qo.ValueSetItemQO;
@@ -8,6 +10,11 @@ import com.peach.setting.qo.ValueSetQO;
 import com.peach.setting.vo.ValueSetItemVO;
 import com.peach.setting.vo.ValueSetVO;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.groups.ConvertGroup;
 import java.util.List;
 
 /**
@@ -30,7 +37,7 @@ public interface IValueSetService {
      * @param qo 值集查询参数对象
      * @return 值集分页结果对象
      */
-    PageResult<ValueSetVO> pageList(ValueSetQO qo);
+    PageResult<ValueSetVO> pageList(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid ValueSetQO qo);
 
     /**
      * 根据ID查询值集详情
@@ -38,28 +45,36 @@ public interface IValueSetService {
      * @param id 值集ID
      * @return 值集视图对象，不存在时返回null
      */
-    ValueSetVO selectById(String id);
+    ValueSetVO selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id);
 
     /**
      * 新增值集
      *
      * @param data 值集数据对象
      */
-    void save(ValueSetDTO data);
+    void save(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.InsertGroup.class) ValueSetDTO data);
 
     /**
      * 修改值集
      *
      * @param data 值集数据对象
      */
-    void update(ValueSetDTO data);
+    void update(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.UpdateGroup.class) ValueSetDTO data);
 
     /**
      * 批量删除值集
      *
      * @param ids 值集ID列表
      */
-    void delete(List<String> ids);
+    void delete(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(min = 1, max = 100, message = ValidationMessageKey.BATCH_COUNT)
+            List<@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+                    @Size(max = 64, message = ValidationMessageKey.FIELD_LENGTH) String> ids);
 
     /**
      * 分页查询值集项列表
@@ -67,7 +82,8 @@ public interface IValueSetService {
      * @param qo 值集项查询参数对象
      * @return 值集项分页结果对象
      */
-    PageResult<ValueSetItemVO> itemPageList(ValueSetItemQO qo);
+    PageResult<ValueSetItemVO> itemPageList(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid ValueSetItemQO qo);
 
     /**
      * 根据值集编码查询值集项列表
@@ -75,7 +91,8 @@ public interface IValueSetService {
      * @param valueSetCode 值集编码
      * @return 值集项视图对象列表
      */
-    List<ValueSetItemVO> itemListByValueSetCode(String valueSetCode);
+    List<ValueSetItemVO> itemListByValueSetCode(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String valueSetCode);
 
     /**
      * 根据ID查询值集项详情
@@ -83,26 +100,34 @@ public interface IValueSetService {
      * @param id 值集项ID
      * @return 值集项视图对象，不存在时返回null
      */
-    ValueSetItemVO itemSelectById(String id);
+    ValueSetItemVO itemSelectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id);
 
     /**
      * 新增值集项
      *
      * @param data 值集项数据对象
      */
-    void saveItem(ValueSetItemDTO data);
+    void saveItem(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.InsertGroup.class) ValueSetItemDTO data);
 
     /**
      * 修改值集项
      *
      * @param data 值集项数据对象
      */
-    void updateItem(ValueSetItemDTO data);
+    void updateItem(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.UpdateGroup.class) ValueSetItemDTO data);
 
     /**
      * 批量删除值集项
      *
      * @param ids 值集项ID列表
      */
-    void deleteItem(List<String> ids);
+    void deleteItem(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(min = 1, max = 100, message = ValidationMessageKey.BATCH_COUNT)
+            List<@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+                    @Size(max = 64, message = ValidationMessageKey.FIELD_LENGTH) String> ids);
 }

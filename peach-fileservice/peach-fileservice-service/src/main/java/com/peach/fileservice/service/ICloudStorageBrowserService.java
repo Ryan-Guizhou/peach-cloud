@@ -1,10 +1,15 @@
 package com.peach.fileservice.service;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.fileservice.dto.CloudStorageListDTO;
 import com.peach.fileservice.vo.CloudStorageObjectNodeVO;
 import com.peach.fileservice.vo.CloudStorageObjectPageVO;
 import com.peach.fileservice.vo.CloudStorageUploadVO;
 import org.springframework.web.multipart.MultipartFile;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * 当前机构的存储对象浏览、上传与目录管理。
@@ -21,7 +26,7 @@ public interface ICloudStorageBrowserService {
      * @param instanceId 存储实例ID
      * @return true表示存在
      */
-    boolean bucketExists(String instanceId);
+    boolean bucketExists(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId);
 
     /**
      * 检查对象是否存在。
@@ -30,7 +35,9 @@ public interface ICloudStorageBrowserService {
      * @param objectKey 对象Key
      * @return true表示存在
      */
-    boolean objectExists(String instanceId, String objectKey);
+    boolean objectExists(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String objectKey);
 
     /**
      * 查询对象列表。
@@ -39,7 +46,9 @@ public interface ICloudStorageBrowserService {
      * @param data 查询参数
      * @return 当前页对象、是否截断以及下一页续传令牌
      */
-    CloudStorageObjectPageVO list(String instanceId, CloudStorageListDTO data);
+    CloudStorageObjectPageVO list(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId,
+            @Valid CloudStorageListDTO data);
 
     /**
      * 查询对象元数据。
@@ -48,7 +57,9 @@ public interface ICloudStorageBrowserService {
      * @param objectKey 对象Key
      * @return 对象节点信息
      */
-    CloudStorageObjectNodeVO stat(String instanceId, String objectKey);
+    CloudStorageObjectNodeVO stat(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String objectKey);
 
     /**
      * 上传云存储对象。
@@ -58,7 +69,10 @@ public interface ICloudStorageBrowserService {
      * @param file 上传文件
      * @return 上传结果
      */
-    CloudStorageUploadVO upload(String instanceId, String targetPath, MultipartFile file);
+    CloudStorageUploadVO upload(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId,
+            String targetPath,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) MultipartFile file);
 
     /**
      * 创建目录。
@@ -66,7 +80,9 @@ public interface ICloudStorageBrowserService {
      * @param instanceId 存储实例ID
      * @param path 目录路径
      */
-    void createDirectory(String instanceId, String path);
+    void createDirectory(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String path);
 
     /**
      * 删除对象。
@@ -74,7 +90,9 @@ public interface ICloudStorageBrowserService {
      * @param instanceId 存储实例ID
      * @param objectKey 对象Key
      */
-    void deleteObject(String instanceId, String objectKey);
+    void deleteObject(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String objectKey);
 
     /**
      * 删除目录。
@@ -82,5 +100,7 @@ public interface ICloudStorageBrowserService {
      * @param instanceId 存储实例ID
      * @param path 目录路径
      */
-    void deleteDirectory(String instanceId, String path);
+    void deleteDirectory(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String instanceId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String path);
 }

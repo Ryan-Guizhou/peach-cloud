@@ -7,6 +7,7 @@ import com.peach.redission.distrbutedlock.annoation.DistrbutedLock;
 import com.peach.redission.distrbutedlock.locker.DistributedLocker;
 import com.peach.redission.distrbutedlock.locker.LockType;
 import com.peach.redission.distrbutedlock.manage.DistrbutedLockerFactory;
+import com.peach.redission.distrbutedlock.support.LockScope;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.aspectj.lang.JoinPoint;
@@ -19,6 +20,7 @@ import org.springframework.beans.BeansException;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.core.annotation.Order;
 import org.springframework.util.ClassUtils;
 import org.springframework.util.ReflectionUtils;
 
@@ -39,6 +41,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Aspect
+@Order(110)
 public class DistrbutedLockAspect implements ApplicationContextAware {
 
     private final LockInfoHandleFactory lockInfoHandleFactory;
@@ -103,24 +106,23 @@ public class DistrbutedLockAspect implements ApplicationContextAware {
      */
     public Object around(ProceedingJoinPoint joinPoint, DistrbutedLock distrbutedLock) throws Throwable {
         LockInfoHandle lockHandle = lockInfoHandleFactory.getLockHandle(LockInfoType.DISTRIBUTE);
-        String lockName = lockHandle.getLockName(joinPoint, distrbutedLock.name(), distrbutedLock.keys());
+        String lockName = distrbutedLock.scoped()
+                ? LockScope.scopedKey("DISTRIBUTED_LOCK", distrbutedLock.name(),
+                        distrbutedLock.keys(), joinPoint.getArgs())
+                : lockHandle.getLockName(joinPoint, distrbutedLock.name(), distrbutedLock.keys());
         LockType lockType = distrbutedLock.lockType();
         long waitTime = distrbutedLock.waitTime();
         TimeUnit timeUnit = distrbutedLock.timeUnit();
         DistributedLocker distrbutedLocker = distrbutedLockerFactory.getDistrbutedLocker(lockType);
-        boolean result = distrbutedLocker.tryLock(lockName, timeUnit, waitTime);
-        log.info("DistrbutedLockAspect Method: {}, lockName: {}, lockType: {}, waitTime: {}, timeUnit: {}, result: {}",
-                joinPoint.getSignature().getName(), lockName, lockType, waitTime, timeUnit, result);
-        if (result){
-            try {
+        boolean result = LockScope.tryAcquire(distrbutedLocker, lockName, lockType, timeUnit, waitTime);
+        if (result) {
+            try (LockScope scope = new LockScope(distrbutedLocker, lockName)) {
                 return joinPoint.proceed();
-            }finally {
-                log.info("DistrbutedLockAspect unlock lockName: {}", lockName);
-                distrbutedLocker.unlock(lockName);
             }
         }
-
-        // 如果加锁失败
+        if (distrbutedLock.scoped()) {
+            throw LockScope.busy();
+        }
         String customLockTimeoutStrategy = distrbutedLock.customLockTimeoutStrategy();
         if (StringUtils.isNotBlank(customLockTimeoutStrategy)) {
             return handleCustomLockTimeoutStrategy(customLockTimeoutStrategy, joinPoint);

@@ -7,6 +7,7 @@ import com.peach.common.constant.PubCommonConst;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
+import com.peach.redission.repeat.annoation.RepeatLimit;
 import com.peach.setting.dao.LanguageDao;
 import com.peach.setting.dao.MultiMessageDao;
 import com.peach.setting.dto.LanguageDTO;
@@ -26,6 +27,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Objects;
@@ -40,14 +42,15 @@ import java.util.Set;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class MultiMessageServiceImpl implements IMultiMessageService {
 
     private final LanguageDao languageDao;
 
-    private final SettingVersionCache settingVersionCache;
-
     private final MultiMessageDao multiMessageDao;
+
+    private final SettingVersionCache settingVersionCache;
 
     @Override
     public PageResult<LanguageVO> languagePageList(LanguageQO qo) {
@@ -64,6 +67,8 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "language", keys = {"#p0?.languageCode"},
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
     public void saveLanguage(LanguageDTO data) {
         PlatformSettings.requireActor();
         lockLanguages();
@@ -163,6 +168,8 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "translation", keys = {"#p0?.messageKey", "#p0?.locale"},
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
     public void saveMessage(MultiMessageDTO data) {
         validateLocale(data.getLocale());
         if (data.getUsageScope() == null || !Set.of("FRONTEND", "BACKEND", "BOTH", "COMMON").contains(data.getUsageScope())) {

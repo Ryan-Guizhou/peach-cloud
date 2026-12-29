@@ -1,5 +1,7 @@
 package com.peach.redission.repeat.aspect;
 
+import com.peach.common.response.Response;
+import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.redission.common.LocalCacheLock;
 import com.peach.redission.common.LockInfoHandle;
 import com.peach.redission.common.LockInfoHandleFactory;
@@ -8,16 +10,18 @@ import com.peach.redission.common.RedissionDataHandle;
 import com.peach.redission.distrbutedlock.locker.DistributedLocker;
 import com.peach.redission.distrbutedlock.locker.LockType;
 import com.peach.redission.distrbutedlock.manage.DistrbutedLockerFactory;
+import com.peach.redission.distrbutedlock.support.LockScope;
 import com.peach.redission.repeat.annoation.RepeatLimit;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
+import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.core.annotation.AnnotatedElementUtils;
-import java.lang.reflect.Method;
-import org.aspectj.lang.annotation.Around;
-import org.aspectj.lang.annotation.Aspect;
+import org.springframework.core.annotation.Order;
 
+import java.lang.reflect.Method;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -29,6 +33,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 @Aspect
+@Order(100)
 public class RepeatExecuteLimitAspect {
 
     /**
@@ -92,39 +97,51 @@ public class RepeatExecuteLimitAspect {
         long durationTime = repeatLimit.durationTime();
         String message = repeatLimit.message();
         LockInfoHandle lockHandle = lockInfoHandleFactory.getLockHandle(LockInfoType.REPEAT_EXECUTED);
-        String lockName = lockHandle.getLockName(joinPoint, repeatLimit.name(), repeatLimit.keys());
+        String lockName = repeatLimit.scoped()
+                ? LockScope.scopedKey("REPEAT_EXECUTE_LIMIT", repeatLimit.name(), repeatLimit.keys(), joinPoint.getArgs())
+                : lockHandle.getLockName(joinPoint, repeatLimit.name(), repeatLimit.keys());
         String repeatFlagName = PREFIX_NAME + lockName;
         String flagObject = redissionDataHandle.get(repeatFlagName);
         if (SUCCESS_FLAG.equals(flagObject)){
-            throw new IllegalStateException(message);
+            throw repeatLimit.scoped() ? LockScope.busy() : new IllegalStateException(message);
         }
 
         // 只使用跨实例分布式锁；本地锁会增加锁排序与锁对象生命周期风险。
         DistributedLocker locker = distrbutedLockerFactory.getDistrbutedLocker(LockType.FAIR);
-        boolean acquired = locker.tryLock(lockName, TimeUnit.SECONDS, 0);
+        boolean acquired = LockScope.tryAcquire(locker, lockName, LockType.FAIR, TimeUnit.SECONDS, 0);
         if (!acquired) {
-            throw new IllegalStateException(message);
+            throw repeatLimit.scoped() ? LockScope.busy() : new IllegalStateException(message);
         }
-        try {
-            String savedFlag = redissionDataHandle.get(repeatFlagName);
-            if (SUCCESS_FLAG.equals(savedFlag)) {
-                throw new IllegalStateException(message);
+        try (LockScope scope = new LockScope(locker, lockName)) {
+            if (SUCCESS_FLAG.equals(redissionDataHandle.get(repeatFlagName))) {
+                throw repeatLimit.scoped() ? LockScope.busy() : new IllegalStateException(message);
             }
             Object result = joinPoint.proceed();
-            if (durationTime > 0) {
-                try {
-                    redissionDataHandle.set(repeatFlagName, SUCCESS_FLAG, durationTime, TimeUnit.SECONDS);
-                } catch (Exception exception) {
-                    // The business operation may already have succeeded. Do not silently return success.
-                    log.error("Repeat guard persistence failed after business execution, key={}", repeatFlagName, exception);
-                    throw new IllegalStateException(
-                            "Business action executed, but repeat guard state is unknown; do not retry blindly",
-                            exception);
-                }
+            boolean completed = result != null || !repeatLimit.scoped()
+                    || (joinPoint.getSignature() instanceof MethodSignature signature
+                    && signature.getReturnType() == void.class);
+            if (durationTime > 0 && completed && (!(result instanceof Response response)
+                    || (response.getCode() != null && response.isSuccess()))) {
+                scope.afterCommit(() -> markSuccessful(repeatFlagName, durationTime));
             }
             return result;
-        } finally {
-            locker.unlock(lockName);
+        }
+    }
+
+    /**
+     * 业务已执行后写入短时标记，存储结果未知时禁止盲目重试。
+     *
+     * @param key 防重标记键
+     * @param seconds 有效秒数
+     * @throws IllegalStateException 标记写入失败
+     */
+    private void markSuccessful(String key, long seconds) {
+        try {
+            redissionDataHandle.set(key, SUCCESS_FLAG, seconds, TimeUnit.SECONDS);
+        } catch (RuntimeException failure) {
+            log.error("Repeat guard persistence failed after execution", DesensitizeUtil.forLog(failure));
+            throw new IllegalStateException(
+                    "Business action executed, but repeat guard state is unknown; do not retry blindly", failure);
         }
     }
 }

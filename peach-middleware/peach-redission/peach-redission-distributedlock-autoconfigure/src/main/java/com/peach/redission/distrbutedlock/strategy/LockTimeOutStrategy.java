@@ -12,8 +12,7 @@ public enum LockTimeOutStrategy implements LockTimeOutHandler{
     FAIL(){
         @Override
         public void handler(String lockName) {
-            String msg = String.format("%s请求频繁",lockName);
-            throw new IllegalStateException(msg);
+            throw new IllegalStateException("Too many requests, try again later");
         }
     },
 

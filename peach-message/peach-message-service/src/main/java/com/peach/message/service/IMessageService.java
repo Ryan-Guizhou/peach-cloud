@@ -1,10 +1,15 @@
 package com.peach.message.service;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.response.Response;
 import com.peach.message.dto.MessagePublishDTO;
 import com.peach.message.dto.MessageReadDTO;
 import com.peach.message.dto.MessageRevokeDTO;
 import com.peach.message.qo.SiteMessageQO;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * 发布和撤销普通消息、公告与待办，按接收人查询站内信、统计未读数并标记已读。
@@ -21,7 +26,7 @@ public interface IMessageService {
      * @param data 消息发布DTO
      * @return 响应结果
      */
-    Response publish(MessagePublishDTO data);
+    Response publish(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessagePublishDTO data);
 
     /**
      * 发布普通消息
@@ -29,7 +34,7 @@ public interface IMessageService {
      * @param data 消息发布DTO
      * @return 响应结果
      */
-    Response publishMessage(MessagePublishDTO data);
+    Response publishMessage(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessagePublishDTO data);
 
     /**
      * 发布公告
@@ -37,7 +42,7 @@ public interface IMessageService {
      * @param data 消息发布DTO
      * @return 响应结果
      */
-    Response publishAnnouncement(MessagePublishDTO data);
+    Response publishAnnouncement(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessagePublishDTO data);
 
     /**
      * 发布待办
@@ -45,7 +50,7 @@ public interface IMessageService {
      * @param data 消息发布DTO
      * @return 响应结果
      */
-    Response publishTodo(MessagePublishDTO data);
+    Response publishTodo(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessagePublishDTO data);
 
     /**
      * 分页查询站内信
@@ -53,7 +58,7 @@ public interface IMessageService {
      * @param qo 查询对象
      * @return 响应结果
      */
-    Response pageList(SiteMessageQO qo);
+    Response pageList(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid SiteMessageQO qo);
 
     /**
      * 查询未读数
@@ -61,7 +66,7 @@ public interface IMessageService {
      * @param receiverId 接收人ID
      * @return 响应结果
      */
-    Response unreadCount(String receiverId);
+    Response unreadCount(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String receiverId);
 
     /**
      * 按分类查询未读数
@@ -71,7 +76,10 @@ public interface IMessageService {
      * @param messageType 消息小类
      * @return 响应结果
      */
-    Response unreadCount(String receiverId, String messageCategory, String messageType);
+    Response unreadCount(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String receiverId,
+            String messageCategory,
+            String messageType);
 
     /**
      * 标记消息已读
@@ -79,7 +87,7 @@ public interface IMessageService {
      * @param data 已读DTO
      * @return 响应结果
      */
-    Response read(MessageReadDTO data);
+    Response read(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessageReadDTO data);
 
     /**
      * 全部标记已读
@@ -87,7 +95,7 @@ public interface IMessageService {
      * @param receiverId 接收人ID
      * @return 响应结果
      */
-    Response readAll(String receiverId);
+    Response readAll(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String receiverId);
 
     /**
      * 按分类全部标记已读
@@ -97,7 +105,10 @@ public interface IMessageService {
      * @param messageType 消息小类
      * @return 响应结果
      */
-    Response readAll(String receiverId, String messageCategory, String messageType);
+    Response readAll(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String receiverId,
+            String messageCategory,
+            String messageType);
 
     /**
      * 按来源撤销消息
@@ -105,7 +116,7 @@ public interface IMessageService {
      * @param data 撤销DTO
      * @return 响应结果
      */
-    Response revoke(MessageRevokeDTO data);
+    Response revoke(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessageRevokeDTO data);
 
     /**
      * 撤销普通消息
@@ -113,7 +124,7 @@ public interface IMessageService {
      * @param data 撤销DTO
      * @return 响应结果
      */
-    Response revokeMessage(MessageRevokeDTO data);
+    Response revokeMessage(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessageRevokeDTO data);
 
     /**
      * 撤销公告
@@ -121,7 +132,7 @@ public interface IMessageService {
      * @param data 撤销DTO
      * @return 响应结果
      */
-    Response revokeAnnouncement(MessageRevokeDTO data);
+    Response revokeAnnouncement(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessageRevokeDTO data);
 
     /**
      * 撤销待办
@@ -129,5 +140,5 @@ public interface IMessageService {
      * @param data 撤销DTO
      * @return 响应结果
      */
-    Response revokeTodo(MessageRevokeDTO data);
+    Response revokeTodo(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid MessageRevokeDTO data);
 }

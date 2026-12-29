@@ -1,11 +1,17 @@
 package com.peach.setting.service;
 
 import com.peach.common.PageResult;
+import com.peach.common.PeachGroup;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.qo.QuickCodeQO;
 import com.peach.setting.vo.QuickCodeVO;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.groups.ConvertGroup;
 import java.util.Map;
 
 /**
@@ -28,7 +34,7 @@ public interface IQuickCodeService {
      *
      * @param policy 完整登录策略
      */
-    void updateLoginPolicy(LoginPolicyDTO policy);
+    void updateLoginPolicy(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid LoginPolicyDTO policy);
 
     /**
      * 单条查询获取允许匿名读取的登录选项。
@@ -43,32 +49,36 @@ public interface IQuickCodeService {
      * @param query 模块和关键词条件
      * @return 参数分页视图
      */
-    PageResult<QuickCodeVO> pageList(QuickCodeQO query);
+    PageResult<QuickCodeVO> pageList(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid QuickCodeQO query);
     /**
      * 查询未删除参数，不存在时抛出业务异常。
      *
      * @param id 参数ID
      * @return 参数视图
      */
-    QuickCodeVO selectById(String id);
+    QuickCodeVO selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id);
     /**
      * 新增有类型约束的参数，唯一冲突或发布失败传播给调用方。
      *
      * @param command 新增命令
      */
-    void add(QuickCodeDTO command);
+    void add(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.InsertGroup.class) QuickCodeDTO command);
     /**
      * 修改参数并发布新版本，稳定编码保持不变。
      *
      * @param command 更新命令
      */
-    void update(QuickCodeDTO command);
+    void update(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
+            @ConvertGroup(to = PeachGroup.UpdateGroup.class) QuickCodeDTO command);
     /**
      * 逻辑删除参数，内置安全与登录参数禁止删除。
      *
      * @param id 参数ID
      */
-    void delById(String id);
+    void delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id);
     /**
      * 按当前版本读取启用参数，不可用时抛出业务异常。
      *
@@ -76,5 +86,5 @@ public interface IQuickCodeService {
      * @param publicOnly 是否只允许公开读取项
      * @return 参数值，未配置当前值时使用默认值
      */
-    String resolve(String code, boolean publicOnly);
+    String resolve(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String code, boolean publicOnly);
 }

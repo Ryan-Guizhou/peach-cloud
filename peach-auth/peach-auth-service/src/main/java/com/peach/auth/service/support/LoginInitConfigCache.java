@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.auth.common.AuthLoginValueSetConst;
 import com.peach.common.response.Response;
 import com.peach.common.util.StringUtil;
+import com.peach.redis.manager.ConcurrentCacheLoads;
 import com.peach.setting.openfeign.SettingFeignClient;
 import com.peach.setting.vo.ValueSetItemVO;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,8 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class LoginInitConfigCache {
+
+    private final ConcurrentCacheLoads loads = new ConcurrentCacheLoads();
     /**
      * 只包含公开登录参数的可回源缓存。
      */
@@ -62,7 +65,8 @@ public class LoginInitConfigCache {
      */
     @Cacheable(cacheNames = CACHE, key = "#p0", unless = "#result == null || #result.isEmpty()")
     public Map<String, String> load(long version) {
-        return loadFromSetting();
+        Map<String, String> options = loads.load(Long.toString(version), this::loadFromSetting);
+        return options == null ? null : new LinkedHashMap<>(options);
     }
 
     /**

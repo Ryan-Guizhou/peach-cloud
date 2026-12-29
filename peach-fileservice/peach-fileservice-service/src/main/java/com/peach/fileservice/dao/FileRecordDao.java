@@ -10,9 +10,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * 文件记录数据访问。
- * 提供文件记录的数据库操作，包括查询、逻辑删除、恢复、清理等功能。
- * 支持文件的完整生命周期管理。
+ * 查询文件记录并处理逻辑删除和恢复，物理清理前统计仍受保护的引用。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -93,4 +91,14 @@ public interface FileRecordDao extends PeachDao<FileRecordDO, FileRecordVO> {
      * @return 过期的已删除文件记录列表
      */
     List<FileRecordVO> selectExpiredDeletedRecords(@Param("nowTime") String nowTime);
+    /**
+     * 统计仍有效、处于恢复期或机构归属不明的引用。
+     *
+     * @param orgId 文件所属机构标识
+     * @param objectId 底层存储对象标识
+     * @param nowTime 判断恢复期限的当前时间
+     * @return 阻止物理删除的引用数
+     */
+    int countProtectedRecords(@Param("orgId") String orgId, @Param("objectId") String objectId,
+                              @Param("nowTime") String nowTime);
 }

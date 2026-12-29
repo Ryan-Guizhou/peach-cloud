@@ -59,81 +59,109 @@ public class CloudStorageBrowserController {
     @GetMapping("/{instanceId}/object-exists")
     @Operation(summary = "检查对象是否存在")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
-            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'检查对象是否存在,实例ID:['+#p0+'],对象Key:['+#p1+']'")
+            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'检查对象是否存在,实例ID:['+#p0+']'")
     public Response objectExists(@PathVariable("instanceId") String instanceId,
 
                                  @RequestParam("objectKey") String objectKey) {
-        log.info("Checking object existence, instanceId={}, objectKey={}", instanceId, objectKey);
+        log.info("Checking object existence, instanceId={}", instanceId);
         return Response.success(cloudStorageBrowserService.objectExists(instanceId, objectKey));
     }
 
     @PostMapping("/{instanceId}/list")
     @Operation(summary = "查询对象列表")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
-            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象列表,实例ID:['+#p0+'],目录路径:['+#p1.path+']'")
+            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象列表,实例ID:['+#p0+']'")
     public Response list(@PathVariable("instanceId") String instanceId,
 
                          @Valid @RequestBody(required = false) CloudStorageListDTO data) {
-        log.info("Listing cloud storage objects, instanceId={}, path={}", instanceId, data == null ? null : data.getPath());
+        log.info("Listing cloud storage objects, instanceId={}", instanceId);
         return Response.success(cloudStorageBrowserService.list(instanceId, data));
     }
 
     @GetMapping("/{instanceId}/stat")
     @Operation(summary = "查询对象元数据")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
-            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象元数据,实例ID:['+#p0+'],对象Key:['+#p1+']'")
+            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象元数据,实例ID:['+#p0+']'")
     public Response stat(@PathVariable("instanceId") String instanceId,
 
                          @RequestParam("objectKey") String objectKey) {
-        log.info("Fetching object metadata, instanceId={}, objectKey={}", instanceId, objectKey);
+        log.info("Fetching object metadata, instanceId={}", instanceId);
         return Response.success(cloudStorageBrowserService.stat(instanceId, objectKey));
     }
 
+    /**
+     * 将文件上传至指定实例的目标目录。
+     *
+     * @param instanceId 存储实例标识
+     * @param data 上传目标参数
+     * @param file 待上传文件
+     * @return 上传结果
+     */
     @PostMapping("/{instanceId}/upload")
     @Operation(summary = "上传对象")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.INSERT,
-            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'上传云存储对象,实例ID:['+#p0+'],目标路径:['+#p1.targetPath+']'")
+            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'上传云存储对象,实例ID:['+#p0+']'")
     public Response upload(@PathVariable("instanceId") String instanceId,
 
                            @Valid @ModelAttribute CloudStorageUploadDTO data,
                            @RequestPart("file") MultipartFile file) {
-        log.info("Uploading cloud storage object, instanceId={}, targetPath={}, filename={}", instanceId,
-                data == null ? null : data.getTargetPath(), file == null ? null : file.getOriginalFilename());
+        log.info("Uploading cloud storage object, instanceId={}", instanceId);
         return Response.success(cloudStorageBrowserService.upload(instanceId, data.getTargetPath(), file));
     }
 
+    /**
+     * 在指定存储实例中创建目录。
+     *
+     * @param instanceId 存储实例标识
+     * @param data 待创建目录的路径
+     * @return 目录创建结果
+     */
     @PostMapping("/{instanceId}/mkdir")
     @Operation(summary = "创建目录")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.INSERT,
-            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'创建云存储目录,实例ID:['+#p0+'],目录路径:['+#p1.path+']'")
+            optLevel = UserLogEnum.LogLevel.INFO, optContent = "'创建云存储目录,实例ID:['+#p0+']'")
     public Response createDirectory(@PathVariable("instanceId") String instanceId,
 
                                     @Valid @RequestBody CloudStorageCreateDirectoryDTO data) {
-        log.info("Creating cloud storage directory, instanceId={}, path={}", instanceId, data.getPath());
+        log.info("Creating cloud storage directory, instanceId={}", instanceId);
         cloudStorageBrowserService.createDirectory(instanceId, data.getPath());
         return Response.success();
     }
 
+    /**
+     * 删除指定存储实例中的单个对象。
+     *
+     * @param instanceId 存储实例标识
+     * @param data 待删除对象的键
+     * @return 对象删除结果
+     */
     @PostMapping("/{instanceId}/delete-object")
     @Operation(summary = "删除对象")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
-            optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储对象,实例ID:['+#p0+'],对象Key:['+#p1.objectKey+']'")
+            optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储对象,实例ID:['+#p0+']'")
     public Response deleteObject(@PathVariable("instanceId") String instanceId,
 
                                  @Valid @RequestBody CloudStorageDeleteObjectDTO data) {
-        log.info("Deleting cloud storage object, instanceId={}, objectKey={}", instanceId, data.getObjectKey());
+        log.info("Deleting cloud storage object, instanceId={}", instanceId);
         cloudStorageBrowserService.deleteObject(instanceId, data.getObjectKey());
         return Response.success();
     }
 
+    /**
+     * 删除指定存储实例中的目录。
+     *
+     * @param instanceId 存储实例标识
+     * @param data 待删除目录的路径
+     * @return 目录删除结果
+     */
     @PostMapping("/{instanceId}/delete-directory")
     @Operation(summary = "删除目录")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
-            optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储目录,实例ID:['+#p0+'],目录路径:['+#p1.path+']'")
+            optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储目录,实例ID:['+#p0+']'")
     public Response deleteDirectory(@PathVariable("instanceId") String instanceId,
 
                                     @Valid @RequestBody CloudStorageDeleteDirectoryDTO data) {
-        log.info("Deleting cloud storage directory, instanceId={}, path={}", instanceId, data.getPath());
+        log.info("Deleting cloud storage directory, instanceId={}", instanceId);
         cloudStorageBrowserService.deleteDirectory(instanceId, data.getPath());
         return Response.success();
     }

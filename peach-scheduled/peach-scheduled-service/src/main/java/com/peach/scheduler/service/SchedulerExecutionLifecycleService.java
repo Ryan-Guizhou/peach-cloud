@@ -1,5 +1,12 @@
 package com.peach.scheduler.service;
 
+import com.peach.common.constant.ValidationMessageKey;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.time.ZoneId;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -24,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
+@Validated
 public class SchedulerExecutionLifecycleService {
     /**
      * 调度执行实例的实体类型编码。
@@ -64,7 +72,7 @@ public class SchedulerExecutionLifecycleService {
      * @param executionId execution Id。
      */
     @Transactional
-    public void queue(String executionId) {
+    public void queue(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId) {
         self.getObject().transition(executionId, ExecutionEvent.QUEUE, null, null, "system");
     }
 
@@ -77,7 +85,11 @@ public class SchedulerExecutionLifecycleService {
      * @param leaseSeconds 执行租约时长，单位秒
      */
     @Transactional
-    public boolean claim(String executionId, String executorInstance, long leaseSeconds) {
+    public boolean claim(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
+            @Size(max = 160, message = ValidationMessageKey.FIELD_LENGTH) String executorInstance,
+            @Positive(message = ValidationMessageKey.FIELD_RANGE) long leaseSeconds) {
         SchedulerExecutionDO execution = required(executionId);
         if (execution.getState() != ExecutionState.QUEUED) {
             return false;
@@ -106,8 +118,12 @@ public class SchedulerExecutionLifecycleService {
      * @param errorMessage 已脱敏错误摘要
      */
     @Transactional
-    public void complete(String executionId, ExecutionEvent event, String executorInstance,
-                         String errorType, String errorMessage) {
+    public void complete(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) ExecutionEvent event,
+            String executorInstance,
+            String errorType,
+            String errorMessage) {
         SchedulerExecutionDO execution = required(executionId);
         ExecutionState target = StateMachineTransitionResolver.transit(
                 stateMachineFactory.create(execution.getState()), event);
@@ -139,8 +155,12 @@ public class SchedulerExecutionLifecycleService {
      * @param errorMessage 已脱敏错误摘要
      */
     @Transactional
-    public void scheduleRetry(String executionId, String executorInstance, LocalDateTime nextRetryTime,
-                              String errorType, String errorMessage) {
+    public void scheduleRetry(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId,
+            String executorInstance,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) LocalDateTime nextRetryTime,
+            String errorType,
+            String errorMessage) {
         SchedulerExecutionDO execution = required(executionId);
         ExecutionState target = StateMachineTransitionResolver.transit(
                 stateMachineFactory.create(execution.getState()), ExecutionEvent.FAIL);
@@ -168,7 +188,7 @@ public class SchedulerExecutionLifecycleService {
      * @return 成功重新入队返回 {@code true}
      */
     @Transactional
-    public boolean requeueRetry(String executionId) {
+    public boolean requeueRetry(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId) {
         SchedulerExecutionDO execution = required(executionId);
         if (execution.getState() != ExecutionState.RETRY_WAIT) {
             return false;
@@ -194,8 +214,12 @@ public class SchedulerExecutionLifecycleService {
      * @param operator 操作人或系统实例标识
      */
     @Transactional
-    public void transition(String executionId, ExecutionEvent event, String errorType,
-                           String errorMessage, String operator) {
+    public void transition(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) ExecutionEvent event,
+            String errorType,
+            String errorMessage,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String operator) {
         SchedulerExecutionDO execution = required(executionId);
         ExecutionState target = StateMachineTransitionResolver.transit(
                 stateMachineFactory.create(execution.getState()), event);

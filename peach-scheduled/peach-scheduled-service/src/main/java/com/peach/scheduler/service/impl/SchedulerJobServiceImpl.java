@@ -23,6 +23,7 @@ import com.peach.scheduler.service.SchedulerJobLifecycleService;
 import org.quartz.CronExpression;
 import org.springframework.beans.BeanUtils;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -35,14 +36,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 调度任务服务实现类。
- * 负责任务定义校验、Handler 在线校验、参数安全校验、版本快照、
- * 生命周期调用以及 DO 到 VO 的边界转换。
+ * 校验任务定义、参数和在线处理器，维护版本快照并通过生命周期服务变更任务状态。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
+@Validated
 public class SchedulerJobServiceImpl implements ISchedulerJobService {
     /**
      * 调度参数允许的最大长度。

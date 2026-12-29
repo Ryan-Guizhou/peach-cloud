@@ -90,3 +90,7 @@ mvn -pl peach-monitor/peach-monitor-launch -am -Dspring-boot.run.profiles=dev sp
 - 前端文档仅适用于 peach-cloud-front，该目录是独立的 Vue 3 + Vite + TypeScript 工程，不属于 Maven reactor。
 - 源码、脚本、SQL 和 Markdown 均保持 UTF-8 无 BOM；不要把 	arget/、.flattened-pom.xml、依赖缓存或 IDE 文件写入源码结构。
 - README 中的命令、类名、配置项和示例必须能从当前仓库验证；不得写入真实密钥、token、私钥、生产密码、签名 URL 或完整敏感报文。
+
+## 总览探测
+
+默认串行探测。在现有虚拟线程配置中提供 `peach.virtual-thread.groups.monitor` 且背压策略为 `REJECT` 时，数据库、Redis、Nacos 三项并行，共用三秒等待预算。拒绝、失败或超时的项返回 `partial`，计入 `peach.monitor.probe`。超时会尝试取消，底层 I/O 仍依赖各自的超时配置。单项详情维持原流程。

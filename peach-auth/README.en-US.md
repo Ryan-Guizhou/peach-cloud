@@ -109,3 +109,9 @@ Administrators create accounts. Public registration is disabled. The optional re
 Each account has one active login across organizations and devices. Auth uses a per-user Redisson lock, initializes the new session and replaces earlier tokens before returning the new token. Logout targets the requesting token. Old clients learn of invalidation through WebSocket or the next HTTP request. Switching organizations keeps the current token.
 
 Apply V9 first, publish the Sa-Token and gateway allowlist changes from the deployment templates to Nacos, and update all Auth nodes using a shared Redis. Existing sessions are replaced on the next sign-in. See the [Guide](../docs/platform-settings-guide.md) for policy settings.
+
+## Audit backlog
+
+`peach.audit.backlog` counts queued records and the pending retry batch in this process. Shutdown attempts up to five more batches of 200 records, stopping on failure and logging the remaining count. An abrupt exit can lose unpersisted records.
+
+The queue holds 10,000 records per process plus a separate retry batch. Enqueue waits up to 20 ms. If the queue remains full or the wait is interrupted, the request proceeds and that audit record is lost. The `peach.audit.not.enqueued` counter distinguishes `full` and `interrupted`. Warnings are limited to one per 30 seconds.

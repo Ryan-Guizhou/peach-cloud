@@ -1,12 +1,11 @@
 package com.peach.fileservice.service.impl;
 
-import lombok.RequiredArgsConstructor;
+import com.peach.common.audit.AuditContext;
 import com.peach.common.constant.ValidationMessageKey;
-import com.peach.enums.StorageType;
-
 import com.peach.common.unique.UniqueIdFacade;
-import java.util.Objects;
 import com.peach.common.util.StringUtil;
+import com.peach.enums.StorageType;
+import com.peach.fileservice.common.FileDomainConstant;
 import com.peach.fileservice.dao.CloudStorageInstanceDao;
 import com.peach.fileservice.dto.CloudStorageInstanceSaveDTO;
 import com.peach.fileservice.entity.CloudStorageInstanceDO;
@@ -15,14 +14,18 @@ import com.peach.fileservice.service.ICloudStorageInstanceService;
 import com.peach.fileservice.service.support.StorageInstanceCache;
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
 import com.peach.manager.CloudStorageManagerService;
-import com.peach.common.audit.AuditContext;
+import com.peach.redission.distrbutedlock.annoation.DistrbutedLock;
+import com.peach.redission.distrbutedlock.locker.LockType;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 云存储实例服务实现类。
@@ -34,6 +37,7 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceService {
 
     /**
@@ -70,6 +74,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @DistrbutedLock(name = "storage-instance", keys = "#p0?.instanceId", scoped = true,
+            lockType = LockType.WRITE, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public CloudStorageInstanceVO update(CloudStorageInstanceSaveDTO data) {
         validateSaveRequest(data, true);
         CloudStorageInstanceVO stored = cloudStorageInstanceDao.selectOwned(requireOrgId(), data.getInstanceId());
@@ -97,6 +103,8 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.WRITE, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public void delete(String instanceId) {
         String orgId = requireOrgId();
         String locked = cloudStorageInstanceDao.lockOwned(orgId, instanceId);
@@ -115,12 +123,16 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.WRITE, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public void enable(String instanceId) {
         updateStatus(instanceId, ENABLED);
     }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,
+            lockType = LockType.WRITE, waitTime = FileDomainConstant.LOCK_WAIT_SECONDS)
     public void disable(String instanceId) {
         updateStatus(instanceId, DISABLED);
     }

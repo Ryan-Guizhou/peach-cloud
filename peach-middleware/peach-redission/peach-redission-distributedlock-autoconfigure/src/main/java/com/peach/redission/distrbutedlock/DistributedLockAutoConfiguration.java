@@ -10,11 +10,14 @@ import com.peach.redission.distrbutedlock.manage.DistrbutedLockerManager;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RedissonClient;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.validation.beanvalidation.MethodValidationPostProcessor;
 
 /**
  * 分布式锁的自动装配，注册 {@link LockInfoHandle} Bean 名 {@value LockInfoType#DISTRIBUTE}，
@@ -67,4 +70,21 @@ public class DistributedLockAutoConfiguration {
         return new DistributedLockTemplate(distrbutedLockerFactory);
     }
 
+
+    /**
+     * 将已启用的方法校验放在锁和防重切面之前，避免非法参数触发远端访问。
+     *
+     * @return 仅调整方法校验处理器的初始化顺序配置
+     */
+    @Bean
+    @ConditionalOnClass(name = "jakarta.validation.Validator")
+    public static BeanFactoryPostProcessor validationBeforeLocks() {
+        return factory -> {
+            for (String name : factory.getBeanNamesForType(MethodValidationPostProcessor.class, false, false)) {
+                if (factory.containsBeanDefinition(name)) {
+                    factory.getBeanDefinition(name).getPropertyValues().add("beforeExistingAdvisors", true);
+                }
+            }
+        };
+    }
 }

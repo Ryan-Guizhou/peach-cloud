@@ -16,19 +16,20 @@ import com.peach.scheduler.service.ISchedulerHandlerService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 调度处理器服务实现类。
- * 负责接收业务实例 Handler 能力上报、刷新心跳状态并向管理端提供 VO 列表。
+ * 接收业务实例上报的处理器能力与心跳，并向管理端提供在线状态。
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/29 17:42
  */
+@Validated
 public class SchedulerHandlerServiceImpl implements ISchedulerHandlerService {
 
     private final SchedulerHandlerDao handlerDao;

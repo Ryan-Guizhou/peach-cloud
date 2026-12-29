@@ -73,3 +73,7 @@ mvn -pl peach-generator/peach-generator-launch -am -Dspring-boot.run.profiles=de
 | 启动失败，数据源未绑定 | Nacos 是否导入 `peach-datasource.yml`，`spring.datasource.hikari` 是否完整 | 补齐连接参数后重启，确认 Hikari 配置项名称 |
 | `/generator/health` 返回 404 | 网关路由、`scanBasePackages` 是否覆盖 `com.peach.generator` | 检查 Nacos 路由配置和启动类扫描范围 |
 | 元数据读取为空 | 当前分支未实现元数据接口 | 不要据此排查数据库权限，先确认实现是否已合入 |
+
+## 后续业务模板的接入条件
+
+现有工程没有可运行的生成模板。新增模板时，按[方法校验手册](../docs/jsr-validation-guide.md)在 Service 接口声明参数约束，给实现类添加 `@Validated`，覆盖分页、详情、创建、更新和批量删除。只有业务键稳定且允许拒绝重复提交时才使用[提交防重](../peach-middleware/peach-redission/README.md)。读写互斥须复用同一资源键并覆盖事务提交。生成的查询仍需检查机构与对象权限。

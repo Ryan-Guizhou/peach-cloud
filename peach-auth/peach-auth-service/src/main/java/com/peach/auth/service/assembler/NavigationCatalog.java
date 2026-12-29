@@ -4,6 +4,7 @@ import com.peach.auth.dao.MenuDao;
 import com.peach.auth.dao.RouterDao;
 import com.peach.auth.vo.MenuVO;
 import com.peach.auth.vo.RouterVO;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.util.StringUtil;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,9 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.CollectionUtils;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -28,6 +31,7 @@ import java.util.Set;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class NavigationCatalog {
     private final MenuDao menuDao;
     private final RouterDao routerDao;
@@ -50,7 +54,7 @@ public class NavigationCatalog {
      */
     @Cacheable(cacheNames = "peach-auth-navigation", key = "@navigationVersion.key(#p0)",
             condition = "!#root.target.inTransaction()")
-    public Definitions load(Set<String> funcCodes) {
+    public Definitions load(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) Set<String> funcCodes) {
         Definitions result = new Definitions();
         result.setMenus(loadMenus(funcCodes));
         result.setRouters(loadRouters(funcCodes));

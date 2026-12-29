@@ -1,6 +1,7 @@
 package com.peach.setting.service.impl;
 
 import com.alibaba.fastjson.JSON;
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dto.WebSocketMessageDTO;
 import com.peach.redis.tool.RedisTextDao;
@@ -12,7 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 import java.util.Map;
 
@@ -26,9 +29,12 @@ import java.util.Map;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class NoticeDispatchService {
-    private final NoticePublicationDao dao;
+
     private final RedisTextDao redis;
+
+    private final NoticePublicationDao dao;
 
     /**
      * 在独立事务内领取待触达记录并逐条发送，单条失败只记录延后重试，不回滚其他已发送结果。
@@ -56,7 +62,11 @@ public class NoticeDispatchService {
     /**
      * 只发送变更标识，接收端回查权限受控接口获取正文和统计。
      */
-    public void notifyUser(String userId, String eventType, String publicationId, String orgId) {
+    public void notifyUser(
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String eventType,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String publicationId,
+            @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String orgId) {
         WebSocketMessageDTO event = new WebSocketMessageDTO();
         event.setMode(MessageEnum.WsPushMode.SINGLE);
         event.setType(eventType);

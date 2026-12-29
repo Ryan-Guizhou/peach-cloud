@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class SchedulerExecutionAttemptDO implements Serializable {
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 6026242757640734884L;
 
     @Schema(description = "执行实例唯一标识")
     private String executionId;

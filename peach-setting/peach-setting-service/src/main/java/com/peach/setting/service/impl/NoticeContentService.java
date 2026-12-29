@@ -1,5 +1,6 @@
 package com.peach.setting.service.impl;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.setting.dao.MultiMessageDao;
@@ -12,7 +13,10 @@ import com.peach.setting.vo.MulitMessageVO;
 import com.peach.setting.vo.NoticeVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -29,8 +33,11 @@ import java.util.stream.Collectors;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class NoticeContentService {
+
     private final MultiMessageDao dao;
+
     private final SettingVersionCache cache;
 
     /**
@@ -102,7 +109,9 @@ public class NoticeContentService {
     /**
      * 在公告写入事务内创建专属内容Key，兼容已有Key输入。
      */
-    public void apply(NoticeDTO command, NoticeDO target) {
+    public void apply(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid NoticeDTO command,
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) NoticeDO target) {
         if (command.getTitleZh() == null && command.getContentZh() == null) {
             if (target.getId() == null || (command.getId() == null
                     && (target.getTitleMessageKey() == null || target.getContentMessageKey() == null))) {

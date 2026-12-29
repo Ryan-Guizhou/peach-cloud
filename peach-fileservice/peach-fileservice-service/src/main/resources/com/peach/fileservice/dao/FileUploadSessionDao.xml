@@ -532,5 +532,12 @@
             MODIFIER_ID = #{modifier,jdbcType=VARCHAR}
         WHERE COALESCE(IS_DELETE, 0) = 0
           AND SESSION_ID = #{sessionId,jdbcType=VARCHAR}
+          AND SESSION_STATUS IN ('INITIATED', 'UPLOADING')
     </update>
+    <select id="lockSession" resultType="com.peach.fileservice.vo.FileUploadSessionVO" flushCache="true">
+        SELECT <include refid="allColumnAlias"/>
+        FROM PEACH_FILE_UPLOAD_SESSION
+        WHERE ORG_ID = #{orgId} AND SESSION_ID = #{sessionId} AND COALESCE(IS_DELETE, 0) = 0
+        FOR UPDATE
+    </select>
 </mapper>

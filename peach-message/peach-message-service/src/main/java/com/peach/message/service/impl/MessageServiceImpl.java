@@ -1,15 +1,14 @@
 package com.peach.message.service.impl;
 
-import com.github.pagehelper.page.PageMethod;
-
-import lombok.RequiredArgsConstructor;
-
 import com.github.pagehelper.PageInfo;
-import com.peach.common.unique.UniqueIdFacade;
+import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
+import com.peach.common.audit.AuditContext;
 import com.peach.common.constant.PubCommonConst;
 import com.peach.common.response.Response;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
+import com.peach.common.util.desensitize.DesensitizeUtil;
 import com.peach.message.common.MessageCategoryConfig;
 import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dao.SiteMessageDao;
@@ -21,12 +20,16 @@ import com.peach.message.qo.SiteMessageQO;
 import com.peach.message.service.IMessageService;
 import com.peach.message.service.IWebSocketPushService;
 import com.peach.message.vo.SiteMessageVO;
-import com.peach.common.audit.AuditContext;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,6 +46,7 @@ import java.util.Map;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Validated
 public class MessageServiceImpl implements IMessageService {
 
     private final SiteMessageDao siteMessageDao;
@@ -52,7 +56,7 @@ public class MessageServiceImpl implements IMessageService {
     private final ObjectProvider<IMessageService> self;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response publish(MessagePublishDTO data) {
         Response validationError = validatePublishRequest(data);
         if (validationError != null) {
@@ -130,21 +134,21 @@ public class MessageServiceImpl implements IMessageService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response publishMessage(MessagePublishDTO data) {
         fillMessageCategory(data, MessageEnum.MessageCategory.MESSAGE, MessageEnum.MessageSourceType.MESSAGE);
         return self.getObject().publish(data);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response publishAnnouncement(MessagePublishDTO data) {
         fillMessageCategory(data, MessageEnum.MessageCategory.ANNOUNCEMENT, MessageEnum.MessageSourceType.ANNOUNCEMENT);
         return self.getObject().publish(data);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response publishTodo(MessagePublishDTO data) {
         fillMessageCategory(data, MessageEnum.MessageCategory.TODO, MessageEnum.MessageSourceType.TODO);
         return self.getObject().publish(data);
@@ -173,7 +177,7 @@ public class MessageServiceImpl implements IMessageService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response read(MessageReadDTO data) {
         SiteMessageVO db = siteMessageDao.selectById(data.getMessageId());
         if (db == null) {
@@ -197,13 +201,13 @@ public class MessageServiceImpl implements IMessageService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response readAll(String receiverId) {
         return self.getObject().readAll(receiverId, null, null);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response readAll(String receiverId, String messageCategory, String messageType) {
         if (StringUtils.isBlank(receiverId)) {
             return Response.paramError("接收人ID不能为空");
@@ -214,28 +218,28 @@ public class MessageServiceImpl implements IMessageService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response revoke(MessageRevokeDTO data) {
         siteMessageDao.revokeBySource(data.getSourceType(), data.getSourceCode());
         return Response.success();
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response revokeMessage(MessageRevokeDTO data) {
         data.setSourceType(MessageEnum.MessageSourceType.MESSAGE.getCode());
         return self.getObject().revoke(data);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response revokeAnnouncement(MessageRevokeDTO data) {
         data.setSourceType(MessageEnum.MessageSourceType.ANNOUNCEMENT.getCode());
         return self.getObject().revoke(data);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public Response revokeTodo(MessageRevokeDTO data) {
         data.setSourceType(MessageEnum.MessageSourceType.TODO.getCode());
         return self.getObject().revoke(data);
@@ -305,7 +309,12 @@ public class MessageServiceImpl implements IMessageService {
         payload.put("bizId", data.getBizId());
         payload.put("url", data.getUrl());
         payload.put("extra", data.getExtra());
-        webSocketPushService.pushToUser(receiverId, MessageEnum.WebSocketEventType.MESSAGE_CREATED.getCode(), payload);
+        String event = MessageEnum.WebSocketEventType.MESSAGE_CREATED.getCode();
+        if (message == null) {
+            webSocketPushService.pushToUser(receiverId, event, payload);
+        } else {
+            pushAfterCommit(receiverId, event, payload);
+        }
     }
 
     /**
@@ -324,7 +333,7 @@ public class MessageServiceImpl implements IMessageService {
         payload.put("count", count);
         payload.put("messageCategory", messageCategory);
         payload.put("messageType", messageType);
-        webSocketPushService.pushToUser(receiverId, MessageEnum.WebSocketEventType.UNREAD_COUNT_CHANGED.getCode(), payload);
+        pushAfterCommit(receiverId, MessageEnum.WebSocketEventType.UNREAD_COUNT_CHANGED.getCode(), payload);
     }
 
 
@@ -343,5 +352,25 @@ public class MessageServiceImpl implements IMessageService {
         } catch (Exception e) {
             return List.of();
         }
+    }
+
+    /**
+     * 事务提交后发送站内消息提醒，失败时保留站内记录供客户端补查。
+     *
+     * @param receiverId 接收人标识
+     * @param event 提醒事件类型
+     * @param payload 提交前组装的事件内容
+     */
+    private void pushAfterCommit(String receiverId, String event, Map<String, Object> payload) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                try {
+                    webSocketPushService.pushToUser(receiverId, event, payload);
+                } catch (RuntimeException failure) {
+                    log.warn("Message hint failed after commit, event={}", event, DesensitizeUtil.forLog(failure));
+                }
+            }
+        });
     }
 }

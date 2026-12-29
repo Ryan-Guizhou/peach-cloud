@@ -82,10 +82,15 @@ export const useAuthStore = defineStore('auth', {
         orgName: loginInfo.orgName,
         expiresAt: Date.now() + (remember ? REMEMBER_DURATION : TAB_DURATION),
       }
+      try {
+        writeAuthSession(session, remember)
+        writeAuthLoginInfo(loginInfo, remember)
+      } catch (error) {
+        this.clearSession()
+        throw error
+      }
       this.session = session
       this.loginInfo = loginInfo
-      writeAuthSession(session, remember)
-      writeAuthLoginInfo(loginInfo, remember)
     },
     replaceLoginInfo(loginInfo: LoginInfo) {
       const expiresAt = this.session?.expiresAt ?? Date.now() + TAB_DURATION

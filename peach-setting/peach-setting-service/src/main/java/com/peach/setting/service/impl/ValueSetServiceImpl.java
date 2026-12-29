@@ -6,6 +6,7 @@ import com.peach.common.PageResult;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
+import com.peach.redission.repeat.annoation.RepeatLimit;
 import com.peach.setting.dao.ValueSetDao;
 import com.peach.setting.dao.ValueSetItemDao;
 import com.peach.setting.dto.ValueSetDTO;
@@ -26,6 +27,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Set;
@@ -39,16 +41,17 @@ import java.util.Set;
  */
 @Slf4j
 @Service
+@Validated
 @RequiredArgsConstructor
 public class ValueSetServiceImpl implements IValueSetService {
 
     private final ValueSetDao valueSetDao;
 
-    private final SettingVersionCache settingVersionCache;
+    private final IQuickCodeService quickCodes;
 
     private final ValueSetItemDao valueSetItemDao;
 
-    private final IQuickCodeService quickCodes;
+    private final SettingVersionCache settingVersionCache;
 
     @Override
     public PageResult<ValueSetVO> pageList(ValueSetQO qo) {
@@ -65,6 +68,8 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "value-set", keys = {"#p0?.valueSetCode"},
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
     public void save(ValueSetDTO data) {
         ValueSetDO valueSetDO = new ValueSetDO();
         BeanUtils.copyProperties(data, valueSetDO);
@@ -168,6 +173,8 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    @RepeatLimit(name = "value-set-item", keys = {"#p0?.valueSetCode", "#p0?.itemCode"},
+            scoped = true, durationTime = RepeatLimit.INTERACTIVE_SECONDS)
     public void saveItem(ValueSetItemDTO data) {
         requireCustomSource(data.getValueSetCode());
         ValueSetItemDO valueSetItemDO = new ValueSetItemDO();

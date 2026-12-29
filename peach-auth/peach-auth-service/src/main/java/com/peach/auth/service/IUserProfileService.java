@@ -3,7 +3,12 @@ package com.peach.auth.service;
 import com.peach.auth.vo.AvatarHistoryVO;
 import com.peach.auth.dto.UserProfileUpdateDTO;
 import com.peach.auth.vo.UserProfileVO;
+import com.peach.common.constant.ValidationMessageKey;
 import org.springframework.web.multipart.MultipartFile;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * 当前用户个人资料的读写契约，敏感字段按输出边界脱敏。
@@ -28,7 +33,8 @@ public interface IUserProfileService {
      * @param updateDTO 资料变更请求
      * @return 更新后的个人资料
      */
-    UserProfileVO updateCurrentProfile(UserProfileUpdateDTO updateDTO);
+    UserProfileVO updateCurrentProfile(
+            @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid UserProfileUpdateDTO updateDTO);
 
     /**
      * 上传并登记当前用户的头像。
@@ -36,7 +42,7 @@ public interface IUserProfileService {
      * @param file 源文件
      * @return 新头像记录
      */
-    AvatarHistoryVO uploadAvatar(MultipartFile file);
+    AvatarHistoryVO uploadAvatar(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) MultipartFile file);
 
     /**
      * 从当前用户的历史头像中切换展示图片。
@@ -44,5 +50,5 @@ public interface IUserProfileService {
      * @param avatarHistoryId 头像历史标识
      * @return 选定的历史头像
      */
-    AvatarHistoryVO selectAvatar(String avatarHistoryId);
+    AvatarHistoryVO selectAvatar(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String avatarHistoryId);
 }

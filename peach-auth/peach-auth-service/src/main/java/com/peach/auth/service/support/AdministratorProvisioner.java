@@ -1,8 +1,12 @@
 package com.peach.auth.service.support;
 
 import com.peach.auth.dao.RoleDao;
+import com.peach.common.constant.ValidationMessageKey;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.constraints.NotBlank;
 
 /**
  * 维护预制管理员的实际机构绑定和授权数据，不参与鉴权放行判断。
@@ -13,6 +17,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class AdministratorProvisioner {
 
     private final RoleDao roles;
@@ -23,7 +28,7 @@ public class AdministratorProvisioner {
      *
      * @param orgId 新机构 ID
      */
-    public void provisionOrganization(String orgId) {
+    public void provisionOrganization(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String orgId) {
         String operator = AdminScope.actor().getUserId();
         roles.provisionAdministratorRole(orgId, operator);
         roles.provisionAdministratorOrganization(orgId, operator);

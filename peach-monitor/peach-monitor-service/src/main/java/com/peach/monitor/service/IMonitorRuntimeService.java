@@ -1,6 +1,9 @@
 package com.peach.monitor.service;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.monitor.entity.monitor.MonitorSnapshotDTO;
+
+import jakarta.validation.constraints.NotNull;
 
 /**
  * IMonitorRuntime服务类。
@@ -25,5 +28,5 @@ public interface IMonitorRuntimeService {
      * @param section 采集范围
      * @return 运行指标快照
      */
-    MonitorSnapshotDTO snapshot(String section);
+    MonitorSnapshotDTO snapshot(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) String section);
 }

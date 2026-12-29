@@ -3,7 +3,7 @@ package com.peach.setting.service.support;
 import com.peach.common.exception.BusinessException;
 import com.peach.setting.dao.SettingRevisionDao;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.Cacheable;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -26,6 +26,8 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class SettingVersionCache {
 
+    private final SettingCatalogCache catalog;
+
     /**
      * 平台配置目录的多级缓存名称。
      */
@@ -42,11 +44,6 @@ public class SettingVersionCache {
      * 登录页公开参数独立于普通值集。
      */
     public static final String LOGIN_OPTIONS = "publicLoginConfig";
-    /**
-     * 共享缓存只允许在非写事务中使用。
-     */
-    private static final String ENABLED = "#root.target.cacheAllowed()";
-
     /**
      * 进程内复用数据库版本的窗口，单位纳秒。
      */
@@ -98,22 +95,41 @@ public class SettingVersionCache {
     }
 
     /**
-     * 缓存单条公共配置。显式指定键，避免把回源函数或查询原文放入缓存键。
+     * 按同一版本键读取公共配置并隔离可变视图，写事务内直接查询。
+     *
+     * @param namespace 业务命名空间
+     * @param identity 查询条件标识
+     * @param type 配置视图类型
+     * @param loader 原始查询动作
+     * @param <T> 目录项类型
+     * @return 单项视图副本，未命中时为空
      */
-    @Cacheable(cacheNames = CATALOG, cacheResolver = "settingCacheResolver", condition = ENABLED,
-            key = "#root.target.key(#p0, 'object', #p2, #p1)", unless = "#result == null")
     public <T> T read(String namespace, String identity, Class<T> type, Supplier<T> loader) {
-        return loader.get();
+        return cacheAllowed() ? copy(catalog.read(key(namespace, "object", type, identity), loader), type)
+                : loader.get();
     }
 
     /**
-     * 保持跨节点反序列化的集合类型稳定，不缓存缺失或空列表。
+     * 按同一版本键读取公共配置并隔离可变视图，写事务内直接查询。
+     *
+     * @param namespace 业务命名空间
+     * @param identity 查询条件标识
+     * @param type 配置视图类型
+     * @param loader 原始查询动作
+     * @param <T> 目录项类型
+     * @return 列表和各目录项的独立副本，缺失时为空
      */
-    @Cacheable(cacheNames = CATALOG, cacheResolver = "settingCacheResolver", condition = ENABLED,
-            key = "#root.target.key(#p0, 'list', #p2, #p1)", unless = "#result == null || #result.isEmpty()")
     public <T> List<T> readList(String namespace, String identity, Class<T> type, Supplier<List<T>> loader) {
-        List<T> result = loader.get();
-        return result == null ? null : new ArrayList<>(result);
+        if (!cacheAllowed()) {
+            return loader.get();
+        }
+        List<T> items = catalog.readList(key(namespace, "list", type, identity), loader);
+        if (items == null) {
+            return null;
+        }
+        List<T> copies = new ArrayList<>(items.size());
+        items.forEach(item -> copies.add(copy(item, type)));
+        return copies;
     }
 
     /**
@@ -154,5 +170,22 @@ public class SettingVersionCache {
         } catch (NoSuchAlgorithmException exception) {
             throw new BusinessException("Setting cache digest is unavailable");
         }
+    }
+
+    /**
+     * 为调用方复制目录项，避免修改缓存中的视图对象。嵌套选项由值集解析器复制。
+     *
+     * @param source 缓存原值
+     * @param type 视图类型
+     * @param <T> 目录项类型
+     * @return 独立的视图对象，未命中时返回空值
+     */
+    private <T> T copy(T source, Class<T> type) {
+        if (source == null) {
+            return null;
+        }
+        T target = BeanUtils.instantiateClass(type);
+        BeanUtils.copyProperties(source, target);
+        return target;
     }
 }

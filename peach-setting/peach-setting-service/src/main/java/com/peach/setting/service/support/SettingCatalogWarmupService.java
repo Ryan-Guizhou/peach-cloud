@@ -1,5 +1,6 @@
 package com.peach.setting.service.support;
 
+import com.peach.common.constant.ValidationMessageKey;
 import com.peach.setting.dao.DictItemDao;
 import com.peach.setting.dao.ValueSetItemDao;
 import com.peach.setting.service.IValueSetService;
@@ -7,7 +8,9 @@ import com.peach.setting.vo.DictItemVO;
 import com.peach.setting.vo.ValueSetItemVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
 
+import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 
 /**
@@ -19,6 +22,7 @@ import java.util.List;
  */
 @Service
 @RequiredArgsConstructor
+@Validated
 public class SettingCatalogWarmupService {
 
     /**
@@ -47,7 +51,7 @@ public class SettingCatalogWarmupService {
      *
      * @param code 字典编码
      */
-    public void warmDictionary(String code) {
+    public void warmDictionary(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String code) {
         cache.readList(SettingVersionCache.DICT_ITEMS, code, DictItemVO.class,
                 () -> complete(dictionaries.selectWarmupItems(code, MAX_ITEMS + 1)));
         requireHit(SettingVersionCache.DICT_ITEMS, code, DictItemVO.class);
@@ -58,7 +62,7 @@ public class SettingCatalogWarmupService {
      *
      * @param code 值集编码
      */
-    public void warmValueSet(String code) {
+    public void warmValueSet(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String code) {
         if (IValueSetService.LOGIN_CONFIG_CODE.equals(code)) {
             throw new IllegalArgumentException("Login options require the public configuration loader");
         }
