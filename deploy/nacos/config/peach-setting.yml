@@ -37,8 +37,6 @@ peach:
           max-attempts: 1
           retry-interval-seconds: 10
           parameters-json: '{}'
-  multicache:
-    enabled: true
   openapi:
     version: V1.0.0
     server-url: /api/setting

@@ -1,4 +1,13 @@
 peach:
+  multicache:
+    enabled: true
+    local:
+      maximum-size: 10000
+      ttl: 30s
+    redis:
+      ttl: 10m
+      jitter: 30s
+    null-ttl: 0s
   redis:
     mode: standalone
     host: "@REDIS_HOST@"
@@ -39,11 +48,6 @@ peach:
       ssl-enable: false
     bloom:
       enabled: true
-      default-namespace: default
-      enable-local-cache: true
-      key-prefix: bloom
-      load-factor: 0.9
-      max-segments: 32
+      max-segments: 8
       false-positive-probability: 0.001
       initial-capacity: 1000000
-      scale-factor: 2.0

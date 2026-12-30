@@ -13,8 +13,6 @@ peach:
       public-endpoints:
         - method: GET
           path: /api/setting/runtime/frontend
-        - method: GET
-          path: /api/setting/runtime/version
         - method: OPTIONS
           path: /**
         - method: ANY
@@ -311,6 +309,3 @@ knife4j:
         service-name: peach-generator
         context-path: /api/generator
         order: 6
-
-
-
