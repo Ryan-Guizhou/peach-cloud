@@ -1,6 +1,7 @@
 package com.peach.scheduled.rest.internal;
 
 
+import com.peach.common.constant.ScheduledApiConstant;
 import jakarta.validation.Valid;
 import com.peach.common.response.Response;
 import com.peach.satoken.context.SecurityContextHolder;
@@ -28,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @CreateTime 2025/12/29 17:42
  */
 @RestController
-@RequestMapping("/scheduler/executions")
+@RequestMapping(ScheduledApiConstant.EXECUTIONS_PREFIX)
 @Tag(name = "调度执行管理", description = "调度执行管理")
 @RequiredArgsConstructor
 public class SchedulerExecutionController {
@@ -53,7 +54,7 @@ public class SchedulerExecutionController {
      * @param id 执行实例标识
      * @return 执行实例详情响应
      */
-    @GetMapping("/{id}")
+    @GetMapping(ScheduledApiConstant.ID)
     @Operation(summary = "查询调度执行详情")
     public Response get(@PathVariable String id) {
         return Response.success(schedulerExecutionService.get(id));
@@ -66,7 +67,7 @@ public class SchedulerExecutionController {
      * @param reason 人工重试原因
      * @return 重试受理结果
      */
-    @PostMapping("/{id}/retry")
+    @PostMapping(ScheduledApiConstant.ID_RETRY)
     @Operation(summary = "人工重试调度执行")
     public Response retry(@PathVariable String id, @RequestParam String reason) {
         return Response.success(schedulerExecutionService.retry(id, currentUserId(), reason));
@@ -79,7 +80,7 @@ public class SchedulerExecutionController {
      * @param reason 人工取消原因
      * @return 取消后的执行实例
      */
-    @PostMapping("/{id}/cancel")
+    @PostMapping(ScheduledApiConstant.ID_CANCEL)
     @Operation(summary = "人工取消调度执行")
     public Response cancel(@PathVariable String id, @RequestParam String reason) {
         return Response.success(schedulerExecutionService.cancel(id, currentUserId(), reason));

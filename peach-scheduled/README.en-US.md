@@ -127,7 +127,8 @@ peach:
 | --- | --- | --- |
 | `peach.scheduler.provider` | `quartz` | Active SchedulingProvider id |
 | `peach.scheduler.service.reconcile-delay-ms` | `5000` | Job-to-Quartz sync interval |
-| `peach.scheduler.service.recovery-delay-ms` | `5000` | Recovery loop interval |
+| `peach.scheduler.service.recovery-delay-ms` | `5000` | Interval in milliseconds for lease recovery, retries and unclaimed commands |
+| `peach.scheduler.service.deferred-delay-ms` | `2000` | Deferred scan interval in milliseconds. Defaults to the explicitly configured recovery interval when present. Each scan selects the oldest pending occurrence per idle job. |
 | `peach.scheduler.service.handler-offline-scan-ms` | `60000` | Handler offline scan interval |
 
 RocketMQ topics:

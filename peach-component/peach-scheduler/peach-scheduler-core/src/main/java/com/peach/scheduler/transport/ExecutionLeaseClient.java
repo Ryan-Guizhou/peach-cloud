@@ -15,6 +15,7 @@ public interface ExecutionLeaseClient {
      * @param executionId 执行实例唯一标识。
      * @param executorInstance 当前执行器实例标识。
      * @return 抢占成功返回 {@code true}；已被其他实例抢占或不可执行时返回 {@code false}。
+     * @throws IllegalStateException 无法确认领取结果时抛出，由消息消费端重试。
      */
     boolean claim(String executionId, String executorInstance);
 }

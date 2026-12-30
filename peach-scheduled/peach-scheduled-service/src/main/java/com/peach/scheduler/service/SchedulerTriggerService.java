@@ -173,6 +173,23 @@ public class SchedulerTriggerService implements ScheduleTriggerHandler {
         });
     }
 
+    /** 原实例补发与 Outbox 同事务，领取或其他节点先一步成功时跳过。 */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void redispatchUnclaimed(SchedulerExecutionDO pending, int seconds) {
+        if (executionDao.reserveRedispatch(pending.getExecutionId(), pending.getVersion(), seconds) != 1) {
+            return;
+        }
+        SchedulerJobDO job = jobDao.selectById(pending.getJobId());
+        if (job == null || job.getState() == JobState.DELETED) {
+            lifecycleService.transition(pending.getExecutionId(), ExecutionEvent.CANCEL,
+                    "JOB_UNAVAILABLE", "Scheduler job is no longer available", SYSTEM_OPERATOR);
+            return;
+        }
+        dispatcher.dispatch(command(job, pending));
+        log.info("Scheduler command resubmitted to outbox, executionId={}, attempt={}",
+                pending.getExecutionId(), pending.getAttempt());
+    }
+
     /**
      * 尝试执行相关操作。
      *

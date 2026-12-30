@@ -18,12 +18,17 @@ import { message, Modal } from 'ant-design-vue'
 import AdminLayout from '../components/SchedulerLayout.vue'
 import { actOnJob, fetchJob, fetchJobs } from '../../../api/scheduler'
 import type { JobAction, SchedulerJob } from '../../../types/scheduler'
+import { usePermission } from '../../../composables/usePermission'
 import { actionLabels, canAct, displayTime, errorText, jobStates, options, scheduleLabels } from '../shared'
 import JobEditor from '../components/JobEditor.vue'
 import SchedulerDetail from '../components/SchedulerDetail.vue'
 import SchedulerPager from '../components/SchedulerPager.vue'
 
 const router = useRouter()
+const { hasPermission } = usePermission()
+const allowedActions = computed(() => (Object.keys(actionLabels) as JobAction[]).filter(action =>
+  hasPermission(action === 'delete' ? 'DELETE:/api/scheduler/jobs/*' : 'POST:/api/scheduler/jobs/*/' + action),
+))
 const query = reactive({ pageNum: 1, pageSize: 20, keyword: '', applicationName: '', state: undefined as string | undefined })
 const rows = ref<SchedulerJob[]>([])
 const loading = ref(false)
@@ -109,7 +114,7 @@ onMounted(() => load())
   <AdminLayout>
     <a-card class="admin-page-card">
       <template #title><div class="page-heading"><div><h2>{{ tr('ui.shell.jobs') }}</h2><p>{{ tr('ui.scheduler.configure.schedules.manage.jobs.and.trigger.manual') }}</p></div></div></template>
-      <template #extra><a-button type="primary" @click="create">{{ tr('ui.scheduler.add.job') }}</a-button></template>
+      <template #extra><a-button v-if="hasPermission('POST:/api/scheduler/jobs')" type="primary" @click="create">{{ tr('ui.scheduler.add.job') }}</a-button></template>
       <a-space wrap class="scheduler-toolbar">
         <a-input v-model:value="query.keyword" :aria-label="tr('ui.scheduler.job.code.or.name')" :placeholder="tr('ui.scheduler.job.code.or.name')" allow-clear @press-enter="load(1)" />
         <a-input v-model:value="query.applicationName" :aria-label="tr('ui.scheduler.target.application')" :placeholder="tr('ui.scheduler.target.application')" allow-clear @press-enter="load(1)" />
@@ -129,10 +134,10 @@ onMounted(() => load())
           <template v-else-if="column.key === 'actions'">
             <a-space wrap size="small">
               <a-button size="small" type="link" :disabled="busy" @click="openJob(record as SchedulerJob, false)">{{ tr('ui.log.details') }}</a-button>
-              <a-button size="small" type="link" :disabled="busy || record.state === 'DELETED'" @click="openJob(record as SchedulerJob, true)">{{ tr('common.edit') }}</a-button>
+              <a-button v-if="hasPermission('PUT:/api/scheduler/jobs/*')" size="small" type="link" :disabled="busy || record.state === 'DELETED'" @click="openJob(record as SchedulerJob, true)">{{ tr('common.edit') }}</a-button>
               <a-button size="small" type="link" @click="router.push({ path: '/scheduler/executions', query: { jobCode: record.jobCode } })">{{ tr('ui.shell.executions') }}</a-button>
-              <a-tooltip v-for="(label, action) in actionLabels" :key="action" :title="canAct(record.state, action) ? undefined : tr('ui.scheduler.action.unavailable.in.this.state')">
-                <span><a-button size="small" type="link" :danger="action === 'delete'" :disabled="busy || !canAct(record.state, action)" @click="confirmAction(record as SchedulerJob, action)">{{ label }}</a-button></span>
+              <a-tooltip v-for="action in allowedActions" :key="action" :title="canAct(record.state, action) ? undefined : tr('ui.scheduler.action.unavailable.in.this.state')">
+                <span><a-button size="small" type="link" :danger="action === 'delete'" :disabled="busy || !canAct(record.state, action)" @click="confirmAction(record as SchedulerJob, action)">{{ actionLabels[action] }}</a-button></span>
               </a-tooltip>
             </a-space>
           </template>

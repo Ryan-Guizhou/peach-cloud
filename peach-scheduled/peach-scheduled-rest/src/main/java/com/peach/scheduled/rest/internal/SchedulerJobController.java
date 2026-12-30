@@ -1,5 +1,6 @@
 package com.peach.scheduled.rest.internal;
 
+import com.peach.common.constant.ScheduledApiConstant;
 import lombok.extern.slf4j.Slf4j;
 
 import com.peach.common.response.Response;
@@ -40,7 +41,7 @@ import jakarta.validation.Valid;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/scheduler/jobs")
+@RequestMapping(ScheduledApiConstant.JOBS_PREFIX)
 @Tag(name = "调度任务管理", description = "调度任务管理")
 @RequiredArgsConstructor
 public class SchedulerJobController {
@@ -67,7 +68,7 @@ public class SchedulerJobController {
      * @param id 任务主键
      * @return 调度任务详情响应
      */
-    @GetMapping("/{id}")
+    @GetMapping(ScheduledApiConstant.ID)
     @Operation(summary = "查询调度任务详情")
     public Response get(@PathVariable String id) {
         return Response.success(schedulerJobService.get(id));
@@ -92,7 +93,7 @@ public class SchedulerJobController {
      * @param data 任务定义请求
      * @return 修改结果
      */
-    @PutMapping("/{id}")
+    @PutMapping(ScheduledApiConstant.ID)
     @Operation(summary = "更新调度任务")
     public Response update(@PathVariable String id, @Valid @RequestBody SchedulerJobSaveDTO data) {
         return Response.success(schedulerJobService.update(id, data, currentUserId()));
@@ -104,7 +105,7 @@ public class SchedulerJobController {
      * @param id 任务主键
      * @return 状态迁移结果
      */
-    @PostMapping("/{id}/enable")
+    @PostMapping(ScheduledApiConstant.ID_ENABLE)
     @Operation(summary = "启用调度任务")
     public Response enable(@PathVariable String id) {
         return transition(id, JobEvent.ENABLE);
@@ -116,7 +117,7 @@ public class SchedulerJobController {
      * @param id 任务主键
      * @return 状态迁移结果
      */
-    @PostMapping("/{id}/pause")
+    @PostMapping(ScheduledApiConstant.ID_PAUSE)
     @Operation(summary = "暂停调度任务")
     public Response pause(@PathVariable String id) {
         return transition(id, JobEvent.PAUSE);
@@ -128,7 +129,7 @@ public class SchedulerJobController {
      * @param id 任务主键
      * @return 状态迁移结果
      */
-    @PostMapping("/{id}/resume")
+    @PostMapping(ScheduledApiConstant.ID_RESUME)
     @Operation(summary = "恢复调度任务")
     public Response resume(@PathVariable String id) {
         return transition(id, JobEvent.RESUME);
@@ -140,7 +141,7 @@ public class SchedulerJobController {
      * @param id 任务主键
      * @return 状态迁移结果
      */
-    @PostMapping("/{id}/disable")
+    @PostMapping(ScheduledApiConstant.ID_DISABLE)
     @Operation(summary = "停用调度任务")
     public Response disable(@PathVariable String id) {
         return transition(id, JobEvent.DISABLE);
@@ -152,7 +153,7 @@ public class SchedulerJobController {
      * @param id 任务主键
      * @return 状态迁移结果
      */
-    @DeleteMapping("/{id}")
+    @DeleteMapping(ScheduledApiConstant.ID)
     @Operation(summary = "删除调度任务")
     public Response delete(@PathVariable String id) {
         return transition(id, JobEvent.DELETE);
@@ -164,7 +165,7 @@ public class SchedulerJobController {
      * @param id 任务主键
      * @return 人工执行实例标识
      */
-    @PostMapping("/{id}/run")
+    @PostMapping(ScheduledApiConstant.ID_RUN)
     @Operation(summary = "立即触发调度任务")
     public Response runNow(@PathVariable String id) {
         return Response.success(schedulerTriggerService.triggerManual(id, currentUserId()));
@@ -178,7 +179,7 @@ public class SchedulerJobController {
      * @param count 返回的未来触发时间数量
      * @return 未来触发时间列表
      */
-    @GetMapping("/cron/preview")
+    @GetMapping(ScheduledApiConstant.CRON_PREVIEW)
     @Operation(summary = "预览 Quartz Cron 触发时间")
     public Response previewCron(@RequestParam String expression,
                                 @RequestParam(defaultValue = "Asia/Shanghai") String timeZone,

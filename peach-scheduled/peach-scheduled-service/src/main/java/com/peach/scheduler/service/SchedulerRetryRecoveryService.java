@@ -34,6 +34,9 @@ public class SchedulerRetryRecoveryService {
     /**
      * 区分执行租约失效的错误类型。
      */
+    private static final int RECOVERY_BATCH_SIZE = 100;
+    private static final int UNCLAIMED_TIMEOUT_SECONDS = 300;
+
     private static final String ERROR_TYPE_LEASE_EXPIRED = "LEASE_EXPIRED";
 
     private static final Logger log = LoggerFactory.getLogger(SchedulerRetryRecoveryService.class);
@@ -65,18 +68,24 @@ public class SchedulerRetryRecoveryService {
      */
     @Scheduled(fixedDelayString = "${peach.scheduler.service.recovery-delay-ms:5000}")
     public void run() {
-        recoverExpired(100);
-        dispatchDueRetries(100);
-        dispatchDeferred(100);
+        recoverExpired(RECOVERY_BATCH_SIZE);
+        dispatchDueRetries(RECOVERY_BATCH_SIZE);
+        for (SchedulerExecutionDO pending : executionDao.selectStaleQueued(UNCLAIMED_TIMEOUT_SECONDS, RECOVERY_BATCH_SIZE)) {
+            try {
+                triggerService.redispatchUnclaimed(pending, UNCLAIMED_TIMEOUT_SECONDS);
+            } catch (RuntimeException ex) {
+                log.error("Scheduler unclaimed command redispatch failed, executionId={}", pending.getExecutionId(), ex);
+            }
+        }
     }
 
     /**
-     * 派发延后处理的执行请求。
-     *
-     * @param limit 数量限制
+     * 单独扫描等待分发的实例，避免恢复周期和任务触发周期相同导致积压长期无法消退。
+     * 已显式配置恢复周期的环境沿用原值，支持为待分发扫描单独设置间隔。
      */
-    private void dispatchDeferred(int limit) {
-        List<SchedulerExecutionDO> deferred = executionDao.selectDeferredCreated(limit);
+    @Scheduled(fixedDelayString = "${peach.scheduler.service.deferred-delay-ms:${peach.scheduler.service.recovery-delay-ms:2000}}")
+    public void dispatchDeferred() {
+        List<SchedulerExecutionDO> deferred = executionDao.selectDeferredCreated(RECOVERY_BATCH_SIZE);
         for (SchedulerExecutionDO execution : deferred) {
             try {
                 triggerService.dispatchDeferred(execution.getExecutionId());

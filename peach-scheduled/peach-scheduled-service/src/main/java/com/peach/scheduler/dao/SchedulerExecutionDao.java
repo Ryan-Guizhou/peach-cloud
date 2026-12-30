@@ -155,4 +155,11 @@ public interface SchedulerExecutionDao extends PeachDao<SchedulerExecutionDO, Sc
      * @return 执行实例列表
      */
     List<SchedulerExecutionDO> selectPage(SchedulerExecutionQO query);
+
+    /** 按数据库时间查询超时未领取的实例。 */
+    List<SchedulerExecutionDO> selectStaleQueued(@Param("seconds") int seconds, @Param("limit") int limit);
+
+    /** 仅当仍为同一次排队时占用补发窗口，不增加执行次数。 */
+    int reserveRedispatch(@Param("executionId") String executionId, @Param("version") long version,
+                          @Param("seconds") int seconds);
 }

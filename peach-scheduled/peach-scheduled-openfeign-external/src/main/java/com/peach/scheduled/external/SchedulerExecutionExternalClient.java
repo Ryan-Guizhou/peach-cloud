@@ -1,5 +1,6 @@
 package com.peach.scheduled.external;
 
+import com.peach.common.constant.ScheduledApiConstant;
 import com.peach.common.response.Response;
 import com.peach.scheduled.dto.ExecutionClaimDTO;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -27,6 +28,6 @@ public interface SchedulerExecutionExternalClient {
      * @param request request。
      * @return 执行结果。
      */
-    @PostMapping("/internal/scheduler/executions/{id}/claim")
+    @PostMapping(ScheduledApiConstant.INTERNAL_SCHEDULER_PREFIX + ScheduledApiConstant.EXECUTIONS_ID_CLAIM)
     Response claim(@PathVariable("id") String executionId, @RequestBody ExecutionClaimDTO request);
 }

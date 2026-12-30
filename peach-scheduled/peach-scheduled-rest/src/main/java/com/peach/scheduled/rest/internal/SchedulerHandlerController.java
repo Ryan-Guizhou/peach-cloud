@@ -1,5 +1,6 @@
 package com.peach.scheduled.rest.internal;
 
+import com.peach.common.constant.ScheduledApiConstant;
 import jakarta.validation.Valid;
 import com.peach.scheduled.qo.SchedulerHandlerQO;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Slf4j
 @RestController
-@RequestMapping("/scheduler/handlers")
+@RequestMapping(ScheduledApiConstant.HANDLERS_PREFIX)
 @Tag(name = "调度 Handler 注册管理", description = "调度 Handler 注册管理")
 @RequiredArgsConstructor
 public class SchedulerHandlerController {

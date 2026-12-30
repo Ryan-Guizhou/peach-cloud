@@ -18,7 +18,7 @@ import {
 } from 'ant-design-vue'
 import { t, tr } from '../../../composables/translations'
 
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { message, type FormInstance } from 'ant-design-vue'
 import AdminLayout from '../components/SchedulerLayout.vue'
@@ -28,6 +28,9 @@ import { displayTime, errorText, executionStates, options } from '../shared'
 import SchedulerPager from '../components/SchedulerPager.vue'
 import SchedulerDetail from '../components/SchedulerDetail.vue'
 
+import { usePermission } from '../../../composables/usePermission'
+
+const { hasPermission } = usePermission()
 const route = useRoute()
 const query = reactive({ pageNum: 1, pageSize: 20, executionId: '', triggerType: undefined as string | undefined, executorInstance: '', scheduledFrom: undefined as string | undefined, scheduledTo: undefined as string | undefined, jobCode: '', state: undefined as string | undefined })
 const rows = ref<SchedulerExecution[]>([])
@@ -43,12 +46,35 @@ const saving = ref(false)
 const operationFailure = ref('')
 let sequence = 0
 let detailSequence = 0
-onBeforeUnmount(() => { sequence++; detailSequence++ })
+const REFRESH_MS = 10000
+let refreshing = false
+let timer: number | undefined
+onMounted(() => {
+  timer = window.setInterval(async () => {
+    if (document.hidden || refreshing || loading.value || saving.value || operation.value || detailLoading.value) return
+    refreshing = true
+    try {
+      if (rows.value.some(row => canCancel(row) || row.state === 'RUNNING')) await load(query.pageNum, true)
+      const active = detail.value
+      if (detailOpen.value && active && (canCancel(active) || active.state === 'RUNNING') && !detailLoading.value) {
+        await showDetail(active, true)
+      }
+    } finally {
+      refreshing = false
+    }
+  }, REFRESH_MS)
+})
+onBeforeUnmount(() => { detailOpen.value = false; window.clearInterval(timer); sequence++; detailSequence++ })
 const triggerLabels = computed<Record<string, string>>(() => ({
   MANUAL: tr('ui.scheduler.manual'),
   SCHEDULED: tr('ui.scheduler.scheduled'),
   RETRY: tr('ui.scheduler.retry'),
 }))
+function dispatchHint(row: SchedulerExecution) {
+  if (row.state === 'CREATED') return tr('ui.scheduler.awaiting.previous')
+  if (row.state === 'QUEUED') return tr('ui.scheduler.awaiting.claim')
+  return ''
+}
 function executionMessage(row: SchedulerExecution) {
   const message = row.errorMessage
   return message?.startsWith('ui.scheduler.') ? t(message, executionStates[row.state]) : message
@@ -66,24 +92,24 @@ const fields = computed(() => detail.value ? [
   { label: tr('ui.scheduler.error.summary'), value: executionMessage(detail.value) }, { label: tr('ui.file.created'), value: displayTime(detail.value.createdTime) },
 ] : [])
 const canCancel = (row: SchedulerExecution) => ['CREATED', 'QUEUED', 'RETRY_WAIT'].includes(row.state)
-async function load(page = query.pageNum) {
+async function load(page = query.pageNum, silent = false) {
   if (query.scheduledFrom && query.scheduledTo && query.scheduledFrom > query.scheduledTo) {
     message.warning(tr('ui.scheduler.scheduled.start.must.not.be.later.than'))
     return
   }
   query.pageNum = page
   const current = ++sequence
-  loading.value = true
+  if (!silent) loading.value = true
   failure.value = ''
   try { const result = await fetchExecutions({ ...query }); if (current === sequence) rows.value = result }
-  catch (error: unknown) { if (current === sequence) { rows.value = []; failure.value = errorText(error) } }
+  catch (error: unknown) { if (current === sequence) { if (!silent) rows.value = []; failure.value = errorText(error) } }
   finally { if (current === sequence) loading.value = false }
 }
-async function showDetail(row: SchedulerExecution) {
+async function showDetail(row: SchedulerExecution, silent = false) {
   const current = ++detailSequence
-  detail.value = undefined
+  if (!silent) detail.value = undefined
   detailOpen.value = true
-  detailLoading.value = true
+  if (!silent) detailLoading.value = true
   try { const result = await fetchExecution(row.executionId); if (current === detailSequence) detail.value = result }
   catch (error: unknown) { if (current === detailSequence) { message.error(errorText(error)); detailOpen.value = false } }
   finally { if (current === detailSequence) detailLoading.value = false }
@@ -132,6 +158,7 @@ watch(() => route.query.jobCode, (value) => { query.jobCode = typeof value === '
         <div class="execution-grid">
           <article v-for="record in rows" :key="record.executionId" class="execution-card">
             <header><strong>{{ record.jobCode }}</strong><a-tag :color="record.state === 'SUCCEEDED' ? 'success' : record.state === 'RUNNING' ? 'processing' : 'default'">{{ executionStates[record.state] }}</a-tag></header>
+            <p v-if="dispatchHint(record)" class="dispatch-hint">{{ dispatchHint(record) }}</p>
             <p class="execution-id">{{ record.executionId }}</p>
             <dl>
               <div><dt>{{ tr('ui.scheduler.trigger.source') }}</dt><dd>{{ triggerLabels[record.triggerType] ?? record.triggerType }}</dd></div>
@@ -145,8 +172,8 @@ watch(() => route.query.jobCode, (value) => { query.jobCode = typeof value === '
             <a-alert v-if="record.errorMessage" :type="record.state === 'CANCELLED' ? 'info' : 'error'" :message="executionMessage(record)" />
             <footer><a-space>
               <a-button size="small" @click="showDetail(record)">{{ tr('ui.log.details') }}</a-button>
-              <a-tooltip :title="tr('ui.scheduler.only.executions.awaiting.retry.can.be.retried')"><span><a-button size="small" :disabled="saving || record.state !== 'RETRY_WAIT'" @click="openOperation(record, 'retry')">{{ tr('ui.log.retry') }}</a-button></span></a-tooltip>
-              <a-tooltip :title="tr('ui.scheduler.running.executions.cannot.be.cancelled')"><span><a-button size="small" danger :disabled="saving || !canCancel(record)" @click="openOperation(record, 'cancel')">{{ tr('ui.scheduler.cancel') }}</a-button></span></a-tooltip>
+              <a-tooltip v-if="hasPermission('POST:/api/scheduler/executions/*/retry')" :title="tr('ui.scheduler.only.executions.awaiting.retry.can.be.retried')"><span><a-button size="small" :disabled="saving || record.state !== 'RETRY_WAIT'" @click="openOperation(record, 'retry')">{{ tr('ui.log.retry') }}</a-button></span></a-tooltip>
+              <a-tooltip v-if="hasPermission('POST:/api/scheduler/executions/*/cancel')" :title="tr('ui.scheduler.running.executions.cannot.be.cancelled')"><span><a-button size="small" danger :disabled="saving || !canCancel(record)" @click="openOperation(record, 'cancel')">{{ tr('ui.scheduler.cancel') }}</a-button></span></a-tooltip>
             </a-space></footer>
           </article>
         </div>
@@ -177,4 +204,5 @@ watch(() => route.query.jobCode, (value) => { query.jobCode = typeof value === '
 .execution-card dd { margin: 0; }
 .execution-card footer { margin-top: var(--space-4); }
 :deep(textarea) { resize: none; }
+.dispatch-hint { margin:6px 0; font-size:13px; color:var(--color-text-secondary); }
 </style>
