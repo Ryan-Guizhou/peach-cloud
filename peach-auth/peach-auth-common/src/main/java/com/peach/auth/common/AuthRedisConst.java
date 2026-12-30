@@ -15,6 +15,11 @@ public final class AuthRedisConst {
     }
 
     public static final String LOGIN_LOCK_PREFIX = "peach:auth:login:lock:";
+    public static final String USER_LOCK_PREFIX = LOGIN_LOCK_PREFIX + "user:";
+    public static final String SESSION_LOCK_PREFIX = "peach:auth:login:";
+    public static final String LOGIN_CONFIRM_PREFIX = "peach:auth:login:confirm:";
+    public static final Duration LOGIN_CONFIRM_TTL = Duration.ofSeconds(60);
+    public static final int SESSION_LOCK_WAIT_SECONDS = 5;
     public static final int LOCK_THRESHOLD = 5;
     public static final int PERMANENT_THRESHOLD = 10;
     public static final long INITIAL_LOCK_SECONDS = Duration.ofMinutes(30).toSeconds();

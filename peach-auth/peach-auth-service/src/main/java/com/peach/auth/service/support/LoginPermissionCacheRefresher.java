@@ -149,7 +149,7 @@ public class LoginPermissionCacheRefresher {
                 userId, currentUserOrg.getOrgId());
         String legacyApiKey = SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId;
         String buttonKey = SaTokenConstant.USER_BUTTON_RESOURCE_CACHE_PREFIX + userId;
-        Map<String, String> profile = new LinkedHashMap<>();
+        Map<Object, Object> profile = new LinkedHashMap<>();
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_ID, userId);
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_CODE, userVO.getUserCode());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_NAME, userVO.getUserName());
@@ -161,7 +161,8 @@ public class LoginPermissionCacheRefresher {
         redis.replaceSet(apiKey, apiResources);
         redis.replaceSet(legacyApiKey, apiResources);
         redis.replaceSet(buttonKey, resources(snapshot.getButtonResourceCodes()));
-        redis.replaceHash(profileKey, profile);
+        // 仅更新身份和机构字段，保留语言等与本次会话无关的用户偏好。
+        redis.hmSetAll(profileKey, profile);
         log.debug("Refreshed login permission cache, userId={}, orgId={}",
                 userId, currentUserOrg.getOrgId());
     }

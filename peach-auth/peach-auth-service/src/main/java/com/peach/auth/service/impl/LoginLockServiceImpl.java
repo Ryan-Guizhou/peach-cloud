@@ -1,18 +1,15 @@
 package com.peach.auth.service.impl;
 
 import com.peach.auth.common.AuthRedisConst;
-import com.peach.common.constant.PubCommonConst;
+import com.peach.auth.dao.UserDao;
 import com.peach.auth.service.LoginLockService;
+import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.auth.vo.LoginLockStatusVO;
 import com.peach.common.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 import com.peach.redis.tool.RedisDao;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -28,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 public class LoginLockServiceImpl implements LoginLockService {
 
     private final RedisDao redis;
+    private final UserDao userDao;
 
     @Override
     public LoginLockStatusVO checkLock(String account) {
@@ -35,12 +33,21 @@ public class LoginLockServiceImpl implements LoginLockService {
         if (StringUtil.isBlank(account)) {
             return status;
         }
+        String key = buildKey(account);
+        checkKey(key, status);
+        // 升级前已锁定的账号继续遵守原锁定期限。
+        if (!status.isLocked() && key.startsWith(AuthRedisConst.USER_LOCK_PREFIX)) {
+            checkKey(accountKey(account), status);
+        }
+        return status;
+    }
+
+    private void checkKey(String key, LoginLockStatusVO status) {
         List<?> result = redis.execute(
                 RedisDao.CHECK_LOCK,
-                List.of(buildKey(account)),
+                List.of(key),
                 String.valueOf(System.currentTimeMillis()));
         populateStatus(status, result, false);
-        return status;
     }
 
     @Override
@@ -63,7 +70,11 @@ public class LoginLockServiceImpl implements LoginLockService {
     @Override
     public void clearOnSuccess(String account) {
         if (StringUtil.isNotBlank(account)) {
-            redis.delete(buildKey(account));
+            String key = buildKey(account);
+            redis.delete(key);
+            if (key.startsWith(AuthRedisConst.USER_LOCK_PREFIX)) {
+                redis.delete(accountKey(account));
+            }
         }
     }
 
@@ -111,23 +122,11 @@ public class LoginLockServiceImpl implements LoginLockService {
     }
 
     private String buildKey(String account) {
-        return AuthRedisConst.LOGIN_LOCK_PREFIX + sha256(StringUtil.trim(account).toLowerCase());
+        String userId = userDao.selectLoginUserId(account);
+        return StringUtil.isBlank(userId) ? accountKey(account) : AuthRedisConst.USER_LOCK_PREFIX + userId;
     }
 
-    /**
-     * 生成登录锁定逻辑使用的 SHA-256 摘要。
-     *
-     * @param value 待处理的值
-     * @return 十六进制摘要
-     * @throws IllegalStateException 当前状态不允许继续处理
-     */
-    private static String sha256(String value) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance(PubCommonConst.DIGEST_SHA256);
-            byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is not available", exception);
-        }
+    private String accountKey(String account) {
+        return AuthRedisConst.LOGIN_LOCK_PREFIX + LoginAuditContext.hashAccount(account);
     }
 }

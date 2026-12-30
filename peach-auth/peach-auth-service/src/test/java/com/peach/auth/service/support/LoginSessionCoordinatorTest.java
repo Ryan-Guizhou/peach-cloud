@@ -4,6 +4,10 @@ import cn.dev33.satoken.context.mock.SaTokenContextMockUtil;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.LoginInfo;
+import com.peach.auth.dto.LoginDTO;
+import com.peach.redis.tool.RedisDao;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.redisson.Redisson;
@@ -41,18 +45,25 @@ class LoginSessionCoordinatorTest {
         when(client.getLock("peach:auth:login:" + user)).thenReturn(lock);
         when(lock.tryLock(5, TimeUnit.SECONDS)).thenReturn(true);
         when(lock.isHeldByCurrentThread()).thenReturn(true);
-        var coordinator = new LoginSessionCoordinator(client);
+        var redis = mock(RedisDao.class);
+        Map<String, Object> confirmations = new ConcurrentHashMap<>();
+        when(redis.vSetIfAbsent(anyString(), any(), any(java.time.Duration.class))).thenAnswer(call ->
+                confirmations.putIfAbsent(call.getArgument(0), call.getArgument(1)) == null);
+        when(redis.vGetAndDelete(anyString())).thenAnswer(call -> confirmations.remove(call.getArgument(0)));
+        var coordinator = new LoginSessionCoordinator(client, redis);
+        var request = new LoginDTO();
         SaTokenContextMockUtil.setMockContext();
         try {
             LoginInfo first = identity(user, "first");
-            assertTrue(coordinator.replace(first, () -> {}).isSuccess());
+            assertTrue(coordinator.replace(request, null, first, () -> {}).isSuccess());
             assertEquals(user, StpUtil.getLoginIdByToken(first.getToken()));
-            assertThrows(IllegalStateException.class, () -> coordinator.replace(identity(user, "second"), () -> {
+            LoginInfo next = identity(user, "second");
+            String proof = confirm(coordinator, request, next);
+            assertThrows(IllegalStateException.class, () -> coordinator.replace(request, proof, next, () -> {
                 throw new IllegalStateException("Initialization failed");
             }));
             assertEquals(List.of(first.getToken()), StpUtil.getTokenValueListByLoginId(user));
-            LoginInfo next = identity(user, "second");
-            assertTrue(coordinator.replace(next, () -> {}).isSuccess());
+            assertTrue(coordinator.replace(request, confirm(coordinator, request, next), next, () -> {}).isSuccess());
             assertNotEquals(first.getToken(), next.getToken());
             assertNull(StpUtil.getLoginIdByToken(first.getToken()));
             assertEquals(NotLoginException.BE_REPLACED,
@@ -61,7 +72,7 @@ class LoginSessionCoordinatorTest {
             StpUtil.setTokenValueToStorage(first.getToken());
             coordinator.logout(user);
             assertEquals(user, StpUtil.getLoginIdByToken(next.getToken()));
-            verify(lock, times(4)).unlock();
+            verify(lock, times(6)).unlock();
         } finally {
             StpUtil.logout(user);
             SaTokenContextMockUtil.clearContext();
@@ -84,22 +95,24 @@ class LoginSessionCoordinatorTest {
                 var start = new CountDownLatch(1);
                 List<Future<Boolean>> results = new ArrayList<>();
                 for (int i = 0; i < 8; i++) {
-                    var service = new LoginSessionCoordinator(i % 2 == 0 ? first : second);
+                    var service = new LoginSessionCoordinator(i % 2 == 0 ? first : second, mock(RedisDao.class));
                     var info = identity(user, "org-" + i);
                     results.add(pool.submit(() -> {
                         SaTokenContextMockUtil.setMockContext();
                         try {
                             start.await();
-                            return service.replace(info, () -> {}).isSuccess();
+                            return service.replace(new LoginDTO(), null, info, () -> {}).isSuccess();
                         } finally {
                             SaTokenContextMockUtil.clearContext();
                         }
                     }));
                 }
                 start.countDown();
+                int successes = 0;
                 for (var result : results) {
-                    assertTrue(result.get(15, TimeUnit.SECONDS));
+                    if (result.get(15, TimeUnit.SECONDS)) successes++;
                 }
+                assertEquals(1, successes);
                 assertEquals(1, StpUtil.getTokenValueListByLoginId(user).size());
             } finally {
                 second.shutdown();
@@ -113,6 +126,15 @@ class LoginSessionCoordinatorTest {
                 SaTokenContextMockUtil.clearContext();
             }
         }
+    }
+
+    private String confirm(LoginSessionCoordinator coordinator, LoginDTO request, LoginInfo next) {
+        var response = coordinator.replace(request, null, next, () -> fail("Confirmation required"));
+        assertEquals(LoginSessionCoordinator.CONFIRM_REQUIRED, response.getCode());
+        request.setConfirmationId((String) ((Map<?, ?>) response.getData()).get("confirmationId"));
+        String proof = coordinator.consumeConfirmation(request);
+        assertNotNull(proof);
+        return proof;
     }
 
     /**

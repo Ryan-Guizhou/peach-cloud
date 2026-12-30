@@ -20,6 +20,14 @@ import java.util.List;
 public interface UserDao extends PeachDao<UserDO, UserVO> {
 
     /**
+     * 仅在登录标识唯一匹配时取得锁定计数使用的用户 ID。
+     *
+     * @param username 登录标识
+     * @return 唯一用户 ID，未匹配或有歧义时为空
+     */
+    String selectLoginUserId(@Param("username") String username);
+
+    /**
      * 用账号和凭证匹配登录用户。
      *
      * @param username 登录账号

@@ -531,15 +531,25 @@
         </where>
     </select>
 
-    <select id="login" resultType="com.peach.auth.vo.UserVO">
-        SELECT <include refid="allColumnAlias" />
-        FROM PEACH_USER
+    <sql id="loginAccount">
         WHERE (USER_CODE = #{username,jdbcType=VARCHAR}
             OR MOBILE_PHONE = #{username,jdbcType=VARCHAR}
             OR EMAIL = #{username,jdbcType=VARCHAR})
-          AND PASSWORD = #{password,jdbcType=VARCHAR}
           AND (STATUS IS NULL OR STATUS = 'ENABLE' OR STATUS = '1')
           AND COALESCE(IS_DELETE, 0) = 0
+    </sql>
+
+    <select id="selectLoginUserId" resultType="java.lang.String">
+        SELECT MIN(USER_ID) FROM PEACH_USER
+        <include refid="loginAccount" />
+        HAVING COUNT(*) = 1
+    </select>
+
+    <select id="login" resultType="com.peach.auth.vo.UserVO">
+        SELECT <include refid="allColumnAlias" />
+        FROM PEACH_USER
+        <include refid="loginAccount" />
+          AND PASSWORD = #{password,jdbcType=VARCHAR}
     </select>
 
     <select id="selectByQO" parameterType="com.peach.auth.qo.UserQO" resultType="com.peach.auth.vo.UserVO">

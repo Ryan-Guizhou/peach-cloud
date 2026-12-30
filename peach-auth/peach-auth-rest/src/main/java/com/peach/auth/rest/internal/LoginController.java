@@ -56,7 +56,7 @@ public class LoginController {
      * @param loginDTO 已分组校验的登录请求
      * @return 认证结果与允许返回的登录信息
      */
-    @Operation(summary = "用户登录")
+    @Operation(summary = "用户登录", description = "已有在线会话时返回 LOGIN_CONFIRM_REQUIRED。确认后在 60 秒内携带 confirmationId 和原请求再次提交。")
     @PostMapping(AuthApiConstant.LOGIN)
     public Response login(@RequestBody @Validated(LoginGroup.Login.class) LoginDTO loginDTO) {
         LoginAuditContext.account(loginDTO.getUsername());

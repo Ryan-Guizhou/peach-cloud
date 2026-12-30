@@ -4,6 +4,7 @@ import com.peach.common.constant.PubCommonConst;
 import com.peach.common.constant.AuthApiConstant;
 
 import com.peach.auth.service.support.LoginAuditContext;
+import com.peach.auth.service.support.LoginSessionCoordinator;
 import com.peach.auth.service.support.LoginAuditProperties;
 import com.peach.auth.service.support.LoginLogWriter;
 import com.peach.common.unique.UniqueIdFacade;
@@ -77,7 +78,9 @@ public class LoginAuditFilter extends OncePerRequestFilter {
         } finally {
             try {
                 var row = LoginAuditContext.finish();
-                if (row != null && !("CAPTCHA".equals(event) && "SUCCESS".equals(row.getResult()))) {
+                // 等待用户确认属于登录中间步骤，不能记为一次登录失败。
+                if (row != null && !LoginSessionCoordinator.CONFIRM_REQUIRED.equals(row.getReasonCode())
+                        && !("CAPTCHA".equals(event) && "SUCCESS".equals(row.getResult()))) {
                     writer.save(row);
                 }
             } catch (RuntimeException ex) {

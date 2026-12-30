@@ -106,9 +106,13 @@ Grant changes refresh affected users after commit. Disabling or deleting a user 
 
 Administrators create accounts. Public registration is disabled. The optional remember control stores only the account name. Pressing Enter or clicking Sign in opens the configured challenge when required and submits automatically after verification.
 
-Each account has one active login across organizations and devices. Auth uses a per-user Redisson lock, initializes the new session and replaces earlier tokens before returning the new token. Logout targets the requesting token. Old clients learn of invalidation through WebSocket or the next HTTP request. Switching organizations keeps the current token.
+Each account has one active login across organizations and devices. Tabs sharing a session can stay open. With an existing session, valid credentials and captcha return LOGIN_CONFIRM_REQUIRED and data.confirmationId. Cancel without a request. To continue, resubmit the original /auth/login payload including the same encrypted password and captcha receipt with confirmationId within 60 seconds. The ID is single-use. Expiry returns LOGIN_CONFIRM_EXPIRED. A different active session requires fresh confirmation.
 
-Apply V9 first, publish the Sa-Token and gateway allowlist changes from the deployment templates to Nacos, and update all Auth nodes using a shared Redis. Existing sessions are replaced on the next sign-in. See the [Guide](../docs/platform-settings-guide.md) for policy settings.
+Failed sign-in counters use the user ID for unique matches and an account digest for unknown or ambiguous input. Session replacement preserves business caches. Profiles use the user ID and organization API grants use both the user ID and organization ID.
+
+Auth uses a per-user Redisson lock, initializes the new session and replaces earlier tokens before returning the new token. Logout targets the requesting token. Old clients learn of invalidation through WebSocket or the next HTTP request. Switching organizations keeps the current token.
+
+Apply migrations through V13 first, publish the Sa-Token and gateway allowlist changes from the deployment templates to Nacos, and update all Auth nodes using a shared Redis. Existing sessions are replaced on the next confirmed sign-in. See the [Guide](../docs/platform-settings-guide.md) for policy settings.
 
 ## Audit backlog
 

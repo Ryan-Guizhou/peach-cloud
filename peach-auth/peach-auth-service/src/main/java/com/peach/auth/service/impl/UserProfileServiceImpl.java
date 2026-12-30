@@ -7,7 +7,6 @@ import jakarta.annotation.Nullable;
 import lombok.RequiredArgsConstructor;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.peach.auth.common.SensitiveFieldCipher;
 import com.peach.auth.service.support.UserSensitiveFieldSupport;
 import com.peach.auth.dao.UserAvatarHistoryDao;
 import com.peach.auth.dao.UserDao;
@@ -114,8 +113,8 @@ public class UserProfileServiceImpl implements IUserProfileService {
         String userId = AdminScope.actor().getUserId();
         return distributedLockTemplate.call(USER_PROFILE_LOCK, userId, () -> {
             String userName = normalizeRequired(updateDTO.getUserName(), "User name must not be blank");
-            String mobilePhone = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getMobilePhone()));
-            String email = SensitiveFieldCipher.encrypt(normalizeOptional(updateDTO.getEmail()));
+            String mobilePhone = normalizeOptional(updateDTO.getMobilePhone());
+            String email = normalizeOptional(updateDTO.getEmail());
             writer.updateBasic(userId, userName, mobilePhone, email);
             putProfileCacheField(userId, SatokenConstant.USER_PROFILE_FIELD_USER_NAME, Objects.requireNonNull(userName));
             return getCurrentProfile();

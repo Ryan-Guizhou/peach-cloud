@@ -1,5 +1,6 @@
 package com.peach.auth.service.impl;
 
+import com.peach.auth.common.SensitiveFieldCipher;
 import com.peach.auth.dao.UserAvatarHistoryDao;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.entity.UserAvatarHistoryDO;
@@ -45,7 +46,7 @@ public class UserProfileWriter {
     private final UserAvatarHistoryDao userAvatarHistoryDao;
 
     /**
-     * 仅写入允许用户自行修改的资料，联系方式由调用方加密。
+     * 仅写入允许用户自行修改的资料，联系方式通过明文校验后在写入前加密。
      */
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateBasic(
@@ -55,7 +56,8 @@ public class UserProfileWriter {
             @Size(max = 20, message = ValidationMessageKey.FIELD_LENGTH) String mobilePhone,
             @Email(message = ValidationMessageKey.FIELD_PATTERN)
             @Size(max = 100, message = ValidationMessageKey.FIELD_LENGTH) String email) {
-        if (userDao.updateProfileBasic(userId, userName, mobilePhone, email, DateUtil.nowTime(), userId) != 1) {
+        if (userDao.updateProfileBasic(userId, userName, SensitiveFieldCipher.encrypt(mobilePhone),
+                SensitiveFieldCipher.encrypt(email), DateUtil.nowTime(), userId) != 1) {
             throw new IllegalStateException("Profile update failed");
         }
     }

@@ -106,10 +106,18 @@ public class UserServiceImpl implements IUserService {
 
     @Override
     public Response login(LoginDTO loginDTO) {
-        Response captchaResponse = verifyLoginCaptcha(loginDTO.getCaptchaVerification(), loginDTO.getClientUid());
-        if (!captchaResponse.isSuccess()) {
-            LoginAuditContext.reason("CAPTCHA_FAILED");
-            return captchaResponse;
+        String proof = null;
+        if (loginDTO.getConfirmationId() == null) {
+            Response captchaResponse = verifyLoginCaptcha(loginDTO.getCaptchaVerification(), loginDTO.getClientUid());
+            if (!captchaResponse.isSuccess()) {
+                LoginAuditContext.reason("CAPTCHA_FAILED");
+                return captchaResponse;
+            }
+        } else {
+            proof = sessions.consumeConfirmation(loginDTO);
+            if (proof == null) {
+                return LoginSessionCoordinator.expiredConfirmation();
+            }
         }
 
         String username = loginDTO.getUsername().trim();
@@ -169,12 +177,17 @@ public class UserServiceImpl implements IUserService {
         LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
                 currentUserOrg, roleList);
         LoginInfo info = buildLoginInfo(userVO, currentUserOrg, null, userOrgList, snapshot);
-        return sessions.replace(info, () -> refreshLoginPermissionCache(userVO, currentUserOrg, snapshot));
+        return sessions.replace(loginDTO, proof, info,
+                () -> refreshLoginPermissionCache(userVO, currentUserOrg, snapshot));
     }
 
     @Override
     public Response switchContext(SwitchContextDTO switchContextDTO) {
         String userId = StpUtil.getLoginIdAsString();
+        return sessions.switchContext(userId, () -> switchCurrentOrganization(userId, switchContextDTO));
+    }
+
+    private Response switchCurrentOrganization(String userId, SwitchContextDTO switchContextDTO) {
         UserVO userVO = userDao.selectById(userId);
         if (ObjectUtil.isNull(userVO)) {
             return Response.fail("The current user does not exist");

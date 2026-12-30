@@ -163,9 +163,13 @@ mvn -pl peach-auth/peach-auth-launch -am -Dspring-boot.run.profiles=dev spring-b
 
 公开注册已关闭，账号由管理员创建。登录页仅按选择记住账号。按回车或点击登录后，页面根据当前策略弹出验证码，通过后自动提交。
 
-账号跨设备、机构共用一个登录名额。认证服务按用户 ID 获取 Redisson 锁，初始化新会话并替换旧凭证后才返回新 Token。主动退出只注销发起请求的凭证。旧端通过 WebSocket 或下一次 HTTP 请求获知失效。机构切换沿用当前凭证。
+账号跨设备、机构共用一个登录名额。同一会话的多个标签页可以继续使用。已有有效会话时，密码和验证码通过后，`/auth/login` 返回业务码 `LOGIN_CONFIRM_REQUIRED` 和 `data.confirmationId`。取消时不发请求。确认后在 60 秒内将原请求（包括原密码密文和验证码回执）与 `confirmationId` 一起提交到同一接口。凭证只可消费一次，失效时返回 `LOGIN_CONFIRM_EXPIRED`。其他设备抢先登录时须重新确认。
 
-升级时先应用 V9，将两份部署模板中的 Sa-Token 和网关白名单变更同步到实际 Nacos，统一升级认证节点。所有节点须连接同一个 Redis。部署本身不清理既有会话，用户下次登录时替换历史凭证。登录设置的配置边界详见 [Guide](../docs/platform-settings-guide.md)。
+登录失败计数对唯一匹配的账号使用用户 ID，未识别或有歧义的输入使用账号摘要。会话替换只撤销旧端凭证与会话数据，保留业务缓存。用户资料按用户 ID 映射，机构接口授权按用户 ID 和机构 ID 隔离。
+
+认证服务按用户 ID 获取 Redisson 锁，初始化新会话并替换旧凭证后才返回新 Token。主动退出只注销发起请求的凭证。旧端通过 WebSocket 或下一次 HTTP 请求获知失效。机构切换沿用当前凭证。
+
+升级时应用至 V13，将两份部署模板中的 Sa-Token 和网关白名单变更同步到实际 Nacos，统一升级认证节点。所有节点须连接同一个 Redis。部署本身不清理既有会话，用户下次登录并确认后替换历史凭证。登录设置的配置边界详见 [Guide](../docs/platform-settings-guide.md)。
 
 ## 审计积压
 
