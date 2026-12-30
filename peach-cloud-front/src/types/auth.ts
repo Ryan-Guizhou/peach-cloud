@@ -38,6 +38,7 @@ export interface CaptchaCheckResult {
 }
 
 export interface LoginRequest {
+  confirmationId?: string
   username: string
   password: string
   orgId?: string

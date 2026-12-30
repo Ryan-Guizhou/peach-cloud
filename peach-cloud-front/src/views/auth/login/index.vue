@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Modal as AModal } from 'ant-design-vue'
-import { tr } from '../../../composables/translations'
+import { t, tr } from '../../../composables/translations'
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -11,7 +11,7 @@ import ClickWordCaptcha from '../../../components/auth/ClickWordCaptcha.vue'
 import BlockPuzzleCaptcha from '../../../components/auth/BlockPuzzleCaptcha.vue'
 import { syncDynamicRoutes } from '../../../router'
 import { useAuthStore } from '../../../stores/auth'
-import type { LoginInfo, LoginInitInfo } from '../../../types/auth'
+import type { LoginInfo, LoginInitInfo, LoginRequest } from '../../../types/auth'
 import { encryptLoginPassword } from '../../../utils/rsa'
 
 const router = useRouter()
@@ -24,8 +24,17 @@ catch { /* 禁用账号记忆时仍可手工输入。 */ }
 const usernameInput = ref<HTMLInputElement>()
 const passwordInput = ref<HTMLInputElement>()
 const pendingLogin = shallowRef<LoginInfo>()
+const replacement = shallowRef<LoginRequest>()
+let confirmationTimer: ReturnType<typeof setTimeout> | undefined
+const confirmationLifetimeMs = 60_000
+
+function clearReplacement() {
+  if (confirmationTimer !== undefined) clearTimeout(confirmationTimer)
+  confirmationTimer = undefined
+  replacement.value = undefined
+}
 const sessionSaved = ref(false)
-const locked = computed(() => isSubmitting.value || !!pendingLogin.value || challengeOpen.value)
+const locked = computed(() => isSubmitting.value || !!pendingLogin.value || !!replacement.value || challengeOpen.value)
 let disposed = false
 let initialization = 0
 const loginPassword = ref('')
@@ -52,7 +61,7 @@ const canSubmit = computed(() => {
   if (!initInfo.value || isInitializing.value || isSubmitting.value) {
     return false
   }
-  return !challengeOpen.value
+  return !challengeOpen.value && !replacement.value
 })
 
 const initializeLogin = async (preserveError = false) => {
@@ -131,9 +140,17 @@ async function enterWorkspace() {
   }
 }
 
-async function handleSubmit() {
-  if (!canSubmit.value || !initInfo.value || disposed) return
-  if (!pendingLogin.value) {
+function cancelReplacement() {
+  if (isSubmitting.value) return
+  clearReplacement()
+  onCaptchaReset()
+  void nextTick(() => passwordInput.value?.focus())
+}
+
+async function handleSubmit(confirm = false) {
+  if (disposed || isSubmitting.value || !initInfo.value) return
+  if (confirm ? !replacement.value : !canSubmit.value) return
+  if (!pendingLogin.value && !replacement.value) {
     if (!loginUsername.value.trim() || !loginPassword.value) {
       setError('ui.shell.enter.your.account.and.password')
       const input = loginUsername.value.trim() ? passwordInput : usernameInput
@@ -146,31 +163,42 @@ async function handleSubmit() {
       return
     }
   }
+  if (confirm) clearTimeout(confirmationTimer)
   isSubmitting.value = true
   showPassword.value = false
   setError()
   try {
     if (!pendingLogin.value) {
-      const password = await encryptLoginPassword(loginPassword.value, initInfo.value.publicKey)
-      if (disposed) return
-      const info = await submitLogin({
+      const request: LoginRequest = replacement.value ?? {
         username: loginUsername.value.trim(),
-        password,
+        password: await encryptLoginPassword(loginPassword.value, initInfo.value.publicKey),
         captchaVerification: captchaRequired.value ? captchaVerification.value : undefined,
-      })
+      }
       if (disposed) return
-      pendingLogin.value = info
       loginPassword.value = ''
+      const result = await submitLogin(request)
+      if (disposed) return
+      if ('confirmationId' in result) {
+        replacement.value = { ...request, confirmationId: result.confirmationId }
+        confirmationTimer = setTimeout(() => {
+          cancelReplacement()
+          setError('', new Error(t('ui.login.replace.expired', '登录确认已失效，请重新登录。')))
+        }, confirmationLifetimeMs)
+        return
+      }
+      clearReplacement()
+      pendingLogin.value = result
     }
     await enterWorkspace()
   } catch (error: unknown) {
     if (disposed) return
     loginPassword.value = ''
+    clearReplacement()
     setError('ui.shell.sign.in.failed.try.again.later', error)
     void initializeLogin(true)
   } finally {
     isSubmitting.value = false
-    if (!disposed && !pendingLogin.value) {
+    if (!disposed && !pendingLogin.value && !replacement.value) {
       await nextTick()
       passwordInput.value?.focus()
     }
@@ -193,6 +221,7 @@ onBeforeUnmount(() => {
   disposed = true
   initialization++
   pendingLogin.value = undefined
+  clearReplacement()
   window.removeEventListener('keydown', closeOnEscape, true)
 })
 
@@ -222,7 +251,7 @@ onMounted(async () => {
       <p>{{ tr('ui.shell.your.organization.determines.which.data.menus.and') }}</p>
     </header>
 
-    <form class="login-form" novalidate @submit.prevent="handleSubmit">
+    <form class="login-form" novalidate @submit.prevent="handleSubmit()">
       <label class="field">
         <span>{{ tr('ui.shell.account') }}</span>
         <div class="field__control">
@@ -269,6 +298,14 @@ onMounted(async () => {
         <ClickWordCaptcha v-if="challengeOpen && captchaType === 'CLICKWORD'" @verified="onCaptchaVerified" />
         <BlockPuzzleCaptcha v-else-if="challengeOpen" :captcha-type="captchaType"
           @verified="onCaptchaVerified" @reset="onCaptchaReset" />
+      </a-modal>
+
+      <a-modal :key="replacement?.confirmationId" :open="!!replacement" centered :mask-closable="false" :confirm-loading="isSubmitting"
+        :closable="!isSubmitting" :keyboard="!isSubmitting" :cancel-button-props="{ disabled: isSubmitting }"
+        :title="t('ui.login.replace.title', '确认登录')"
+        :ok-text="t('ui.login.replace.continue', '继续登录')" :cancel-text="t('ui.login.replace.cancel', '取消')"
+        @ok="handleSubmit(true)" @cancel="cancelReplacement">
+        <p>{{ t('ui.login.replace.prompt', '检测到当前账号正在其他设备登录，继续登录会使对方强制退出，是否继续登录？') }}</p>
       </a-modal>
 
       <div class="form-row">

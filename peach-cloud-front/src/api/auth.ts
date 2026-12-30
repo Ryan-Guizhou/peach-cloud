@@ -1,4 +1,4 @@
-import { tr } from '../composables/translations'
+import { t, tr } from '../composables/translations'
 import http from './http'
 import { unwrapApiResponse } from './http'
 import { getCaptchaClientContext } from '../utils/captcha-client'
@@ -54,13 +54,25 @@ export async function verifyLoginCaptcha(request: {
   return unwrapApiResponse(data, tr('ui.shell.verification.failed'), { requireData: true })
 }
 
-export async function submitLogin(request: LoginRequest): Promise<LoginInfo> {
-  const client = getCaptchaClientContext()
-  const { data } = await http.post<ApiResponse<LoginInfo>>('/auth/login', {
+interface LoginConfirmation {
+  confirmationId: string
+}
+
+export async function submitLogin(request: LoginRequest): Promise<LoginInfo | LoginConfirmation> {
+  const { data } = await http.post<ApiResponse<LoginInfo | LoginConfirmation>>('/auth/login', {
     ...request,
-    clientUid: request.clientUid ?? client.clientUid,
+    clientUid: request.clientUid ?? getCaptchaClientContext().clientUid,
   })
-  return normalizeLoginInfo(unwrapApiResponse(data, tr('ui.shell.sign.in.failed'), { requireData: true }))
+  if (data?.code === 'LOGIN_CONFIRM_EXPIRED') {
+    throw new Error(t('ui.login.replace.expired', '登录确认已失效，请重新登录。'))
+  }
+  if (data?.code === 'LOGIN_CONFIRM_REQUIRED' && data.data && 'confirmationId' in data.data
+    && /^[a-f0-9]{32}$/.test(data.data.confirmationId)) {
+    return { confirmationId: data.data.confirmationId }
+  }
+  const info = unwrapApiResponse(data, tr('ui.shell.sign.in.failed'), { requireData: true })
+  if (!('token' in info) || !info.token) throw new Error(tr('ui.shell.sign.in.failed'))
+  return normalizeLoginInfo(info)
 }
 
 export async function submitLogout(): Promise<void> {

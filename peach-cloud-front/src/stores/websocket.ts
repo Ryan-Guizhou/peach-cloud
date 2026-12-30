@@ -63,9 +63,12 @@ export const useWebSocketStore = defineStore('websocket', {
   actions: {
     async refreshUnreadCount() {
       const current = ++unreadRequest
-      const orgId = readAuthSession()?.orgId
+      const owner = readAuthSession()
       const count = await fetchUnreadCount()
-      if (current === unreadRequest && orgId === readAuthSession()?.orgId) this.unreadCount = count
+      const active = readAuthSession()
+      if (current === unreadRequest && owner && active && owner.userId === active.userId && owner.orgId === active.orgId) {
+        this.unreadCount = count
+      }
     },
     handleEvent(event: WebSocketEvent) {
       this.lastEventType = event.type ?? ''
@@ -144,6 +147,8 @@ export const useWebSocketStore = defineStore('websocket', {
         this.connected = false
         activeSocket = null
         if (desiredSession) {
+          // 踢出事件未送达时，通过受保护请求识别旧凭证，避免仅反复重连。
+          if (session.token === readAuthSession()?.token) void this.refreshUnreadCount().catch(() => {})
           retryTimer = setTimeout(() => {
             retryTimer = undefined
             if (desiredSession) this.connect(readAuthSession())

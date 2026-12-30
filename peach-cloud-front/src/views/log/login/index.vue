@@ -43,6 +43,7 @@ const events = computed(() => ([{ value: 'LOGIN', label: tr('ui.shell.sign.in') 
 const results = computed(() => ([{ value: 'SUCCESS', label: tr('ui.scheduler.success') }, { value: 'FAILED', label: tr('ui.scheduler.failed') }]))
 const reasons = computed<Record<string, string>>(() => ({
   OK: tr('ui.scheduler.success'), REQUEST_REJECTED: tr('ui.log.request.validation.failed'), CAPTCHA_FAILED: tr('ui.shell.verification.failed'),
+  LOGIN_CONFIRM_EXPIRED: tr('ui.login.replace.expired'),
   ACCOUNT_LOCKED: tr('ui.log.account.locked'), CREDENTIAL_DECRYPT_FAILED: tr('ui.log.credential.decryption.failed'), BAD_CREDENTIALS: tr('ui.log.incorrect.account.or.password'),
   NO_MEMBERSHIP: tr('ui.log.no.active.organization'), CONTEXT_UNAVAILABLE: tr('ui.log.organization.mismatch'),
   INTERNAL_ERROR: tr('ui.log.authentication.error'),
