@@ -1,14 +1,13 @@
 package com.peach.email.service;
 
 import com.peach.email.core.EmailContext;
-import com.peach.email.core.EmailFailureKind;
+import com.peach.email.enums.MailFailureKind;
 import com.peach.email.core.EmailMessage;
 import com.peach.email.core.EmailTransport;
 import com.peach.email.core.SendResult;
-import com.peach.email.idempotency.SimpleIdempotencyStore;
+import com.peach.email.idempotency.NoOpIdempotencyStore;
 import com.peach.email.retry.SimpleRetryPolicy;
 import com.peach.email.router.ProviderRouter;
-import com.peach.email.service.EmailSendService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -46,14 +45,14 @@ class EmailDeliveryClassificationTest {
         when(router.getTransport("second")).thenReturn(secondary);
         when(router.getContext("first")).thenReturn(context);
         when(primary.send(any(), any())).thenReturn(new SendResult("first", null, 1L,
-                false, "timeout", EmailFailureKind.DELIVERY_UNKNOWN));
+                false, "timeout", MailFailureKind.DELIVERY_UNKNOWN));
 
-        EmailSendService service = new EmailSendService(router, new SimpleIdempotencyStore(),
+        MailClient service = new MailClient(router, new NoOpIdempotencyStore(),
                 new SimpleRetryPolicy(3, 0L), "first");
         SendResult result = service.sendAuto(message());
 
         assertThat(result.isSuccess()).isFalse();
-        assertThat(result.getFailureKind()).isEqualTo(EmailFailureKind.DELIVERY_UNKNOWN);
+        assertThat(result.getFailureKind()).isEqualTo(MailFailureKind.DELIVERY_UNKNOWN);
         verify(primary, times(1)).send(any(), any());
         verify(secondary, never()).send(any(), any());
     }
@@ -71,9 +70,9 @@ class EmailDeliveryClassificationTest {
         when(router.getTransport("first")).thenReturn(primary);
         when(router.getContext("first")).thenReturn(context);
         when(primary.send(any(), any())).thenReturn(new SendResult("first", null, 1L,
-                false, "invalid credentials", EmailFailureKind.PERMANENT_BEFORE_SEND));
+                false, "invalid credentials", MailFailureKind.PERMANENT_BEFORE_SEND));
 
-        SendResult result = new EmailSendService(router, new SimpleIdempotencyStore(),
+        SendResult result = new MailClient(router, new NoOpIdempotencyStore(),
                 new SimpleRetryPolicy(3, 0L), "first").sendAuto(message());
         assertThat(result.isSuccess()).isFalse();
         verify(primary, times(1)).send(any(), any());

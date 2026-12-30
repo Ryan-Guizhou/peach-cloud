@@ -3,77 +3,132 @@
     {
       "name": "peach.email.default-provider",
       "type": "java.lang.String",
-      "description": "默认提供商（选填），用于自动发送时的首选路由名称，例如：qq/gmail/ali/163"
-    },
-    {
-      "name": "peach.email.idempotency",
-      "type": "com.peach.email.autoconfigure.EmailProperties$Idempotency",
-      "description": "邮件发送幂等控制配置。"
-    },
-    {
-      "name": "peach.email.idempotency.max-entries",
-      "type": "java.lang.Integer",
-      "description": "单进程邮件幂等记录允许保存的最大条目数，达到上限时拒绝新键认领。",
-      "defaultValue": 10000
-    },
-    {
-      "name": "peach.email.idempotency.retention",
-      "type": "java.time.Duration",
-      "description": "邮件幂等记录的保留时间（Duration），过期后允许重新认领。",
-      "defaultValue": "24h"
+      "description": "默认提供商别名，用于自动发送时的首选路由；未配置时使用 QQ。",
+      "defaultValue": "qq"
     },
     {
       "name": "peach.email.providers",
       "type": "java.util.Map<java.lang.String,com.peach.email.autoconfigure.EmailProperties.Provider>",
-      "description": "提供商配置（必填至少一个）。key 为提供商名称，value 为账号与连接参数"
+      "description": "提供商配置。key 为自定义别名，value 为账号与连接参数；只有同时提供 username 与 password 的条目才会注册为发送候选。"
     },
     {
-      "name": "peach.email.providers.*.host",
+      "name": "peach.email.providers.*.provider",
       "type": "java.lang.String",
-      "description": "SMTP 主机名（选填，缺省为内置提供商默认 host）"
-    },
-    {
-      "name": "peach.email.providers.*.password",
-      "type": "java.lang.String",
-      "description": "邮件服务授权码或密码（必填）"
-    },
-    {
-      "name": "peach.email.providers.*.port",
-      "type": "java.lang.Integer",
-      "description": "SMTP 端口（选填，缺省为 465/SSL 或 25）"
-    },
-    {
-      "name": "peach.email.providers.*.priority",
-      "type": "java.lang.Integer",
-      "description": "路由优先级（选填），值越小越优先"
-    },
-    {
-      "name": "peach.email.providers.*.ssl",
-      "type": "java.lang.Boolean",
-      "description": "是否启用 SSL（选填，缺省 true；为 false 时启用 STARTTLS）"
+      "description": "绑定的内置服务商编码：qq、ali、163、126、gmail、custom。未配置时按别名同名匹配，仍未匹配则要求显式提供 host。"
     },
     {
       "name": "peach.email.providers.*.username",
       "type": "java.lang.String",
-      "description": "认证用户名（邮箱地址，必填）"
+      "description": "认证用户名，通常为完整邮箱地址；必填。"
+    },
+    {
+      "name": "peach.email.providers.*.password",
+      "type": "java.lang.String",
+      "description": "邮箱授权码或应用专用密码，不是登录密码；必填。"
+    },
+    {
+      "name": "peach.email.providers.*.from",
+      "type": "java.lang.String",
+      "description": "默认发件人地址；未配置时取 username。"
+    },
+    {
+      "name": "peach.email.providers.*.host",
+      "type": "java.lang.String",
+      "description": "SMTP 主机名；未配置时取内置服务商默认主机。"
+    },
+    {
+      "name": "peach.email.providers.*.port",
+      "type": "java.lang.Integer",
+      "description": "SMTP 端口；未配置时取内置服务商默认端口。"
+    },
+    {
+      "name": "peach.email.providers.*.ssl",
+      "type": "java.lang.Boolean",
+      "description": "是否使用隐式 SSL；false 表示 STARTTLS。未配置时取内置服务商默认值。"
+    },
+    {
+      "name": "peach.email.providers.*.priority",
+      "type": "java.lang.Integer",
+      "description": "路由优先级，值越小越优先；默认提供商始终优先于该排序。"
     },
     {
       "name": "peach.email.retry",
-      "type": "com.peach.email.autoconfigure.EmailProperties.Retry",
-      "description": "重试策略（选填），不配置则采用默认：最多3次、200ms指数退避"
+      "type": "com.peach.email.autoconfigure.EmailProperties$Retry",
+      "description": "重试策略，不配置则采用默认：最多 3 次、200ms 指数退避。"
     },
     {
       "name": "peach.email.retry.base-delay-millis",
       "type": "java.lang.Long",
-      "description": "基准延迟毫秒（选填，默认200），指数退避：delay = base * 2^(attempt-1)",
+      "description": "基准延迟毫秒，指数退避：delay = base * 2^(attempt-1)，单次上限 5 分钟。",
       "defaultValue": 200
     },
     {
       "name": "peach.email.retry.max-attempts",
       "type": "java.lang.Integer",
-      "description": "最大尝试次数（选填，默认3）",
+      "description": "最大尝试次数，含首次发送。",
       "defaultValue": 3
+    },
+    {
+      "name": "peach.email.idempotency",
+      "type": "com.peach.email.autoconfigure.EmailProperties$Idempotency",
+      "description": "邮件发送幂等控制配置。幂等存储统一由 Redis 提供；缺少 RedisDao 时退回无操作实现。"
+    },
+    {
+      "name": "peach.email.idempotency.retention",
+      "type": "java.time.Duration",
+      "description": "邮件幂等记录的保留时间，过期后允许重新认领。",
+      "defaultValue": "24h"
+    },
+    {
+      "name": "peach.email.schedule",
+      "type": "com.peach.email.autoconfigure.EmailProperties$Schedule",
+      "description": "定时发送配置。默认实现为进程内调度，应用重启后未执行的任务丢失。"
+    },
+    {
+      "name": "peach.email.schedule.enabled",
+      "type": "java.lang.Boolean",
+      "description": "是否装配默认的进程内延迟投递调度器；多实例需自行提供 MailScheduler 实现。",
+      "defaultValue": true
     }
   ],
-  "hints": []
+  "hints": [
+    {
+      "name": "peach.email.providers.*.provider",
+      "values": [
+        {
+          "value": "qq",
+          "description": "腾讯 QQ 邮箱，smtp.qq.com:465 SSL。"
+        },
+        {
+          "value": "ali",
+          "description": "阿里云邮件推送，smtpdm.aliyun.com:465 SSL。"
+        },
+        {
+          "value": "163",
+          "description": "网易 163 邮箱，smtp.163.com:465 SSL。"
+        },
+        {
+          "value": "126",
+          "description": "网易 126 邮箱，smtp.126.com:465 SSL。"
+        },
+        {
+          "value": "gmail",
+          "description": "Gmail 及 Google Workspace，smtp.gmail.com:465 SSL。"
+        },
+        {
+          "value": "custom",
+          "description": "未内置的服务商，必须显式提供 host。"
+        }
+      ]
+    },
+    {
+      "name": "peach.email.default-provider",
+      "values": [
+        {
+          "value": "qq",
+          "description": "默认值。"
+        }
+      ]
+    }
+  ]
 }

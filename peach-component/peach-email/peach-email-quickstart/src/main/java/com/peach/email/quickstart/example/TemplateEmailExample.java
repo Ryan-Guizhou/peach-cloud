@@ -3,7 +3,7 @@ package com.peach.email.quickstart.example;
 import com.peach.email.core.EmailMessage;
 import com.peach.email.core.InlineResource;
 import com.peach.email.core.SendResult;
-import com.peach.email.service.EmailSendService;
+import com.peach.email.service.MailClient;
 import com.peach.email.template.TemplateManager;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ import java.util.Map;
 public class TemplateEmailExample {
 
     private final TemplateManager templates;
-    private final EmailSendService sender;
+    private final MailClient sender;
     private final String from;
     private final String to;
 
@@ -35,7 +35,7 @@ public class TemplateEmailExample {
      * @param from 来源地址
      * @param to 目标地址
      */
-    public TemplateEmailExample(TemplateManager templates, EmailSendService sender,
+    public TemplateEmailExample(TemplateManager templates, MailClient sender,
                                @Value("${quickstart.email.demo.from}") String from,
                                @Value("${quickstart.email.demo.to}") String to) {
         this.templates = templates;

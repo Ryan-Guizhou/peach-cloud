@@ -2,7 +2,7 @@
 
 ## 自动发送通知
 
-业务模块依赖 peach-email-starter，构造器注入 com.peach.email.service.EmailSendService。使用 com.peach.email.core.EmailMessage、SendResult 和 java.util.List。以下片段位于返回 SendResult 的业务方法中，地址、主题和正文为已校验输入，notificationId 为稳定通知标识。
+业务模块依赖 peach-email-starter，构造器注入 com.peach.email.service.MailClient。使用 com.peach.email.core.EmailMessage、SendResult 和 java.util.List。以下片段位于返回 SendResult 的业务方法中，地址、主题和正文为已校验输入，notificationId 为稳定通知标识。
 
 ```java
 EmailMessage message = EmailMessage.builder()
@@ -12,7 +12,7 @@ EmailMessage message = EmailMessage.builder()
         .text(body)
         .idempotencyKey(notificationId)
         .build();
-SendResult result = emailSendService.sendAuto(message);
+SendResult result = mailClient.sendAuto(message);
 return result;
 ```
 
@@ -63,7 +63,7 @@ EmailMessage message = EmailMessage.builder()
         .addAttachment(attachment)
         .idempotencyKey(notificationId)
         .build();
-return emailSendService.sendAuto(message);
+return mailClient.sendAuto(message);
 ```
 
 三参数 Attachment 的 content/path 均为空；当前 MimeMessageBuilder 会在缺少字节内容时校验本地文件路径，空路径会抛 MessagingException，并非静默跳过。应像上方一样提供实际字节或经过授权的可读文件路径。大附件、外部资源和内嵌资源按 MIME 实现核对读取权限、大小、数据源关闭与 CID 引用；不能照搬上方小文本整体读入内存。生产通知使用稳定 notificationId，不复制 quickstart 为每次演示生成随机键的做法。
@@ -76,8 +76,8 @@ TemplateManager 按 resolver 顺序选择第一个非空白路径；未命中继
 
 ## 重试、幂等和 SMTP 扩展
 
-业务覆盖 RetryPolicy 时参考 FixedDelayRetryPolicy：显式配置尝试次数与固定延迟，EmailSendService 只在 RETRYABLE_BEFORE_SEND 后调用策略，并传入合成 MessagingException；策略无法取得原始连接异常，不能按 ConnectException 等根因类型判断。认证、地址失败不重试，仍须服从发送服务的失败分类，DELIVERY_UNKNOWN 不自动重发。
+业务覆盖 RetryPolicy 时参考 FixedDelayRetryPolicy：显式配置尝试次数与固定延迟，MailClient 只在 RETRYABLE_BEFORE_SEND 后调用策略，并传入合成 MessagingException；策略无法取得原始连接异常，不能按 ConnectException 等根因类型判断。认证、地址失败不重试，仍须服从发送服务的失败分类，DELIVERY_UNKNOWN 不自动重发。
 
-EmailExtensionConfiguration 展示构造器参数、条件装配及 TTL / 容量配置，复用支持原子认领的 SimpleIdempotencyStore。旧 sample 的 exists 后 store 非原子 TTL 实现不再复制；生产多实例提供共享 ClaimingIdempotencyStore，并保留未知结果占用与所有权语义。
+EmailExtensionConfiguration 只演示覆盖 RetryPolicy；幂等存储由自动配置统一提供，存在 RedisDao 时使用 RedisIdempotencyStore，否则退回 NoOpIdempotencyStore（无去重能力）。生产必须提供 Redis 或自定义 IdempotencyStore，并保留未知结果占用与所有权语义。
 
-QuickstartSmtpTransport 使用 quickstart-smtp 名称，SPI 只注册 Transport；还须配置同名 peach.email.providers.quickstart-smtp 的 host、port、ssl、username、password 和 priority。凭据来源为 Nacos，关闭和发送失败处理仍归现有 SMTP 封装。
+QuickstartTransportConfiguration 以 Spring Bean 注册名为 quickstart-smtp 的自定义传输，并须配置同名 peach.email.providers.quickstart-smtp 的 host、port、ssl、username、password 和 priority；凭据来源为 Nacos，关闭和发送失败处理仍归 SmtpTransport。

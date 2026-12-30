@@ -1,96 +1,75 @@
 package com.peach.email.core;
 
+import com.peach.email.enums.MailPriority;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 业务邮件模型：统一描述发件人、收件人、主题与内容，以及附件、内嵌资源与自
- * 支持提供幂等键以避免重复外发；使用构建器创建不可变对象。
+ * 业务邮件模型：统一描述发件人、收件人、主题与内容，以及附件、内嵌资源与自定义头。
+ *
+ * <p>收件人、抄送与密送分别保存，不自动合并：密送需要在 SMTP 投递时单独指定，
+ * 否则会被写入可见头部而泄露。地址在构建时去重并丢弃空白条目。</p>
+ *
+ * <p>消息不可变，通过 {@link Builder} 创建。同一份内容要发给多个收件人时，
+ * 使用 {@link #toBuilder()} 派生副本，避免重复构造正文与附件。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 15:44
  */
 public class EmailMessage {
-    /**
-     * 发件人邮箱地址
-     */
+
     private final String from;
 
-    /**
-     * 收件人列表
-     */
     private final List<String> to;
 
-    /**
-     * 抄送人列表
-     */
     private final List<String> cc;
 
-    /**
-     * 密送人列表
-     */
     private final List<String> bcc;
 
-    /**
-     * 邮件主题
-     */
     private final String subject;
 
-    /**
-     * 纯文本正文（作为 HTML 的降级）
-     */
     private final String text;
 
-    /**
-     * HTML 正文
-     */
     private final String html;
 
-    /**
-     * 附件集合
-     */
     private final List<Attachment> attachments;
 
-    /**
-     * 内嵌资源集合（通过 CID 引用）
-     */
     private final List<InlineResource> inlineResources;
 
-    /**
-     * 自定义头部
-     */
     private final Map<String, String> headers;
 
-    /**
-     * 回复地址
-     */
     private final String replyTo;
 
-    /**
-     * 幂等键（相同业务不可重复外发）
-     */
     private final String idempotencyKey;
 
     /**
-     * 从构造参数初始化待发送邮件。
-     *
-     * @param b 构造参数
+     * 重要性等级；{@code null} 表示不写入优先级头。
      */
+    private final MailPriority priority;
+
+    /**
+     * 请求已读回执；{@code true} 时写入 {@code Disposition-Notification-To}。
+     */
+    private final boolean readReceiptRequested;
+
     private EmailMessage(Builder b) {
         this.from = b.from;
-        this.to = List.copyOf(b.to);
-        this.cc = List.copyOf(b.cc);
-        this.bcc = List.copyOf(b.bcc);
+        this.to = Addresses.distinct(b.to);
+        this.cc = Addresses.distinct(b.cc);
+        this.bcc = Addresses.distinct(b.bcc);
         this.subject = b.subject;
         this.text = b.text;
         this.html = b.html;
         this.attachments = List.copyOf(b.attachments);
         this.inlineResources = List.copyOf(b.inlineResources);
-        this.headers = b.headers;
+        this.headers = b.headers == null ? Map.of() : Map.copyOf(b.headers);
         this.replyTo = b.replyTo;
         this.idempotencyKey = b.idempotencyKey;
+        this.priority = b.priority;
+        this.readReceiptRequested = b.readReceiptRequested;
     }
 
     public String getFrom() {
@@ -141,12 +120,62 @@ public class EmailMessage {
         return idempotencyKey;
     }
 
+    public MailPriority getPriority() {
+        return priority;
+    }
+
+    public boolean isReadReceiptRequested() {
+        return readReceiptRequested;
+    }
+
+    /**
+     * 判断是否存在任何有效收件人，包含抄送与密送。
+     *
+     * @return 至少有一个有效地址时返回 {@code true}
+     */
+    public boolean hasRecipients() {
+        return !Addresses.isEmpty(to) || !Addresses.isEmpty(cc) || !Addresses.isEmpty(bcc);
+    }
+
+    /**
+     * 汇总全部收件人，用于 SMTP 投递时的收件人参数。
+     *
+     * @return 去重后的收件人、抄送与密送地址
+     */
+    public List<String> allRecipients() {
+        return Addresses.distinct(to, cc, bcc);
+    }
+
+    /**
+     * 基于当前内容创建可修改副本，用于批量发送时替换收件人。
+     *
+     * @return 复制当前全部字段的构建器
+     */
+    public Builder toBuilder() {
+        Builder builder = new Builder();
+        builder.from = this.from;
+        builder.to = new ArrayList<String>(this.to);
+        builder.cc = new ArrayList<String>(this.cc);
+        builder.bcc = new ArrayList<String>(this.bcc);
+        builder.subject = this.subject;
+        builder.text = this.text;
+        builder.html = this.html;
+        builder.attachments = new ArrayList<Attachment>(this.attachments);
+        builder.inlineResources = new ArrayList<InlineResource>(this.inlineResources);
+        builder.headers = this.headers.isEmpty() ? null : new java.util.LinkedHashMap<String, String>(this.headers);
+        builder.replyTo = this.replyTo;
+        builder.idempotencyKey = this.idempotencyKey;
+        builder.priority = this.priority;
+        builder.readReceiptRequested = this.readReceiptRequested;
+        return builder;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
 
     /**
-     * 构建器。
+     * 邮件构建器。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -154,65 +183,33 @@ public class EmailMessage {
      */
     public static class Builder {
 
-        /**
-         * 发件人邮箱地址（必填）
-         */
         private String from;
 
-        /**
-         * 收件人列表（至少一个）
-         */
         private List<String> to = new ArrayList<String>();
 
-        /**
-         * 抄送人列表（选填）
-         */
         private List<String> cc = new ArrayList<String>();
 
-        /**
-         * 密送人列表（选填）
-         */
         private List<String> bcc = new ArrayList<String>();
 
-        /**
-         * 邮件主题（推荐）
-         */
         private String subject;
 
-        /**
-         * 纯文本正文（推荐，作为降级内容）
-         */
         private String text;
 
-        /**
-         * HTML 正文（选填）
-         */
         private String html;
 
-        /**
-         * 附件集合（选填）
-         */
         private List<Attachment> attachments = new ArrayList<Attachment>();
 
-        /**
-         * 内嵌资源集合（选填）
-         */
         private List<InlineResource> inlineResources = new ArrayList<InlineResource>();
 
-        /**
-         * 自定义头部（选填）
-         */
         private Map<String, String> headers;
 
-        /**
-         * 回复地址（选填）
-         */
         private String replyTo;
 
-        /**
-         * 幂等键（选填，推荐）
-         */
         private String idempotencyKey;
+
+        private MailPriority priority;
+
+        private boolean readReceiptRequested;
 
         public Builder from(String v) {
             this.from = v;
@@ -220,17 +217,47 @@ public class EmailMessage {
         }
 
         public Builder to(List<String> v) {
-            this.to = v;
+            this.to = v == null ? new ArrayList<String>() : v;
+            return this;
+        }
+
+        public Builder to(String... v) {
+            this.to = v == null ? new ArrayList<String>() : new ArrayList<String>(List.of(v));
+            return this;
+        }
+
+        public Builder addTo(String v) {
+            this.to.add(v);
             return this;
         }
 
         public Builder cc(List<String> v) {
-            this.cc = v;
+            this.cc = v == null ? new ArrayList<String>() : v;
+            return this;
+        }
+
+        public Builder cc(String... v) {
+            this.cc = v == null ? new ArrayList<String>() : new ArrayList<String>(List.of(v));
+            return this;
+        }
+
+        public Builder addCc(String v) {
+            this.cc.add(v);
             return this;
         }
 
         public Builder bcc(List<String> v) {
-            this.bcc = v;
+            this.bcc = v == null ? new ArrayList<String>() : v;
+            return this;
+        }
+
+        public Builder bcc(String... v) {
+            this.bcc = v == null ? new ArrayList<String>() : new ArrayList<String>(List.of(v));
+            return this;
+        }
+
+        public Builder addBcc(String v) {
+            this.bcc.add(v);
             return this;
         }
 
@@ -250,27 +277,31 @@ public class EmailMessage {
         }
 
         public Builder attachments(List<Attachment> v) {
-            this.attachments = v;
+            this.attachments = v == null ? new ArrayList<Attachment>() : v;
             return this;
         }
+
         public Builder addAttachment(Attachment v) {
             this.attachments.add(v);
             return this;
         }
-        public Builder addAttachment(String filename, String contentType,  String disposition) {
+
+        public Builder addAttachment(String filename, String contentType, String disposition) {
             this.attachments.add(new Attachment(filename, contentType, disposition));
             return this;
         }
+
         public Builder inlineResources(List<InlineResource> v) {
-            this.inlineResources = v;
+            this.inlineResources = v == null ? new ArrayList<InlineResource>() : v;
             return this;
         }
+
         public Builder addInlineResource(InlineResource v) {
             this.inlineResources.add(v);
             return this;
         }
 
-        public Builder headers(Map<String,String> v) {
+        public Builder headers(Map<String, String> v) {
             this.headers = v;
             return this;
         }
@@ -284,8 +315,21 @@ public class EmailMessage {
             this.idempotencyKey = v;
             return this;
         }
+
+        public Builder priority(MailPriority v) {
+            this.priority = v;
+            return this;
+        }
+
+        public Builder requestReadReceipt(boolean v) {
+            this.readReceiptRequested = v;
+            return this;
+        }
+
         /**
-         * 生成不可变的邮件对象
+         * 生成不可变的邮件对象。
+         *
+         * @return 邮件对象
          */
         public EmailMessage build() {
             return new EmailMessage(this);

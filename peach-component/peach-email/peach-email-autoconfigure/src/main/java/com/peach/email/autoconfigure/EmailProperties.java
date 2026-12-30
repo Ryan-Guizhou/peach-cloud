@@ -1,6 +1,7 @@
 package com.peach.email.autoconfigure;
 
 import com.peach.email.constant.EmailConstant;
+import com.peach.email.enums.MailProviderEnum;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
@@ -10,6 +11,9 @@ import java.util.Map;
 /**
  * 邮件配置属性。
  *
+ * <p>未配置 {@code peach.email.default-provider} 时默认使用 QQ 邮箱。提供商主机、端口和
+ * 加密方式在未显式配置时由 {@link MailProviderEnum} 补齐，账号与授权码必须由部署环境提供。</p>
+ *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 15:13
@@ -18,17 +22,17 @@ import java.util.Map;
 public class EmailProperties {
 
     /**
-     * 默认提供商（选填，推荐）用于自动发送时的首选路由名称，例如：qq/gmail/ali/163
+     * 默认提供商名称，用于自动发送时的首选路由；未配置时使用 QQ。
      */
-    private String defaultProvider;
+    private String defaultProvider = MailProviderEnum.defaultProvider().getCode();
 
     /**
-     * 提供商配置（必填至少一个）。key 为提供商名称（如 qq/gmail/ali/163 或自定义），value 为账号与连接参数
+     * 提供商配置。key 为自定义别名，value 为账号与连接参数。
      */
     private Map<String, Provider> providers = new HashMap<String, Provider>();
 
     /**
-     * 重试策略（选填），不配置则采用默认：最多3次、200ms指数退避
+     * 重试策略，不配置则采用默认：最多 3 次、200ms 指数退避。
      */
     private Retry retry = new Retry();
 
@@ -38,7 +42,14 @@ public class EmailProperties {
     private Idempotency idempotency = new Idempotency();
 
     /**
-     * 默认提供商名称，自动发送时优先尝试该提供商
+     * 定时发送配置。
+     */
+    private Schedule schedule = new Schedule();
+
+    /**
+     * 获取默认提供商名称。
+     *
+     * @return 默认提供商别名
      */
     public String getDefaultProvider() {
         return defaultProvider;
@@ -72,16 +83,27 @@ public class EmailProperties {
         this.idempotency = idempotency;
     }
 
+    public Schedule getSchedule() {
+        return schedule;
+    }
+
+    public void setSchedule(Schedule schedule) {
+        this.schedule = schedule;
+    }
+
     /**
-     * 邮件幂等信息的本地有限驻留配置。
+     * 邮件幂等记录的本地驻留配置。
      *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2026/11/11 13:31
      */
     public static class Idempotency {
+
+        /**
+         * 幂等记录的保留时间，到期后允许重新认领。
+         */
         private Duration retention = Duration.ofHours(24);
-        private int maxEntries = 10_000;
 
         public Duration getRetention() {
             return retention;
@@ -90,18 +112,33 @@ public class EmailProperties {
         public void setRetention(Duration retention) {
             this.retention = retention;
         }
+    }
 
-        public int getMaxEntries() {
-            return maxEntries;
+    /**
+     * 定时发送配置。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/30 17:30
+     */
+    public static class Schedule {
+
+        /**
+         * 是否装配默认的进程内延迟投递调度器。
+         */
+        private boolean enabled = true;
+
+        public boolean isEnabled() {
+            return enabled;
         }
 
-        public void setMaxEntries(int maxEntries) {
-            this.maxEntries = maxEntries;
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
         }
     }
 
     /**
-     * 配置邮件发送服务的提供方参数。
+     * 单个提供商的账号与连接参数。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -110,37 +147,61 @@ public class EmailProperties {
     public static class Provider {
 
         /**
-         * 认证用户名（邮箱地址，必填）
+         * 绑定的内置服务商编码，例如 qq、ali、163、126、gmail；未配置时按别名同名匹配。
+         */
+        private String provider;
+
+        /**
+         * 认证用户名，通常为完整邮箱地址。
          */
         private String username;
 
         /**
-         * 邮件服务授权码或密码（必填）
+         * 邮箱授权码或应用专用密码，不是登录密码。
          */
         private String password;
 
         /**
-         * SMTP 主机名（选填，缺省为内置提供商默认 host）
+         * 默认发件人地址；未配置时取 {@code username}。
+         */
+        private String from;
+
+        /**
+         * SMTP 主机名；未配置时取内置服务商默认主机。
          */
         private String host;
 
         /**
-         * SMTP 端口（选填，缺省为 465/SSL 或 25）
+         * SMTP 端口；未配置时取内置服务商默认端口。
          */
         private Integer port;
 
         /**
-         * 是否启用 SSL（选填，缺省 true；为 false 时启用 STARTTLS）
-        */
+         * 是否使用隐式 SSL；{@code false} 表示 STARTTLS。
+         */
         private Boolean ssl;
 
         /**
-         * 路由优先级（选填），值越小越优先
+         * 路由优先级，值越小越优先。
          */
         private Integer priority;
 
+        /**
+         * 获取绑定的内置服务商编码。
+         *
+         * @return 内置服务商编码，允许为空
+         */
+        public String getProvider() {
+            return provider;
+        }
+
+        public void setProvider(String provider) {
+            this.provider = provider;
+        }
+
         public String getUsername() {
-            return username; }
+            return username;
+        }
 
         public void setUsername(String username) {
             this.username = username;
@@ -152,6 +213,14 @@ public class EmailProperties {
 
         public void setPassword(String password) {
             this.password = password;
+        }
+
+        public String getFrom() {
+            return from;
+        }
+
+        public void setFrom(String from) {
+            this.from = from;
         }
 
         public String getHost() {
@@ -188,20 +257,21 @@ public class EmailProperties {
     }
 
     /**
-     * 配置邮件重发次数及退避间隔。
+     * 邮件重发次数及退避间隔。
      *
      * @Author Mr Shu
      * @Version 1.0.0
      * @CreateTime 2025/12/9 23:10
      */
     public static class Retry {
+
         /**
-         * 最大尝试次数（选填，默认3）
+         * 最大尝试次数，含首次发送。
          */
         private Integer maxAttempts = EmailConstant.DEFAULT_MAX_ATTEMPTS;
 
         /**
-         * 基准延迟毫秒（选填，默认200），指数退避：delay = base * 2^(attempt-1)
+         * 基准延迟毫秒，指数退避：delay = base * 2^(attempt-1)。
          */
         private Long baseDelayMillis = EmailConstant.DEFAULT_BASE_DELAY_MILLIS;
 

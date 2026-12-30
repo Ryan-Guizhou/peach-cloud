@@ -1,0 +1,36 @@
+# 本机真实 SMTP 验证配置，不导入 Nacos。
+# 凭据与真实收件人一律通过环境变量提供，禁止写入本文件。
+spring:
+  config:
+    import: ""
+  cloud:
+    nacos:
+      config:
+        enabled: false
+
+peach:
+  email:
+    default-provider: qq
+    providers:
+      qq:
+        provider: qq
+        username: ${PEACH_EMAIL_USERNAME:}
+        password: ${PEACH_EMAIL_PASSWORD:}
+        from: ${PEACH_EMAIL_FROM:}
+    retry:
+      max-attempts: 1
+      base-delay-millis: 200
+
+quickstart:
+  email:
+    demo:
+      enabled: true
+      provider: qq
+      scenario: html
+      from: ${PEACH_EMAIL_FROM:}
+      to: ${PEACH_EMAIL_TO:}
+      cc: ${PEACH_EMAIL_CC:}
+      bcc: ${PEACH_EMAIL_BCC:}
+      notification-id: ${PEACH_EMAIL_NOTIFICATION_ID:local-check-1}
+      display-name: Peach
+      schedule-delay-millis: 2000

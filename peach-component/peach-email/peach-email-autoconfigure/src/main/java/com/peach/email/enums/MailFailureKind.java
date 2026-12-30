@@ -1,4 +1,4 @@
-package com.peach.email.core;
+package com.peach.email.enums;
 
 /**
  * SMTP 发送失败所处的投递阶段，用于控制是否允许重试和 Provider 故障转移。
@@ -7,7 +7,7 @@ package com.peach.email.core;
  * @Version 1.0.0
  * @CreateTime 2026/11/11 13:31
  */
-public enum EmailFailureKind {
+public enum MailFailureKind {
 
     /**
      * 已明确尚未提交邮件，连接类临时故障允许重新尝试。
