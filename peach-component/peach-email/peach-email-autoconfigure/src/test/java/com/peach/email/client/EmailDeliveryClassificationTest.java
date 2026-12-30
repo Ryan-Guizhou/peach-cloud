@@ -1,4 +1,4 @@
-package com.peach.email.service;
+package com.peach.email.client;
 
 import com.peach.email.core.EmailContext;
 import com.peach.email.enums.MailFailureKind;

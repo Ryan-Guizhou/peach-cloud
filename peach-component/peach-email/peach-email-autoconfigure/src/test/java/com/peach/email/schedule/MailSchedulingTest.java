@@ -5,7 +5,7 @@ import com.peach.email.core.SendResult;
 import com.peach.email.idempotency.NoOpIdempotencyStore;
 import com.peach.email.retry.SimpleRetryPolicy;
 import com.peach.email.router.ProviderRouter;
-import com.peach.email.service.MailClient;
+import com.peach.email.client.MailClient;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

@@ -11,7 +11,7 @@ import com.peach.email.retry.SimpleRetryPolicy;
 import com.peach.email.router.ProviderRouter;
 import com.peach.email.schedule.InMemoryMailScheduler;
 import com.peach.email.schedule.MailScheduler;
-import com.peach.email.service.MailClient;
+import com.peach.email.client.MailClient;
 import com.peach.email.template.FreeMarkerTemplateRenderer;
 import com.peach.email.template.TemplateManager;
 import com.peach.email.template.TemplateRenderer;

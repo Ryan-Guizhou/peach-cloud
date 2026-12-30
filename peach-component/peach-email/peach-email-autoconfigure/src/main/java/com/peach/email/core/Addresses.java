@@ -51,16 +51,6 @@ public final class Addresses {
     }
 
     /**
-     * 判断地址集合是否为空。
-     *
-     * @param addresses 地址集合，允许为 {@code null}
-     * @return 没有有效地址时返回 {@code true}
-     */
-    public static boolean isEmpty(Collection<String> addresses) {
-        return addresses == null || addresses.stream().allMatch(a -> a == null || a.isBlank());
-    }
-
-    /**
      * 拆分逗号分隔的地址字符串，便于把配置项直接转为地址列表。
      *
      * @param raw 逗号分隔的地址，允许为 {@code null}

@@ -1,7 +1,7 @@
 package com.peach.email.quickstart.example;
 
 import com.peach.email.core.TransportStatus;
-import com.peach.email.service.MailClient;
+import com.peach.email.client.MailClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

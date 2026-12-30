@@ -1,4 +1,4 @@
-package com.peach.email.quickstart.smtp;
+package com.peach.email.quickstart.config;
 
 import com.peach.email.core.EmailTransport;
 import com.peach.email.smtp.SmtpTransport;

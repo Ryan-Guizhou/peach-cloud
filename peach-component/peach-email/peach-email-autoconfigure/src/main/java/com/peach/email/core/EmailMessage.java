@@ -129,16 +129,10 @@ public class EmailMessage {
     }
 
     /**
-     * 判断是否存在任何有效收件人，包含抄送与密送。
+     * 汇总全部收件人，用于 SMTP 投递时的信封收件人参数。
      *
-     * @return 至少有一个有效地址时返回 {@code true}
-     */
-    public boolean hasRecipients() {
-        return !Addresses.isEmpty(to) || !Addresses.isEmpty(cc) || !Addresses.isEmpty(bcc);
-    }
-
-    /**
-     * 汇总全部收件人，用于 SMTP 投递时的收件人参数。
+     * <p>密送不在可见头部中出现，只通过本方法交给 SMTP 信封，因此该方法同时承担
+     * 「判断是否有收件人」与「提供投递目标」两个用途。</p>
      *
      * @return 去重后的收件人、抄送与密送地址
      */

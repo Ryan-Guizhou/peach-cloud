@@ -1,4 +1,4 @@
-package com.peach.email.service;
+package com.peach.email.client;
 
 import com.peach.email.constant.EmailConstant;
 import com.peach.email.core.BatchSendResult;
@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -96,16 +97,22 @@ public class MailClient {
      * @return 校验结果
      */
     public TransportStatus verify(String providerName) {
-        return router.verify(providerName);
+        EmailTransport transport = router.getTransport(providerName);
+        EmailContext context = router.getContext(providerName);
+        if (transport == null || context == null) {
+            log.warn("Email provider not configured, provider={}", providerName);
+            return TransportStatus.unavailable(MailFailureKind.PERMANENT_BEFORE_SEND,
+                    "provider not configured: " + providerName, 0L);
+        }
+        return transport.verify(context);
     }
-
     /**
      * 校验默认提供商是否可用。
      *
      * @return 校验结果
      */
     public TransportStatus verifyDefault() {
-        return router.verify(defaultProvider);
+        return verify(defaultProvider);
     }
 
     /**
@@ -114,7 +121,11 @@ public class MailClient {
      * @return 提供商别名到校验结果的有序映射
      */
     public Map<String, TransportStatus> verifyAll() {
-        return router.verifyAll();
+        Map<String, TransportStatus> statuses = new LinkedHashMap<String, TransportStatus>();
+        for (String name : router.orderByPriority(null)) {
+            statuses.put(name, verify(name));
+        }
+        return statuses;
     }
 
     /**
@@ -147,7 +158,14 @@ public class MailClient {
      * @throws IllegalStateException 提供商未注册时抛出
      */
     public SendResult send(String providerName, EmailMessage message) {
-        return router.send(providerName, message);
+        Objects.requireNonNull(message, "message");
+        EmailTransport transport = router.getTransport(providerName);
+        EmailContext context = router.getContext(providerName);
+        if (transport == null || context == null) {
+            log.warn("Email provider not configured, provider={}", providerName);
+            throw new IllegalStateException("provider not configured: " + providerName);
+        }
+        return transport.send(message, context);
     }
 
     /**
