@@ -37,6 +37,7 @@ const metaSidebar = [
 
 export default defineConfig({
   base: '/manual/',
+  srcExclude: ['README*.md'],
   lang: 'zh-CN',
   title: 'Peach Cloud 用户手册',
   description: 'Peach Cloud 控制台使用指南：快速上手、功能说明、常见问题与版本记录',

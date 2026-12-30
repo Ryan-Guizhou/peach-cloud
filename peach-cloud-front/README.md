@@ -14,6 +14,10 @@
 
 登录页和控制台按设置中心发布的启用语言及顺序显示语言名称。未配置名称时，依次使用本地化名称和语言编码。
 
+## 用户手册
+
+在本目录执行 `npm run dev` 或 `npm run build` 时，会先构建同级 `peach-manual` 工程。首次缺少 VitePress 时会在手册目录执行 `npm ci`。手册使用同源路径 `/manual/`，随前端发布到 `dist/manual/`。修改 Markdown 后执行 `npm run manual` 重新生成开发环境的手册。
+
 ## 模块定位
 
 `peach-cloud-front` 是 Peach Cloud 的前端工程目录，用于承载管理端或业务前端代码。该目录独立于后端 Maven reactor，使用 npm 和 Vite 构建。

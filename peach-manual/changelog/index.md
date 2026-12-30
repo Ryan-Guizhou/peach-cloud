@@ -19,4 +19,4 @@
 
 ## 维护说明
 
-发版时在 `changelog/` 新增 `vX.Y.Z.md`，并更新上表。流程见 [维护指南](/meta/maintenance) 与 [README.md](../README.md)。
+发版时在 `changelog/` 新增 `vX.Y.Z.md`，并更新上表。流程见 [维护指南](/meta/maintenance) 与 仓库中的 `peach-manual/README.md`。

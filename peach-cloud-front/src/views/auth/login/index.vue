@@ -12,6 +12,7 @@ import BlockPuzzleCaptcha from '../../../components/auth/BlockPuzzleCaptcha.vue'
 import { syncDynamicRoutes } from '../../../router'
 import { useAuthStore } from '../../../stores/auth'
 import type { LoginInfo, LoginInitInfo, LoginRequest } from '../../../types/auth'
+import { manualRedirect } from '../../../utils/manual'
 import { encryptLoginPassword } from '../../../utils/rsa'
 
 const router = useRouter()
@@ -128,6 +129,11 @@ async function enterWorkspace() {
   try {
     syncDynamicRoutes()
     const target = route.query.redirect
+    const manual = manualRedirect(target)
+    if (manual) {
+      window.location.replace(manual)
+      return
+    }
     const preferred = info.defaultRoute
     const fallback = info.roleList?.length === 1 && preferred && router.getRoutes().some(item => item.path === preferred)
       ? preferred : '/workspace'

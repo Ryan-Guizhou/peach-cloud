@@ -10,6 +10,10 @@ Development and production both load the published bundle from the settings serv
 
 The login page and console show enabled languages in the order published by Settings. Labels fall back from the configured name to the native name and then to the language code.
 
+## User manual
+
+Running `npm run dev` or `npm run build` here first builds the sibling `peach-manual` project. If VitePress is missing, the script runs `npm ci` in the manual directory. The manual uses the same origin at `/manual/` and ships under `dist/manual/`. Run `npm run manual` to refresh the development copy after editing Markdown.
+
 ## Purpose
 
 `peach-cloud-front` is the frontend project directory for Peach Cloud. The backend repository is primarily organized around Java services, so frontend build commands must follow the actual `package.json` and framework configuration inside this directory.

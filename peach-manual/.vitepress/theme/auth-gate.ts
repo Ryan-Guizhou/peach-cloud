@@ -1,4 +1,5 @@
 const SESSION_KEY = 'peach.auth.session.v1'
+const LOGIN_INFO_KEY = 'peach.auth.loginInfo.v1'
 
 export interface ManualAccessResult {
   ok: boolean
@@ -10,7 +11,7 @@ function isAuthEnabled(): boolean {
   return import.meta.env.VITE_MANUAL_AUTH_ENABLED !== 'false'
 }
 
-function readToken(): string | null {
+function readToken(): { token: string; storage: Storage } | null {
   for (const storage of [window.localStorage, window.sessionStorage]) {
     const raw = storage.getItem(SESSION_KEY)
     if (!raw) {
@@ -28,7 +29,7 @@ function readToken(): string | null {
       if (typeof record.expiresAt !== 'number' || record.expiresAt <= Date.now()) {
         continue
       }
-      return record.token
+      return { token: record.token, storage }
     } catch {
       continue
     }
@@ -47,8 +48,8 @@ export async function verifyManualAccess(): Promise<ManualAccessResult> {
     return { ok: true }
   }
 
-  const token = readToken()
-  if (!token) {
+  const session = readToken()
+  if (!session) {
     return {
       ok: false,
       message: '未登录，正在跳转登录页…',
@@ -60,21 +61,32 @@ export async function verifyManualAccess(): Promise<ManualAccessResult> {
   try {
     const response = await fetch(`${apiBase}/auth/profile`, {
       headers: {
-        Authorization: token,
+        Authorization: session.token,
       },
       credentials: 'include',
     })
-    if (response.status === 401) {
+    const body = response.ok ? await response.json() as { code?: unknown } | null : null
+    const code = String(body?.code ?? '')
+    if (response.status === 401 || code === '401') {
+      const current = readToken()
+      if (current && current.token !== session.token) return verifyManualAccess()
+      if (current) {
+        current.storage.removeItem(SESSION_KEY)
+        current.storage.removeItem(LOGIN_INFO_KEY)
+      }
+      if (response.headers.get('x-peach-session-state') === 'replaced') {
+        sessionStorage.setItem('peach.login.reason', 'ui.shell.your.account.signed.in.elsewhere.sign.in')
+      }
       return {
         ok: false,
         message: '登录已失效，正在跳转登录页…',
         redirectUrl: buildLoginRedirect(),
       }
     }
-    if (!response.ok) {
+    if (!response.ok || !/^2[0-9]{2}$/.test(code)) {
       return {
         ok: false,
-        message: `登录校验失败（HTTP ${response.status}），请稍后重试`,
+        message: '登录校验失败，请稍后重试',
       }
     }
     return { ok: true }

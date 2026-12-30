@@ -16,7 +16,7 @@
 
 1. 页面加载时 `AuthGate` 读取 `peach.auth.session.v1`
 2. 携带 `Authorization` 请求 `GET /api/auth/profile`
-3. 返回 200 则展示手册；401 或无 Token 则跳转 `/login?redirect=...`
+3. HTTP 和业务状态码均成功才展示手册；401 或无 Token 则跳转 `/login?redirect=...`
 
 > Sa-Token 当前配置为 `is-read-header: true`、`is-read-cookie: false`，因此 **不能** 仅靠 nginx 静态拦截完成鉴权，必须保留客户端门禁。
 
@@ -27,20 +27,11 @@
 | 主应用 dev `5173` | 登录会话写入此 origin 的 storage |
 | 手册 dev `5174` | 不同 origin，**无法**读取 5173 的 storage |
 
-因此本地维护默认 **关闭鉴权**；若需验证登录流程，请使用同域 nginx 联调或部署到 `/manual/` 后再测。
+独立写作预览默认关闭鉴权。通过控制台访问 `/manual/` 时使用同源构建产物，启用登录校验。
 
 ## 二、peach-cloud-front 环境变量
 
-建议在 `peach-cloud-front/` 下新增：
-
-**`.env.development`**
-
-```properties
-VITE_MANUAL_BASE_URL=http://localhost:5174/manual/
-VITE_MANUAL_ENABLED=true
-```
-
-**`.env.production`**
+开发和生产默认使用同源手册。需要覆盖默认值时，可在前端环境文件中设置以下变量。
 
 ```properties
 VITE_MANUAL_BASE_URL=/manual/
@@ -68,39 +59,17 @@ VITE_MANUAL_ENABLED=true
 
 ## 四、nginx 配置（生产 / 联调）
 
-在 peach-front 或 devops-nginx 增加：
-
-```nginx
-location /manual/ {
-    alias /var/www/peach-manual/;
-    try_files $uri $uri/ /manual/index.html;
-}
-```
-
-要求：
-
-- 手册静态目录指向 `peach-manual/.vitepress/dist/` 的部署副本
-- `/api` 保持现有 gateway 反代（与主应用共用）
-- 主应用 SPA 的 `location /` 不要拦截 `/manual/` 前缀
-
-### 部署目录示例
-
-```text
-/var/www/peach-front/     # 主应用 dist
-/var/www/peach-manual/    # 手册 dist（含 index.html 与 assets）
-```
+部署前端的完整 `dist/`，保留 `manual/` 子目录。代理应优先返回静态文件和目录首页，保留 `/api` 到网关的转发。手册页面由 `/manual/` 访问。
 
 ## 五、构建命令
 
-```bash
-# 手册
-cd peach-manual && npm ci && npm run build
+在仓库根目录执行以下命令，手册会随控制台一同生成。
 
-# 主应用
+```bash
 cd peach-cloud-front && npm ci && npm run build
 ```
 
-CI 中建议并行构建，产物分别拷贝。
+修改手册后，可在前端目录执行 `npm run manual` 更新开发环境中的手册副本。
 
 ## 六、访问方式汇总
 
@@ -116,10 +85,10 @@ CI 中建议并行构建，产物分别拷贝。
 | 文件 | 作用 |
 | --- | --- |
 | `src/utils/manual.ts` | `openPeachManual()` 打开手册 |
-| `src/utils/auth-storage.ts` | `mirrorSessionStorageForNewTab()` 供新标签读取会话 |
+| `src/utils/auth-storage.ts` | 读取当前登录会话 |
 | `src/layouts/admin/index.vue` | 右上角「用户手册」按钮 |
 
-打开手册前若会话仅在 `sessionStorage`，会自动镜像到 `localStorage`，避免新标签读不到 Token。
+同源新标签继承当前会话，打开手册时不会将临时凭证写入持久存储。
 
 ## 主题切换
 

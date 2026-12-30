@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRoute, withBase } from 'vitepress'
+import { manualLink } from './manual-link'
 
 interface SidebarItem {
   text?: string
@@ -15,7 +16,7 @@ const route = useRoute()
 
 function linkIsActive(link: string): boolean {
   const target = withBase(link)
-  const current = route.path
+  const current = route.path.replace(/\.html$/, '')
   if (current === target) {
     return true
   }
@@ -30,7 +31,7 @@ function linkIsActive(link: string): boolean {
       v-if="item.link"
       class="manual-nav__item"
       :class="{ 'is-active': linkIsActive(item.link) }"
-      :href="withBase(item.link)"
+      :href="manualLink(item.link)"
     >
       {{ item.text }}
     </a>

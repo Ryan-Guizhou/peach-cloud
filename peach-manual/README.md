@@ -49,8 +49,8 @@ Peach Cloud **用户手册**站点：基于 [VitePress](https://vitepress.dev/) 
 
 - [x] `peach-cloud-front` 顶栏「用户手册」按钮
 - [x] `src/utils/manual.ts` — 打开手册 + 登录跳转
-- [x] `mirrorSessionStorageForNewTab()` — 新标签读取会话
-- [x] `.env.development` / `.env.production` 手册地址配置
+- [x] 同源新标签继承会话，登录后返回原手册页面
+- [x] 主应用启动和构建时生成同源手册，默认路径为 `/manual/`
 
 ### 质量验证
 
@@ -63,9 +63,7 @@ Peach Cloud **用户手册**站点：基于 [VitePress](https://vitepress.dev/) 
 
 ### 部署与 CI
 
-- [ ] nginx `location /manual/` 写入 `deploy-pipline` 配置并实际上线
-- [ ] CI 增加 `peach-manual` 构建与产物发布步骤
-- [ ] 生产环境首次部署 dist 到 `/var/www/peach-manual/`
+- [ ] 在首次部署后核对 `dist/manual/` 的页面和资源是否能从 `/manual/` 访问。
 
 ### 文档深化（按模块补操作截图与步骤）
 
@@ -160,7 +158,7 @@ npm run build
 
 | 变量 | 开发 | 生产 | 含义 |
 | --- | --- | --- | --- |
-| `VITE_MANUAL_BASE_URL` | `http://localhost:5174/manual/` | `/manual/` | 手册按钮地址 |
+| `VITE_MANUAL_BASE_URL` | `/manual/` | `/manual/` | 手册按钮地址 |
 | `VITE_MANUAL_ENABLED` | `true` | `true` | 是否显示按钮 |
 
 详见 [配置说明](meta/configuration.md)。
@@ -192,7 +190,7 @@ peach-manual/
 
 ### 短期（1～2 周）
 
-1. 补 nginx / CI，完成生产 `/manual/` 首次部署
+1. 核对生产 `/manual/` 首次部署
 2. 为 **授权管理、角色授权** 补 3～5 张脱敏截图
 3. 从实施 / 客服收集 5 条真实 FAQ 合并进 `faq/`
 

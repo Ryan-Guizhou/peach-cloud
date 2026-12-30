@@ -25,38 +25,42 @@ features:
     details: 集成到主应用后，需有效登录会话；本地维护阶段可关闭鉴权独立写作。
 ---
 
+<script setup>
+import { manualLink } from './.vitepress/theme/manual-link'
+</script>
+
 <div class="manual-home-section">
 
 ## 按角色选择入口
 
 <div class="manual-home-cards">
 
-<a class="manual-home-card" href="/guide/getting-started">
+<a class="manual-home-card" :href="manualLink('/guide/getting-started')">
   <strong>我是新用户</strong>
   <span>从登录、选机构到进入工作台</span>
 </a>
 
-<a class="manual-home-card" href="/guide/authorization">
+<a class="manual-home-card" :href="manualLink('/guide/authorization')">
   <strong>我是管理员</strong>
   <span>用户、角色与授权</span>
 </a>
 
-<a class="manual-home-card" href="/guide/file-storage">
+<a class="manual-home-card" :href="manualLink('/guide/file-storage')">
   <strong>我管文件/存储</strong>
   <span>文件记录、对象浏览、存储实例</span>
 </a>
 
-<a class="manual-home-card" href="/faq/">
+<a class="manual-home-card" :href="manualLink('/faq/')">
   <strong>我遇到了问题</strong>
   <span>登录、菜单、权限相关 FAQ</span>
 </a>
 
-<a class="manual-home-card" href="/meta/maintenance">
+<a class="manual-home-card" :href="manualLink('/meta/maintenance')">
   <strong>我维护文档</strong>
   <span>改 Markdown、发版、部署流程</span>
 </a>
 
-<a class="manual-home-card" href="/changelog/">
+<a class="manual-home-card" :href="manualLink('/changelog/')">
   <strong>我看版本变化</strong>
   <span>每个版本的更新与升级注意</span>
 </a>

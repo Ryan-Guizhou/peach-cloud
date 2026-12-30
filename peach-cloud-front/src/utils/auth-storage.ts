@@ -178,9 +178,18 @@ export function clearAuthSession(): void {
 export function expireSession(token: string | undefined, replaced: boolean) {
   if (!token || readAuthSession()?.token !== token) return
   clearAuthSession()
-  sessionStorage.setItem('peach.login.reason', replaced
-    ? 'ui.shell.your.account.signed.in.elsewhere.sign.in' : 'ui.login.expired')
-  const current = window.location.pathname + window.location.search + window.location.hash
-  const redirect = current === '/login' || replaced ? '' : '?redirect=' + encodeURIComponent(current)
-  window.location.replace('/login' + redirect)
+  // 通知同源手册重新校验自己的会话，不在标签页间传递凭证。
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel('peach.session.invalidated')
+      channel.postMessage('recheck')
+      channel.close()
+    }
+    sessionStorage.setItem('peach.login.reason', replaced
+      ? 'ui.shell.your.account.signed.in.elsewhere.sign.in' : 'ui.login.expired')
+  } finally {
+    const current = window.location.pathname + window.location.search + window.location.hash
+    const redirect = window.location.pathname === '/login' || replaced ? '' : '?redirect=' + encodeURIComponent(current)
+    window.location.replace('/login' + redirect)
+  }
 }

@@ -8,23 +8,13 @@ function resolveManualBaseUrl(): string {
   return '/manual/'
 }
 
-function buildManualTargetUrl(baseUrl: string, path: string): string {
-  const normalizedPath = path.startsWith('/') ? path.slice(1) : path
-  if (baseUrl.startsWith('http://') || baseUrl.startsWith('https://')) {
-    return `${baseUrl}${normalizedPath}`
-  }
-  const basePath = baseUrl.replace(/\/$/, '')
-  if (!normalizedPath) {
-    return `${basePath}/`
-  }
-  return `${basePath}/${normalizedPath}`
-}
-
-function buildLoginRedirect(targetUrl: string): string {
-  const redirectTarget = targetUrl.startsWith('http')
-    ? targetUrl
-    : `${window.location.origin}${targetUrl}`
-  return `/login?redirect=${encodeURIComponent(redirectTarget)}`
+export function manualRedirect(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !/^\/(?![\\/])/.test(value)) return
+  const base = new URL(resolveManualBaseUrl(), window.location.origin)
+  const target = new URL(value, window.location.origin)
+  if (base.origin !== window.location.origin || target.origin !== base.origin
+    || base.pathname === '/' || !target.pathname.startsWith(base.pathname)) return
+  return target.href
 }
 
 export function isManualFeatureEnabled(): boolean {
@@ -32,16 +22,14 @@ export function isManualFeatureEnabled(): boolean {
 }
 
 export function openPeachManual(path = '/'): void {
-  const baseUrl = resolveManualBaseUrl()
-  const targetUrl = buildManualTargetUrl(baseUrl, path)
-  const session = readAuthSession()
-
-  if (!session) {
-    window.location.href = buildLoginRedirect(targetUrl)
+  const base = new URL(resolveManualBaseUrl(), window.location.origin)
+  const target = new URL(path.replace(/^\/+/, ''), base)
+  if (!readAuthSession()) {
+    const local = target.origin === window.location.origin ? target.pathname + target.search + target.hash : ''
+    window.location.assign(local ? '/login?redirect=' + encodeURIComponent(local) : '/login')
     return
   }
 
-  const target = new URL(targetUrl, window.location.origin)
   if (target.origin !== window.location.origin) {
     window.open(target.href, '_blank', 'noopener,noreferrer')
     return

@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "manual": "node scripts/build-manual.mjs",
+    "predev": "npm run manual",
+    "prebuild": "npm run manual",
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",

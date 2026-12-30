@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, withBase } from 'vitepress'
+import { manualLink } from './manual-link'
 import { useData } from 'vitepress'
 import VPNavBarSearch from 'vitepress/dist/client/theme-default/components/VPNavBarSearch.vue'
 
@@ -65,7 +66,7 @@ function navIsActive(activeMatch: string | undefined, link: string): boolean {
           :key="item.link"
           class="manual-topnav__item"
           :class="{ 'is-active': navIsActive(item.activeMatch, item.link) }"
-          :href="withBase(item.link)"
+          :href="manualLink(item.link)"
         >
           {{ item.text }}
         </a>
