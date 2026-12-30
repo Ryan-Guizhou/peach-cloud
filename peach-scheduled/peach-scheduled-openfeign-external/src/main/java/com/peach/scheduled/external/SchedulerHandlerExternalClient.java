@@ -1,5 +1,6 @@
 package com.peach.scheduled.external;
 
+import com.peach.common.constant.ScheduledApiConstant;
 import com.peach.common.response.Response;
 import com.peach.scheduled.dto.HandlerRegistrationDTO;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -25,6 +26,6 @@ public interface SchedulerHandlerExternalClient {
      * @param request request。
      * @return 执行结果。
      */
-    @PostMapping("/internal/scheduler/handlers/register")
+    @PostMapping(ScheduledApiConstant.INTERNAL_SCHEDULER_PREFIX + ScheduledApiConstant.HANDLERS_REGISTER)
     Response register(@RequestBody HandlerRegistrationDTO request);
 }

@@ -25,7 +25,7 @@ import com.peach.fileservice.vo.FileUploadVO;
 import com.peach.satoken.constant.SatokenConstant;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import lombok.extern.slf4j.Slf4j;
-import com.peach.redis.tool.RedisTextDao;
+import com.peach.redis.tool.RedisDao;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -44,20 +44,18 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
-@Validated
 @RequiredArgsConstructor
+@Validated
 public class UserProfileServiceImpl implements IUserProfileService {
 
     /**
      * 头像文件允许的最大字节数，5MB。
      */
     private static final long MAX_AVATAR_SIZE = 5L * 1024L * 1024L;
-
     /**
      * 头像文件的业务类型。
      */
     private static final String AVATAR_BIZ_TYPE = "USER_AVATAR";
-
     /**
      * 头像文件的业务标签。
      */
@@ -70,15 +68,15 @@ public class UserProfileServiceImpl implements IUserProfileService {
 
     private final UserDao userDao;
 
-    private final RedisTextDao redis;
-
     private final UserProfileWriter writer;
 
-    private final ObjectMapper objectMapper;
+    private final UserAvatarHistoryDao userAvatarHistoryDao;
 
     private final FileFeignClient fileFeignClient;
 
-    private final UserAvatarHistoryDao userAvatarHistoryDao;
+    private final ObjectMapper objectMapper;
+
+    private final RedisDao redis;
 
     private final DistributedLockTemplate distributedLockTemplate;
 
@@ -312,7 +310,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
      */
     private void putProfileCacheField(String userId, String field, @Nullable String value) {
         if (value != null) {
-            redis.putHashField(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, field, value);
+            redis.hmSet(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, field, value);
         }
     }
 }

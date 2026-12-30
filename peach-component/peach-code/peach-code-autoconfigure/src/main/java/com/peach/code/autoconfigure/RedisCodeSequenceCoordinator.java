@@ -3,8 +3,7 @@ package com.peach.code.autoconfigure;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
+import com.peach.redis.tool.RedisDao;
 
 import java.util.List;
 
@@ -21,27 +20,7 @@ import java.util.List;
 final class RedisCodeSequenceCoordinator implements CodeSequenceCoordinator {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RedisCodeSequenceCoordinator.class);
-    /**
-     * 原子分配编码的 Redis 脚本。
-     */
-    private static final DefaultRedisScript<String> ALLOCATE = new DefaultRedisScript<>("""
-            local value = redis.call('GET', KEYS[1])
-            if not value or not string.match(value, '^%d+$') or #value > 18 then
-                value = ARGV[1]
-            end
-            value = string.gsub(value, '^0+', '')
-            if value == '' then value = '0' end
-            local function less(a,b)
-                return #a < #b or (#a == #b and a < b)
-            end
-            if less(value, ARGV[1]) then value = ARGV[1] end
-            if not less(value, ARGV[2]) then return '-1' end
-            redis.call('SET', KEYS[1], value)
-            redis.call('INCR', KEYS[1])
-            return redis.call('GET', KEYS[1])
-            """, String.class);
-
-    private final StringRedisTemplate redis;
+    private final RedisDao redis;
     private final String keyPrefix;
 
     /**
@@ -51,7 +30,7 @@ final class RedisCodeSequenceCoordinator implements CodeSequenceCoordinator {
      * @param properties 组件配置
      * @throws IllegalArgumentException 输入不满足操作要求
      */
-    RedisCodeSequenceCoordinator(StringRedisTemplate redis, CodeProperties properties) {
+    RedisCodeSequenceCoordinator(RedisDao redis, CodeProperties properties) {
         this.redis = redis;
         this.keyPrefix = properties.getRedisKeyPrefix();
         if (keyPrefix == null || keyPrefix.isBlank()) {
@@ -62,7 +41,7 @@ final class RedisCodeSequenceCoordinator implements CodeSequenceCoordinator {
     @Override
     public long next(String codeType, long durable, long maximum) {
         try {
-            String value = redis.execute(ALLOCATE, List.of(keyPrefix + codeType),
+            String value = redis.execute(RedisDao.ALLOCATE, List.of(keyPrefix + codeType),
                     Long.toString(durable), Long.toString(maximum));
             return value == null ? durable + 1 : Long.parseLong(value);
         } catch (DataAccessException | NumberFormatException ex) {

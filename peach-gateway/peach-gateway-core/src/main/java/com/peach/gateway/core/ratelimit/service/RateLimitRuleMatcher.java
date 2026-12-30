@@ -1,5 +1,6 @@
 package com.peach.gateway.core.ratelimit.service;
 
+import com.peach.common.constant.PubCommonConst;
 import com.peach.gateway.core.ratelimit.model.MatchedRateLimitRule;
 import com.peach.gateway.core.ratelimit.model.RateLimitRule;
 import org.springframework.cloud.gateway.route.Route;
@@ -34,8 +35,8 @@ public class RateLimitRuleMatcher {
 
         if (!rule.methods().isEmpty()
                 && !rule.methods().contains(method)
-                && !rule.methods().contains("ANY")
-                && !rule.methods().contains("*")) {
+                && !rule.methods().contains(PubCommonConst.REQUEST_ANY)
+                && !rule.methods().contains(PubCommonConst.WILDCARD_ALL)) {
             return false;
         }
         if (!rule.routeIds().isEmpty() && (routeId == null || !rule.routeIds().contains(routeId))) {
@@ -79,10 +80,10 @@ public class RateLimitRuleMatcher {
      */
     private String normalizePath(String path) {
         if (path == null || path.isBlank()) {
-            return "/";
+            return PubCommonConst.SLASH;
         }
         String normalized = path.trim();
-        return normalized.startsWith("/") ? normalized : "/" + normalized;
+        return normalized.startsWith(PubCommonConst.SLASH) ? normalized : PubCommonConst.SLASH + normalized;
     }
 
     private boolean isBlank(String value) {

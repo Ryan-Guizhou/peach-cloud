@@ -203,7 +203,8 @@ peach:
 | `peach.scheduler.provider` | `quartz` | 当前启用的 `SchedulingProvider` ID |
 | `peach.scheduler.rocket.require-jdbc` | 生产建议 `true` | 禁止内存 Outbox/幂等 |
 | `peach.scheduler.service.reconcile-delay-ms` | `5000` | Job 定义同步到 Quartz 的间隔 |
-| `peach.scheduler.service.recovery-delay-ms` | `5000` | 租约恢复/重试/延迟 dispatch 扫描间隔 |
+| `peach.scheduler.service.recovery-delay-ms` | `5000` | 租约恢复、重试与未领取补发扫描间隔（毫秒） |
+| `peach.scheduler.service.deferred-delay-ms` | `2000` | 待分发扫描间隔（毫秒），未单独设置时优先沿用显式配置的恢复间隔。每轮每个空闲任务只取最早的一条记录。 |
 | `peach.scheduler.service.handler-offline-scan-ms` | `60000` | Handler 离线扫描间隔 |
 
 RocketMQ Topic：

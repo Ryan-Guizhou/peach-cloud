@@ -3,11 +3,12 @@ import { reactive } from 'vue'
 
 // Layout instances change on navigation. Only keep presentation preferences for this tab.
 const expanded = reactive(new Set<string>())
+let savedScroll = 0
 </script>
 
 <script setup lang="ts">
 
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import type { AdminMenuGroup } from '../../router/dynamic'
 
@@ -50,6 +51,7 @@ function toggleAll() {
   }
 }
 function navigate(path: string) {
+  savedScroll = term.value ? 0 : groupList.value?.scrollTop ?? 0
   search.value = ''
   mobileOpen.value = false
   emit('navigate', path)
@@ -61,9 +63,22 @@ watch(term, () => {
 watch([current, () => props.activePath], ([title]) => {
   if (title) expanded.add(title)
 }, { immediate: true })
-onMounted(() => {
-  groupList.value?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' })
+function restorePosition() {
+  const list = groupList.value
+  if (!list || !list.clientHeight || term.value) return
+  list.scrollTop = savedScroll
+  const active = list.querySelector<HTMLElement>('[aria-current="page"]')
+  if (!active) return
+  const bounds = list.getBoundingClientRect()
+  const item = active.getBoundingClientRect()
+  if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom
+  else if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top
+}
+onBeforeUnmount(() => {
+  if (groupList.value?.clientHeight && !term.value) savedScroll = groupList.value.scrollTop
 })
+onMounted(restorePosition)
+watch([current, mobileOpen], () => nextTick(restorePosition))
 </script>
 
 <template>
@@ -116,7 +131,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--rail-ink); background: transparent; font-size: 13px; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 6px 8px; color: var(--rail-muted); font-size: 12px; }
 .toolbar button { color: var(--rail-active); padding: 4px; }
-.groups { overflow-y: auto; min-height: 0; padding: 0 3px 14px 0; scrollbar-width: thin; }
+.groups { overflow-anchor: none; overscroll-behavior: contain; overflow-y: auto; min-height: 0; padding: 0 3px 14px 0; scrollbar-width: thin; }
 section + section { margin-top: 5px; }
 .heading { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; font-size: 14px; font-weight: 650; color: var(--rail-ink); border-radius: var(--control-radius); text-align: left; }
 .heading span { flex: 1; }

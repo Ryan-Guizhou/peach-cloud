@@ -22,6 +22,7 @@ import com.peach.scheduler.statemachine.ExecutionStateMachineFactory;
 import com.peach.scheduler.statemachine.StateMachineTransitionResolver;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -84,7 +85,7 @@ public class SchedulerExecutionLifecycleService {
      * @param executorInstance 执行器实例标识
      * @param leaseSeconds 执行租约时长，单位秒
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public boolean claim(
             @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String executionId,
             @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
@@ -100,6 +101,10 @@ public class SchedulerExecutionLifecycleService {
         int updated = executionDao.claim(
                 executionId, executorInstance, start.plusSeconds(leaseSeconds), execution.getVersion());
         if (updated != 1) {
+            // 补发也会推进版本，仍在排队时不能把版本冲突当成其他执行器已领取。
+            if (required(executionId).getState() == ExecutionState.QUEUED) {
+                throw new IllegalStateException("Scheduler claim conflicted with a queued update, executionId=" + executionId);
+            }
             return false;
         }
         executionAttemptDao.insertStart(executionId, execution.getAttempt(), executorInstance, start);

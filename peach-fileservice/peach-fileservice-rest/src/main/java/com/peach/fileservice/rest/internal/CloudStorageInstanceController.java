@@ -63,7 +63,13 @@ public class CloudStorageInstanceController {
         return Response.success(cloudStorageService.update(data));
     }
 
-    @DeleteMapping("/{instanceId}")
+    /**
+     * 删除指定云存储实例，引用中的实例由业务层拒绝。
+     *
+     * @param instanceId 云存储实例 ID
+     * @return 删除结果
+     */
+    @DeleteMapping(FileApiConstant.INSTANCE_ID)
     @Operation(summary = "删除云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储实例,实例ID:['+#p0+']'")
@@ -73,7 +79,13 @@ public class CloudStorageInstanceController {
         return Response.success();
     }
 
-    @PostMapping("/{instanceId}/enable")
+    /**
+     * 启用指定云存储实例，凭证缺失时由业务层拒绝。
+     *
+     * @param instanceId 云存储实例 ID
+     * @return 启用结果
+     */
+    @PostMapping(FileApiConstant.INSTANCE_ID_ENABLE)
     @Operation(summary = "启用云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'启用云存储实例,实例ID:['+#p0+']'")
@@ -83,7 +95,13 @@ public class CloudStorageInstanceController {
         return Response.success();
     }
 
-    @PostMapping("/{instanceId}/disable")
+    /**
+     * 禁用指定云存储实例，已禁用的实例重复操作保持幂等。
+     *
+     * @param instanceId 云存储实例 ID
+     * @return 禁用结果
+     */
+    @PostMapping(FileApiConstant.INSTANCE_ID_DISABLE)
     @Operation(summary = "禁用云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'禁用云存储实例,实例ID:['+#p0+']'")
@@ -93,7 +111,7 @@ public class CloudStorageInstanceController {
         return Response.success();
     }
 
-    @PostMapping("/testConnection")
+    @PostMapping(FileApiConstant.TEST_CONNECTION)
     @Operation(summary = "测试云存储连通性")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'测试云存储连通性,实例名称:['+#p0.instanceName+']'")
@@ -102,7 +120,7 @@ public class CloudStorageInstanceController {
         return Response.success(cloudStorageService.testConnection(data));
     }
 
-    @GetMapping("/{instanceId}")
+    @GetMapping(FileApiConstant.INSTANCE_ID)
     @Operation(summary = "根据实例ID查询云存储实例")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询云存储实例,实例ID:['+#p0+']'")
@@ -111,7 +129,13 @@ public class CloudStorageInstanceController {
         return Response.success(cloudStorageService.selectById(instanceId));
     }
 
-    @PostMapping("/list")
+    /**
+     * 按可选条件查询当前机构的存储实例。
+     *
+     * @param data 实例筛选条件，可省略
+     * @return 匹配的存储实例列表
+     */
+    @PostMapping(FileApiConstant.LIST)
     @Operation(summary = "查询云存储实例列表")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询云存储实例列表'")
@@ -123,7 +147,7 @@ public class CloudStorageInstanceController {
         return Response.success(cloudStorageService.list(data));
     }
 
-    @GetMapping("/listEnabled")
+    @GetMapping(FileApiConstant.LIST_ENABLED)
     @Operation(summary = "Listing enabled cloud storage instances")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询已启用云存储实例列表'")

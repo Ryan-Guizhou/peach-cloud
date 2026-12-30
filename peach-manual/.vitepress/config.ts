@@ -15,6 +15,7 @@ const guideSidebar = [
       { text: '工作台与消息', link: '/guide/workspace' },
       { text: '授权管理', link: '/guide/authorization' },
       { text: '文件与存储', link: '/guide/file-storage' },
+      { text: '调度执行排查', link: '/guide/scheduler' },
       { text: '日志与审计', link: '/guide/logs-and-audit' },
     ],
   },

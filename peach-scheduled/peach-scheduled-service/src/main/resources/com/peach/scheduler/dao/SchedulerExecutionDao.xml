@@ -83,9 +83,20 @@
           AND STATE IN ('QUEUED', 'RUNNING', 'RETRY_WAIT')
     </select>
     <select id="selectDeferredCreated" resultMap="ExecutionMap">
-        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
-        AS pending
+        SELECT pending.* FROM PEACH_SCHEDULER_EXECUTION AS pending
+        INNER JOIN (
+            SELECT JOB_ID, MIN(CREATED_TIME) AS oldest_time
+            FROM PEACH_SCHEDULER_EXECUTION
+            WHERE STATE = 'CREATED'
+            GROUP BY JOB_ID
+        ) AS oldest ON oldest.JOB_ID = pending.JOB_ID AND oldest.oldest_time = pending.CREATED_TIME
         WHERE pending.STATE = 'CREATED'
+          AND pending.EXECUTION_ID = (
+              SELECT MIN(candidate.EXECUTION_ID)
+              FROM PEACH_SCHEDULER_EXECUTION AS candidate
+              WHERE candidate.JOB_ID = pending.JOB_ID AND candidate.CREATED_TIME = pending.CREATED_TIME
+                AND candidate.STATE = 'CREATED'
+          )
           AND NOT EXISTS (
               SELECT 1 FROM PEACH_SCHEDULER_EXECUTION active_execution
               WHERE active_execution.JOB_ID = pending.JOB_ID
@@ -116,4 +127,18 @@
         ORDER BY CREATED_TIME DESC
         LIMIT #{safePageSize} OFFSET #{offset}
     </select>
+    <sql id="unclaimedQueue">
+        STATE = 'QUEUED' AND MODIFY_TIME &lt;= TIMESTAMPADD(SECOND, -#{seconds}, NOW(3))
+    </sql>
+    <select id="selectStaleQueued" resultMap="ExecutionMap">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE <include refid="unclaimedQueue" />
+        ORDER BY MODIFY_TIME, EXECUTION_ID LIMIT #{limit}
+    </select>
+    <update id="reserveRedispatch">
+        UPDATE PEACH_SCHEDULER_EXECUTION
+        SET VERSION = VERSION + 1, MODIFY_TIME = NOW(3)
+        WHERE EXECUTION_ID = #{executionId} AND VERSION = #{version}
+          AND <include refid="unclaimedQueue" />
+    </update>
 </mapper>

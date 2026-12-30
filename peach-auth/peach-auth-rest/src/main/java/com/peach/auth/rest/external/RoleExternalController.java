@@ -1,5 +1,6 @@
 package com.peach.auth.rest.external;
 
+import com.peach.common.constant.AuthApiConstant;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.auth.service.IRoleService;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Slf4j
 @RestController
-@RequestMapping("/auth/external")
+@RequestMapping(AuthApiConstant.EXTERNAL_PREFIX)
 @Tag(name = "角色管理外部接口")
 @RequiredArgsConstructor
 public class RoleExternalController {
@@ -30,7 +31,7 @@ public class RoleExternalController {
     private final IRoleService roleService;
 
     @Operation(summary = "根据角色ID查询角色信息")
-    @GetMapping("/role/{roleId}")
+    @GetMapping(AuthApiConstant.ROLE_ROLE_ID)
     public Response selectById(@PathVariable("roleId") String roleId) {
         RoleVO roleVO = roleService.selectById(roleId);
         return Response.success(roleVO);

@@ -1,8 +1,8 @@
 package com.peach.setting.rest.external;
 
+import com.peach.common.constant.SettingApiConstant;
 import cn.dev33.satoken.same.SaSameUtil;
 
-import com.peach.common.constant.ServicePathConstant;
 import com.peach.common.response.Response;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.setting.service.IValueSetService;
@@ -26,14 +26,14 @@ import jakarta.validation.constraints.NotBlank;
  */
 @Validated
 @RestController
-@RequestMapping(ServicePathConstant.SETTING_PATH_SERVICE + "/valueSet")
+@RequestMapping(SettingApiConstant.EXTERNAL_PREFIX + SettingApiConstant.VALUE_SET_SEGMENT)
 @Tag(name = "ValueSetExternalController", description = "值集外部接口")
 @RequiredArgsConstructor
 public class ValueSetExternalController {
 
     private final IValueSetService valueSetService;
 
-    @GetMapping("/item/list/{valueSetCode}")
+    @GetMapping(SettingApiConstant.ITEM_LIST_VALUE_SET_CODE)
     @Operation(summary = "根据值集编码查询值集项列表")
     public Response itemList(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String valueSetCode) {

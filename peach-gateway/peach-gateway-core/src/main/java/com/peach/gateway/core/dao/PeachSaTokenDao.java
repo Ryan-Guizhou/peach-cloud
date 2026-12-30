@@ -16,7 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import jakarta.annotation.PostConstruct;
@@ -95,7 +95,7 @@ public class PeachSaTokenDao implements SaTokenDao {
         }
 
         StringRedisSerializer keySerializer = new StringRedisSerializer();
-        GenericJackson2JsonRedisSerializer valueSerializer = createValueSerializer();
+        Jackson2JsonRedisSerializer<Object> valueSerializer = createValueSerializer();
 
         StringRedisTemplate stringTemplate = new StringRedisTemplate();
         stringTemplate.setConnectionFactory(connectionFactory);
@@ -119,7 +119,7 @@ public class PeachSaTokenDao implements SaTokenDao {
      *
      * @return 配置完成的 JSON 序列化器
      */
-    private GenericJackson2JsonRedisSerializer createValueSerializer() {
+    private Jackson2JsonRedisSerializer<Object> createValueSerializer() {
         ObjectMapper mapper = new ObjectMapper();
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
@@ -133,7 +133,7 @@ public class PeachSaTokenDao implements SaTokenDao {
         mapper.registerModule(timeModule);
 
         this.objectMapper = mapper;
-        return new GenericJackson2JsonRedisSerializer(mapper);
+        return new Jackson2JsonRedisSerializer<>(mapper, Object.class);
     }
 
     @Override
@@ -178,13 +178,12 @@ public class PeachSaTokenDao implements SaTokenDao {
     @Override
     public void updateTimeout(String key, long timeout) {
         if (timeout == SaTokenDao.NEVER_EXPIRE) {
-            long expire = getTimeout(key);
-            if (expire != SaTokenDao.NEVER_EXPIRE) {
-                this.set(key, this.get(key), timeout);
-            }
-            return;
+            stringRedisTemplate.persist(key);
+        } else if (timeout <= 0) {
+            delete(key);
+        } else {
+            stringRedisTemplate.expire(key, timeout, TimeUnit.SECONDS);
         }
-        stringRedisTemplate.expire(key, timeout, TimeUnit.SECONDS);
     }
 
     @Override
@@ -233,21 +232,13 @@ public class PeachSaTokenDao implements SaTokenDao {
     // 获取对象值剩余过期时间。
     @Override
     public long getObjectTimeout(String key) {
-        Long expire = objectRedisTemplate.getExpire(key);
-        return expire == null ? 0 : expire;
+        return getTimeout(key);
     }
 
     // 更新对象值过期时间。
     @Override
     public void updateObjectTimeout(String key, long timeout) {
-        if (timeout == SaTokenDao.NEVER_EXPIRE) {
-            long expire = getObjectTimeout(key);
-            if (expire != SaTokenDao.NEVER_EXPIRE) {
-                this.setObject(key, this.getObject(key), timeout);
-            }
-            return;
-        }
-        objectRedisTemplate.expire(key, timeout, TimeUnit.SECONDS);
+        updateTimeout(key, timeout);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.peach.setting.service.support;
 
+import com.peach.setting.common.constant.SettingConst;
 import com.alibaba.fastjson.JSON;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -7,9 +8,10 @@ import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.IpNetwork;
 import com.peach.common.util.language.PublishedJsonCache;
 import com.peach.common.util.language.TranslationSnapshot;
+import com.peach.message.common.MessageConst;
 import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dto.WebSocketMessageDTO;
-import com.peach.redis.tool.RedisTextDao;
+import com.peach.redis.tool.RedisDao;
 import com.peach.setting.dao.IpWhitelistDao;
 import com.peach.setting.dao.LanguageDao;
 import com.peach.setting.dao.MultiMessageDao;
@@ -17,7 +19,7 @@ import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.dao.SettingRevisionDao;
 import com.peach.setting.qo.LanguageQO;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.serializer.SerializationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -40,17 +42,7 @@ import java.util.function.Predicate;
 @RequiredArgsConstructor
 public class SettingRevisionPublisher {
 
-    /**
-     * 单键原子发布，拒绝旧版本覆盖并允许修复损坏的缓存。
-     */
-    private static final DefaultRedisScript<Long> PUBLISH = new DefaultRedisScript<>(
-            "local old=redis.call('GET',KEYS[1]); "
-            + "if old then local ok,value=pcall(cjson.decode,old); "
-            + "if ok and type(value)=='table' and tonumber(value.revision) "
-            + "and tonumber(value.revision)>tonumber(ARGV[1]) then return 0 end end; "
-            + "redis.call('SET',KEYS[1],ARGV[2]); return 1", Long.class);
-
-    private final RedisTextDao redis;
+    private final RedisDao redis;
 
     private final ObjectMapper mapper;
 
@@ -98,7 +90,7 @@ public class SettingRevisionPublisher {
         TranslationSnapshot translations = buildTranslations(version);
         IpWhitelistPolicy policy = new IpWhitelistPolicy();
         policy.setRevision(version);
-        var enabled = quickCodeDao.selectByCode("GATEWAY_IP_WHITELIST_ENABLED");
+        var enabled = quickCodeDao.selectByCode(SettingConst.IP_WHITELIST_ENABLED_CODE);
         if (enabled == null || !Integer.valueOf(1).equals(enabled.getStatus()) || !"BOOLEAN".equals(enabled.getValueType())
                 || (!"true".equals(enabled.getValue()) && !"false".equals(enabled.getValue()))) {
             throw new IllegalStateException("IP policy parameter is missing or invalid");
@@ -107,7 +99,7 @@ public class SettingRevisionPublisher {
         policy.setNetworks(ipDao.selectEnabledList().stream()
                 .map(item -> IpNetwork.parse(item.getIpAddress()).toCidr()).distinct().toList());
         String translationJson = JSON.toJSONString(translations);
-        if (translationJson.getBytes(StandardCharsets.UTF_8).length > 2_000_000) {
+        if (translationJson.getBytes(StandardCharsets.UTF_8).length > SettingConst.MAX_SNAPSHOT_BYTES) {
             throw new IllegalStateException("Translation bundle exceeds publication limit");
         }
         if (version != revisionDao.lockPublicationVersion()) {
@@ -116,17 +108,17 @@ public class SettingRevisionPublisher {
         if (!force && isPublished(version)) {
             return;
         }
-        Long ipPublished = redis.execute(PUBLISH, List.of(IpWhitelistPolicy.REDIS_KEY), String.valueOf(version), JSON.toJSONString(policy));
-        Long translationsPublished = redis.execute(PUBLISH, List.of(TranslationSnapshot.REDIS_KEY), String.valueOf(version), translationJson);
+        Long ipPublished = redis.execute(RedisDao.PUBLISH_REVISION, List.of(IpWhitelistPolicy.REDIS_KEY), String.valueOf(version), JSON.toJSONString(policy));
+        Long translationsPublished = redis.execute(RedisDao.PUBLISH_REVISION, List.of(TranslationSnapshot.REDIS_KEY), String.valueOf(version), translationJson);
         if (!Long.valueOf(1).equals(ipPublished) || !Long.valueOf(1).equals(translationsPublished)) {
             throw new IllegalStateException("A newer setting version has been published; retry with the current version");
         }
         WebSocketMessageDTO event = new WebSocketMessageDTO();
         event.setMode(MessageEnum.WsPushMode.BROADCAST);
-        event.setType("SETTINGS_CHANGED");
-        event.setPayload(Map.of("revision", version));
+        event.setType(MessageConst.SETTINGS_CHANGED);
+        event.setPayload(Map.of(SettingConst.REVISION_FIELD, version));
         event.setTimestamp(System.currentTimeMillis());
-        redis.publish("peach:message:websocket:push", JSON.toJSONString(event));
+        redis.convertAndSend(MessageConst.WEBSOCKET_REDIS_TOPIC, JSON.toJSONString(event));
         revisionDao.markPublished(version);
     }
 
@@ -137,11 +129,16 @@ public class SettingRevisionPublisher {
      * @return 是否可以复用已有快照
      */
     private boolean isPublished(long version) {
-        return "PUBLISHED".equals(revisionDao.selectPublishStatus())
-                && Long.valueOf(version).equals(policyVersions.resolve(redis.get(IpWhitelistPolicy.REDIS_KEY),
-                        json -> validatedVersion(json, this::validPolicy)))
-                && Long.valueOf(version).equals(translationVersions.resolve(redis.get(TranslationSnapshot.REDIS_KEY),
-                        json -> validatedVersion(json, this::validTranslations)));
+        try {
+            return SettingConst.PUBLISHED.equals(revisionDao.selectPublishStatus())
+                    && Long.valueOf(version).equals(policyVersions.resolve((String) redis.vGet(IpWhitelistPolicy.REDIS_KEY),
+                            json -> validatedVersion(json, this::validPolicy)))
+                    && Long.valueOf(version).equals(translationVersions.resolve((String) redis.vGet(TranslationSnapshot.REDIS_KEY),
+                            json -> validatedVersion(json, this::validTranslations)));
+        } catch (SerializationException | ClassCastException ex) {
+            // 旧版原始 JSON 或异常快照无法复用，仍由 Lua 检查版本后再发布。
+            return false;
+        }
     }
 
     /**
@@ -154,7 +151,7 @@ public class SettingRevisionPublisher {
     private Long validatedVersion(String json, Predicate<Map<?, ?>> validator) {
         try {
             if (!(mapper.readValue(json, Object.class) instanceof Map<?, ?> snapshot)
-                    || !(snapshot.get("revision") instanceof Number revision)) {
+                    || !(snapshot.get(SettingConst.REVISION_FIELD) instanceof Number revision)) {
                 return null;
             }
             long version = Long.parseLong(revision.toString());
@@ -232,7 +229,7 @@ public class SettingRevisionPublisher {
         Map<String, Map<String, String>> front = new LinkedHashMap<>();
         Map<String, Map<String, String>> back = new LinkedHashMap<>();
         var entries = messageDao.selectPublishedResources();
-        if (entries.size() > 10000) {
+        if (entries.size() > SettingConst.MAX_TRANSLATION_ENTRIES) {
             throw new IllegalStateException("Too many published translations");
         }
         for (var entry : entries) {

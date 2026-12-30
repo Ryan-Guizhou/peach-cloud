@@ -1,9 +1,10 @@
 package com.peach.setting.service.impl;
 
+import com.peach.setting.common.constant.SettingConst;
 import com.alibaba.fastjson.JSON;
 import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.language.PublishedJsonCache;
-import com.peach.redis.tool.RedisTextDao;
+import com.peach.redis.tool.RedisDao;
 import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.entity.QuickCodeDO;
 import com.peach.setting.service.support.PlatformSettings;
@@ -26,7 +27,7 @@ public class IpWhitelistPolicyService {
 
     private final QuickCodeDao dao;
 
-    private final RedisTextDao redis;
+    private final RedisDao redis;
 
     private final SettingVersionCache cache;
 
@@ -39,7 +40,7 @@ public class IpWhitelistPolicyService {
      */
     public boolean enabled() {
         PlatformSettings.requireActor();
-        String json = redis.get(IpWhitelistPolicy.REDIS_KEY);
+        String json = (String) redis.vGet(IpWhitelistPolicy.REDIS_KEY);
         if (json == null) {
             throw new IllegalStateException("IP policy has not been published");
         }
@@ -57,11 +58,11 @@ public class IpWhitelistPolicyService {
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void configure(boolean enabled) {
         PlatformSettings.requireActor();
-        var current = dao.selectByCode("GATEWAY_IP_WHITELIST_ENABLED");
+        var current = dao.selectByCode(SettingConst.IP_WHITELIST_ENABLED_CODE);
         if (current != null) {
             current = dao.lockById(current.getId());
         }
-        if (current == null || !"GATEWAY_IP_WHITELIST_ENABLED".equals(current.getCode())
+        if (current == null || !SettingConst.IP_WHITELIST_ENABLED_CODE.equals(current.getCode())
                 || !"BOOLEAN".equals(current.getValueType()) || !Integer.valueOf(1).equals(current.getStatus())) {
             throw new IllegalStateException("IP policy parameter has not been initialized");
         }

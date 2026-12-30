@@ -1,5 +1,6 @@
 package com.peach.auth.rest.external;
 
+import com.peach.common.constant.AuthApiConstant;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.auth.service.IRouterService;
@@ -23,14 +24,14 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Slf4j
 @RestController
-@RequestMapping("/auth/external")
+@RequestMapping(AuthApiConstant.EXTERNAL_PREFIX)
 @Tag(name = "路由管理外部接口")
 @RequiredArgsConstructor
 public class RouterExternalController {
 
     private final IRouterService routerService;
 
-    @GetMapping("/router/{routerId}")
+    @GetMapping(AuthApiConstant.ROUTER_ROUTER_ID)
     @Operation(summary = "服务间调用外部接口,根据路由ID查询路由信息")
     public Response selectById(@Parameter(required = true, description = "路由ID")
 

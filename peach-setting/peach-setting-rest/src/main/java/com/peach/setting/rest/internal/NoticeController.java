@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import com.peach.common.constant.SettingApiConstant;
 import com.peach.common.PeachGroup;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
@@ -40,27 +41,27 @@ import java.util.List;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/setting/notice")
+@RequestMapping(SettingApiConstant.NOTICE_PREFIX)
 @Tag(name = "公告与站内信接口", description = "公告与站内信接口")
 @RequiredArgsConstructor
 public class NoticeController {
 
     private final INoticeService noticeService;
 
-    @PostMapping("/pageList")
+    @PostMapping(SettingApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询公告")
     public Response pageList(@Valid @RequestBody NoticeQO qo) {
         return Response.success(noticeService.noticePageList(qo));
     }
 
-    @GetMapping("/selectById/{id}")
+    @GetMapping(SettingApiConstant.SELECT_BY_ID_ID)
     @Operation(summary = "查询公告详情")
     public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String id) {
         return Response.success(noticeService.noticeSelectById(id));
     }
 
-    @PostMapping("/save")
+    @PostMapping(SettingApiConstant.SAVE)
     @Operation(summary = "新增公告")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增公告:['+#p0+']'")
@@ -69,7 +70,7 @@ public class NoticeController {
         return Response.success();
     }
 
-    @PostMapping("/update")
+    @PostMapping(SettingApiConstant.UPDATE)
     @Operation(summary = "更新公告")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新公告:['+#p0+']'")
@@ -78,7 +79,7 @@ public class NoticeController {
         return Response.success();
     }
 
-    @DeleteMapping("/delete")
+    @DeleteMapping(SettingApiConstant.DELETE)
     @Operation(summary = "删除公告")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除公告,公告ID集合:['+#p0+']'")
@@ -90,7 +91,7 @@ public class NoticeController {
         return Response.success();
     }
 
-    @PostMapping("/publish")
+    @PostMapping(SettingApiConstant.PUBLISH)
     @Operation(summary = "发布公告")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'发布公告:['+#p0+']'")
@@ -99,7 +100,7 @@ public class NoticeController {
         return Response.success();
     }
 
-    @PostMapping("/revoke/{id}")
+    @PostMapping(SettingApiConstant.REVOKE_ID)
     @Operation(summary = "撤销公告")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'撤销公告,公告ID:['+#p0+']'")
@@ -109,7 +110,7 @@ public class NoticeController {
         return Response.success();
     }
 
-    @PostMapping("/read/{noticeCode}/{userId}")
+    @PostMapping(SettingApiConstant.READ_NOTICE_CODE_USER_ID)
     @Operation(summary = "标记公告已读")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'标记公告已读,公告编码:['+#p0+'],用户ID:['+#p1+']'")
@@ -121,13 +122,13 @@ public class NoticeController {
         return Response.success();
     }
 
-    @PostMapping("/message/pageList")
+    @PostMapping(SettingApiConstant.MESSAGE_PAGE_LIST)
     @Operation(summary = "分页查询站内信")
     public Response messagePageList(@Valid @RequestBody SiteMessageQO qo) {
         return Response.success(noticeService.siteMessagePageList(qo));
     }
 
-    @PostMapping("/message/read/{id}")
+    @PostMapping(SettingApiConstant.MESSAGE_READ_ID)
     @Operation(summary = "标记站内信已读")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'标记站内信已读,站内信ID:['+#p0+']'")

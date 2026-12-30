@@ -13,6 +13,7 @@ import AppearanceMenu from '../../components/admin/AppearanceMenu.vue'
 import PeachCloudLogo from '../../components/auth/PeachCloudLogo.vue'
 import TopbarMenu from '../../components/admin/TopbarMenu.vue'
 import WebSocketNotifier from '../../components/admin/WebSocketNotifier.vue'
+import LanguagePicker from '../../components/LanguagePicker.vue'
 import SidebarNav from './SidebarNav.vue'
 import { buildMenuGroups } from '../../router/dynamic'
 import { clearDynamicRoutes, syncDynamicRoutes } from '../../router'
@@ -20,7 +21,7 @@ import { useAuthStore } from '../../stores/auth'
 import { useWebSocketStore } from '../../stores/websocket'
 import { isManualFeatureEnabled, openPeachManual } from '../../utils/manual'
 
-const { locale, languages, t, setLocale } = useLocale()
+const { t } = useLocale()
 withDefaults(defineProps<{ responsive?: boolean }>(), { responsive: true })
 const isLoggingOut = ref(false)
 const route = useRoute()
@@ -188,6 +189,7 @@ function handleOpenManual() {
           </svg>
           <span class="tool-label">{{ t('ui.shell.user.guide') }}</span>
         </button>
+        <LanguagePicker />
         <AppearanceMenu />
         <WebSocketNotifier />
         <TopbarMenu hover :label="t('ui.shell.profile')">
@@ -204,13 +206,6 @@ function handleOpenManual() {
               </span>
               {{ t('ui.shell.profile') }}
             </button>
-            <fieldset class="console-languages">
-              <legend>{{ t('ui.ui.language') }}</legend>
-              <label v-for="value in languages" :key="value">
-                <input type="radio" name="console-language" :value="value" :checked="value === locale" @change="setLocale(value)" />
-                {{ t('language.' + value, value) }}
-              </label>
-            </fieldset>
             <button type="button" class="console-menu-item console-logout" :disabled="isLoggingOut" @click="logout">
               {{ t('ui.shell.sign.out') }}
             </button>

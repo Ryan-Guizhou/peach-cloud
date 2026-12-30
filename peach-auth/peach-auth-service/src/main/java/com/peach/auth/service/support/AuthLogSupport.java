@@ -29,11 +29,11 @@ public class AuthLogSupport {
      */
     private static final String UNKNOWN = "UNKNOWN";
 
+    private final IAuthLogService authLogService;
+
     private final UserDao userDao;
 
     private final RoleDao roleDao;
-
-    private final IAuthLogService authLogService;
 
     /**
      * 记录角色的授权变更。

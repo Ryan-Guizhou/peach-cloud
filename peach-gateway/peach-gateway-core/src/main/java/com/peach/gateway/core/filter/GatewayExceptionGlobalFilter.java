@@ -114,16 +114,16 @@ public class GatewayExceptionGlobalFilter implements GlobalFilter, Ordered {
      */
     private String resolveMessage(Throwable e, HttpStatus status) {
         if (e instanceof NotLoginException) {
-            return "Authentication required";
+            return GatewayConstant.AUTHENTICATION_REQUIRED;
         }
         if (e instanceof NotPermissionException) {
-            return "Permission denied";
+            return GatewayConstant.PERMISSION_DENIED;
         }
         if (e instanceof NotRoleException) {
-            return "Role permission denied";
+            return GatewayConstant.ROLE_DENIED;
         }
         if (e instanceof NotSafeException) {
-            return "Secondary authentication required";
+            return GatewayConstant.SECONDARY_AUTH_REQUIRED;
         }
         if (e instanceof SameTokenInvalidException) {
             return "Service credential invalid";

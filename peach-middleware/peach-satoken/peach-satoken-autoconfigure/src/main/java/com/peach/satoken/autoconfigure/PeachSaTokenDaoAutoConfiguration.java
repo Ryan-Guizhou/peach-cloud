@@ -74,11 +74,7 @@ public class PeachSaTokenDaoAutoConfiguration {
                 }
                 String candidate = createToken();
                 String key = splicingTokenSaveKey();
-                var values = redis.stringRedisTemplate.opsForValue();
-                Boolean saved = ttl == SaTokenDao.NEVER_EXPIRE
-                        ? values.setIfAbsent(key, candidate)
-                        : values.setIfAbsent(key, candidate, java.time.Duration.ofSeconds(ttl));
-                if (Boolean.TRUE.equals(saved)) {
+                if (redis.saveSharedTokenIfAbsent(key, candidate, ttl)) {
                     return candidate;
                 }
                 // 竞争失败后读取胜者，不能将未持久化的候选值发送到下游。

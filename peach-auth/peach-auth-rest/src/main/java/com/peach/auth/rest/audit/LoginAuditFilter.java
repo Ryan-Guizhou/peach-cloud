@@ -1,5 +1,8 @@
 package com.peach.auth.rest.audit;
 
+import com.peach.common.constant.PubCommonConst;
+import com.peach.common.constant.AuthApiConstant;
+
 import com.peach.auth.service.support.LoginAuditContext;
 import com.peach.auth.service.support.LoginAuditProperties;
 import com.peach.auth.service.support.LoginLogWriter;
@@ -21,7 +24,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * 认证请求审计边界：不读取请求体，仅采集白名单元数据；审计故障不改变认证返回。
@@ -41,24 +44,26 @@ public class LoginAuditFilter extends OncePerRequestFilter {
     /**
      * 需要记录登录审计的请求路径。
      */
-    private static final Set<String> PATHS = Set.of("/auth/login", "/auth/logout", "/auth/checkCaptcha");
+    private static final Map<String, String> EVENTS_BY_PATH = Map.of(
+            AuthApiConstant.ROOT + AuthApiConstant.LOGIN, "LOGIN",
+            AuthApiConstant.ROOT + AuthApiConstant.LOGOUT, "LOGOUT",
+            AuthApiConstant.ROOT + AuthApiConstant.CHECK_CAPTCHA, "CAPTCHA");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"POST".equals(request.getMethod()) || !PATHS.contains(path(request));
+        return !PubCommonConst.REQUEST_POST.equals(request.getMethod()) || !EVENTS_BY_PATH.containsKey(path(request));
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String path = path(request);
-        String event = path.endsWith("logout") ? "LOGOUT" : path.endsWith("checkCaptcha") ? "CAPTCHA" : "LOGIN";
+        String event = EVENTS_BY_PATH.get(path(request));
         String previousTrace = MDC.get("traceId");
         String trace = previousTrace;
         if (trace == null || !trace.matches("[0-9a-fA-F]{16,32}")) {
             trace = UniqueIdFacade.generateUuid();
         }
-        LoginAuditContext.begin(event, sourceIp(request), browser(request.getHeader("User-Agent")), trace);
+        LoginAuditContext.begin(event, sourceIp(request), browser(request.getHeader(PubCommonConst.USER_AGENT)), trace);
         MDC.put("traceId", trace);
         if ("CAPTCHA".equals(event)) {
             LoginAuditContext.reason("CAPTCHA_FAILED");
@@ -101,7 +106,7 @@ public class LoginAuditFilter extends OncePerRequestFilter {
             return safeIp(current);
         }
 
-        String forwarded = request.getHeader("X-Forwarded-For");
+        String forwarded = request.getHeader(PubCommonConst.HEADER_FORWARDED_FOR);
         if (forwarded == null || forwarded.length() > 1024) {
             return safeIp(current);
         }

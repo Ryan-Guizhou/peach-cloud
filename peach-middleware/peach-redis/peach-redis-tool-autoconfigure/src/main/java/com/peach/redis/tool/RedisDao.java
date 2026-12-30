@@ -1,5 +1,7 @@
 package com.peach.redis.tool;
 
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.data.redis.core.ZSetOperations;
 
 import java.time.Duration;
@@ -23,6 +25,31 @@ import java.util.Set;
  * @CreateTime 2025/12/4 00:00
  */
 public interface RedisDao {
+
+    /** 查询登录锁定状态。 */
+    RedisScript<List> CHECK_LOCK = RedisScript.of(
+            new ClassPathResource("lua/check-lock.lua"), List.class);
+    /** 累计失败次数并更新锁定状态。 */
+    RedisScript<List> RECORD_FAILURE = RedisScript.of(
+            new ClassPathResource("lua/record-failure.lua"), List.class);
+    /** 在持久化水位基础上分配下一流水号。 */
+    RedisScript<String> ALLOCATE = RedisScript.of(
+            new ClassPathResource("lua/allocate.lua"), String.class);
+    /** 防止旧版本覆盖新配置。 */
+    RedisScript<Long> PUBLISH_REVISION = RedisScript.of(
+            new ClassPathResource("lua/publish-revision.lua"), Long.class);
+    /** 递增验证码计数并设置过期时间。 */
+    RedisScript<Long> CAPTCHA_INCREMENT_WITH_TTL = RedisScript.of(
+            new ClassPathResource("lua/captcha-increment-with-ttl.lua"), Long.class);
+    /** 整体替换文本集合。 */
+    RedisScript<Long> REPLACE_SET = RedisScript.of(
+            new ClassPathResource("lua/replace-set.lua"), Long.class);
+    /** 整体替换文本哈希。 */
+    RedisScript<Long> REPLACE_HASH = RedisScript.of(
+            new ClassPathResource("lua/replace-hash.lua"), Long.class);
+    /** 仅在哈希已存在时更新指定字段。 */
+    RedisScript<Long> UPDATE_EXISTING_HASH = RedisScript.of(
+            new ClassPathResource("lua/update-existing-hash.lua"), Long.class);
 
     /**
      * 判断精确键是否存在，不读取键对应的值。
@@ -178,6 +205,10 @@ public interface RedisDao {
      * @return 与输入等长的结果列表；不存在的键保留为 null，空输入返回空列表
      */
     List<Object> vMultiGet(List<String> keys);
+
+
+    /** 仅在键不存在时写入，不设置过期时间。 */
+    boolean vSetIfAbsent(String key, Object value);
 
     /**
      * 仅在键不存在时原子写入值并同时设置过期时间。
@@ -740,4 +771,27 @@ public interface RedisDao {
      * @param message 非 null 的消息对象，不应包含凭据或其他敏感内容
      */
     void convertAndSend(String topic, Object message);
+
+    /**
+     * 原子检查哈希是否存在并更新字段，不重建已失效的缓存。
+     */
+    boolean putHashFieldIfPresent(String key, String field, String value);
+
+    /**
+     * 单键原子替换有限规模的集合，空集合删除键，非空集合不继承旧过期时间。
+     */
+    void replaceSet(String key, Set<String> members);
+
+    /**
+     * 单键原子替换文本哈希，清除旧字段及旧过期时间。
+     */
+    void replaceHash(String key, Map<String, String> fields);
+
+    /**
+     * 内置脚本按模板序列化写入值，控制参数使用字符串，多键操作须满足集群同槽要求。
+     */
+    <T> T execute(RedisScript<T> script, List<String> keys, String... arguments);
+
+    /** 按会话查询上限扫描文本键，超限抛出异常。 */
+    Set<Object> scan(String pattern, int batchSize, int maxResults);
 }

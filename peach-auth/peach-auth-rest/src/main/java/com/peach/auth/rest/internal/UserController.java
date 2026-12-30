@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
@@ -38,7 +39,7 @@ import jakarta.validation.constraints.NotBlank;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/user")
+@RequestMapping(AuthApiConstant.USER_PREFIX)
 @Tag(name = "UserController", description = "用户管理")
 @RequiredArgsConstructor
 public class UserController {
@@ -46,21 +47,21 @@ public class UserController {
     private final IUserService userService;
 
     @Operation(summary = "查询用户列表")
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     public Response pageList(@Valid @RequestBody UserQO userQO) {
         PageInfo<UserVO> pageInfo = userService.pageList(userQO);
         return Response.success(pageInfo);
     }
 
     @Operation(summary = "根据用户ID查询用户信息")
-    @GetMapping("/selectById")
+    @GetMapping(AuthApiConstant.SELECT_BY_ID)
     public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId) {
         UserVO userVO = userService.selectUserById(userId);
         return Response.success(userVO);
     }
 
     @Operation(summary = "新增用户")
-    @PostMapping("/add")
+    @PostMapping(AuthApiConstant.ADD)
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增用户,账号:['+#p0.userCode+']'")
     public Response add(@Validated({PeachGroup.InsertGroup.class}) @RequestBody UserDTO userDTO) {
@@ -69,7 +70,7 @@ public class UserController {
     }
 
     @Operation(summary = "根据用户ID删除用户")
-    @DeleteMapping("/delById")
+    @DeleteMapping(AuthApiConstant.DEL_BY_ID)
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除用户信息,用户ID:['+#p0+']'")
     public Response delById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String userId) {
@@ -78,7 +79,7 @@ public class UserController {
     }
 
     @Operation(summary = "更新用户")
-    @PostMapping("/update")
+    @PostMapping(AuthApiConstant.UPDATE)
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'更新用户,ID:['+#p0.userId+']'")
     public Response update(@Validated({PeachGroup.UpdateGroup.class}) @RequestBody UserDTO userDTO) {

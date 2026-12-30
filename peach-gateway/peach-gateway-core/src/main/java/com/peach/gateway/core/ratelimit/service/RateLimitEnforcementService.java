@@ -1,5 +1,6 @@
 package com.peach.gateway.core.ratelimit.service;
 
+import com.peach.gateway.core.constant.GatewayConstant;
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.model.MatchedRateLimitRule;
 import com.peach.gateway.core.ratelimit.model.RateLimitCheckResult;
@@ -103,7 +104,7 @@ public class RateLimitEnforcementService {
                                                 Map<RateLimitAlgorithm, String> requestScripts) {
         List<MatchedRateLimitRule> matchedRules = new ArrayList<>();
         for (RateLimitRule rule : candidates) {
-            if (rule.scope().isIpScope() && (isBlank(clientIp) || "unknown".equalsIgnoreCase(clientIp))) {
+            if (rule.scope().isIpScope() && (isBlank(clientIp) || GatewayConstant.UNKNOWN_CLIENT.equalsIgnoreCase(clientIp))) {
                 metrics.recordPolicy("client-ip-unavailable");
                 return Mono.just(RateLimitCheckResult.unavailable("client-ip-unavailable"));
             }

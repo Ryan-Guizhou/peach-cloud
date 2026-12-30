@@ -1,5 +1,6 @@
 package com.peach.message.rest.internal;
 
+import com.peach.common.constant.MessageApiConstant;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -35,7 +36,7 @@ import jakarta.validation.constraints.NotBlank;
  */
 @Validated
 @RestController
-@RequestMapping("/message")
+@RequestMapping(MessageApiConstant.ROOT)
 @Tag(name = "站内信接口", description = "站内信接口")
 @RequiredArgsConstructor
 public class MessageController {
@@ -55,7 +56,7 @@ public class MessageController {
      * @param readFlag 已读状态，省略时查询全部状态
      * @return 站内信分页结果
      */
-    @GetMapping("/query")
+    @GetMapping(MessageApiConstant.QUERY)
     @Operation(summary = "查询站内信列表")
     public Response query(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
 
@@ -73,7 +74,7 @@ public class MessageController {
         return messageService.pageList(qo);
     }
 
-    @GetMapping("/message")
+    @GetMapping(MessageApiConstant.MESSAGE)
     @Operation(summary = "查询消息列表")
     public Response queryMessage(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
 
@@ -83,7 +84,7 @@ public class MessageController {
         return queryByCategory(MessageEnum.MessageCategory.MESSAGE.getCode(), messageType, pageNum, pageSize, readFlag);
     }
 
-    @GetMapping("/announcement")
+    @GetMapping(MessageApiConstant.ANNOUNCEMENT)
     @Operation(summary = "查询公告列表")
     public Response queryAnnouncement(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
 
@@ -93,7 +94,7 @@ public class MessageController {
         return queryByCategory(MessageEnum.MessageCategory.ANNOUNCEMENT.getCode(), messageType, pageNum, pageSize, readFlag);
     }
 
-    @GetMapping("/todo")
+    @GetMapping(MessageApiConstant.TODO)
     @Operation(summary = "查询待办列表")
     public Response queryTodo(@RequestParam(value = "pageNum", required = false, defaultValue = "1") Integer pageNum,
 
@@ -103,7 +104,7 @@ public class MessageController {
         return queryByCategory(MessageEnum.MessageCategory.TODO.getCode(), messageType, pageNum, pageSize, readFlag);
     }
 
-    @PostMapping("/pageList")
+    @PostMapping(MessageApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询站内信")
     public Response queryPage(@Valid @RequestBody SiteMessageQO qo) {
         return messageService.pageList(qo);
@@ -114,7 +115,7 @@ public class MessageController {
      *
      * @return 未读消息数量
      */
-    @GetMapping("/unread-count")
+    @GetMapping(MessageApiConstant.UNREAD_COUNT)
     @Operation(summary = "查询未读数")
     public Response queryUnreadCount() {
         String userId = SecurityContextHolder.currentUserId();
@@ -124,19 +125,19 @@ public class MessageController {
         return messageService.unreadCount(userId);
     }
 
-    @GetMapping("/message/unread-count")
+    @GetMapping(MessageApiConstant.MESSAGE_UNREAD_COUNT)
     @Operation(summary = "查询消息未读数")
     public Response queryMessageUnreadCount(@RequestParam(value = "messageType", required = false) String messageType) {
         return queryUnreadCountByCategory(MessageEnum.MessageCategory.MESSAGE.getCode(), messageType);
     }
 
-    @GetMapping("/announcement/unread-count")
+    @GetMapping(MessageApiConstant.ANNOUNCEMENT_UNREAD_COUNT)
     @Operation(summary = "查询公告未读数")
     public Response queryAnnouncementUnreadCount(@RequestParam(value = "messageType", required = false) String messageType) {
         return queryUnreadCountByCategory(MessageEnum.MessageCategory.ANNOUNCEMENT.getCode(), messageType);
     }
 
-    @GetMapping("/todo/unread-count")
+    @GetMapping(MessageApiConstant.TODO_UNREAD_COUNT)
     @Operation(summary = "查询待办未读数")
     public Response queryTodoUnreadCount(@RequestParam(value = "messageType", required = false) String messageType) {
         return queryUnreadCountByCategory(MessageEnum.MessageCategory.TODO.getCode(), messageType);
@@ -148,7 +149,7 @@ public class MessageController {
      * @param messageId 站内信 ID
      * @return 标记结果
      */
-    @PostMapping("/{messageId}/read")
+    @PostMapping(MessageApiConstant.MESSAGE_ID_READ)
     @Operation(summary = "标记站内信已读")
     public Response read(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String messageId) {
         String userId = SecurityContextHolder.currentUserId();
@@ -166,7 +167,7 @@ public class MessageController {
      *
      * @return 批量标记结果
      */
-    @PostMapping("/read-all")
+    @PostMapping(MessageApiConstant.READ_ALL)
     @Operation(summary = "全部标记已读")
     public Response readAll() {
         String userId = SecurityContextHolder.currentUserId();
@@ -176,19 +177,19 @@ public class MessageController {
         return messageService.readAll(userId);
     }
 
-    @PostMapping("/message/read-all")
+    @PostMapping(MessageApiConstant.MESSAGE_READ_ALL)
     @Operation(summary = "全部消息标记已读")
     public Response readAllMessage(@RequestParam(value = "messageType", required = false) String messageType) {
         return readAllByCategory(MessageEnum.MessageCategory.MESSAGE.getCode(), messageType);
     }
 
-    @PostMapping("/announcement/read-all")
+    @PostMapping(MessageApiConstant.ANNOUNCEMENT_READ_ALL)
     @Operation(summary = "全部公告标记已读")
     public Response readAllAnnouncement(@RequestParam(value = "messageType", required = false) String messageType) {
         return readAllByCategory(MessageEnum.MessageCategory.ANNOUNCEMENT.getCode(), messageType);
     }
 
-    @PostMapping("/todo/read-all")
+    @PostMapping(MessageApiConstant.TODO_READ_ALL)
     @Operation(summary = "全部待办标记已读")
     public Response readAllTodo(@RequestParam(value = "messageType", required = false) String messageType) {
         return readAllByCategory(MessageEnum.MessageCategory.TODO.getCode(), messageType);

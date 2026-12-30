@@ -40,7 +40,7 @@ public class MessageSameTokenWebFilter implements WebFilter {
             SaSameUtil.checkToken(sameToken);
             return chain.filter(exchange);
         } catch (Exception e) {
-            log.warn("Message service SameToken check failed, path={}, msg={}", path, e.getMessage());
+            log.warn("Message service SameToken check failed, path={}, errorType={}", path, e.getClass().getSimpleName());
             exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
             return exchange.getResponse().setComplete();
         }

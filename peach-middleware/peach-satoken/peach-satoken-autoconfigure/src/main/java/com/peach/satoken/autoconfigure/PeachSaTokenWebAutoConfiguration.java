@@ -1,5 +1,6 @@
 package com.peach.satoken.autoconfigure;
 
+import com.peach.common.constant.ServicePathConstant;
 import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.interceptor.SaInterceptor;
 import cn.dev33.satoken.same.SaSameUtil;
@@ -20,7 +21,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisDao;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -34,7 +35,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * @CreateTime 2025/10/10 15:30
  */
 @Slf4j
-@AutoConfiguration
+@AutoConfiguration(afterName = "com.peach.redis.tool.autoconfigure.RedisDaoAutoConfiguration")
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @ConditionalOnClass({SaInterceptor.class, WebMvcConfigurer.class})
 @EnableConfigurationProperties({PeachSaTokenProperties.class, UserContextProperties.class})
@@ -45,8 +46,8 @@ public class PeachSaTokenWebAutoConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean(PlatformResponseLocalizer.class)
-    @ConditionalOnBean(StringRedisTemplate.class)
-    public PlatformResponseLocalizer platformResponseLocalizer(StringRedisTemplate redis,
+    @ConditionalOnBean(RedisDao.class)
+    public PlatformResponseLocalizer platformResponseLocalizer(RedisDao redis,
             ObjectMapper objectMapper) {
         return new PlatformResponseLocalizer(redis, objectMapper);
     }
@@ -72,16 +73,16 @@ public class PeachSaTokenWebAutoConfiguration {
     /**
      * 创建 Redis 用户上下文读取组件。
      *
-     * @param stringRedisTemplate 字符串 Redis 模板
+     * @param redisDao 字符串 Redis 模板
      * @return 用户上下文读取组件
      */
     @Bean
     @ConditionalOnMissingBean
-    @ConditionalOnBean(StringRedisTemplate.class)
+    @ConditionalOnBean(RedisDao.class)
     @ConditionalOnProperty(prefix = "peach.satoken.user-context", name = "enabled",
             havingValue = "true", matchIfMissing = true)
-    public UserContextSupport userContextSupport(StringRedisTemplate stringRedisTemplate) {
-        return new UserContextSupport(stringRedisTemplate);
+    public UserContextSupport userContextSupport(RedisDao redisDao) {
+        return new UserContextSupport(redisDao);
     }
 
     /**
@@ -153,7 +154,7 @@ public class PeachSaTokenWebAutoConfiguration {
                     return;
                 }
                 SaSameUtil.checkCurrentRequestToken();
-            })).addPathPatterns("/**")
+            })).addPathPatterns(ServicePathConstant.ALL_PATHS)
                     .excludePathPatterns(properties.getSameToken().getExcludePathPatterns());
         }
     }

@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.qo.LoginLogQO;
 import com.peach.auth.service.impl.LoginLogService;
@@ -24,19 +25,19 @@ import io.swagger.v3.oas.annotations.Operation;
 @Validated
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/auth/loginLog")
+@RequestMapping(AuthApiConstant.LOGIN_LOG_PREFIX)
 @Tag(name = "LoginLogController", description = "登录日志")
 public class LoginLogController {
 
     private final LoginLogService service;
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询登录日志")
     public Response pageList(@Validated @RequestBody LoginLogQO query) {
         return Response.success(service.pageList(query));
     }
 
-    @GetMapping("/selectById")
+    @GetMapping(AuthApiConstant.SELECT_BY_ID)
     @Operation(summary = "查询登录日志详情")
     public Response selectById(
             @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)

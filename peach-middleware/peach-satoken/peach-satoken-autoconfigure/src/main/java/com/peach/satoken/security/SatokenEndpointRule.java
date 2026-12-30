@@ -1,5 +1,6 @@
 package com.peach.satoken.security;
 
+import com.peach.common.constant.PubCommonConst;
 import java.io.Serial;
 
 import lombok.AllArgsConstructor;
@@ -28,7 +29,7 @@ public class SatokenEndpointRule implements Serializable {
     /**
      * 匹配所有 HTTP 方法的通配值。
      */
-    public static final String ANY_METHOD = "ANY";
+    public static final String ANY_METHOD = PubCommonConst.REQUEST_ANY;
 
     /**
      * HTTP 方法；使用 {@link #ANY_METHOD} 表示不限制方法。

@@ -102,21 +102,21 @@ public class FileDomainServiceImpl implements IFileDomainService {
      */
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(DateUtil.TIME_PATTERN);
 
+    private final DistributedLockTemplate locks;
+
+    private final FileStorageLifecycle lifecycle;
+
     private final FileObjectDao fileObjectDao;
 
     private final FileRecordDao fileRecordDao;
 
-    private final DistributedLockTemplate locks;
-
-    private final FileStorageLifecycle lifecycle;
+    private final FileUploadSessionDao fileUploadSessionDao;
 
     private final MultiZoneStorage multiZoneStorage;
 
     private final FileDomainProperties fileDomainProperties;
 
     private final ObjectProvider<IFileDomainService> self;
-
-    private final FileUploadSessionDao fileUploadSessionDao;
 
     @Override
     public FileDigestVO calculateSha256(MultipartFile file) {

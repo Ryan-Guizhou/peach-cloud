@@ -4,6 +4,10 @@
 
 Shared MySQL initialization for JDBC applications. Flyway V1 reads the frozen SQL files in `src/main/resources/db/peach/baseline/`. Subsequent migrations live in `src/main/resources/db/peach/migration/`. The full scripts in `sql/` and the deployment directory describe a fresh installation.
 
+[V11](src/main/resources/db/peach/migration/V11__presentation_translations.sql) adds Chinese and English resources for OpenAPI and audit logs. The settings service publishes the language snapshot after the upgrade. See the [Guide](../docs/platform-settings-guide.md).
+
+V12 adds viewer, operations viewer and audit roles to existing active organizations and adds password change translations. Existing role codes and grants are preserved. No users are assigned. Confirm language publication in Settings after upgrading.
+
 ## Starting a development database
 
 Keep the deployed V1 resources unchanged. Flyway applies `V2__setting_catalog.sql` for business parameters and dictionary options, then `V3__console_navigation.sql` for scheduler navigation and profile visibility. `V4__dashboard.sql` adds daily page views and separate reporting, organization and global API grants. `V5__system_monitor.sql` moves system monitoring to the top level and preserves its grants. `V6__monitor_sections.sql` splits monitoring into six child menus sharing the same grants. `V7__platform_translations.sql` loads the frontend, response, common, exception and validation texts so a fresh database serves a complete language bundle without extra manual scripts. `V8__query_indexes.sql` adds lookup indexes for instant upload hashes and notice content keys. `V9__login_settings.sql` adds the login settings page, grants, translations and per-organization storage catalog revisions. `V10__complete_platform_translations.sql` fills missing Chinese and English validation, business and login menu translations while preserving existing text, disabled entries and soft deletions. A fresh installation has 33 page routes and 282 active resources. Check for custom allocations of F0034, M0039 and RT0034 before upgrading.

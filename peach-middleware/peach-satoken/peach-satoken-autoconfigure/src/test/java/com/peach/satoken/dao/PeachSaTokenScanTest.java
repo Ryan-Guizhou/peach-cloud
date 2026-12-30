@@ -1,5 +1,7 @@
 package com.peach.satoken.dao;
 
+import com.peach.redis.tool.RedisDaoImpl;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.Cursor;
@@ -32,13 +34,13 @@ class PeachSaTokenScanTest {
     @Test
     @SuppressWarnings("unchecked")
     void scanSortsPagesAndClosesCursorWithoutKeysCommand() {
-        PeachSaTokenDao dao = new PeachSaTokenDao(mock(RedisConnectionFactory.class), 5);
         StringRedisTemplate template = mock(StringRedisTemplate.class);
         Cursor<String> cursor = mock(Cursor.class);
         when(template.scan(any(ScanOptions.class))).thenReturn(cursor);
         when(cursor.hasNext()).thenReturn(true, true, true, false);
         when(cursor.next()).thenReturn("token:c", "token:a", "token:b");
-        dao.stringRedisTemplate = template;
+        PeachSaTokenDao dao = new PeachSaTokenDao(mock(RedisConnectionFactory.class), 5);
+        ReflectionTestUtils.setField(dao, "redisDao", new RedisDaoImpl(template));
 
         assertThat(dao.searchData("token:", "", 1, 2, true))
                 .containsExactly("token:b", "token:c");
@@ -52,13 +54,13 @@ class PeachSaTokenScanTest {
     @Test
     @SuppressWarnings("unchecked")
     void exceedingMatchingKeyBudgetFailsClosedAndClosesCursor() {
-        PeachSaTokenDao dao = new PeachSaTokenDao(mock(RedisConnectionFactory.class), 2);
         StringRedisTemplate template = mock(StringRedisTemplate.class);
         Cursor<String> cursor = mock(Cursor.class);
         when(template.scan(any(ScanOptions.class))).thenReturn(cursor);
         when(cursor.hasNext()).thenReturn(true, true, true);
         when(cursor.next()).thenReturn("token:1", "token:2", "token:3");
-        dao.stringRedisTemplate = template;
+        PeachSaTokenDao dao = new PeachSaTokenDao(mock(RedisConnectionFactory.class), 2);
+        ReflectionTestUtils.setField(dao, "redisDao", new RedisDaoImpl(template));
 
         assertThatThrownBy(() -> dao.searchData("token:", "", 0, -1, true))
                 .isInstanceOf(IllegalStateException.class)

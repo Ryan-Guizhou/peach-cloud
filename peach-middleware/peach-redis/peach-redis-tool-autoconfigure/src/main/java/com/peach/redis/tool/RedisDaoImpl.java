@@ -1,5 +1,7 @@
 package com.peach.redis.tool;
 
+import org.springframework.data.redis.serializer.RedisSerializer;
+import org.springframework.data.redis.core.script.RedisScript;
 import com.peach.redis.tool.autoconfigure.RedisToolProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -47,6 +49,8 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
      */
     private static final String REDIS_CLUSTER_MODE = "cluster";
 
+    private static final int CLUSTER_SLOT_COUNT = 16_384;
+
     /**
      * 扫描默认返回条数上限。
      */
@@ -61,6 +65,9 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
      * 限制单次 SCAN 的数量提示。
      */
     private static final int SCAN_BATCH_MAX_HINT = 1_000;
+
+    /** 快照发布参数依次为版本号、快照内容，Java 下标从 0 开始。 */
+    private static final int REVISION_PAYLOAD_INDEX = 1;
 
     private final String redisMode;
 
@@ -329,9 +336,21 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
         zset.add(key, value, scoure);
     }
 
-
     @Override
     public Set<Object> scan(String matchKey, Integer count) {
+        return scanKeys(matchKey, count, scanMaxResults, TimeUnit.MILLISECONDS.toNanos(scanTimeoutMillis));
+    }
+
+    @Override
+    public Set<Object> scan(String pattern, int batchSize, int maxResults) {
+        if (maxResults < 1) {
+            throw new IllegalArgumentException("Redis search limit must be positive");
+        }
+        return scanKeys(pattern, batchSize, maxResults, Long.MAX_VALUE);
+    }
+
+    private Set<Object> scanKeys(String matchKey, Integer count,
+                                 int limit, long maxElapsedNanos) {
         if (StringUtils.isBlank(matchKey)) {
             throw new IllegalArgumentException("Redis SCAN pattern cannot be blank");
         }
@@ -341,7 +360,6 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
         ScanOptions options = ScanOptions.scanOptions().match(matchKey).count(batchSize).build();
         Set<Object> matchingKeys = new HashSet<>();
         long startedNanos = System.nanoTime();
-        long maxElapsedNanos = TimeUnit.MILLISECONDS.toNanos(scanTimeoutMillis);
 
         try {
             if (REDIS_CLUSTER_MODE.equalsIgnoreCase(redisMode)) {
@@ -357,7 +375,7 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
                         throw new IllegalStateException("No active Redis Cluster masters available for SCAN");
                     }
                     // 槽位覆盖不完整时明确失败，避免返回缺失节点的扫描结果。
-                    for (int slot = 0; slot < 16_384; slot++) {
+                    for (int slot = 0; slot < CLUSTER_SLOT_COUNT; slot++) {
                         boolean owned = false;
                         for (RedisClusterNode master : activeMasters) {
                             if (master.servesSlot(slot)) {
@@ -378,7 +396,7 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
                                     break;
                                 }
                                 Object key = redisTemplate.getKeySerializer().deserialize(cursor.next());
-                                acceptScannedKey(matchingKeys, key, startedNanos, maxElapsedNanos);
+                                acceptScannedKey(matchingKeys, limit, key, startedNanos, maxElapsedNanos);
                             }
                         }
                     }
@@ -390,7 +408,7 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
                         if (!cursor.hasNext()) {
                             break;
                         }
-                        acceptScannedKey(matchingKeys, cursor.next(), startedNanos, maxElapsedNanos);
+                        acceptScannedKey(matchingKeys, limit, cursor.next(), startedNanos, maxElapsedNanos);
                     }
                 }
             }
@@ -429,7 +447,6 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
         return increment;
     }
 
-
     @Override
     public long decreaseNum(String key, long decIndex) {
         if (decIndex < 0) {
@@ -455,7 +472,6 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
         return confirmed(redisTemplate.expire(key, positive(timeout)));
     }
 
-
     @Override
     public boolean persist(String key) {
         return confirmed(redisTemplate.persist(key));
@@ -470,6 +486,11 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
             results.add(vGet(key));
         }
         return results;
+    }
+
+    @Override
+    public boolean vSetIfAbsent(String key, Object value) {
+        return confirmed(redisTemplate.opsForValue().setIfAbsent(key, value));
     }
 
     @Override
@@ -662,7 +683,6 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
         return collectScan(key, () -> redisTemplate.opsForSet().scan(key, collectionScanOptions(count)),
                 value -> value, value -> Boolean.TRUE).keySet();
     }
-
 
     @Override
     public Map<Object, Double> zScan(String key, Integer count) {
@@ -880,11 +900,11 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
      * @param maxElapsedNanos 允许的最大耗时纳秒值
      * @throws IllegalStateException 当超出时间预算或结果数量上限时抛出
      */
-    private void acceptScannedKey(Set<Object> matchingKeys, Object key,
+    private void acceptScannedKey(Set<Object> matchingKeys, int limit, Object key,
                                   long startedNanos, long maxElapsedNanos) {
         assertScanWithinTimeBudget(startedNanos, maxElapsedNanos);
-        if (key != null && matchingKeys.add(key) && matchingKeys.size() > scanMaxResults) {
-            throw new IllegalStateException("Redis SCAN exceeded configured result limit");
+        if (key != null && matchingKeys.add(key) && matchingKeys.size() > limit) {
+            throw new IllegalStateException("Redis SCAN result limit exceeded: " + limit);
         }
     }
 
@@ -945,5 +965,73 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
         if (StringUtils.isBlank(channel)) {
             throw new IllegalArgumentException("Redis Pub/Sub channel must not be blank");
         }
+    }
+
+    /**
+     * 原子检查哈希是否存在并更新字段，不重建已失效的缓存。
+     */
+    @Override
+    public boolean putHashFieldIfPresent(String key, String field, String value) {
+        Long updated = execute(RedisDao.UPDATE_EXISTING_HASH, List.of(key), field, value);
+        return Objects.requireNonNull(updated, "Redis hash update was not confirmed") == 1L;
+    }
+
+    /**
+     * 单键原子替换有限规模的集合，空集合删除键，非空集合不继承旧过期时间。
+     */
+    @Override
+    public void replaceSet(String key, Set<String> members) {
+        replace(RedisDao.REPLACE_SET, key, members.toArray(String[]::new));
+    }
+
+    /**
+     * 单键原子替换文本哈希，清除旧字段及旧过期时间。
+     */
+    @Override
+    public void replaceHash(String key, Map<String, String> fields) {
+        String[] arguments = new String[fields.size() * 2];
+        int index = 0;
+        for (var field : fields.entrySet()) {
+            arguments[index++] = field.getKey();
+            arguments[index++] = field.getValue();
+        }
+        replace(RedisDao.REPLACE_HASH, key, arguments);
+    }
+
+    /**
+     * 按文本键替换已有内容。
+     *
+     * @param script 脚本文本
+     * @param key 业务键
+     * @param arguments 脚本参数
+     * @throws IllegalStateException 当前状态不允许继续处理
+     */
+    private void replace(RedisScript<Long> script, String key, String[] arguments) {
+        Long written = execute(script, List.of(key), arguments);
+        if (written == null || written != arguments.length) {
+            throw new IllegalStateException("Redis replacement was not confirmed");
+        }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T> T execute(RedisScript<T> script, List<String> keys, String... arguments) {
+        // Spring Data 仅对字节串结果解码，整数和布尔值由驱动直接返回。
+        RedisSerializer<String> strings = redisTemplate.getStringSerializer();
+        RedisSerializer<T> resultSerializer = (RedisSerializer<T>) strings;
+        // 脚本控制参数保持文本，写入 Redis 的值与普通命令使用相同的序列化器。
+        byte[][] encoded = new byte[arguments.length][];
+        for (int i = 0; i < arguments.length; i++) {
+            RedisSerializer<?> serializer = strings;
+            if (script == REPLACE_SET || (script == PUBLISH_REVISION && i == REVISION_PAYLOAD_INDEX)) {
+                serializer = redisTemplate.getValueSerializer();
+            } else if (script == REPLACE_HASH || script == UPDATE_EXISTING_HASH) {
+                serializer = i % 2 == 0 ? redisTemplate.getHashKeySerializer() : redisTemplate.getHashValueSerializer();
+            }
+            byte[] argument = ((RedisSerializer<Object>) serializer).serialize(Objects.requireNonNull(arguments[i]));
+            encoded[i] = Objects.requireNonNull(argument, "Redis script argument serialization returned null");
+        }
+        return redisTemplate.execute(script, RedisSerializer.byteArray(), resultSerializer,
+                new ArrayList<>(keys), (Object[]) encoded);
     }
 }

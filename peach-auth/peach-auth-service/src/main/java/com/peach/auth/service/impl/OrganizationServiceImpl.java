@@ -1,5 +1,6 @@
 package com.peach.auth.service.impl;
 
+import com.peach.auth.common.AuthPermissionConst;
 import com.github.pagehelper.page.PageMethod;
 
 import lombok.RequiredArgsConstructor;
@@ -69,7 +70,7 @@ public class OrganizationServiceImpl implements IOrganizationService {
         organizationDO.fillCreateTime(AdminScope.actor().getUserId());
         organizationDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
         if (StringUtil.isBlank(organizationDO.getStatus())) {
-            organizationDO.setStatus("ENABLE");
+            organizationDO.setStatus(AuthPermissionConst.ENABLED);
         }
         if (organizationDO.getSortNum() == null) {
             organizationDO.setSortNum(0);
@@ -109,7 +110,7 @@ public class OrganizationServiceImpl implements IOrganizationService {
         ThrowUtil.throwIf(("DEFAULT".equals(existing.getOrgCode())
                         || existing.getOrgId().equals(AdminScope.actor().getOrgId()))
                         && organizationDTO.getStatus() != null
-                        && !"ENABLE".equals(organizationDTO.getStatus()) && !"1".equals(organizationDTO.getStatus()),
+                        && !AuthPermissionConst.isEnabled(organizationDTO.getStatus()),
                 () -> new BusinessException("Cannot disable the default or current organization"));
         OrganizationDO organizationDO = new OrganizationDO();
         BeanUtils.copyProperties(organizationDTO, organizationDO);

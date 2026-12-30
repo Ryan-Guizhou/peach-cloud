@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
@@ -37,28 +38,34 @@ import jakarta.validation.constraints.NotBlank;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/organization")
+@RequestMapping(AuthApiConstant.ORGANIZATION_PREFIX)
 @Tag(name = "OrganizationController", description = "机构管理")
 @RequiredArgsConstructor
 public class OrganizationController {
 
     private final IOrganizationService organizationService;
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询机构")
     public Response pageList(@Valid @RequestBody OrganizationQO organizationQO) {
         PageInfo<OrganizationVO> pageInfo = organizationService.pageList(organizationQO);
         return Response.success(pageInfo);
     }
 
-    @GetMapping("/selectById")
+    @GetMapping(AuthApiConstant.SELECT_BY_ID)
     @Operation(summary = "根据机构ID查询机构")
     public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String orgId) {
         OrganizationVO organizationVO = organizationService.selectById(orgId);
         return Response.success(organizationVO);
     }
 
-    @PostMapping("/add")
+    /**
+     * 将新增分组校验后的请求交给机构服务，记录操作目标并向统一异常处理器传播失败。
+     *
+     * @param organizationDTO 新增机构参数
+     * @return 服务正常返回后的响应
+     */
+    @PostMapping(AuthApiConstant.ADD)
     @Operation(summary = "新增机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增机构信息,机构信息:['+#p0+']'")
@@ -68,7 +75,13 @@ public class OrganizationController {
         return Response.success();
     }
 
-    @DeleteMapping("/delById")
+    /**
+     * 将非空机构 ID 交给现有删除服务，并记录本次操作目标。
+     *
+     * @param orgId 目标机构 ID
+     * @return 服务正常返回后的响应
+     */
+    @DeleteMapping(AuthApiConstant.DEL_BY_ID)
     @Operation(summary = "根据机构ID删除机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除机构信息,机构ID:['+#p0+']'")
@@ -78,7 +91,13 @@ public class OrganizationController {
         return Response.success();
     }
 
-    @PostMapping("/update")
+    /**
+     * 转交更新分组校验后的机构参数，服务失败时不返回成功响应。
+     *
+     * @param organizationDTO 待更新的机构参数
+     * @return 服务正常返回后的响应
+     */
+    @PostMapping(AuthApiConstant.UPDATE)
     @Operation(summary = "更新机构")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'更新机构信息,机构信息:['+#p0+']'")

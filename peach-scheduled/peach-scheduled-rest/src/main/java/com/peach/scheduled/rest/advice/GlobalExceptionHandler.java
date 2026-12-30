@@ -1,5 +1,6 @@
 package com.peach.scheduled.rest.advice;
 
+import cn.dev33.satoken.exception.SameTokenInvalidException;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.exception.LockException;
@@ -167,6 +168,17 @@ public class GlobalExceptionHandler {
     public Response handleNoHandlerFoundException(NoHandlerFoundException exception) {
         log.warn("Scheduled request path not found, errorType={}", exception.getClass().getSimpleName());
         return Response.fail(StatusEnum.NOT_FOUND).setMsg("请求地址不存在");
+    }
+
+    /**
+     * 服务鉴权失败时禁止输出携带原始凭证的异常消息。
+     *
+     * @return 未授权响应
+     */
+    @ExceptionHandler(SameTokenInvalidException.class)
+    public Response handleSameTokenInvalidException() {
+        log.warn("Scheduler service authentication failed");
+        return Response.fail(StatusEnum.UNAUTHORIZED);
     }
 
     /**

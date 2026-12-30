@@ -1,5 +1,6 @@
 package com.peach.gateway.core.support;
 
+import com.peach.common.constant.PubCommonConst;
 import com.peach.gateway.core.constant.GatewayConstant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -31,7 +32,7 @@ public final class GatewayFilterSupport {
      * @return 客户端地址；无法解析时返回 {@code unknown}
      */
     public static String clientAddress(ServerWebExchange exchange) {
-        String forwardedFor = exchange.getRequest().getHeaders().getFirst("X-Forwarded-For");
+        String forwardedFor = exchange.getRequest().getHeaders().getFirst(PubCommonConst.HEADER_FORWARDED_FOR);
         if (forwardedFor != null && !forwardedFor.isBlank()) {
             return forwardedFor.split(",")[0].trim();
         }
@@ -47,7 +48,7 @@ public final class GatewayFilterSupport {
     public static String remoteAddress(ServerWebExchange exchange) {
         var remoteAddress = exchange.getRequest().getRemoteAddress();
         if (remoteAddress == null || remoteAddress.getAddress() == null) {
-            return "unknown";
+            return GatewayConstant.UNKNOWN_CLIENT;
         }
         return remoteAddress.getAddress().getHostAddress();
     }

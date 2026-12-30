@@ -73,8 +73,6 @@ public class RoleWorkspaceService {
 
     private final RoleDao roleDao;
 
-    private final AuthLogSupport audit;
-
     private final RoleWorkspaceDao dao;
 
     private final FunctionDao functionDao;
@@ -82,6 +80,8 @@ public class RoleWorkspaceService {
     private final ResourceDao resourceDao;
 
     private final LoginPermissionCacheRefresher refresher;
+
+    private final AuthLogSupport audit;
 
     /**
      * 兼容旧功能授权入口；保留仍属于已选功能的资源，统一走工作区原子保存。

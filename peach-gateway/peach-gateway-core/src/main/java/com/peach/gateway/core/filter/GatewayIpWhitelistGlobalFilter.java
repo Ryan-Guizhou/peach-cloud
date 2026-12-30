@@ -1,5 +1,7 @@
 package com.peach.gateway.core.filter;
 
+import com.peach.gateway.core.constant.GatewayConstant;
+import com.peach.common.constant.PubCommonConst;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.IpNetwork;
@@ -70,7 +72,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
                     return Mono.just(Decision.UNAVAILABLE);
                 })
                 .flatMap(decision -> decision == Decision.ALLOWED ? chain.filter(exchange.mutate().request(exchange.getRequest().mutate()
-                        .headers(headers -> headers.set("X-Peach-Client-IP", client)).build()).build())
+                        .headers(headers -> headers.set(PubCommonConst.HEADER_PEACH_CLIENT_IP, client)).build()).build())
                         : reject(exchange, decision == Decision.DENIED ? HttpStatus.FORBIDDEN : HttpStatus.SERVICE_UNAVAILABLE));
     }
 
@@ -107,7 +109,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
      * @return 是否命中
      */
     private boolean allowed(Snapshot snapshot, String client) {
-        if ("unknown".equals(client)) {
+        if (GatewayConstant.UNKNOWN_CLIENT.equals(client)) {
             return false;
         }
         return snapshot.networks().stream().anyMatch(network -> network.contains(client));
@@ -121,7 +123,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
      * @return 错误响应完成信号
      */
     private Mono<Void> reject(ServerWebExchange exchange, HttpStatus status) {
-        String requested = exchange.getRequest().getHeaders().getFirst("Accept-Language");
+        String requested = exchange.getRequest().getHeaders().getFirst(PubCommonConst.HEADER_ACCEPT_LANGUAGE);
         boolean english = "en_US".equals(TranslationSnapshot.resolveLocale(
                 requested, List.of("zh_CN", "en_US"), "zh_CN"));
         boolean denied = status == HttpStatus.FORBIDDEN;
@@ -175,7 +177,7 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return -290;
+        return GatewayConstant.IP_WHITELIST_ORDER;
     }
 
     /**

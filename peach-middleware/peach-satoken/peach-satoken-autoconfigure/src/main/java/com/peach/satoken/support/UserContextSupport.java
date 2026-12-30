@@ -1,10 +1,11 @@
 package com.peach.satoken.support;
 
+import org.springframework.data.redis.serializer.SerializationException;
 import com.peach.satoken.constant.SatokenConstant;
 import com.peach.satoken.context.UserContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisDao;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -24,7 +25,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UserContextSupport {
 
-    private final StringRedisTemplate redisTemplate;
+    private final RedisDao redisDao;
 
     /**
      * 根据用户ID查询并构建用户上下文对象。
@@ -44,7 +45,14 @@ public class UserContextSupport {
         String key = SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId;
         log.debug("Loading user context from redis, userId={}", userId);
 
-        Map<Object, Object> values = redisTemplate.opsForHash().entries(key);
+        Map<Object, Object> values;
+        try {
+            values = redisDao.hmGet(key);
+        } catch (SerializationException ex) {
+            // 旧版明文哈希或损坏的用户资料不能用于鉴权，由过滤器返回 401，重新登录后重建。
+            log.warn("Incompatible user profile cache, sign-in required, userId={}", userId);
+            return null;
+        }
 
         if (values == null || values.isEmpty()) {
             log.debug("User context cache miss, userId={}", userId);

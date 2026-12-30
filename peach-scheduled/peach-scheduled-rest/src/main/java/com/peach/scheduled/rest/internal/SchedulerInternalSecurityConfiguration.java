@@ -1,5 +1,8 @@
 package com.peach.scheduled.rest.internal;
 
+import com.peach.common.constant.PubCommonConst;
+import com.peach.common.constant.ScheduledApiConstant;
+
 
 import com.peach.satoken.config.UserContextProperties;
 import com.peach.satoken.security.SatokenEndpointRule;
@@ -45,8 +48,8 @@ public class SchedulerInternalSecurityConfiguration {
             if (properties.getPublicEndpoints() != null) {
                 rules.addAll(properties.getPublicEndpoints());
             }
-            addRuleIfMissing(rules, "POST", "/internal/scheduler/executions/*/claim");
-            addRuleIfMissing(rules, "POST", "/internal/scheduler/handlers/register");
+            addRuleIfMissing(rules, PubCommonConst.REQUEST_POST, ScheduledApiConstant.CLAIM_PATTERN);
+            addRuleIfMissing(rules, PubCommonConst.REQUEST_POST, ScheduledApiConstant.INTERNAL_SCHEDULER_PREFIX + ScheduledApiConstant.HANDLERS_REGISTER);
             properties.setPublicEndpoints(rules);
         };
     }

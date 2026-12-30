@@ -5,7 +5,7 @@ import com.peach.captcha.provider.CaptchaCacheProvider;
 import com.peach.captcha.service.CaptchaCacheService;
 import com.peach.captcha.service.impl.cache.RedisCaptchaCacheService;
 import com.peach.common.SpringContextHolder;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisDao;
 
 /**
  * redis缓存服务提供者。
@@ -23,6 +23,6 @@ public class RedisCaptchaCacheProvider implements CaptchaCacheProvider {
 
     @Override
     public CaptchaCacheService createCaptchaCacheService() {
-        return new RedisCaptchaCacheService(SpringContextHolder.getBean(StringRedisTemplate.class));
+        return new RedisCaptchaCacheService(SpringContextHolder.getBean(RedisDao.class));
     }
 }

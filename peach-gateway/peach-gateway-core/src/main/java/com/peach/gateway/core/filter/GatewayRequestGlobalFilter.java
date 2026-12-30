@@ -36,7 +36,7 @@ public class GatewayRequestGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return -300;
+        return GatewayConstant.REQUEST_ORDER;
     }
 
 }

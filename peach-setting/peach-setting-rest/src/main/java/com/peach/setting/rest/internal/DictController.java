@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import com.peach.common.constant.SettingApiConstant;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
@@ -40,27 +41,27 @@ import java.util.List;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/setting/dict")
+@RequestMapping(SettingApiConstant.DICT_PREFIX)
 @Tag(name = "字典管理接口", description = "字典管理接口")
 @RequiredArgsConstructor
 public class DictController {
 
     private final IDictService dictService;
 
-    @PostMapping("/type/pageList")
+    @PostMapping(SettingApiConstant.TYPE_PAGE_LIST)
     @Operation(summary = "分页查询字典类型")
     public Response typePageList(@Valid @RequestBody DictTypeQO qo) {
         return Response.success(dictService.typePageList(qo));
     }
 
-    @GetMapping("/type/selectById/{id}")
+    @GetMapping(SettingApiConstant.TYPE_SELECT_BY_ID_ID)
     @Operation(summary = "查询字典类型详情")
     public Response typeSelectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String id) {
         return Response.success(dictService.typeSelectById(id));
     }
 
-    @PostMapping("/type/save")
+    @PostMapping(SettingApiConstant.TYPE_SAVE)
     @Operation(summary = "新增字典类型")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增字典类型:['+#p0+']'")
@@ -69,7 +70,7 @@ public class DictController {
         return Response.success();
     }
 
-    @PostMapping("/type/update")
+    @PostMapping(SettingApiConstant.TYPE_UPDATE)
     @Operation(summary = "更新字典类型")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新字典类型:['+#p0+']'")
@@ -78,7 +79,7 @@ public class DictController {
         return Response.success();
     }
 
-    @DeleteMapping("/type/delete")
+    @DeleteMapping(SettingApiConstant.TYPE_DELETE)
     @Operation(summary = "删除字典类型")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除字典类型,字典类型ID集合:['+#p0+']'")
@@ -90,27 +91,27 @@ public class DictController {
         return Response.success();
     }
 
-    @PostMapping("/item/pageList")
+    @PostMapping(SettingApiConstant.ITEM_PAGE_LIST)
     @Operation(summary = "分页查询字典项")
     public Response itemPageList(@Valid @RequestBody DictItemQO qo) {
         return Response.success(dictService.itemPageList(qo));
     }
 
-    @GetMapping("/item/selectById/{id}")
+    @GetMapping(SettingApiConstant.ITEM_SELECT_BY_ID_ID)
     @Operation(summary = "查询字典项详情")
     public Response itemSelectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String id) {
         return Response.success(dictService.itemSelectById(id));
     }
 
-    @GetMapping("/item/list/{dictCode}")
+    @GetMapping(SettingApiConstant.ITEM_LIST_DICT_CODE)
     @Operation(summary = "根据字典编码查询字典项列表")
     public Response itemList(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String dictCode) {
         return Response.success(dictService.itemListByDictCode(dictCode));
     }
 
-    @PostMapping("/item/save")
+    @PostMapping(SettingApiConstant.ITEM_SAVE)
     @Operation(summary = "新增字典项")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增字典项:['+#p0+']'")
@@ -119,7 +120,7 @@ public class DictController {
         return Response.success();
     }
 
-    @PostMapping("/item/update")
+    @PostMapping(SettingApiConstant.ITEM_UPDATE)
     @Operation(summary = "更新字典项")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新字典项:['+#p0+']'")
@@ -128,7 +129,7 @@ public class DictController {
         return Response.success();
     }
 
-    @DeleteMapping("/item/delete")
+    @DeleteMapping(SettingApiConstant.ITEM_DELETE)
     @Operation(summary = "删除字典项")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除字典项,字典项ID集合:['+#p0+']'")

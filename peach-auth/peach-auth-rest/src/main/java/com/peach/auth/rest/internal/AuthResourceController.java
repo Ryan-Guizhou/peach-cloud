@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -30,21 +31,21 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/authResource")
+@RequestMapping(AuthApiConstant.AUTH_RESOURCE_PREFIX)
 @Tag(name = "AuthResourceController", description = "角色资源授权")
 @RequiredArgsConstructor
 public class AuthResourceController {
 
     private final IAuthResourceService authResourceService;
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询角色资源授权")
     public Response pageList(@Valid @RequestBody AuthResourceQO authResourceQO) {
         PageInfo<AuthResourceVO> pageInfo = authResourceService.pageList(authResourceQO);
         return Response.success(pageInfo);
     }
 
-    @PostMapping("/saveRoleResources")
+    @PostMapping(AuthApiConstant.SAVE_ROLE_RESOURCES)
     @Operation(summary = "保存角色资源授权")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO,

@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import com.peach.common.constant.SettingApiConstant;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
@@ -30,35 +31,35 @@ import jakarta.validation.constraints.NotBlank;
 @Validated
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/setting/notice/publication")
+@RequestMapping(SettingApiConstant.NOTICE_PUBLICATION_PREFIX)
 public class NoticePublicationController {
 
     private final NoticePublicationService service;
 
-    @GetMapping("/unreadCount")
+    @GetMapping(SettingApiConstant.UNREAD_COUNT)
     public Response unreadCount() {
         return Response.success(service.unreadCount());
     }
 
-    @PostMapping("/history")
+    @PostMapping(SettingApiConstant.HISTORY)
     public Response history(@Valid @RequestBody NoticePublicationQO query,
             @RequestHeader(value = "Accept-Language", defaultValue = "zh-CN") String locale) {
         return Response.success(service.history(query, locale));
     }
 
-    @PostMapping("/inbox")
+    @PostMapping(SettingApiConstant.INBOX)
     public Response inbox(@Valid @RequestBody NoticePublicationQO query,
             @RequestHeader(value = "Accept-Language", defaultValue = "zh-CN") String locale) {
         return Response.success(service.inbox(query, locale));
     }
 
-    @GetMapping("/detail")
+    @GetMapping(SettingApiConstant.DETAIL)
     public Response detail(@RequestParam @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id,
             @RequestHeader(value = "Accept-Language", defaultValue = "zh-CN") String locale) {
         return Response.success(service.detail(id, locale));
     }
 
-    @PostMapping("/read")
+    @PostMapping(SettingApiConstant.READ)
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'Read notice publication'")
     public Response read(@RequestParam @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {
@@ -66,23 +67,23 @@ public class NoticePublicationController {
         return Response.success();
     }
 
-    @PostMapping("/recipients")
+    @PostMapping(SettingApiConstant.RECIPIENTS)
     public Response recipients(@Valid @RequestBody NoticePublicationQO query) {
         return Response.success(service.recipients(query));
     }
 
-    @GetMapping("/audience")
+    @GetMapping(SettingApiConstant.AUDIENCE)
     public Response audience() {
         return Response.success(service.organizations());
     }
 
-    @GetMapping("/options")
+    @GetMapping(SettingApiConstant.OPTIONS)
     public Response options(@RequestParam String kind, @RequestParam(required = false) String orgId,
             @RequestParam(required = false) String keyword) {
         return Response.success(service.options(kind, orgId, keyword));
     }
 
-    @PostMapping("/optionPage")
+    @PostMapping(SettingApiConstant.OPTION_PAGE)
     public Response optionPage(@Validated @RequestBody SettingOptionQO query) {
         return Response.success(service.optionPage(query));
     }

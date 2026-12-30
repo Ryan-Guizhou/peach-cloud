@@ -2,7 +2,7 @@ package com.peach.monitor.openfeign;
 
 import com.peach.common.constant.ServiceContextConstant;
 import com.peach.common.constant.ServiceNameConstant;
-import com.peach.common.constant.ServicePathConstant;
+import com.peach.common.constant.MonitorApiConstant;
 import com.peach.monitor.openfeign.fallback.MonitorFeignClientFallbackFactory;
 import org.springframework.cloud.openfeign.FeignClient;
 
@@ -16,7 +16,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 @FeignClient(
         contextId = ServiceContextConstant.MONITOR_SERVICE_CONTEXT,
         name = ServiceNameConstant.MONITOR_SERVICE,
-        path = ServicePathConstant.MONITOR_PATH_SERVICE,
+        path = MonitorApiConstant.EXTERNAL_CLIENT_PREFIX,
         fallbackFactory = MonitorFeignClientFallbackFactory.class
 )
 public interface MonitorFeignClient {

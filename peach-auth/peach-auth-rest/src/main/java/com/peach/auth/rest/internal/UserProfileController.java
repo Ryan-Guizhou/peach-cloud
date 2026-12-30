@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.dto.UserProfileUpdateDTO;
 import com.peach.auth.service.IUserProfileService;
@@ -31,7 +32,7 @@ import jakarta.validation.constraints.NotBlank;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/profile")
+@RequestMapping(AuthApiConstant.PROFILE_PREFIX)
 @Tag(name = "UserProfileController", description = "个人中心")
 @RequiredArgsConstructor
 public class UserProfileController {
@@ -44,19 +45,19 @@ public class UserProfileController {
         return Response.success(userProfileService.getCurrentProfile());
     }
 
-    @PostMapping("/basic")
+    @PostMapping(AuthApiConstant.BASIC)
     @Operation(summary = "更新当前用户个人资料")
     public Response updateProfile(@Validated @RequestBody UserProfileUpdateDTO updateDTO) {
         return Response.success(userProfileService.updateCurrentProfile(updateDTO));
     }
 
-    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = AuthApiConstant.AVATAR, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "上传并使用新头像")
     public Response uploadAvatar(@RequestPart("file") MultipartFile file) {
         return Response.success(userProfileService.uploadAvatar(file));
     }
 
-    @PostMapping("/avatar/{avatarHistoryId}/select")
+    @PostMapping(AuthApiConstant.AVATAR_AVATAR_HISTORY_ID_SELECT)
     @Operation(summary = "选择历史头像并置顶")
     public Response selectAvatar(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable("avatarHistoryId") String avatarHistoryId) {
         return Response.success(userProfileService.selectAvatar(avatarHistoryId));

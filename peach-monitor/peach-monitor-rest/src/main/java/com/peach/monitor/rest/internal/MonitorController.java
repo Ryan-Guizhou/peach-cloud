@@ -1,5 +1,6 @@
 package com.peach.monitor.rest.internal;
 
+import com.peach.common.constant.MonitorApiConstant;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.auth.openfeign.AuthFeignClient;
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Slf4j
 @RestController
-@RequestMapping("/monitor")
+@RequestMapping(MonitorApiConstant.ROOT)
 @Tag(name = "MonitorController", description = "监控服务接口")
 @RequiredArgsConstructor
 public class MonitorController {
@@ -41,7 +42,7 @@ public class MonitorController {
      * @return 示例用户信息
      */
     @Operation(summary = "基础联通性检查")
-    @GetMapping("/{id}")
+    @GetMapping(MonitorApiConstant.ID)
     public UserDTO index(@PathVariable("id") String id) {
         UserDTO userDTO = new UserDTO();
         userDTO.setId(Long.parseLong(id));
@@ -51,47 +52,47 @@ public class MonitorController {
     }
 
     @Operation(summary = "获取宿主机/JVM/数据库/中间件监控快照")
-    @GetMapping("/snapshot")
+    @GetMapping(MonitorApiConstant.SNAPSHOT)
     public Response snapshot(@RequestParam(value = "section", defaultValue = "") String section) {
         return Response.success(monitorRuntimeService.snapshot(section));
     }
 
     @Operation(summary = "获取宿主机监控信息")
-    @GetMapping("/host")
+    @GetMapping(MonitorApiConstant.HOST)
     public Response hostInfo() {
         MonitorSnapshotDTO snapshot = monitorRuntimeService.snapshot();
         return Response.success(snapshot.getHostInfo());
     }
 
     @Operation(summary = "获取 JVM 监控信息")
-    @GetMapping("/jvm")
+    @GetMapping(MonitorApiConstant.JVM)
     public Response jvmInfo() {
         MonitorSnapshotDTO snapshot = monitorRuntimeService.snapshot();
         return Response.success(snapshot.getJvmInfo());
     }
 
     @Operation(summary = "获取数据库连通信息")
-    @GetMapping("/database")
+    @GetMapping(MonitorApiConstant.DATABASE)
     public Response databaseInfo() {
         MonitorSnapshotDTO snapshot = monitorRuntimeService.snapshot();
         return Response.success(snapshot.getDatabaseInfo());
     }
 
     @Operation(summary = "获取中间件连通信息")
-    @GetMapping("/middleware")
+    @GetMapping(MonitorApiConstant.MIDDLEWARE)
     public Response middlewareInfo() {
         MonitorSnapshotDTO snapshot = monitorRuntimeService.snapshot();
         return Response.success(snapshot.getMiddlewareInfo());
     }
 
     @Operation(summary = "获取路由信息")
-    @GetMapping("/routerInfo/{routerId}")
+    @GetMapping(MonitorApiConstant.ROUTER_INFO_ROUTER_ID)
     public Response routerInfo(@PathVariable("routerId") String routerId) {
         return authFeignClient.getRouterInfo(routerId);
     }
 
     @Operation(summary = "获取角色信息")
-    @GetMapping("/roleInfo/{roleId}")
+    @GetMapping(MonitorApiConstant.ROLE_INFO_ROLE_ID)
     public Response roleInfo(@PathVariable("roleId") String roleId) {
         return authFeignClient.getRoleInfo(roleId);
     }

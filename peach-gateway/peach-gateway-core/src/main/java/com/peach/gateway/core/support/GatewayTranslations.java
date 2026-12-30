@@ -1,7 +1,11 @@
 package com.peach.gateway.core.support;
 
+import com.peach.common.constant.PubCommonConst;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.util.List;
 import com.peach.common.util.language.PublishedJsonCache;
 import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.gateway.core.GatewayRedisOperations;
@@ -54,7 +58,7 @@ public class GatewayTranslations {
         if (redis == null) {
             return Mono.just(message);
         }
-        String requested = exchange.getRequest().getHeaders().getFirst("Accept-Language");
+        String requested = exchange.getRequest().getHeaders().getFirst(PubCommonConst.HEADER_ACCEPT_LANGUAGE);
         return redis.get(TranslationSnapshot.REDIS_KEY)
                 .map(json -> {
                     try {
@@ -84,5 +88,47 @@ public class GatewayTranslations {
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Published translation snapshot is invalid", exception);
         }
+    }
+
+    /** 文档语言选择器只暴露已启用的语言代码。 */
+    public Mono<List<String>> documentLocales() {
+        var defaults = List.of("zh_CN", "en_US");
+        if (redis == null) {
+            return Mono.just(defaults);
+        }
+        return redis.get(TranslationSnapshot.REDIS_KEY)
+                .map(json -> snapshots.resolve(json, this::parse).getLocales())
+                .defaultIfEmpty(defaults)
+                .onErrorResume(error -> {
+                    log.warn("Document locales unavailable, reason={}", error.getClass().getSimpleName());
+                    return Mono.just(defaults);
+                });
+    }
+
+    /** 翻译聚合文档服务名，保留分组地址与服务标识。 */
+    public Mono<byte[]> documentGroups(byte[] body, String requested) {
+        if (redis == null) {
+            return Mono.just(body);
+        }
+        return redis.get(TranslationSnapshot.REDIS_KEY).map(json -> {
+            TranslationSnapshot snapshot = snapshots.resolve(json, this::parse);
+            String locale = snapshot.resolveLocale(requested);
+            try {
+                var root = mapper.readTree(body);
+                var groups = root.isArray() ? root : root.path("urls");
+                for (var item : groups) {
+                    if (item instanceof ObjectNode group && group.path("name").isTextual()) {
+                        group.put("name", snapshot.presentation(locale, group.get("name").asText()));
+                    }
+                }
+                return mapper.writeValueAsBytes(root);
+            } catch (IOException ex) {
+                log.warn("Cannot translate document groups, reason={}", ex.getClass().getSimpleName());
+                return body;
+            }
+        }).defaultIfEmpty(body).onErrorResume(error -> {
+            log.warn("Document groups unavailable, reason={}", error.getClass().getSimpleName());
+            return Mono.just(body);
+        });
     }
 }

@@ -150,4 +150,16 @@ public class TranslationSnapshot {
         String template = texts.getOrDefault(key, defaults.get(key));
         return template == null ? null : template.replace("{0}", message.substring(0, separator));
     }
+
+    /**
+     * 按原始文案定位文档和审计标签。只在请求语言存在对应译文时替换。
+     */
+    public String presentation(String locale, String source) {
+        if (source == null || source.isBlank() || backend == null) {
+            return source;
+        }
+        String key = "presentation." + source.replace('，', ',');
+        Map<String, String> texts = backend.getOrDefault(locale, Map.of());
+        return texts.getOrDefault(key, source);
+    }
 }

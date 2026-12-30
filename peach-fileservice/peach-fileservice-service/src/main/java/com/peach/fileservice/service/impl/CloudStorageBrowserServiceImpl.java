@@ -50,9 +50,9 @@ public class CloudStorageBrowserServiceImpl implements ICloudStorageBrowserServi
 
     private final CloudStorageInstanceDao cloudStorageInstanceDao;
 
-    private final CloudStorageManagerService cloudStorageManagerService;
-
     private final CloudStorageInstanceSupport cloudStorageInstanceSupport;
+
+    private final CloudStorageManagerService cloudStorageManagerService;
 
     @Override
     @DistrbutedLock(name = "storage-instance", keys = "#p0", scoped = true,

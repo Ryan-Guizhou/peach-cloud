@@ -41,11 +41,11 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ResouceServceImpl implements IResouceService {
 
+    private final AdministratorProvisioner administratorProvisioner;
+
     private final ResourceDao resourceDao;
 
     private final FunctionDao functionDao;
-
-    private final AdministratorProvisioner administratorProvisioner;
 
     @Override
     public PageInfo<ResourceVO> pageList(ResourceQO resourceQO) {

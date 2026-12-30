@@ -40,6 +40,7 @@
         <protobuf.version>3.25.8</protobuf.version>
         <redisson.version>3.50.0</redisson.version>
         <rocketmq.version>5.3.4</rocketmq.version>
+        <javassist.version>3.30.2-GA</javassist.version>
         <!-- ACL 独立制品当前发布到 5.3.2，不能假定存在同版本的 5.3.4。 -->
         <rocketmq-acl.version>5.3.2</rocketmq-acl.version>
         <sa-token.version>1.44.0</sa-token.version>
@@ -213,6 +214,11 @@
             </dependency>
             <!-- RocketMQ Spring Boot -->
             <dependency>
+                <groupId>org.javassist</groupId>
+                <artifactId>javassist</artifactId>
+                <version>${javassist.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>org.apache.rocketmq</groupId>
                 <artifactId>rocketmq-spring-boot-starter</artifactId>
                 <version>${rocketmq-spring.version}</version>
@@ -377,6 +383,11 @@
                 <artifactId>bce-java-sdk</artifactId>
                 <version>${bos.version}</version>
                 <exclusions>
+                    <!-- BOS 对象存储不使用百度云 HBase 客户端及其旧版 Hadoop 依赖。 -->
+                    <exclusion>
+                        <groupId>org.apache.hbase</groupId>
+                        <artifactId>hbase-client</artifactId>
+                    </exclusion>
                     <exclusion>
                         <groupId>org.slf4j</groupId>
                         <artifactId>slf4j-reload4j</artifactId>

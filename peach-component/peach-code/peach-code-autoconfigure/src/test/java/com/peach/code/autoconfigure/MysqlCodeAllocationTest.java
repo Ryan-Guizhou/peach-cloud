@@ -1,10 +1,10 @@
 package com.peach.code.autoconfigure;
 
+import com.peach.redis.tool.RedisDao;
 import com.peach.code.CodeGeneratorException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -126,14 +126,14 @@ class MysqlCodeAllocationTest {
      */
     @Test
     void redisFailureKeepsUsingTheSameDurableAllocatorAndRecoversFromItsWatermark() {
-        var redis = mock(StringRedisTemplate.class);
-        when(redis.execute(any(RedisScript.class), anyList(), any(Object[].class)))
+        var redis = mock(RedisDao.class);
+        when(redis.execute(any(RedisScript.class), anyList(), any(String[].class)))
                 .thenThrow(new DataAccessResourceFailureException("Injected Redis outage"));
         var coordinated = new PeachCodeGenerator(jdbc, new CodeProperties(), manager,
                 new RedisCodeSequenceCoordinator(redis, new CodeProperties()));
         assertThat(coordinated.next("MENU")).isEqualTo("M00001");
         assertThat(generator.next("MENU")).isEqualTo("M00002");
-        when(redis.execute(any(RedisScript.class), anyList(), any(Object[].class))).thenReturn("3");
+        when(redis.execute(any(RedisScript.class), anyList(), any(String[].class))).thenReturn("3");
         assertThat(coordinated.next("MENU")).isEqualTo("M00003");
     }
 

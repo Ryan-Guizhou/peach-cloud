@@ -38,6 +38,9 @@ public final class SaTokenConstant {
      */
     public static final String USER_API_RESOURCE_CACHE_PREFIX = "peach:security:user:api-resources:";
 
+    /** 用户按钮权限缓存前缀。 */
+    public static final String USER_BUTTON_RESOURCE_CACHE_PREFIX = "peach:security:user:button-resources:";
+
     public static String userApiResourceCacheKey(String userId, String orgId) {
         return USER_API_RESOURCE_CACHE_PREFIX + userId + ":" + orgId;
     }

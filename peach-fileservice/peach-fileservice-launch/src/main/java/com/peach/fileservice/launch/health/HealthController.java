@@ -1,5 +1,6 @@
 package com.peach.fileservice.launch.health;
 
+import com.peach.fileservice.common.FileApiConstant;
 import com.peach.common.response.Response;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,11 +22,16 @@ import java.util.Map;
  */
 @Slf4j
 @RestController
-@RequestMapping("/file")
+@RequestMapping(FileApiConstant.ROOT)
 @Tag(name = "HealthController", description = "健康检查")
 public class HealthController {
 
-    @GetMapping("/health")
+    /**
+     * 返回当前服务的健康状态。
+     *
+     * @return 服务标识与健康状态
+     */
+    @GetMapping(FileApiConstant.HEALTH)
     @Operation(summary = "文件服务健康检查")
     public Response health() {
         Map<String,Object> map = new HashMap<>();

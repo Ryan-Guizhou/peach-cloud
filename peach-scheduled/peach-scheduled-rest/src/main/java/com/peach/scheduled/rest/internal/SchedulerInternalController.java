@@ -1,5 +1,6 @@
 package com.peach.scheduled.rest.internal;
 
+import com.peach.common.constant.ScheduledApiConstant;
 import lombok.extern.slf4j.Slf4j;
 
 import cn.dev33.satoken.same.SaSameUtil;
@@ -28,7 +29,7 @@ import jakarta.validation.Valid;
  */
 @Slf4j
 @RestController
-@RequestMapping("/internal/scheduler")
+@RequestMapping(ScheduledApiConstant.INTERNAL_SCHEDULER_PREFIX)
 @RequiredArgsConstructor
 public class SchedulerInternalController {
 
@@ -42,7 +43,7 @@ public class SchedulerInternalController {
      * @param data 租约抢占请求
      * @return 抢占结果
      */
-    @PostMapping("/executions/{id}/claim")
+    @PostMapping(ScheduledApiConstant.EXECUTIONS_ID_CLAIM)
     public Response claim(@PathVariable String id, @Valid @RequestBody ExecutionClaimDTO data) {
         requireServiceIdentity();
         return Response.success(executionService.claim(id, data.getExecutorInstance()));
@@ -54,7 +55,7 @@ public class SchedulerInternalController {
      * @param data Handler 注册请求
      * @return 注册结果
      */
-    @PostMapping("/handlers/register")
+    @PostMapping(ScheduledApiConstant.HANDLERS_REGISTER)
     public Response register(@Valid @RequestBody HandlerRegistrationDTO data) {
         requireServiceIdentity();
         handlerService.register(data);

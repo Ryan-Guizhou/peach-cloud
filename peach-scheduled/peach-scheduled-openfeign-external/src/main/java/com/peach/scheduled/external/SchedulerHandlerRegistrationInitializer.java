@@ -97,8 +97,8 @@ public class SchedulerHandlerRegistrationInitializer implements SmartInitializin
             return;
         }
         try {
-            Response response = client.register(request);
-            if (response == null || !response.isSuccess()) {
+            Response response = SchedulerInternalCall.invoke(() -> client.register(request));
+            if (response == null || response.getCode() == null || !response.isSuccess()) {
                 log.warn("Scheduler handler registration was not acknowledged, applicationName={}, handlerCount={}",
                         request.getApplicationName(), request.getHandlers().size());
             }

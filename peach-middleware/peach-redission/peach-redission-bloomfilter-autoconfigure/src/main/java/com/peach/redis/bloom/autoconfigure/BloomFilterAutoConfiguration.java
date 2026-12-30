@@ -126,7 +126,7 @@ public class BloomFilterAutoConfiguration {
             }
 
         } catch (Exception e) {
-            log.error("ERROR loading SPI implementation for {}: {}", spiName, e.getMessage(), e);
+            log.error("Cannot load SPI implementation for {}, errorType={}", spiName, e.getClass().getSimpleName());
             log.warn("Falling back to default implementation due to error");
             return defaultImpl;
         }

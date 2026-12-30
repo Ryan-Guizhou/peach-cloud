@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -27,14 +28,14 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/authLog")
+@RequestMapping(AuthApiConstant.AUTH_LOG_PREFIX)
 @Tag(name = "AuthLogController", description = "授权日志")
 @RequiredArgsConstructor
 public class AuthLogController {
 
     private final IAuthLogService authLogService;
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询授权日志")
     public Response pageList(@Valid @RequestBody AuthLogQO authLogQO) {
         PageInfo<AuthLogVO> pageInfo = authLogService.pageList(authLogQO);

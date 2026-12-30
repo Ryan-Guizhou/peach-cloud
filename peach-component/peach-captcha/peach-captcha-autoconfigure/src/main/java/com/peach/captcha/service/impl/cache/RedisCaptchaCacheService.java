@@ -1,13 +1,10 @@
 package com.peach.captcha.service.impl.cache;
 
 import com.peach.captcha.service.CaptchaCacheService;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.RedisScript;
+import com.peach.redis.tool.RedisDao;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
 
 
 /**
@@ -19,41 +16,37 @@ import java.util.concurrent.TimeUnit;
  */
 public class RedisCaptchaCacheService implements CaptchaCacheService {
 
-    /**
-     * 在 Redis 中原子递增验证计数的脚本。
-     */
-    private static final RedisScript<Long> INCREMENT_SCRIPT = RedisScript.of(
-            new ClassPathResource("lua/captcha-increment-with-ttl.lua"), Long.class);
+    private static final long DEFAULT_COUNTER_TTL_SECONDS = 60L;
 
-    private final StringRedisTemplate stringRedisTemplate;
+    private final RedisDao redisDao;
 
-    public RedisCaptchaCacheService(StringRedisTemplate stringRedisTemplate) {
-        this.stringRedisTemplate = stringRedisTemplate;
+    public RedisCaptchaCacheService(RedisDao redisDao) {
+        this.redisDao = redisDao;
     }
 
     @Override
     public void set(String key, String value, long expiresInSeconds) {
-        stringRedisTemplate.opsForValue().set(key, value, expiresInSeconds, TimeUnit.SECONDS);
+        redisDao.vSet(key, value, expiresInSeconds);
     }
 
     @Override
     public boolean exists(String key) {
-        return Boolean.TRUE.equals(stringRedisTemplate.hasKey(key));
+        return redisDao.existsKey(key);
     }
 
     @Override
     public void delete(String key) {
-        stringRedisTemplate.delete(key);
+        redisDao.delete(key);
     }
 
     @Override
     public String get(String key) {
-        return stringRedisTemplate.opsForValue().get(key);
+        return Objects.toString(redisDao.vGet(key), null);
     }
 
     @Override
     public Long increment(String key, long val) {
-        return incrementAndExpire(key, val, 60L);
+        return incrementAndExpire(key, val, DEFAULT_COUNTER_TTL_SECONDS);
     }
 
     @Override
@@ -61,13 +54,13 @@ public class RedisCaptchaCacheService implements CaptchaCacheService {
         if (val <= 0 || expiresInSeconds <= 0) {
             throw new IllegalArgumentException("Increment and expiration must be positive");
         }
-        return Objects.requireNonNull(stringRedisTemplate.execute(INCREMENT_SCRIPT,
+        return Objects.requireNonNull(redisDao.execute(RedisDao.CAPTCHA_INCREMENT_WITH_TTL,
                 List.of(key), String.valueOf(val), String.valueOf(expiresInSeconds)),
                 "Redis captcha counter increment returned no result");
     }
 
     @Override
     public String getAndDelete(String key) {
-        return stringRedisTemplate.opsForValue().getAndDelete(key);
+        return Objects.toString(redisDao.vGetAndDelete(key), null);
     }
 }

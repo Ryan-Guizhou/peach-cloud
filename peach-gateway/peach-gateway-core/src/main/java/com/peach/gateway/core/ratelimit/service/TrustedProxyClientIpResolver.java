@@ -1,5 +1,7 @@
 package com.peach.gateway.core.ratelimit.service;
 
+import com.peach.gateway.core.constant.GatewayConstant;
+import com.peach.common.constant.PubCommonConst;
 import com.peach.gateway.core.ratelimit.model.RateLimitConfigurationSnapshot;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -34,7 +36,7 @@ public class TrustedProxyClientIpResolver {
     /**
      * 读取代理转发地址链的请求头。
      */
-    private static final String X_FORWARDED_FOR_HEADER = "X-Forwarded-For";
+    private static final String X_FORWARDED_FOR_HEADER = PubCommonConst.HEADER_FORWARDED_FOR;
 
     /**
      * 限制输入为 IP 字面量的模式。
@@ -72,7 +74,7 @@ public class TrustedProxyClientIpResolver {
         List<IpNetwork> trustedNetworks = networks(configuration);
         InetAddress remoteAddress = remoteAddress(exchange);
         if (remoteAddress == null) {
-            return "unknown";
+            return GatewayConstant.UNKNOWN_CLIENT;
         }
         if (!isTrusted(remoteAddress, trustedNetworks)) {
             return remoteAddress.getHostAddress();

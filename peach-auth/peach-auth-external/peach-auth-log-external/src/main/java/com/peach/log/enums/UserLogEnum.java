@@ -9,6 +9,11 @@ package com.peach.log.enums;
  */
 public final class UserLogEnum {
 
+    /**
+     * 日志枚举无法识别时使用的编码。
+     */
+    public static final String UNKNOWN_VALUE = "UNKNOWN";
+
     private UserLogEnum() {
         throw new IllegalStateException("Utility class");
     }
@@ -27,7 +32,7 @@ public final class UserLogEnum {
 
         SETTING("SETTING", "系统设置"),
 
-        DEFAULT("UNKNOWN_VALUE", "未知"),
+        DEFAULT(UNKNOWN_VALUE, "未知"),
 
         GENERATOR("GENERATOR", "未知");
 
@@ -76,7 +81,7 @@ public final class UserLogEnum {
         SELECT("SELECT", "查询"),
         INSERT("INSERT", "新增"),
         UPDATE("UPDATE", "更新"),
-        DEFAULT("UNKNOWN_VALUE", "未知");
+        DEFAULT(UNKNOWN_VALUE, "未知");
 
         private final String optTypeCode;
 
@@ -123,7 +128,7 @@ public final class UserLogEnum {
         DEBUG("DEBUG", "DEBUG"),
         WARN("WARN", "WARN"),
         ERROR("ERROR", "ERROR"),
-        DEFAULT("UNKNOWN_VALUE", "未知");
+        DEFAULT(UNKNOWN_VALUE, "未知");
 
         private final String logLevelCode;
 

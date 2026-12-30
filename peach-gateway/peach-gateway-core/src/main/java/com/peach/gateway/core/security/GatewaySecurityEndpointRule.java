@@ -1,5 +1,6 @@
 package com.peach.gateway.core.security;
 
+import com.peach.common.constant.PubCommonConst;
 import java.io.Serial;
 
 import lombok.AllArgsConstructor;
@@ -26,7 +27,7 @@ public class GatewaySecurityEndpointRule implements Serializable {
     /**
      * 匹配所有 HTTP 方法的通配值。
      */
-    public static final String ANY_METHOD = "ANY";
+    public static final String ANY_METHOD = PubCommonConst.REQUEST_ANY;
 
     /**
      * 需要匹配的 HTTP 方法，或 {@link #ANY_METHOD}。

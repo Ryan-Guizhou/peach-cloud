@@ -1,5 +1,6 @@
 package com.peach.monitor.launch.health;
 
+import com.peach.common.constant.MonitorApiConstant;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.common.response.Response;
@@ -22,7 +23,7 @@ import java.util.Map;
  * @CreateTime 2025/11/25 17:47
  */
 @RestController
-@RequestMapping("/monitor")
+@RequestMapping(MonitorApiConstant.ROOT)
 @Tag(name = "HealthController", description = "健康检查")
 @RequiredArgsConstructor
 public class HealthController {
@@ -34,7 +35,7 @@ public class HealthController {
      *
      * @return 监控运行快照中的健康信息
      */
-    @GetMapping("/health")
+    @GetMapping(MonitorApiConstant.HEALTH)
     @Operation(summary = "监控健康检查")
     public Response health() {
         MonitorSnapshotDTO snapshot = monitorRuntimeService.snapshot();

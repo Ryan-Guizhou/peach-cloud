@@ -29,7 +29,6 @@ const locked = computed(() => isSubmitting.value || !!pendingLogin.value || chal
 let disposed = false
 let initialization = 0
 const loginPassword = ref('')
-const isEmailFocused = ref(false)
 const showPassword = ref(false)
 const remember = ref(!!loginUsername.value)
 const challengeOpen = ref(false)
@@ -47,7 +46,6 @@ function setError(key = '', error?: unknown) {
 const captchaVerification = ref('')
 const captchaPassed = ref(false)
 
-const passwordLength = computed(() => loginPassword.value.length)
 const captchaRequired = computed(() => initInfo.value?.captchaRequired !== false)
 const captchaType = computed(() => initInfo.value?.captchaType ?? 'BLOCKPUZZLE')
 const canSubmit = computed(() => {
@@ -90,6 +88,12 @@ const onCaptchaVerified = (verification: string) => {
 const onCaptchaReset = () => {
   captchaVerification.value = ''
   captchaPassed.value = false
+}
+
+function forgetUnchecked(event: Event) {
+  if (event.target instanceof HTMLInputElement && !event.target.checked) {
+    try { localStorage.removeItem(accountKey) } catch { /* Storage may be disabled. */ }
+  }
 }
 
 function saveAccount() {
@@ -208,9 +212,6 @@ onMounted(async () => {
   <AuthShell
     :system-name="initInfo?.systemName"
     :system-description="initInfo?.systemDescription"
-    :is-typing="isEmailFocused"
-    :show-password="showPassword"
-    :password-length="passwordLength"
   >
     <header class="form-header form-header--left">
       <div class="system-status" :class="{ 'system-status--error': formError && !initInfo }">
@@ -230,12 +231,10 @@ onMounted(async () => {
             v-model="loginUsername"
             type="text"
             autocomplete="username"
-            autofocus
+            :autofocus="!remember"
             :disabled="locked"
             :maxlength="100"
             :placeholder="tr('ui.shell.account.phone.or.email')"
-            @focus="isEmailFocused = true"
-            @blur="isEmailFocused = false"
           />
         </div>
       </label>
@@ -249,6 +248,7 @@ onMounted(async () => {
             :type="showPassword ? 'text' : 'password'"
             :placeholder="'•'.repeat(8)"
             autocomplete="current-password"
+            :autofocus="remember"
             :disabled="locked"
           />
           <button
@@ -273,16 +273,7 @@ onMounted(async () => {
 
       <div class="form-row">
         <label class="remember-row">
-          <button
-            type="button"
-            role="checkbox"
-            :disabled="locked"
-            :aria-checked="remember"
-            :class="`remember-checkbox${remember ? ' is-checked' : ''}`"
-            @click="remember = !remember"
-          >
-            <span v-if="remember" class="remember-indicator" />
-          </button>
+          <input v-model="remember" type="checkbox" :disabled="locked" @change="forgetUnchecked" />
           <span>{{ tr('ui.login.remember') }}</span>
         </label>
         <RouterLink to="/forgot-password" class="forgot-link">{{ tr('ui.shell.forgot.password') }}</RouterLink>

@@ -2,9 +2,10 @@ package com.peach.setting.service.impl;
 
 import com.alibaba.fastjson.JSON;
 import com.peach.common.constant.ValidationMessageKey;
+import com.peach.message.common.MessageConst;
 import com.peach.message.common.enums.MessageEnum;
 import com.peach.message.dto.WebSocketMessageDTO;
-import com.peach.redis.tool.RedisTextDao;
+import com.peach.redis.tool.RedisDao;
 import com.peach.setting.dao.NoticePublicationDao;
 import com.peach.setting.vo.NoticeRecipientVO;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,7 @@ import java.util.Map;
 @Validated
 public class NoticeDispatchService {
 
-    private final RedisTextDao redis;
+    private final RedisDao redis;
 
     private final NoticePublicationDao dao;
 
@@ -73,6 +74,6 @@ public class NoticeDispatchService {
         event.setUserIds(List.of(userId));
         event.setPayload(Map.of("publicationId", publicationId, "orgId", orgId));
         event.setTimestamp(System.currentTimeMillis());
-        redis.publish("peach:message:websocket:push", JSON.toJSONString(event));
+        redis.convertAndSend(MessageConst.WEBSOCKET_REDIS_TOPIC, JSON.toJSONString(event));
     }
 }

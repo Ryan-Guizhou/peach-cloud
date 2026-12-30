@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -30,21 +31,21 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/authFunction")
+@RequestMapping(AuthApiConstant.AUTH_FUNCTION_PREFIX)
 @Tag(name = "AuthFunctionController", description = "角色功能授权")
 @RequiredArgsConstructor
 public class AuthFunctionController {
 
     private final IAuthFunctionService authFunctionService;
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询角色功能授权")
     public Response pageList(@Valid @RequestBody AuthFunctionQO authFunctionQO) {
         PageInfo<AuthFunctionVO> pageInfo = authFunctionService.pageList(authFunctionQO);
         return Response.success(pageInfo);
     }
 
-    @PostMapping("/saveRoleFunctions")
+    @PostMapping(AuthApiConstant.SAVE_ROLE_FUNCTIONS)
     @Operation(summary = "保存角色功能授权")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO,

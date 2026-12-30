@@ -1,5 +1,6 @@
 package com.peach.monitor.service.config;
 
+import com.peach.common.constant.PubCommonConst;
 import java.util.List;
 
 import io.swagger.v3.oas.models.Components;
@@ -58,15 +59,15 @@ public class OpenApiConfig {
     public OpenAPI completeOpenApi() {
         OpenAPI openAPI = new OpenAPI()
                 .info(createApiInfo())
-                .addSecurityItem(new SecurityRequirement().addList("Authorization"))
+                .addSecurityItem(new SecurityRequirement().addList(PubCommonConst.HEADER_AUTHORIZATION))
                 .components(new Components()
-                        .addSecuritySchemes("Authorization",
+                        .addSecuritySchemes(PubCommonConst.HEADER_AUTHORIZATION,
                                 new SecurityScheme()
                                         .name("全局请求token")
                                         .type(SecurityScheme.Type.APIKEY)
                                         .in(SecurityScheme.In.HEADER)
                                         .description("Sa-Token 登录凭证")
-                        ).addSecuritySchemes("User-Agent", new SecurityScheme()
+                        ).addSecuritySchemes(PubCommonConst.USER_AGENT, new SecurityScheme()
                                 .name("全局请求User-Agent")
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER)

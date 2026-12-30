@@ -9,7 +9,7 @@ import com.peach.auth.vo.UserOrgVO;
 import com.peach.auth.vo.UserVO;
 import com.peach.common.constant.SaTokenConstant;
 import org.junit.jupiter.api.Test;
-import com.peach.redis.tool.RedisTextDao;
+import com.peach.redis.tool.RedisDao;
 
 import java.util.List;
 
@@ -33,7 +33,7 @@ class LoginPermissionCacheRefresherTest {
      */
     @Test
     void shouldClearTheTargetContextInsteadOfFallingBackToAnotherOrganization() {
-        RedisTextDao redis = mock(RedisTextDao.class);
+        RedisDao redis = mock(RedisDao.class);
         UserDao users = mock(UserDao.class);
         UserOrgDao memberships = mock(UserOrgDao.class);
         IRoleService roles = mock(IRoleService.class);

@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import com.peach.common.constant.SettingApiConstant;
 import com.peach.common.PeachGroup;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
@@ -32,17 +33,17 @@ import jakarta.validation.constraints.NotBlank;
 @Validated
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/setting/quickCode")
+@RequestMapping(SettingApiConstant.QUICK_CODE_PREFIX)
 public class QuickCodeController {
 
     private final IQuickCodeService service;
 
-    @GetMapping("/loginPolicy")
+    @GetMapping(SettingApiConstant.LOGIN_POLICY)
     public Response loginPolicy() {
         return Response.success(service.loginPolicy());
     }
 
-    @PostMapping("/loginPolicy")
+    @PostMapping(SettingApiConstant.LOGIN_POLICY)
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Update login captcha policy'")
     public Response updateLoginPolicy(@Valid @RequestBody LoginPolicyDTO command) {
@@ -50,17 +51,17 @@ public class QuickCodeController {
         return Response.success();
     }
 
-    @PostMapping("/pageList")
+    @PostMapping(SettingApiConstant.PAGE_LIST)
     public Response pageList(@Valid @RequestBody QuickCodeQO query) {
         return Response.success(service.pageList(query));
     }
 
-    @GetMapping("/selectById")
+    @GetMapping(SettingApiConstant.SELECT_BY_ID)
     public Response selectById(@RequestParam @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {
         return Response.success(service.selectById(id));
     }
 
-    @PostMapping("/add")
+    @PostMapping(SettingApiConstant.ADD)
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'Create business parameter'")
     public Response add(@Validated(PeachGroup.InsertGroup.class) @RequestBody QuickCodeDTO command) {
@@ -68,7 +69,7 @@ public class QuickCodeController {
         return Response.success();
     }
 
-    @PostMapping("/update")
+    @PostMapping(SettingApiConstant.UPDATE)
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Update business parameter'")
     public Response update(@Validated(PeachGroup.UpdateGroup.class) @RequestBody QuickCodeDTO command) {
@@ -76,7 +77,7 @@ public class QuickCodeController {
         return Response.success();
     }
 
-    @DeleteMapping("/delById")
+    @DeleteMapping(SettingApiConstant.DEL_BY_ID)
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Delete business parameter'")
     public Response delById(@RequestParam @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String id) {

@@ -1,8 +1,8 @@
 package com.peach.message.openfeign;
 
+import com.peach.common.constant.MessageApiConstant;
 import com.peach.common.constant.ServiceContextConstant;
 import com.peach.common.constant.ServiceNameConstant;
-import com.peach.common.constant.ServicePathConstant;
 import com.peach.common.response.Response;
 import com.peach.message.dto.MessagePublishDTO;
 import com.peach.message.dto.MessageRevokeDTO;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 @FeignClient(
         contextId = ServiceContextConstant.MESSAGE_SERVICE_CONTEXT,
         name = ServiceNameConstant.MESSAGE_SERVICE,
-        path = ServicePathConstant.MESSAGE_PATH_SERVICE,
+        path = MessageApiConstant.EXTERNAL_PREFIX,
         fallbackFactory = MessageFeignClientFallbackFactory.class
 )
 public interface MessageFeignClient {
@@ -32,7 +32,7 @@ public interface MessageFeignClient {
      * @param data 业务数据
      * @return 发布响应
      */
-    @PostMapping("/publish")
+    @PostMapping(MessageApiConstant.PUBLISH)
     Response publish(@RequestBody MessagePublishDTO data);
 
     /**
@@ -41,7 +41,7 @@ public interface MessageFeignClient {
      * @param data 业务数据
      * @return 普通消息发布响应
      */
-    @PostMapping("/publish/message")
+    @PostMapping(MessageApiConstant.PUBLISH_MESSAGE)
     Response publishMessage(@RequestBody MessagePublishDTO data);
 
     /**
@@ -50,7 +50,7 @@ public interface MessageFeignClient {
      * @param data 业务数据
      * @return 公告发布响应
      */
-    @PostMapping("/publish/announcement")
+    @PostMapping(MessageApiConstant.PUBLISH_ANNOUNCEMENT)
     Response publishAnnouncement(@RequestBody MessagePublishDTO data);
 
     /**
@@ -59,7 +59,7 @@ public interface MessageFeignClient {
      * @param data 业务数据
      * @return 待办发布响应
      */
-    @PostMapping("/publish/todo")
+    @PostMapping(MessageApiConstant.PUBLISH_TODO)
     Response publishTodo(@RequestBody MessagePublishDTO data);
 
     /**
@@ -68,7 +68,7 @@ public interface MessageFeignClient {
      * @param data 业务数据
      * @return 撤销响应
      */
-    @PostMapping("/revoke")
+    @PostMapping(MessageApiConstant.REVOKE)
     Response revoke(@RequestBody MessageRevokeDTO data);
 
     /**
@@ -77,7 +77,7 @@ public interface MessageFeignClient {
      * @param data 业务数据
      * @return 消息撤回响应
      */
-    @PostMapping("/revoke/message")
+    @PostMapping(MessageApiConstant.REVOKE_MESSAGE)
     Response revokeMessage(@RequestBody MessageRevokeDTO data);
 
     /**
@@ -86,7 +86,7 @@ public interface MessageFeignClient {
      * @param data 业务数据
      * @return 公告撤回响应
      */
-    @PostMapping("/revoke/announcement")
+    @PostMapping(MessageApiConstant.REVOKE_ANNOUNCEMENT)
     Response revokeAnnouncement(@RequestBody MessageRevokeDTO data);
 
     /**
@@ -95,6 +95,6 @@ public interface MessageFeignClient {
      * @param data 业务数据
      * @return 待办撤销响应
      */
-    @PostMapping("/revoke/todo")
+    @PostMapping(MessageApiConstant.REVOKE_TODO)
     Response revokeTodo(@RequestBody MessageRevokeDTO data);
 }

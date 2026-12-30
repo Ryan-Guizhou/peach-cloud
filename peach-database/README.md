@@ -4,6 +4,10 @@
 
 JDBC 应用共享的 MySQL 初始化模块。Flyway V1 从 `src/main/resources/db/peach/baseline/` 读取冻结的 SQL，后续迁移位于 `src/main/resources/db/peach/migration/`。仓库 `sql/` 和部署目录的全量脚本用于新库初始化。
 
+[V11](src/main/resources/db/peach/migration/V11__presentation_translations.sql) 补齐 OpenAPI 和操作审计中英文资源。升级后由设置中心发布语言快照，详见 [Guide](../docs/platform-settings-guide.md)。
+
+V12 为已有有效机构预置只读、运维查看、日志审计角色和个人改密文案。角色编码或授权已存在时跳过，不写入用户与角色的关联。升级后请在设置中心确认语言包发布成功。
+
 ## 开发库启动
 
 已应用的 V1 资源保持不变。Flyway 依次执行 `V2__setting_catalog.sql` 增加业务参数和字典选项，执行 `V3__console_navigation.sql` 修正调度菜单层级并显示个人中心。`V4__dashboard.sql` 增加每日浏览量及独立的上报、本机构和全局接口授权。`V5__system_monitor.sql` 将系统监控移至一级菜单并保留原有授权。`V6__monitor_sections.sql` 将系统监控拆为六个二级菜单，沿用同一套授权。`V7__platform_translations.sql` 补齐前端、响应、通用、异常和校验五类文案，使新库无需额外手工脚本即可提供完整语言包。`V8__query_indexes.sql` 为秒传摘要、公告内容键补齐查询索引。`V9__login_settings.sql` 增加登录设置页面、权限、中英文文案以及按机构维护的存储目录版本表。`V10__complete_platform_translations.sql` 补齐中英文校验、业务提示和登录设置菜单资源，保留既有翻译与停用、逻辑删除状态。新库迁移后共有 33 个页面路由和 282 个有效资源。升级前检查 F0034、M0039、RT0034 是否与自定义定义冲突。

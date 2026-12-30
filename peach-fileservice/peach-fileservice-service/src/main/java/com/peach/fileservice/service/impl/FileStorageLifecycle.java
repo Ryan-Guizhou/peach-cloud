@@ -37,9 +37,9 @@ public class FileStorageLifecycle {
 
     private final FileRecordDao records;
 
-    private final MultiZoneStorage storage;
-
     private final FileUploadSessionDao sessions;
+
+    private final MultiZoneStorage storage;
 
     /**
      * 在行锁内核验待删状态、引用和恢复期，远端确认删除后更新对象。
