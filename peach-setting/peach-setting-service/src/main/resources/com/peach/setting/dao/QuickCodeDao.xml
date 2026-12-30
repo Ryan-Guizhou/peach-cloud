@@ -151,10 +151,11 @@
     </select>
     <select id="count" resultType="int">SELECT COUNT(*) FROM PEACH_QUICK_CODE WHERE COALESCE(IS_DELETE, 0) = 0 <include refid="allColumnCond"/></select>
     <select id="selectByQO" parameterType="com.peach.setting.qo.QuickCodeQO" resultType="com.peach.setting.vo.QuickCodeVO">
+        <bind name="keywordPattern" value="'%' + keyword + '%'" />
         SELECT <include refid="allColumnAlias"/> FROM PEACH_QUICK_CODE
         WHERE COALESCE(IS_DELETE, 0) = 0 AND LEFT(CODE, 8) != 'GATEWAY_'
           AND CODE NOT IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
-        <if test="keyword != null and keyword != ''">AND (CODE LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%') OR NAME LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%'))</if>
+        <if test="keyword != null and keyword != ''">AND (CODE LIKE #{keywordPattern} OR NAME LIKE #{keywordPattern})</if>
         <if test="moduleCode != null and moduleCode != ''">AND MODULE_CODE = #{moduleCode,jdbcType=VARCHAR}</if>
         ORDER BY MODULE_CODE, CODE
     </select>

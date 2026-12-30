@@ -391,7 +391,7 @@
         </foreach>
         ORDER BY MESSAGE_KEY ASC, LOCALE ASC
     </select>
-    <select id="selectPublishedResources" resultType="com.peach.setting.vo.MulitMessageVO">
+    <select id="selectPublishedResources" resultType="com.peach.setting.vo.MulitMessageVO" databaseId="mysql">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_MULTI_MESSAGE
         WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1
           AND COALESCE(MESSAGE_TYPE, '') != 'NOTICE_CONTENT'
@@ -399,5 +399,37 @@
                           OR n.CONTENT_MESSAGE_KEY = PEACH_MULTI_MESSAGE.MESSAGE_KEY)
           AND LOCALE IN (SELECT LANGUAGE_CODE FROM PEACH_LANGUAGE WHERE ORG_ID = 'PLATFORM' AND STATUS = 1 AND COALESCE(IS_DELETE, 0) = 0)
         ORDER BY MESSAGE_KEY, LOCALE LIMIT 10001
+    </select>
+
+    <select id="selectPublishedResources" resultType="com.peach.setting.vo.MulitMessageVO" databaseId="postgresql">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_MULTI_MESSAGE
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1
+          AND COALESCE(MESSAGE_TYPE, '') != 'NOTICE_CONTENT'
+          AND NOT EXISTS (SELECT 1 FROM PEACH_NOTICE n WHERE n.TITLE_MESSAGE_KEY = PEACH_MULTI_MESSAGE.MESSAGE_KEY
+                          OR n.CONTENT_MESSAGE_KEY = PEACH_MULTI_MESSAGE.MESSAGE_KEY)
+          AND LOCALE IN (SELECT LANGUAGE_CODE FROM PEACH_LANGUAGE WHERE ORG_ID = 'PLATFORM' AND STATUS = 1 AND COALESCE(IS_DELETE, 0) = 0)
+        ORDER BY MESSAGE_KEY, LOCALE LIMIT 10001
+    </select>
+
+    <select id="selectPublishedResources" resultType="com.peach.setting.vo.MulitMessageVO" databaseId="oracle">
+        SELECT * FROM (
+            SELECT <include refid="allColumnAlias"/> FROM PEACH_MULTI_MESSAGE
+            WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1
+              AND COALESCE(MESSAGE_TYPE, '') != 'NOTICE_CONTENT'
+              AND NOT EXISTS (SELECT 1 FROM PEACH_NOTICE n WHERE n.TITLE_MESSAGE_KEY = PEACH_MULTI_MESSAGE.MESSAGE_KEY
+                              OR n.CONTENT_MESSAGE_KEY = PEACH_MULTI_MESSAGE.MESSAGE_KEY)
+              AND LOCALE IN (SELECT LANGUAGE_CODE FROM PEACH_LANGUAGE WHERE ORG_ID = 'PLATFORM' AND STATUS = 1 AND COALESCE(IS_DELETE, 0) = 0)
+            ORDER BY MESSAGE_KEY, LOCALE
+        ) WHERE ROWNUM &lt;= 10001
+    </select>
+
+    <select id="selectPublishedResources" resultType="com.peach.setting.vo.MulitMessageVO" databaseId="sqlserver">
+        SELECT <include refid="allColumnAlias"/> FROM PEACH_MULTI_MESSAGE
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND ORG_ID = 'PLATFORM' AND STATUS = 1
+          AND COALESCE(MESSAGE_TYPE, '') != 'NOTICE_CONTENT'
+          AND NOT EXISTS (SELECT 1 FROM PEACH_NOTICE n WHERE n.TITLE_MESSAGE_KEY = PEACH_MULTI_MESSAGE.MESSAGE_KEY
+                          OR n.CONTENT_MESSAGE_KEY = PEACH_MULTI_MESSAGE.MESSAGE_KEY)
+          AND LOCALE IN (SELECT LANGUAGE_CODE FROM PEACH_LANGUAGE WHERE ORG_ID = 'PLATFORM' AND STATUS = 1 AND COALESCE(IS_DELETE, 0) = 0)
+        ORDER BY MESSAGE_KEY, LOCALE OFFSET 0 ROWS FETCH NEXT 10001 ROWS ONLY
     </select>
 </mapper>

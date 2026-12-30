@@ -8,6 +8,10 @@
     <sql id="nowMillis" databaseId="postgresql">CURRENT_TIMESTAMP</sql>
     <sql id="nowMillis" databaseId="oracle">CURRENT_TIMESTAMP</sql>
     <sql id="nowMillis" databaseId="sqlserver">SYSDATETIME()</sql>
+    <sql id="nowMinusSeconds" databaseId="mysql">DATE_SUB(NOW(3), INTERVAL #{seconds} SECOND)</sql>
+    <sql id="nowMinusSeconds" databaseId="postgresql">(CURRENT_TIMESTAMP - (#{seconds} * INTERVAL '1 second'))</sql>
+    <sql id="nowMinusSeconds" databaseId="oracle">(CURRENT_TIMESTAMP - #{seconds}/86400)</sql>
+    <sql id="nowMinusSeconds" databaseId="sqlserver">DATEADD(second, -#{seconds}, SYSDATETIME())</sql>
     <resultMap id="ExecutionMap" type="com.peach.scheduled.entity.SchedulerExecutionDO">
         <id column="EXECUTION_ID" property="executionId" />
         <result column="JOB_ID" property="jobId" />
@@ -89,7 +93,7 @@
         WHERE JOB_ID = #{jobId}
           AND STATE IN ('QUEUED', 'RUNNING', 'RETRY_WAIT')
     </select>
-    <select id="selectDeferredCreated" resultMap="ExecutionMap">
+    <select id="selectDeferredCreated" resultMap="ExecutionMap" databaseId="mysql">
         SELECT pending.* FROM PEACH_SCHEDULER_EXECUTION AS pending
         INNER JOIN (
             SELECT JOB_ID, MIN(CREATED_TIME) AS oldest_time
@@ -111,17 +115,125 @@
           )
         ORDER BY pending.CREATED_TIME ASC, pending.EXECUTION_ID ASC LIMIT #{limit}
     </select>
-    <select id="selectExpiredRunning" resultMap="ExecutionMap">
+
+    <select id="selectDeferredCreated" resultMap="ExecutionMap" databaseId="postgresql">
+        SELECT pending.* FROM PEACH_SCHEDULER_EXECUTION AS pending
+        INNER JOIN (
+            SELECT JOB_ID, MIN(CREATED_TIME) AS oldest_time
+            FROM PEACH_SCHEDULER_EXECUTION
+            WHERE STATE = 'CREATED'
+            GROUP BY JOB_ID
+        ) AS oldest ON oldest.JOB_ID = pending.JOB_ID AND oldest.oldest_time = pending.CREATED_TIME
+        WHERE pending.STATE = 'CREATED'
+          AND pending.EXECUTION_ID = (
+              SELECT MIN(candidate.EXECUTION_ID)
+              FROM PEACH_SCHEDULER_EXECUTION AS candidate
+              WHERE candidate.JOB_ID = pending.JOB_ID AND candidate.CREATED_TIME = pending.CREATED_TIME
+                AND candidate.STATE = 'CREATED'
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM PEACH_SCHEDULER_EXECUTION active_execution
+              WHERE active_execution.JOB_ID = pending.JOB_ID
+                AND active_execution.STATE IN ('QUEUED', 'RUNNING', 'RETRY_WAIT')
+          )
+        ORDER BY pending.CREATED_TIME ASC, pending.EXECUTION_ID ASC LIMIT #{limit}
+    </select>
+
+    <select id="selectDeferredCreated" resultMap="ExecutionMap" databaseId="oracle">
+        SELECT * FROM (
+            SELECT pending.* FROM PEACH_SCHEDULER_EXECUTION AS pending
+            INNER JOIN (
+                SELECT JOB_ID, MIN(CREATED_TIME) AS oldest_time
+                FROM PEACH_SCHEDULER_EXECUTION
+                WHERE STATE = 'CREATED'
+                GROUP BY JOB_ID
+            ) AS oldest ON oldest.JOB_ID = pending.JOB_ID AND oldest.oldest_time = pending.CREATED_TIME
+            WHERE pending.STATE = 'CREATED'
+              AND pending.EXECUTION_ID = (
+                  SELECT MIN(candidate.EXECUTION_ID)
+                  FROM PEACH_SCHEDULER_EXECUTION AS candidate
+                  WHERE candidate.JOB_ID = pending.JOB_ID AND candidate.CREATED_TIME = pending.CREATED_TIME
+                    AND candidate.STATE = 'CREATED'
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM PEACH_SCHEDULER_EXECUTION active_execution
+                  WHERE active_execution.JOB_ID = pending.JOB_ID
+                    AND active_execution.STATE IN ('QUEUED', 'RUNNING', 'RETRY_WAIT')
+              )
+        ) WHERE ROWNUM &lt;= #{limit}
+    </select>
+
+    <select id="selectDeferredCreated" resultMap="ExecutionMap" databaseId="sqlserver">
+        SELECT pending.* FROM PEACH_SCHEDULER_EXECUTION AS pending
+        INNER JOIN (
+            SELECT JOB_ID, MIN(CREATED_TIME) AS oldest_time
+            FROM PEACH_SCHEDULER_EXECUTION
+            WHERE STATE = 'CREATED'
+            GROUP BY JOB_ID
+        ) AS oldest ON oldest.JOB_ID = pending.JOB_ID AND oldest.oldest_time = pending.CREATED_TIME
+        WHERE pending.STATE = 'CREATED'
+          AND pending.EXECUTION_ID = (
+              SELECT MIN(candidate.EXECUTION_ID)
+              FROM PEACH_SCHEDULER_EXECUTION AS candidate
+              WHERE candidate.JOB_ID = pending.JOB_ID AND candidate.CREATED_TIME = pending.CREATED_TIME
+                AND candidate.STATE = 'CREATED'
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM PEACH_SCHEDULER_EXECUTION active_execution
+              WHERE active_execution.JOB_ID = pending.JOB_ID
+                AND active_execution.STATE IN ('QUEUED', 'RUNNING', 'RETRY_WAIT')
+          )
+        OFFSET 0 ROWS FETCH NEXT #{limit} ROWS ONLY
+    </select>
+    <select id="selectExpiredRunning" resultMap="ExecutionMap" databaseId="mysql">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
         WHERE STATE = 'RUNNING' AND LEASE_UNTIL &lt; #{now}
         ORDER BY LEASE_UNTIL ASC LIMIT #{limit}
     </select>
-    <select id="selectDueRetries" resultMap="ExecutionMap">
+
+    <select id="selectExpiredRunning" resultMap="ExecutionMap" databaseId="postgresql">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE STATE = 'RUNNING' AND LEASE_UNTIL &lt; #{now}
+        ORDER BY LEASE_UNTIL ASC LIMIT #{limit}
+    </select>
+
+    <select id="selectExpiredRunning" resultMap="ExecutionMap" databaseId="oracle">
+        SELECT * FROM (
+            SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+            WHERE STATE = 'RUNNING' AND LEASE_UNTIL &lt; #{now}
+        ) WHERE ROWNUM &lt;= #{limit}
+    </select>
+
+    <select id="selectExpiredRunning" resultMap="ExecutionMap" databaseId="sqlserver">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE STATE = 'RUNNING' AND LEASE_UNTIL &lt; #{now}
+        OFFSET 0 ROWS FETCH NEXT #{limit} ROWS ONLY
+    </select>
+    <select id="selectDueRetries" resultMap="ExecutionMap" databaseId="mysql">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
         WHERE STATE = 'RETRY_WAIT' AND NEXT_RETRY_TIME &lt;= #{now}
         ORDER BY NEXT_RETRY_TIME ASC LIMIT #{limit}
     </select>
-    <select id="selectPage" resultMap="ExecutionMap">
+
+    <select id="selectDueRetries" resultMap="ExecutionMap" databaseId="postgresql">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE STATE = 'RETRY_WAIT' AND NEXT_RETRY_TIME &lt;= #{now}
+        ORDER BY NEXT_RETRY_TIME ASC LIMIT #{limit}
+    </select>
+
+    <select id="selectDueRetries" resultMap="ExecutionMap" databaseId="oracle">
+        SELECT * FROM (
+            SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+            WHERE STATE = 'RETRY_WAIT' AND NEXT_RETRY_TIME &lt;= #{now}
+        ) WHERE ROWNUM &lt;= #{limit}
+    </select>
+
+    <select id="selectDueRetries" resultMap="ExecutionMap" databaseId="sqlserver">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE STATE = 'RETRY_WAIT' AND NEXT_RETRY_TIME &lt;= #{now}
+        OFFSET 0 ROWS FETCH NEXT #{limit} ROWS ONLY
+    </select>
+    <select id="selectPage" resultMap="ExecutionMap" databaseId="mysql">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
         WHERE 1 = 1
         <if test="jobCode != null and jobCode != ''">AND JOB_CODE = #{jobCode}</if>
@@ -134,13 +246,75 @@
         ORDER BY CREATED_TIME DESC
         LIMIT #{safePageSize} OFFSET #{offset}
     </select>
+
+    <select id="selectPage" resultMap="ExecutionMap" databaseId="postgresql">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE 1 = 1
+        <if test="jobCode != null and jobCode != ''">AND JOB_CODE = #{jobCode}</if>
+        <if test="state != null and state != ''">AND STATE = #{state}</if>
+        <if test="executionId != null and executionId != ''">AND EXECUTION_ID = #{executionId}</if>
+        <if test="triggerType != null and triggerType != ''">AND TRIGGER_TYPE = #{triggerType}</if>
+        <if test="executorInstance != null and executorInstance != ''">AND EXECUTOR_INSTANCE = #{executorInstance}</if>
+        <if test="scheduledFromValue != null">AND SCHEDULED_TIME &gt;= #{scheduledFromValue}</if>
+        <if test="scheduledToValue != null">AND SCHEDULED_TIME &lt;= #{scheduledToValue}</if>
+        ORDER BY CREATED_TIME DESC
+        LIMIT #{safePageSize} OFFSET #{offset}
+    </select>
+
+    <select id="selectPage" resultMap="ExecutionMap" databaseId="oracle">
+        SELECT * FROM (
+            SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+            WHERE 1 = 1
+            <if test="jobCode != null and jobCode != ''">AND JOB_CODE = #{jobCode}</if>
+            <if test="state != null and state != ''">AND STATE = #{state}</if>
+            <if test="executionId != null and executionId != ''">AND EXECUTION_ID = #{executionId}</if>
+            <if test="triggerType != null and triggerType != ''">AND TRIGGER_TYPE = #{triggerType}</if>
+            <if test="executorInstance != null and executorInstance != ''">AND EXECUTOR_INSTANCE = #{executorInstance}</if>
+            <if test="scheduledFromValue != null">AND SCHEDULED_TIME &gt;= #{scheduledFromValue}</if>
+            <if test="scheduledToValue != null">AND SCHEDULED_TIME &lt;= #{scheduledToValue}</if>
+            ORDER BY CREATED_TIME DESC
+        ) WHERE ROWNUM &lt;= #{safePageSize}
+    </select>
+
+    <select id="selectPage" resultMap="ExecutionMap" databaseId="sqlserver">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE 1 = 1
+        <if test="jobCode != null and jobCode != ''">AND JOB_CODE = #{jobCode}</if>
+        <if test="state != null and state != ''">AND STATE = #{state}</if>
+        <if test="executionId != null and executionId != ''">AND EXECUTION_ID = #{executionId}</if>
+        <if test="triggerType != null and triggerType != ''">AND TRIGGER_TYPE = #{triggerType}</if>
+        <if test="executorInstance != null and executorInstance != ''">AND EXECUTOR_INSTANCE = #{executorInstance}</if>
+        <if test="scheduledFromValue != null">AND SCHEDULED_TIME &gt;= #{scheduledFromValue}</if>
+        <if test="scheduledToValue != null">AND SCHEDULED_TIME &lt;= #{scheduledToValue}</if>
+        ORDER BY CREATED_TIME DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{safePageSize} ROWS ONLY
+    </select>
     <sql id="unclaimedQueue">
-        STATE = 'QUEUED' AND MODIFY_TIME &lt;= TIMESTAMPADD(SECOND, -#{seconds}, <include refid="nowMillis"/>)
+        STATE = 'QUEUED' AND MODIFY_TIME &lt;= <include refid="nowMinusSeconds"/>
     </sql>
-    <select id="selectStaleQueued" resultMap="ExecutionMap">
+    <select id="selectStaleQueued" resultMap="ExecutionMap" databaseId="mysql">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
         WHERE <include refid="unclaimedQueue" />
         ORDER BY MODIFY_TIME, EXECUTION_ID LIMIT #{limit}
+    </select>
+
+    <select id="selectStaleQueued" resultMap="ExecutionMap" databaseId="postgresql">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE <include refid="unclaimedQueue" />
+        ORDER BY MODIFY_TIME, EXECUTION_ID LIMIT #{limit}
+    </select>
+
+    <select id="selectStaleQueued" resultMap="ExecutionMap" databaseId="oracle">
+        SELECT * FROM (
+            SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+            WHERE <include refid="unclaimedQueue" />
+        ) WHERE ROWNUM &lt;= #{limit}
+    </select>
+
+    <select id="selectStaleQueued" resultMap="ExecutionMap" databaseId="sqlserver">
+        SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
+        WHERE <include refid="unclaimedQueue" />
+        OFFSET 0 ROWS FETCH NEXT #{limit} ROWS ONLY
     </select>
     <update id="reserveRedispatch">
         UPDATE PEACH_SCHEDULER_EXECUTION
