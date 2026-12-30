@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 
 /**
- * 仅在明确启用时跨服务加载登录配置，不缓存未知版本的数据。
+ * 仅在明确启用时跨服务加载登录配置。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -40,16 +40,12 @@ public class AuthLoginConfigWarmupHandler extends AbstractCacheWarmupHandler {
 
     @Override
     protected void warmUp() {
-        Long version = cache.currentVersion();
-        if (version == null) {
-            throw new IllegalStateException("Setting version is unavailable");
-        }
-        var values = cache.load(version);
+        var values = cache.load();
         if (values == null || values.isEmpty()) {
             throw new IllegalStateException("Login configuration is unavailable");
         }
         var catalog = cacheManagers.getObject().getCache(LoginInitConfigCache.CACHE);
-        var hit = catalog == null ? null : catalog.get(version);
+        var hit = catalog == null ? null : catalog.get("options");
         if (hit == null || !(hit.get() instanceof Map<?, ?> stored) || stored.isEmpty()) {
             throw new IllegalStateException("Login configuration cache miss after warmup");
         }

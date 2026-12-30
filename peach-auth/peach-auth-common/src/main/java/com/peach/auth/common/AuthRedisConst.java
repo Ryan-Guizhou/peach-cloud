@@ -20,8 +20,5 @@ public final class AuthRedisConst {
     public static final long INITIAL_LOCK_SECONDS = Duration.ofMinutes(30).toSeconds();
     public static final String LOCKED = "LOCKED";
     public static final String PERMANENT = "PERMANENT";
-    public static final String NAVIGATION_REVISION = "peach:auth:navigation:revision";
-    public static final Duration NAVIGATION_LIFETIME = Duration.ofHours(1);
-    public static final long VERSION_REUSE_NANOS = Duration.ofMillis(100).toNanos();
     public static final String INITIAL_CONTEXT_VERSION = "1";
 }

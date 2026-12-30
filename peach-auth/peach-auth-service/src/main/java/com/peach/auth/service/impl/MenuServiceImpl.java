@@ -2,7 +2,7 @@ package com.peach.auth.service.impl;
 
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
-import com.peach.auth.service.support.NavigationVersion;
+import com.peach.auth.service.support.NavigationCache;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import com.peach.auth.dao.FunctionDao;
@@ -47,7 +47,7 @@ public class MenuServiceImpl implements IMenuService {
     private final MenuDao menuDao;
     private final FunctionDao functionDao;
     private final CodeGenerator codeGenerator;
-    private final NavigationVersion navigationVersion;
+    private final NavigationCache navigationCache;
 
     @Override
     public PageInfo<MenuVO> pageList(MenuQO menuQO) {
@@ -80,7 +80,7 @@ public class MenuServiceImpl implements IMenuService {
 
         try {
             menuDao.insert(menuDO);
-            navigationVersion.changed();
+            navigationCache.changed();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Menu code or id already exists");
         }
@@ -91,7 +91,7 @@ public class MenuServiceImpl implements IMenuService {
     public void delById(String id) {
         selectById(id);
         menuDao.delById(id);
-        navigationVersion.changed();
+        navigationCache.changed();
     }
 
     @Override
@@ -112,7 +112,7 @@ public class MenuServiceImpl implements IMenuService {
 
         try {
             menuDao.updateById(row);
-            navigationVersion.changed();
+            navigationCache.changed();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Menu code or id already exists");
         }

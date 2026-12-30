@@ -7,7 +7,7 @@ import com.peach.auth.entity.*;
 import com.peach.auth.qo.MenuQO;
 import com.peach.auth.service.impl.*;
 import com.peach.auth.service.support.AdministratorProvisioner;
-import com.peach.auth.service.support.NavigationVersion;
+import com.peach.auth.service.support.NavigationCache;
 import com.peach.auth.vo.*;
 import com.peach.code.CodeGenerator;
 import com.peach.code.CodeGeneratorException;
@@ -43,7 +43,7 @@ class BusinessCodeTest {
     @Mock RoleDao roles;
     @Mock RoleWorkspaceDao workspace;
     @Mock CodeGenerator generator;
-    @Mock NavigationVersion navigationVersion;
+    @Mock NavigationCache navigationCache;
     @InjectMocks MenuServiceImpl menuService;
     @InjectMocks FunctionServiceImpl functionService;
     @InjectMocks RoleServiceImpl roleService;

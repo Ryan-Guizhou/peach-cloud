@@ -50,9 +50,9 @@ public class NavigationCatalog {
     }
 
     /**
-     * 功能集合来源于当前机构授权查询；定义变化后由新版本隔离旧请求。
+     * 功能集合来源于当前机构授权查询，定义变更提交后清理导航缓存并撤销在途回填。
      */
-    @Cacheable(cacheNames = "peach-auth-navigation", key = "@navigationVersion.key(#p0)",
+    @Cacheable(cacheNames = "navigation", sync = true, key = "@navigationCache.key(#p0)",
             condition = "!#root.target.inTransaction()")
     public Definitions load(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) Set<String> funcCodes) {
         Definitions result = new Definitions();

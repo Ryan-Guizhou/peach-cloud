@@ -33,6 +33,7 @@ import javax.sql.DataSource;
  * @CreateTime 2025/11/25 17:47
  */
 @Slf4j
+@org.springframework.transaction.annotation.EnableTransactionManagement(order = Integer.MAX_VALUE - 1)
 @EnableCaching
 @EnableDiscoveryClient
 @EnableAspectJAutoProxy(proxyTargetClass = true)

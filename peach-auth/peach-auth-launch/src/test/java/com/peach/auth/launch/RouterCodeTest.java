@@ -5,7 +5,7 @@ import com.peach.auth.dao.RouterDao;
 import com.peach.auth.dto.RouterDTO;
 import com.peach.auth.entity.RouterDO;
 import com.peach.auth.service.impl.RouterServiceImpl;
-import com.peach.auth.service.support.NavigationVersion;
+import com.peach.auth.service.support.NavigationCache;
 import com.peach.auth.vo.RouterVO;
 import com.peach.code.CodeGenerator;
 import com.peach.common.exception.BusinessException;
@@ -42,7 +42,7 @@ class RouterCodeTest {
         var functions = mock(FunctionDao.class);
         var generator = mock(CodeGenerator.class);
         when(generator.next("ROUTER")).thenReturn("RT0001");
-        var service = new RouterServiceImpl(dao, functions, generator, Mockito.mock(NavigationVersion.class));
+        var service = new RouterServiceImpl(dao, functions, generator, Mockito.mock(NavigationCache.class));
         var input = new RouterDTO();
         input.setRouterCode("client-code");
         input.setIsAuth(0);

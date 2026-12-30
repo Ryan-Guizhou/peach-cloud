@@ -50,7 +50,7 @@ public class LoginInitConfigSupport {
      * @return 登录初始化信息
      */
     public LoginInitVO buildLoginInit(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String publicKey) {
-        Map<String, String> config = loadLoginConfigMap();
+        Map<String, String> config = loadLoginConfigMap(false);
         LoginInitVO initVO = new LoginInitVO();
         initVO.setSystemName(config.getOrDefault(AuthLoginValueSetConst.SYSTEM_NAME, DEFAULT_SYSTEM_NAME));
         initVO.setSystemDescription(config.getOrDefault(AuthLoginValueSetConst.SYSTEM_DESCRIPTION, DEFAULT_SYSTEM_DESCRIPTION));
@@ -68,7 +68,7 @@ public class LoginInitConfigSupport {
      * @return 验证码类型，关闭时返回空值
      */
     public String requiredCaptchaType() {
-        Map<String, String> config = loadLoginConfigMap();
+        Map<String, String> config = loadLoginConfigMap(true);
         if (!parseBoolean(config.get(AuthLoginValueSetConst.CAPTCHA_ENABLED), true)) {
             return null;
         }
@@ -89,12 +89,9 @@ public class LoginInitConfigSupport {
      *
      * @return 配置键值映射
      */
-    private Map<String, String> loadLoginConfigMap() {
+    private Map<String, String> loadLoginConfigMap(boolean authoritative) {
         Map<String, String> defaults = defaultConfig();
-        Long version = loginInitConfigCache.currentVersion();
-        Map<String, String> loaded = version == null
-                ? loginInitConfigCache.loadFromSetting()
-                : loginInitConfigCache.load(version);
+        Map<String, String> loaded = authoritative ? loginInitConfigCache.loadFromSetting() : loginInitConfigCache.load();
         if (loaded == null) {
             Metrics.counter("peach.login.policy.fallback").increment();
             return defaults;

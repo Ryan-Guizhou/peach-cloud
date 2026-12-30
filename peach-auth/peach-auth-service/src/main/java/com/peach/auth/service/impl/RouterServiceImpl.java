@@ -2,7 +2,7 @@ package com.peach.auth.service.impl;
 
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
-import com.peach.auth.service.support.NavigationVersion;
+import com.peach.auth.service.support.NavigationCache;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import com.peach.auth.dao.FunctionDao;
@@ -44,7 +44,7 @@ public class RouterServiceImpl implements IRouterService {
     private final RouterDao routerDao;
     private final FunctionDao functionDao;
     private final CodeGenerator codeGenerator;
-    private final NavigationVersion navigationVersion;
+    private final NavigationCache navigationCache;
 
     @Override
     public PageInfo<RouterVO> pageList(RouterQO query) {
@@ -76,7 +76,7 @@ public class RouterServiceImpl implements IRouterService {
 
         try {
             routerDao.insert(row);
-            navigationVersion.changed();
+            navigationCache.changed();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Route code or URL already exists");
         }
@@ -100,7 +100,7 @@ public class RouterServiceImpl implements IRouterService {
 
         try {
             routerDao.updateById(row);
-            navigationVersion.changed();
+            navigationCache.changed();
         } catch (DuplicateKeyException ex) {
             throw new BusinessException("Route code or URL already exists");
         }
@@ -111,7 +111,7 @@ public class RouterServiceImpl implements IRouterService {
     public void delById(String id) {
         selectById(id);
         routerDao.delById(id);
-        navigationVersion.changed();
+        navigationCache.changed();
     }
 
     @Override
