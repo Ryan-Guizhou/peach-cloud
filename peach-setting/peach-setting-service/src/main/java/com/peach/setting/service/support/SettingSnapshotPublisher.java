@@ -173,6 +173,8 @@ public class SettingSnapshotPublisher {
         return snapshot.get("defaultLocale") instanceof String locale && !locale.isBlank()
                 && snapshot.get("locales") instanceof List<?> locales && locales.contains(locale)
                 && locales.contains("zh_CN") && locales.stream().allMatch(item -> item instanceof String code && !code.isBlank())
+                && snapshot.get("languageNames") instanceof Map<?, ?> names
+                && locales.stream().allMatch(code -> names.get(code) instanceof String name && !name.isBlank())
                 && validMessages(snapshot.get("frontend")) && validMessages(snapshot.get("backend"));
     }
 
@@ -203,7 +205,17 @@ public class SettingSnapshotPublisher {
                 || languages.stream().filter(item -> Integer.valueOf(1).equals(item.getDefaultFlag())).count() != 1) {
             throw new IllegalStateException("The baseline language and exactly one active default language are required");
         }
-        snapshot.setLocales(languages.stream().map(item -> item.getLanguageCode().replace('-', '_')).toList());
+        Map<String, String> languageNames = new LinkedHashMap<>();
+        for (var language : languages) {
+            String code = language.getLanguageCode().replace('-', '_');
+            String label = language.getLanguageName();
+            if (label == null || label.isBlank()) {
+                label = language.getNativeName();
+            }
+            languageNames.put(code, label == null || label.isBlank() ? code : label.trim());
+        }
+        snapshot.setLocales(List.copyOf(languageNames.keySet()));
+        snapshot.setLanguageNames(languageNames);
         snapshot.setDefaultLocale(languages.stream().filter(item -> Integer.valueOf(1).equals(item.getDefaultFlag()))
                 .map(item -> item.getLanguageCode().replace('-', '_')).findFirst().orElse("zh_CN"));
         Map<String, Map<String, String>> front = new LinkedHashMap<>();

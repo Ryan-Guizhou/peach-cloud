@@ -26,6 +26,7 @@ public class TranslationSnapshot {
             "The account is locked, try again in ([0-9]{1,19}) minute\\(s\\)");
     private String defaultLocale = "zh_CN";
     private List<String> locales = List.of("zh_CN", "en_US");
+    private Map<String, String> languageNames;
     private Map<String, Map<String, String>> frontend;
     private Map<String, Map<String, String>> backend;
 

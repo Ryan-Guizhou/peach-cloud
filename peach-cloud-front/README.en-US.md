@@ -8,6 +8,8 @@ Use the palette in the top bar to select Cloud blue, Ink pine or Peach bloom. Th
 
 Development and production both load the published bundle from the settings service. Browsers receive frontend resources and explicitly shared common messages. If loading fails or required resources are missing, the page retains the last successful bundle. First-time visitors without a valid cache see a retry prompt. After an upgrade, check the `ui.shell.*` entries for each locale at `/api/setting/runtime/frontend`.
 
+The login page and console show enabled languages in the order published by Settings. Labels fall back from the configured name to the native name and then to the language code.
+
 ## Purpose
 
 `peach-cloud-front` is the frontend project directory for Peach Cloud. The backend repository is primarily organized around Java services, so frontend build commands must follow the actual `package.json` and framework configuration inside this directory.

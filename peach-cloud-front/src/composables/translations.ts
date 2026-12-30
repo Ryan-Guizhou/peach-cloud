@@ -4,6 +4,7 @@ import { readLocale, saveLocale } from '../utils/locale-preference'
 export interface Translations {
   defaultLocale: string
   locales: string[]
+  languageNames?: Record<string, string>
   resources: Record<string, Record<string, string>>
 }
 
@@ -13,6 +14,11 @@ export const locale = ref(preferredLocale ?? 'zh_CN')
 const current = shallowRef<Translations>()
 export const ready = computed(() => Boolean(current.value))
 export const languages = computed(() => current.value?.locales ?? [])
+
+export function languageName(code: string): string {
+  const label = current.value?.languageNames?.[code]
+  return typeof label === 'string' && label.trim() ? label.trim() : t('language.' + code, code)
+}
 
 function validBundle(value: unknown): value is Translations {
   if (!value || typeof value !== 'object') return false

@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { languages, locale, setLocale, t } from '../composables/translations'
+import { languageName, languages, locale, setLocale, t } from '../composables/translations'
 
 const selected = computed({ get: () => locale.value, set: setLocale })
-function languageName(code: string) {
-  if (code === 'zh_CN') return '简体中文'
-  if (code === 'en_US') return 'English'
-  return t('language.' + code, code)
-}
 </script>
 
 <template>

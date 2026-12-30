@@ -41,6 +41,7 @@ public class SettingRuntimeService {
         FrontendTranslationsVO view = new FrontendTranslationsVO();
         view.setDefaultLocale(snapshot.getDefaultLocale());
         view.setLocales(snapshot.getLocales());
+        view.setLanguageNames(snapshot.getLanguageNames());
         view.setResources(snapshot.getFrontend());
         return view;
     }

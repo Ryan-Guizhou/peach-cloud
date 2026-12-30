@@ -30,6 +30,9 @@ public class FrontendTranslationsVO implements Serializable {
     @Schema(description = "启用语言")
     private List<String> locales;
 
+    @Schema(description = "按语言编码索引的显示名称")
+    private Map<String, String> languageNames;
+
     @Schema(description = "按语言组织的前端资源")
     private Map<String, Map<String, String>> resources;
 }
