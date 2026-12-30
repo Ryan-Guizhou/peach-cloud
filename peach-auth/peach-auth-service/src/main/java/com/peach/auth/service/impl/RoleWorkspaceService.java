@@ -67,15 +67,20 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class RoleWorkspaceService {
 
     private final RoleDao roleDao;
+
     private final RoleWorkspaceDao dao;
+
     private final FunctionDao functionDao;
+
     private final ResourceDao resourceDao;
+
     private final LoginPermissionCacheRefresher refresher;
+
     private final AuthLogSupport audit;
 
     /**

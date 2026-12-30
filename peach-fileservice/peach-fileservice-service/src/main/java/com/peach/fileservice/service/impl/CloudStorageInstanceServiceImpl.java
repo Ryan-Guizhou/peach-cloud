@@ -36,8 +36,8 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceService {
 
     /**

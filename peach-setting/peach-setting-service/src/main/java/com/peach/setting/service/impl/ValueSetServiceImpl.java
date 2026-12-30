@@ -7,6 +7,7 @@ import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.util.DateUtil;
 import com.peach.redission.repeat.annoation.RepeatLimit;
+import com.peach.setting.common.constant.LoginOptionCodes;
 import com.peach.setting.dao.ValueSetDao;
 import com.peach.setting.dao.ValueSetItemDao;
 import com.peach.setting.dto.ValueSetDTO;
@@ -155,12 +156,13 @@ public class ValueSetServiceImpl implements IValueSetService {
      */
     private List<ValueSetItemVO> loadLoginOptions() {
         var options = quickCodes.publicLoginOptions();
-        return List.of("SYSTEM_NAME", "SYSTEM_DESCRIPTION", "ENCRYPTION_ALGORITHM", "CAPTCHA_ENABLED", "CAPTCHA_TYPE")
-                .stream().map(code -> {
+        return LoginOptionCodes.ALL.stream()
+                .map(code -> {
                     ValueSetItemVO item = new ValueSetItemVO();
                     item.setValueSetCode(LOGIN_CONFIG_CODE);
-                    item.setItemCode(code);
-                    item.setItemValue(options.get("AUTH_LOGIN." + code));
+                    // 值集项编码保持短名，与既有前端读取的 ITEM_CODE 对齐。
+                    item.setItemCode(code.substring(code.indexOf('.') + 1));
+                    item.setItemValue(options.get(code));
                     item.setStatus(1);
                     return item;
                 }).toList();

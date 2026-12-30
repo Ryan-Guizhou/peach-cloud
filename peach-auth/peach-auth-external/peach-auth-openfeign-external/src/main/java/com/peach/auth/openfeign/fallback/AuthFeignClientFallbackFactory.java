@@ -34,8 +34,6 @@ public class AuthFeignClientFallbackFactory implements FallbackFactory<AuthFeign
      * @Version 1.0.0
      * @CreateTime 2026/3/20 16:58
      */
-
-
     private static final class FallbackAuthFeignClient implements AuthFeignClient {
 
         private final PeachFeignFallbackSupport fallbackSupport;

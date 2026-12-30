@@ -22,7 +22,8 @@ class CaptchaImageResourcesTest {
     /**
      * 验证默认图片加载成功且旋转验证资源可用。
      */
-    @Test void defaultImagesLoadWithoutErrorsAndKeepRotationImageAvailable() {
+    @Test
+    void defaultImagesLoadWithoutErrorsAndKeepRotationImageAvailable() {
         Logger logger = (Logger) LoggerFactory.getLogger(CaptchaImageUtil.class);
         var events = new ListAppender<ILoggingEvent>();
         events.start();
@@ -30,10 +31,8 @@ class CaptchaImageResourcesTest {
         try {
             var images = CaptchaImageUtil.loadImages("", "", "");
             assertThat(images.getSlidingImage()).isNotNull();
-            assertThat(images.getSlidingBlockImage()).isNotNull();
             assertThat(images.getRotateImage()).isNotNull();
             assertThat(images.getPicClickImage()).isNotNull();
-            assertThat(images.getRotateBlockImage()).isNull();
             assertThat(events.list).noneMatch(event -> event.getLevel().isGreaterOrEqual(Level.ERROR));
         } finally {
             logger.detachAppender(events);

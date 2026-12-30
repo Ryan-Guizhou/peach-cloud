@@ -65,6 +65,16 @@ peach:
   captcha:
     cache-type: REDIS
     service-type: BLOCKPUZZLE
+    # 挑战与回执有效期；一次性消费，过期必须重新获取。
+    challenge-ttl: 3m
+    rate-limit:
+      # 登录入口按客户端限流，失败次数达阈值后锁定获取接口。
+      enabled: true
+      get-per-minute: 100
+      check-per-minute: 100
+      verify-per-minute: 100
+      failure-threshold: 5
+      lock-duration: 5m
   openapi:
     title: 认证服务 API
     description: PEACH-CLOUD管理系统认证模块 API 接口

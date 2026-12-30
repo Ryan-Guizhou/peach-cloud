@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.setting.dao.NoticePublicationDao">
+    <!--
+        时间列是 varchar(20)，各库隐式转换格式不一致，必须显式格式化。
+        片段在本 mapper 内按 databaseId 提供同名定义，避免跨文件依赖。
+    -->
+    <sql id="nowText" databaseId="mysql">DATE_FORMAT(CURRENT_TIMESTAMP, '%Y-%m-%d %H:%i:%s')</sql>
+    <sql id="nowText" databaseId="postgresql">TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')</sql>
+    <sql id="nowText" databaseId="oracle">TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS')</sql>
+    <sql id="nowText" databaseId="sqlserver">FORMAT(GETDATE(), 'yyyy-MM-dd HH:mm:ss')</sql>
+    <sql id="nowTextPlus10s" databaseId="mysql">DATE_FORMAT(DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 10 SECOND), '%Y-%m-%d %H:%i:%s')</sql>
+    <sql id="nowTextPlus10s" databaseId="postgresql">TO_CHAR(CURRENT_TIMESTAMP + INTERVAL '10 second', 'YYYY-MM-DD HH24:MI:SS')</sql>
+    <sql id="nowTextPlus10s" databaseId="oracle">TO_CHAR(SYSDATE + 10/86400, 'YYYY-MM-DD HH24:MI:SS')</sql>
+    <sql id="nowTextPlus10s" databaseId="sqlserver">FORMAT(DATEADD(second, 10, GETDATE()), 'yyyy-MM-dd HH:mm:ss')</sql>
     <sql id="allColumn">
         ID,                                               NOTICE_ID,                                        ORG_ID,                                           VERSION,
         PUBLISH_STATUS,                                   TITLE_JSON,                                       CONTENT_JSON,                                     TARGET_TYPE,
@@ -36,8 +48,8 @@
     </sql>
     <sql id="effective">
         p.PUBLISH_STATUS = 'PUBLISHED' AND COALESCE(p.IS_DELETE, 0) = 0
-        AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
-        AND (p.EFFECTIVE_TO IS NULL OR p.EFFECTIVE_TO = '' OR p.EFFECTIVE_TO &gt; DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+        AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= <include refid="nowText"/>)
+        AND (p.EFFECTIVE_TO IS NULL OR p.EFFECTIVE_TO = '' OR p.EFFECTIVE_TO &gt; <include refid="nowText"/>)
     </sql>
     <select id="lockNotice" resultType="com.peach.setting.vo.NoticeVO">
         SELECT ID as id, NOTICE_CODE as noticeCode, ORG_ID as orgId, TITLE_MESSAGE_KEY as titleMessageKey,
@@ -66,20 +78,22 @@
         ORDER BY o.ORG_NAME
     </select>
     <select id="selectRoleOptions" resultType="com.peach.setting.vo.SettingOptionVO">
+        <bind name="keywordPattern" value="'%' + keyword + '%'" />
         SELECT ROLE_CODE as value, ROLE_NAME as label, ORG_ID as orgId FROM PEACH_ROLE
         WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
         <if test="keyword != null and keyword != ''">
-            AND (ROLE_NAME LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%')
-                OR ROLE_CODE LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%'))
+            AND (ROLE_NAME LIKE #{keywordPattern}
+                OR ROLE_CODE LIKE #{keywordPattern})
         </if>
         ORDER BY ROLE_CODE
     </select>
     <select id="selectUserOptions" resultType="com.peach.setting.vo.SettingOptionVO">
+        <bind name="keywordPattern" value="'%' + keyword + '%'" />
         SELECT u.USER_ID as value, u.USER_NAME as label, b.ORG_ID as orgId
         FROM PEACH_USER_ORG b JOIN PEACH_USER u ON u.USER_ID = b.USER_ID
         WHERE b.ORG_ID = #{orgId,jdbcType=VARCHAR} AND (b.STATUS IS NULL OR b.STATUS IN ('ENABLE', '1')) AND (u.STATUS IS NULL OR u.STATUS IN ('ENABLE', '1'))
           AND COALESCE(b.IS_DELETE, 0) = 0 AND COALESCE(u.IS_DELETE, 0) = 0
-        <if test="keyword != null and keyword != ''">AND u.USER_NAME LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%')</if>
+        <if test="keyword != null and keyword != ''">AND u.USER_NAME LIKE #{keywordPattern}</if>
         ORDER BY u.USER_ID
     </select>
     <insert id="insert">
@@ -90,7 +104,7 @@
             (PUBLICATION_ID, ORG_ID, USER_ID, DELIVERY_STATUS, DELIVERY_ATTEMPTS, IS_DELETE, CREATED_TIME, CREATOR_ID)
         SELECT DISTINCT
         #{publicationId,jdbcType=VARCHAR},                b.ORG_ID,                                        u.USER_ID,                                       'PENDING',
-        0,                                               0,                                               DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),          #{creatorId,jdbcType=VARCHAR}
+        0,                                               0,                                               <include refid="nowText"/>,          #{creatorId,jdbcType=VARCHAR}
         FROM PEACH_USER_ORG b JOIN PEACH_USER u ON u.USER_ID = b.USER_ID
         WHERE COALESCE(b.IS_DELETE, 0) = 0 AND COALESCE(u.IS_DELETE, 0) = 0 AND (b.STATUS IS NULL OR b.STATUS IN ('ENABLE', '1')) AND (u.STATUS IS NULL OR u.STATUS IN ('ENABLE', '1'))
           AND b.ORG_ID IN <foreach collection="orgIds" item="org" open="(" close=")" separator=",">#{org,jdbcType=VARCHAR}</foreach>
@@ -114,10 +128,30 @@
         WHERE p.NOTICE_ID = #{noticeId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
           AND COALESCE(p.IS_DELETE, 0) = 0 ORDER BY p.VERSION DESC
     </select>
-    <select id="selectLatest" resultType="com.peach.setting.vo.NoticePublicationVO">
+    <select id="selectLatest" resultType="com.peach.setting.vo.NoticePublicationVO" databaseId="mysql">
         SELECT <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
         WHERE p.NOTICE_ID = #{noticeId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
           AND COALESCE(p.IS_DELETE, 0) = 0 ORDER BY p.VERSION DESC LIMIT 1
+    </select>
+
+    <select id="selectLatest" resultType="com.peach.setting.vo.NoticePublicationVO" databaseId="postgresql">
+        SELECT <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
+        WHERE p.NOTICE_ID = #{noticeId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND COALESCE(p.IS_DELETE, 0) = 0 ORDER BY p.VERSION DESC LIMIT 1
+    </select>
+
+    <select id="selectLatest" resultType="com.peach.setting.vo.NoticePublicationVO" databaseId="oracle">
+        SELECT * FROM (
+            SELECT <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
+            WHERE p.NOTICE_ID = #{noticeId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
+              AND COALESCE(p.IS_DELETE, 0) = 0 ORDER BY p.VERSION DESC
+        ) WHERE ROWNUM = 1
+    </select>
+
+    <select id="selectLatest" resultType="com.peach.setting.vo.NoticePublicationVO" databaseId="sqlserver">
+        SELECT TOP 1 <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
+        WHERE p.NOTICE_ID = #{noticeId,jdbcType=VARCHAR} AND p.ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND COALESCE(p.IS_DELETE, 0) = 0 ORDER BY p.VERSION DESC
     </select>
     <select id="selectLatestByNoticeIds" resultType="com.peach.setting.vo.NoticePublicationVO">
         SELECT <include refid="allColumnAlias"/>, <include refid="counts"/> FROM PEACH_NOTICE_PUBLICATION p
@@ -155,13 +189,13 @@
           AND <include refid="effective"/> AND <include refid="activeBinding"/>
     </select>
     <update id="markRead">
-        UPDATE PEACH_NOTICE_RECIPIENT SET READ_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
-            MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'), MODIFIER_ID = #{userId,jdbcType=VARCHAR}
+        UPDATE PEACH_NOTICE_RECIPIENT SET READ_TIME = <include refid="nowText"/>,
+            MODIFY_TIME = <include refid="nowText"/>, MODIFIER_ID = #{userId,jdbcType=VARCHAR}
         WHERE PUBLICATION_ID = #{publicationId,jdbcType=VARCHAR} AND USER_ID = #{userId,jdbcType=VARCHAR}
           AND ORG_ID = #{orgId,jdbcType=VARCHAR} AND READ_TIME IS NULL AND COALESCE(IS_DELETE, 0) = 0
     </update>
     <update id="revoke">
-        UPDATE PEACH_NOTICE_PUBLICATION SET PUBLISH_STATUS = 'REVOKED', MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+        UPDATE PEACH_NOTICE_PUBLICATION SET PUBLISH_STATUS = 'REVOKED', MODIFY_TIME = <include refid="nowText"/>
         WHERE ID = #{value,jdbcType=VARCHAR} AND PUBLISH_STATUS = 'PUBLISHED' AND COALESCE(IS_DELETE, 0) = 0
     </update>
     <select id="selectRecipients" resultType="com.peach.setting.vo.NoticeRecipientVO">
@@ -172,27 +206,66 @@
         <if test="orgId != null and orgId != ''">AND r.ORG_ID = #{orgId,jdbcType=VARCHAR}</if>
         ORDER BY r.ORG_ID, r.USER_ID
     </select>
-    <select id="selectPendingDelivery" resultType="com.peach.setting.vo.NoticeRecipientVO">
+    <select id="selectPendingDelivery" resultType="com.peach.setting.vo.NoticeRecipientVO" databaseId="mysql">
         SELECT r.PUBLICATION_ID as publicationId, r.ORG_ID as orgId, r.USER_ID as userId, p.CREATOR_ID as creatorId,
                CASE WHEN p.PUBLISH_STATUS = 'REVOKED' THEN 'NOTICE_REVOKED' ELSE 'NOTICE_PUBLISHED' END as eventType
         FROM PEACH_NOTICE_RECIPIENT r JOIN PEACH_NOTICE_PUBLICATION p ON p.ID = r.PUBLICATION_ID
         WHERE COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(p.IS_DELETE, 0) = 0
           AND ((p.PUBLISH_STATUS = 'REVOKED' AND r.DELIVERY_STATUS != 'REVOKED')
             OR (p.PUBLISH_STATUS = 'PUBLISHED' AND r.DELIVERY_STATUS = 'PENDING'
-                AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))))
-          AND (r.NEXT_DELIVERY_TIME IS NULL OR r.NEXT_DELIVERY_TIME &lt;= DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'))
+                AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= <include refid="nowText"/>)))
+          AND (r.NEXT_DELIVERY_TIME IS NULL OR r.NEXT_DELIVERY_TIME &lt;= <include refid="nowText"/>)
         ORDER BY COALESCE(r.NEXT_DELIVERY_TIME, r.CREATED_TIME), r.PUBLICATION_ID, r.ORG_ID, r.USER_ID LIMIT 100
+    </select>
+
+    <select id="selectPendingDelivery" resultType="com.peach.setting.vo.NoticeRecipientVO" databaseId="postgresql">
+        SELECT r.PUBLICATION_ID as publicationId, r.ORG_ID as orgId, r.USER_ID as userId, p.CREATOR_ID as creatorId,
+               CASE WHEN p.PUBLISH_STATUS = 'REVOKED' THEN 'NOTICE_REVOKED' ELSE 'NOTICE_PUBLISHED' END as eventType
+        FROM PEACH_NOTICE_RECIPIENT r JOIN PEACH_NOTICE_PUBLICATION p ON p.ID = r.PUBLICATION_ID
+        WHERE COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(p.IS_DELETE, 0) = 0
+          AND ((p.PUBLISH_STATUS = 'REVOKED' AND r.DELIVERY_STATUS != 'REVOKED')
+            OR (p.PUBLISH_STATUS = 'PUBLISHED' AND r.DELIVERY_STATUS = 'PENDING'
+                AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= <include refid="nowText"/>)))
+          AND (r.NEXT_DELIVERY_TIME IS NULL OR r.NEXT_DELIVERY_TIME &lt;= <include refid="nowText"/>)
+        ORDER BY COALESCE(r.NEXT_DELIVERY_TIME, r.CREATED_TIME), r.PUBLICATION_ID, r.ORG_ID, r.USER_ID LIMIT 100
+    </select>
+
+    <select id="selectPendingDelivery" resultType="com.peach.setting.vo.NoticeRecipientVO" databaseId="oracle">
+        SELECT * FROM (
+            SELECT r.PUBLICATION_ID as publicationId, r.ORG_ID as orgId, r.USER_ID as userId, p.CREATOR_ID as creatorId,
+                   CASE WHEN p.PUBLISH_STATUS = 'REVOKED' THEN 'NOTICE_REVOKED' ELSE 'NOTICE_PUBLISHED' END as eventType
+            FROM PEACH_NOTICE_RECIPIENT r JOIN PEACH_NOTICE_PUBLICATION p ON p.ID = r.PUBLICATION_ID
+            WHERE COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(p.IS_DELETE, 0) = 0
+              AND ((p.PUBLISH_STATUS = 'REVOKED' AND r.DELIVERY_STATUS != 'REVOKED')
+                OR (p.PUBLISH_STATUS = 'PUBLISHED' AND r.DELIVERY_STATUS = 'PENDING'
+                    AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= <include refid="nowText"/>)))
+              AND (r.NEXT_DELIVERY_TIME IS NULL OR r.NEXT_DELIVERY_TIME &lt;= <include refid="nowText"/>)
+            ORDER BY COALESCE(r.NEXT_DELIVERY_TIME, r.CREATED_TIME), r.PUBLICATION_ID, r.ORG_ID, r.USER_ID
+        ) WHERE ROWNUM &lt;= 100
+    </select>
+
+    <select id="selectPendingDelivery" resultType="com.peach.setting.vo.NoticeRecipientVO" databaseId="sqlserver">
+        SELECT r.PUBLICATION_ID as publicationId, r.ORG_ID as orgId, r.USER_ID as userId, p.CREATOR_ID as creatorId,
+               CASE WHEN p.PUBLISH_STATUS = 'REVOKED' THEN 'NOTICE_REVOKED' ELSE 'NOTICE_PUBLISHED' END as eventType
+        FROM PEACH_NOTICE_RECIPIENT r JOIN PEACH_NOTICE_PUBLICATION p ON p.ID = r.PUBLICATION_ID
+        WHERE COALESCE(r.IS_DELETE, 0) = 0 AND COALESCE(p.IS_DELETE, 0) = 0
+          AND ((p.PUBLISH_STATUS = 'REVOKED' AND r.DELIVERY_STATUS != 'REVOKED')
+            OR (p.PUBLISH_STATUS = 'PUBLISHED' AND r.DELIVERY_STATUS = 'PENDING'
+                AND (p.EFFECTIVE_FROM IS NULL OR p.EFFECTIVE_FROM = '' OR p.EFFECTIVE_FROM &lt;= <include refid="nowText"/>)))
+          AND (r.NEXT_DELIVERY_TIME IS NULL OR r.NEXT_DELIVERY_TIME &lt;= <include refid="nowText"/>)
+        ORDER BY COALESCE(r.NEXT_DELIVERY_TIME, r.CREATED_TIME), r.PUBLICATION_ID, r.ORG_ID, r.USER_ID
+        OFFSET 0 ROWS FETCH NEXT 100 ROWS ONLY
     </select>
     <update id="markDelivered">
         UPDATE PEACH_NOTICE_RECIPIENT SET DELIVERY_STATUS = CASE WHEN #{eventType,jdbcType=VARCHAR} = 'NOTICE_REVOKED' THEN 'REVOKED' ELSE 'SENT' END,
-            MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+            MODIFY_TIME = <include refid="nowText"/>
         WHERE PUBLICATION_ID = #{publicationId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
           AND USER_ID = #{userId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
           AND (DELIVERY_STATUS = 'PENDING' OR #{eventType,jdbcType=VARCHAR} = 'NOTICE_REVOKED')
     </update>
     <update id="markDeliveryFailure">
         UPDATE PEACH_NOTICE_RECIPIENT SET DELIVERY_ATTEMPTS = DELIVERY_ATTEMPTS + 1,
-            NEXT_DELIVERY_TIME = DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 10 SECOND), '%Y-%m-%d %H:%i:%s')
+            NEXT_DELIVERY_TIME = <include refid="nowTextPlus10s"/>
         WHERE PUBLICATION_ID = #{publicationId,jdbcType=VARCHAR} AND ORG_ID = #{orgId,jdbcType=VARCHAR}
           AND USER_ID = #{userId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
     </update>

@@ -1,7 +1,6 @@
 package com.peach.email.template;
 
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -10,7 +9,10 @@ import java.util.Map;
 import java.util.ServiceLoader;
 
 /**
- * 模板管理器：聚合SPI与Spring注入的解析器并委托渲染器输出。
+ * 模板管理器：聚合业务注入、SPI 与内置解析器，委托渲染器输出正文。
+ *
+ * <p>解析顺序为业务注入、SPI 注册、内置解析器，取首个返回非空白路径的结果。
+ * 内置解析器只注册一次，避免与 SPI 重复注册导致同一模板被解析两次。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -27,7 +29,7 @@ public class TemplateManager {
      * 关联模板来源与渲染实现。
      *
      * @param renderer 模板渲染器
-     * @param extraResolvers 附加解析器
+     * @param extraResolvers 业务注入的附加解析器，允许为空
      */
     public TemplateManager(TemplateRenderer renderer, List<TemplateResolver> extraResolvers) {
         this.renderer = renderer;
@@ -35,33 +37,41 @@ public class TemplateManager {
             resolvers.addAll(extraResolvers);
         }
         ServiceLoader<TemplateResolver> loader = ServiceLoader.load(TemplateResolver.class);
-        Iterator<TemplateResolver> it = loader.iterator();
-        while (it.hasNext()) {
-            resolvers.add(it.next());
+        Iterator<TemplateResolver> iterator = loader.iterator();
+        while (iterator.hasNext()) {
+            resolvers.add(iterator.next());
         }
         resolvers.add(new DefaultTemplateResolver());
     }
 
     /**
-     * 通过模板ID渲染
+     * 通过模板标识渲染正文。
+     *
+     * @param templateId 模板标识
+     * @param data 模板数据
+     * @return 渲染结果
+     * @throws IllegalArgumentException 模板标识无法解析时抛出
      */
-    public String renderById(String templateId, Map<String,Object> data) {
+    public String renderById(String templateId, Map<String, Object> data) {
         String path = resolve(templateId);
         if (path == null) {
-            log.info("Template id not found");
+            log.warn("Email template not found, templateId={}", templateId);
             throw new IllegalArgumentException("Template id not found");
         }
         return renderer.render(path, data);
     }
 
     /**
-     * 解析模板ID到路径
+     * 按解析器顺序查找首个有效模板路径。
+     *
+     * @param templateId 模板标识
+     * @return 模板路径；全部未命中时返回 {@code null}
      */
     private String resolve(String templateId) {
-        for (TemplateResolver r : resolvers) {
-            String p = r.resolve(templateId);
-            if (StringUtils.isNotBlank(p)) {
-                return p;
+        for (TemplateResolver resolver : resolvers) {
+            String path = resolver.resolve(templateId);
+            if (path != null && !path.isBlank()) {
+                return path;
             }
         }
         return null;

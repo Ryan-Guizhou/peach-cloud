@@ -35,6 +35,23 @@
         </dependency>
     </dependencies>
     <build>
+        <resources>
+            <!-- 根 POM 对所有资源启用过滤，二进制附件必须排除过滤，否则会被当作文本处理而损坏。 -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <excludes>
+                    <exclude>attach/**</exclude>
+                </excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <includes>
+                    <include>attach/**</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

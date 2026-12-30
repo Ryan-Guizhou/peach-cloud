@@ -352,13 +352,42 @@
         </if>
     </sql>
 
-    <insert id="insert" parameterType="com.peach.log.entity.UserOperLogDO">
+    <insert id="insert" parameterType="com.peach.log.entity.UserOperLogDO" databaseId="mysql">
         INSERT INTO USER_OPER_LOG (
             <include refid="allColumn" />
         ) VALUES (
             <include refid="allColumnValue" />
         )
         ON DUPLICATE KEY UPDATE ID = VALUES(ID)
+    </insert>
+
+    <insert id="insert" parameterType="com.peach.log.entity.UserOperLogDO" databaseId="postgresql">
+        INSERT INTO USER_OPER_LOG (
+            <include refid="allColumn" />
+        ) VALUES (
+            <include refid="allColumnValue" />
+        )
+        ON CONFLICT (ID) DO NOTHING
+    </insert>
+
+    <insert id="insert" parameterType="com.peach.log.entity.UserOperLogDO" databaseId="oracle">
+        MERGE INTO USER_OPER_LOG t
+        USING (SELECT #{id,jdbcType=VARCHAR} ID FROM DUAL) s
+        ON (t.ID = s.ID)
+        WHEN NOT MATCHED THEN INSERT (
+            <include refid="allColumn" />
+        ) VALUES (
+            <include refid="allColumnValue" />
+        )
+    </insert>
+
+    <insert id="insert" parameterType="com.peach.log.entity.UserOperLogDO" databaseId="sqlserver">
+        IF NOT EXISTS (SELECT 1 FROM USER_OPER_LOG WHERE ID = #{id,jdbcType=VARCHAR})
+            INSERT INTO USER_OPER_LOG (
+                <include refid="allColumn" />
+            ) VALUES (
+                <include refid="allColumnValue" />
+            );
     </insert>
 
     <insert id="batchInsert" parameterType="com.peach.log.entity.UserOperLogDO">

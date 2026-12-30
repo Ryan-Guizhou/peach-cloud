@@ -18,6 +18,7 @@ import java.io.Serializable;
 @Schema(description = "每日工作台指标")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DashboardDayVO implements Serializable {
+
     @Serial
     private static final long serialVersionUID = 4619186128867005293L;
 

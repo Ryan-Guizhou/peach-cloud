@@ -64,24 +64,34 @@ public class EmailContext {
         this.extra = copy;
     }
 
-    public String getHost() { return host; }
+    public String getHost() {
+        return host;
+    }
 
-    public int getPort() { return port; }
+    public int getPort() {
+        return port;
+    }
 
-    public boolean isSsl() { return ssl; }
+    public boolean isSsl() {
+        return ssl;
+    }
 
-    public String getUsername() { return username; }
+    public String getUsername() {
+        return username;
+    }
 
-    public String getPassword() { return password; }
+    public String getPassword() {
+        return password;
+    }
 
     /**
      * 读取邮件上下文扩展值。
      *
-     * @return 扩展属性
+     * @return 扩展属性的防御性拷贝，避免调用方修改内部状态
      */
     public Properties getExtra() {
-        Properties p = new Properties();
-        Optional.ofNullable(extra).ifPresent(p::putAll);
-        return p;
+        Properties copy = new Properties();
+        Optional.ofNullable(extra).ifPresent(copy::putAll);
+        return copy;
     }
 }

@@ -39,12 +39,14 @@ import org.springframework.transaction.annotation.Isolation;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class RoleServiceImpl implements IRoleService {
 
     private final RoleDao roleDao;
+
     private final CodeGenerator codeGenerator;
+
     private final RoleWorkspaceDao workspaceDao;
 
     @Override

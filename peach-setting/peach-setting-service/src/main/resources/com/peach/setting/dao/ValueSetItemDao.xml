@@ -386,9 +386,25 @@
         <include refid="activeItemsByCode" />
     </select>
 
-    <select id="selectWarmupItems" resultType="com.peach.setting.vo.ValueSetItemVO" timeout="3">
+    <select id="selectWarmupItems" resultType="com.peach.setting.vo.ValueSetItemVO" timeout="3" databaseId="mysql">
         <include refid="activeItemsByCode" />
         LIMIT #{limit,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectWarmupItems" resultType="com.peach.setting.vo.ValueSetItemVO" timeout="3" databaseId="postgresql">
+        <include refid="activeItemsByCode" />
+        LIMIT #{limit,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectWarmupItems" resultType="com.peach.setting.vo.ValueSetItemVO" timeout="3" databaseId="oracle">
+        SELECT * FROM (
+        <include refid="activeItemsByCode" />
+        ) WHERE ROWNUM &lt;= #{limit,jdbcType=INTEGER}
+    </select>
+
+    <select id="selectWarmupItems" resultType="com.peach.setting.vo.ValueSetItemVO" timeout="3" databaseId="sqlserver">
+        <include refid="activeItemsByCode" />
+        OFFSET 0 ROWS FETCH NEXT #{limit,jdbcType=INTEGER} ROWS ONLY
     </select>
 </mapper>
 

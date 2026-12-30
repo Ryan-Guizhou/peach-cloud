@@ -6,9 +6,11 @@ JDBC 应用共享的 MySQL 初始化模块。Flyway V1 从 `src/main/resources/d
 
 [V11](src/main/resources/db/peach/migration/V11__presentation_translations.sql) 补齐 OpenAPI 和操作审计中英文资源。升级后由设置中心发布语言快照，详见 [Guide](../docs/platform-settings-guide.md)。
 
-V13 增加账号异地登录确认和凭证过期的中英文提示，保留已有自定义文案并触发语言包发布。
+V13 增加品牌与版权参数及管理入口。
 
-V14 创建 PEACH_CACHE_INVALIDATION 和 PEACH_SETTING_PUBLICATION，移除配置与存储目录旧版本表。迁移前停止旧写入节点，按新快照契约统一部署消费端。
+V14 增加账号异地登录确认和凭证过期的中英文提示，保留已有自定义文案并触发语言包发布。
+
+V15 创建 PEACH_CACHE_INVALIDATION 和 PEACH_SETTING_PUBLICATION，移除配置与存储目录旧版本表。迁移前停止旧写入节点，按新快照契约统一部署消费端。
 
 V12 为已有有效机构预置只读、运维查看、日志审计角色和个人改密文案。角色编码或授权已存在时跳过，不写入用户与角色的关联。升级后请在设置中心确认语言包发布成功。
 

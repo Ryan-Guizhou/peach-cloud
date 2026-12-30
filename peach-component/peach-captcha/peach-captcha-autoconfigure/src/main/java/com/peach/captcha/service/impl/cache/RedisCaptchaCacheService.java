@@ -16,8 +16,6 @@ import java.util.Objects;
  */
 public class RedisCaptchaCacheService implements CaptchaCacheService {
 
-    private static final long DEFAULT_COUNTER_TTL_SECONDS = 60L;
-
     private final RedisDao redisDao;
 
     public RedisCaptchaCacheService(RedisDao redisDao) {
@@ -42,11 +40,6 @@ public class RedisCaptchaCacheService implements CaptchaCacheService {
     @Override
     public String get(String key) {
         return Objects.toString(redisDao.vGet(key), null);
-    }
-
-    @Override
-    public Long increment(String key, long val) {
-        return incrementAndExpire(key, val, DEFAULT_COUNTER_TTL_SECONDS);
     }
 
     @Override

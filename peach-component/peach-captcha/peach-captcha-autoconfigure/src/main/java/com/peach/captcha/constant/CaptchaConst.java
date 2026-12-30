@@ -1,7 +1,10 @@
 package com.peach.captcha.constant;
 
 /**
- * 验证码常量。
+ * 验证码组件的固定常量。
+ *
+ * 这里只保存不随部署变化的量；所有可配置项统一由
+ * {@link com.peach.captcha.CaptchaProperties} 承载，不再维护第二套配置键。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -14,67 +17,22 @@ public final class CaptchaConst {
     }
 
     /**
-     * 验证码标识附加的后缀。
+     * 验证码配置前缀。
      */
-    public static final String CAPTCHA_SUFFIX = "peach.captcha";
+    public static final String CAPTCHA_PREFIX = "peach.captcha";
 
     /**
-     * 获取验证码接口限流属性
+     * 挑战与回执的缓存有效期（秒）；挑战一次性消费，回执同样一次性消费。
      */
-    public static final String REQ_GET_MINUTE_LIMIT = "captcha.req.get.minute.limit";
-     /**
-      * 默认一分钟120次
-      */
-    public static final String DEFAULT_REQ_GET_MINUTE_LIMIT = "120";
-
+    public static final long CHALLENGE_TTL_SECONDS = 180L;
 
     /**
-     * 验证失败后，get接口锁定失败次数,默认失败5次进行锁定
+     * 校验失败计数的统计窗口（秒）。
      */
-    public static final String REQ_GET_LOCK_FAIL = "captcha.req.get.lock.fail";
+    public static final long FAIL_COUNTER_TTL_SECONDS = 60L;
 
     /**
-     * 默认每分钟失败5次便进行锁定
+     * 验证码图片编码格式。
      */
-    public static final String DEFAULT_REQ_GET_LOCK_LIMIT = "5";
-
-    /**
-     * 验证失败后，get接口锁定时间
-     */
-    public static final String REQ_GET_LOCK_SECONDS = "captcha.req.get.lock.seconds";
-
-    /**
-     * 默认锁定5分钟
-     */
-    public static final String DEFAULT_REQ_GET_LOCK_SECONDS = "300";
-
-    /**
-     * verify 接口 一分钟请求次数限制
-     */
-    public static final String REQ_VERIFY_MINUTE_LIMIT = "captcha.req.verify.minute.limit";
-
-    /**
-     * 默认一分钟600次
-     */
-    public static final String DEFAULT_REQ_VERIFY_MINUTE_LIMIT = "600";
-
-    /**
-     * check接口 一分钟请求次数限制
-     */
-    public static final String REQ_CHECK_MINUTE_LIMIT = "captcha.req.check.minute.limit";
-
-    /**
-     * 默认一分钟600次
-     */
-     public static final String DEFAULT_REQ_CHECK_MINUTE_LIMIT = "600";
-
-     /**
-      * 验证码类型
-      */
-     public static final String CAPTCHA_TYPE = "captcha.type";
-
-     /**
-      * 默认类型 default
-      */
-     public static final String DEFAULT_CAPTCHA_TYPE = "default";
+    public static final String IMAGE_TYPE_PNG = "png";
 }

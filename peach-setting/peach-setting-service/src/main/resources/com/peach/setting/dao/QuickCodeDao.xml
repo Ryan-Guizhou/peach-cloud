@@ -9,8 +9,8 @@
     </sql>
     <sql id="allColumnAlias">
         ID as id,                                         CODE as code,                                     NAME as name,                                     MODULE_CODE as moduleCode,
-        VALUE_TYPE as valueType,                          PARAM_VALUE as `value`,                           DEFAULT_VALUE as defaultValue,                    MIN_VALUE as `minValue`,
-        MAX_VALUE as `maxValue`,                          PUBLIC_FLAG as publicFlag,                        STATUS as status,                                 IS_DELETE as isDelete,
+        VALUE_TYPE as valueType,                          PARAM_VALUE as value,                             DEFAULT_VALUE as defaultValue,                    MIN_VALUE as minValue,
+        MAX_VALUE as maxValue,                            PUBLIC_FLAG as publicFlag,                        STATUS as status,                                 IS_DELETE as isDelete,
         CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
     <sql id="allColumnValue">
@@ -116,8 +116,7 @@
         WHERE ID = #{id,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
           AND LEFT(CODE, 8) != 'GATEWAY_'
           AND CODE NOT IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
-    </update>
-    <update id="update">UPDATE PEACH_QUICK_CODE <include refid="allColumnSet"/> WHERE ID = #{id,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0</update>
+    </update>    <update id="update">UPDATE PEACH_QUICK_CODE <include refid="allColumnSet"/> WHERE ID = #{id,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0</update>
     <update id="batchUpdate">
         <foreach collection="list" item="item" separator=";">
             UPDATE PEACH_QUICK_CODE <include refid="itemAllColumnSet"/>
@@ -152,10 +151,11 @@
     </select>
     <select id="count" resultType="int">SELECT COUNT(*) FROM PEACH_QUICK_CODE WHERE COALESCE(IS_DELETE, 0) = 0 <include refid="allColumnCond"/></select>
     <select id="selectByQO" parameterType="com.peach.setting.qo.QuickCodeQO" resultType="com.peach.setting.vo.QuickCodeVO">
+        <bind name="keywordPattern" value="'%' + keyword + '%'" />
         SELECT <include refid="allColumnAlias"/> FROM PEACH_QUICK_CODE
         WHERE COALESCE(IS_DELETE, 0) = 0 AND LEFT(CODE, 8) != 'GATEWAY_'
           AND CODE NOT IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
-        <if test="keyword != null and keyword != ''">AND (CODE LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%') OR NAME LIKE CONCAT('%', #{keyword,jdbcType=VARCHAR}, '%'))</if>
+        <if test="keyword != null and keyword != ''">AND (CODE LIKE #{keywordPattern} OR NAME LIKE #{keywordPattern})</if>
         <if test="moduleCode != null and moduleCode != ''">AND MODULE_CODE = #{moduleCode,jdbcType=VARCHAR}</if>
         ORDER BY MODULE_CODE, CODE
     </select>
@@ -169,11 +169,11 @@
               AND COALESCE(u.IS_DELETE, 0) = 0 AND COALESCE(p.IS_DELETE, 0) = 0 AND COALESCE(r.IS_DELETE, 0) = 0
         )
     </select>
-    <select id="selectLoginOptions" resultType="com.peach.setting.vo.QuickCodeVO">
+    <select id="selectPublicOptions" resultType="com.peach.setting.vo.QuickCodeVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_QUICK_CODE
         WHERE COALESCE(IS_DELETE, 0) = 0 AND PUBLIC_FLAG = 1 AND STATUS = 1
-          AND CODE IN ('AUTH_LOGIN.SYSTEM_NAME', 'AUTH_LOGIN.SYSTEM_DESCRIPTION', 'AUTH_LOGIN.ENCRYPTION_ALGORITHM',
-                       'AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
+          AND CODE IN
+        <foreach collection="codes" item="code" open="(" close=")" separator=",">#{code,jdbcType=VARCHAR}</foreach>
     </select>
     <update id="updateLoginOption">
         UPDATE PEACH_QUICK_CODE SET PARAM_VALUE = #{value,jdbcType=VARCHAR},
@@ -182,9 +182,17 @@
         WHERE ID = #{id,jdbcType=VARCHAR} AND CODE = #{code,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
           AND CODE IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
     </update>
-    <select id="lockLoginPolicy" resultType="com.peach.setting.vo.QuickCodeVO">
+    <select id="lockOptions" resultType="com.peach.setting.vo.QuickCodeVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_QUICK_CODE
-        WHERE COALESCE(IS_DELETE, 0) = 0 AND CODE IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND CODE IN
+        <foreach collection="codes" item="code" open="(" close=")" separator=",">#{code,jdbcType=VARCHAR}</foreach>
         ORDER BY CODE FOR UPDATE
     </select>
+    <update id="updateBrandOption">
+        UPDATE PEACH_QUICK_CODE SET PARAM_VALUE = #{value,jdbcType=VARCHAR},
+            VALUE_TYPE = #{valueType,jdbcType=VARCHAR}, STATUS = 1, PUBLIC_FLAG = 1,
+            MODIFY_TIME = #{modifyTime,jdbcType=VARCHAR}, MODIFIER_ID = #{modifierId,jdbcType=VARCHAR}
+        WHERE ID = #{id,jdbcType=VARCHAR} AND CODE = #{code,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
+          AND CODE LIKE 'BRAND\\_CONFIG.%'
+    </update>
 </mapper>

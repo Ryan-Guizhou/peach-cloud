@@ -2,7 +2,7 @@ package com.peach.email.quickstart.example;
 
 import com.peach.email.core.EmailMessage;
 import com.peach.email.core.SendResult;
-import com.peach.email.service.EmailSendService;
+import com.peach.email.client.MailClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ import java.util.UUID;
 @Service
 public class WelcomeEmailExample {
 
-    private final EmailSendService emailSendService;
+    private final MailClient mailClient;
     private final String provider;
     private final String from;
     private final String to;
@@ -31,23 +31,23 @@ public class WelcomeEmailExample {
     /**
      * 为欢迎邮件示例配置发送入口。
      *
-     * @param emailSendService 邮件发送服务
+     * @param mailClient 邮件发送服务
      * @param from 来源地址
      * @param to 目标地址
      * @param provider 服务提供者
      */
-    public WelcomeEmailExample(EmailSendService emailSendService,
+    public WelcomeEmailExample(MailClient mailClient,
                                @Value("${quickstart.email.demo.from}") String from,
                                @Value("${quickstart.email.demo.to}") String to,
                                @Value("${quickstart.email.demo.provider}") String provider) {
-        this.emailSendService = emailSendService;
+        this.mailClient = mailClient;
         this.provider = provider;
         this.from = from;
         this.to = to;
     }
 
     /**
-     * 通过 {@link EmailSendService#send(String, EmailMessage)} 指定配置的 Provider 发送。
+     * 通过 {@link MailClient#send(String, EmailMessage)} 指定配置的 Provider 发送。
      *
      * @param displayName 展示名，仅用于固定演示文案
      * @return 发送结果
@@ -62,7 +62,7 @@ public class WelcomeEmailExample {
                 .html("<p>Welcome to Peach.</p>")
                 .idempotencyKey("qs:email:welcome:" + UUID.randomUUID())
                 .build();
-        SendResult result = emailSendService.send(provider, message);
+        SendResult result = mailClient.send(provider, message);
         log.info("welcome send, success={}, provider={}", result.isSuccess(), result.getProvider());
         return result;
     }

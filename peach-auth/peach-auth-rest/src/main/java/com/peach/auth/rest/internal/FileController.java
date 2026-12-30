@@ -37,7 +37,6 @@ public class FileController {
 
     @PostMapping(AuthApiConstant.UPLOAD)
     public Response upload(@RequestPart("file") MultipartFile file,
-
                            @RequestParam("bizType") String bizType,
                            @RequestParam(value = "bizId", required = false) String bizId,
                            @RequestParam(value = "bizTag", required = false) String bizTag,

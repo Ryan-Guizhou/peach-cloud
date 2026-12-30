@@ -6,7 +6,7 @@ import com.peach.captcha.service.CaptchaService;
 import com.peach.captcha.service.impl.BlockPuzzleCaptchaServiceImpl;
 
 /**
- * 滑块验证码服务提供者。
+ * 滑块拼图验证的服务提供者。
  *
  * @Author Mr Shu
  * @Version 1.0.0

@@ -596,7 +596,7 @@
     </update>
     <update id="changeOwnPassword">
         UPDATE PEACH_USER
-        SET PASSWORD = #{newPassword}, PASSWD_MODIFY_TIME = NOW(), MODIFY_TIME = NOW(), MODIFIER_ID = #{userId}
+        SET PASSWORD = #{newPassword}, PASSWD_MODIFY_TIME = CURRENT_TIMESTAMP, MODIFY_TIME = CURRENT_TIMESTAMP, MODIFIER_ID = #{userId}
         WHERE USER_ID = #{userId} AND BINARY PASSWORD = BINARY #{currentPassword}
           AND (STATUS IS NULL OR STATUS IN ('ENABLE', '1')) AND COALESCE(IS_DELETE, 0) = 0
           AND EXISTS (SELECT 1 FROM PEACH_USER_ORG uo

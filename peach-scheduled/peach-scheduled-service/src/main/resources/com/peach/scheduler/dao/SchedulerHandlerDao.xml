@@ -7,21 +7,88 @@
         MODIFY_TIME as modifyTime
     </sql>
 
-    <insert id="upsert" parameterType="com.peach.scheduled.entity.SchedulerHandlerDO">
+    <insert id="upsert" parameterType="com.peach.scheduled.entity.SchedulerHandlerDO" databaseId="mysql">
         INSERT INTO PEACH_SCHEDULER_HANDLER (
-            ID, APPLICATION_NAME, HANDLER_NAME, DESCRIPTION,
-            STATUS, INSTANCE_ID, LAST_HEARTBEAT_TIME, CREATED_TIME,
+            ID,                                               APPLICATION_NAME,                                 HANDLER_NAME,                                     DESCRIPTION,
+            STATUS,                                           INSTANCE_ID,                                      LAST_HEARTBEAT_TIME,                              CREATED_TIME,
             MODIFY_TIME
         ) VALUES (
-            #{id,jdbcType=VARCHAR}, #{applicationName,jdbcType=VARCHAR}, #{handlerName,jdbcType=VARCHAR}, #{description,jdbcType=VARCHAR},
-            'ONLINE', #{instanceId,jdbcType=VARCHAR}, NOW(), NOW(),
-            NOW()
+            #{id,                                             jdbcType=VARCHAR},                                #{applicationName,                                jdbcType=VARCHAR},
+            #{handlerName,                                    jdbcType=VARCHAR},                                #{description,                                    jdbcType=VARCHAR},
+            'ONLINE',                                         #{instanceId,                                     jdbcType=VARCHAR},                                CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP,                                ,                                                 ,                                                 ,
+            CURRENT_TIMESTAMP
         ) ON DUPLICATE KEY UPDATE
             DESCRIPTION = VALUES(DESCRIPTION),
             STATUS = 'ONLINE',
             INSTANCE_ID = VALUES(INSTANCE_ID),
-            LAST_HEARTBEAT_TIME = NOW(),
-            MODIFY_TIME = NOW()
+            LAST_HEARTBEAT_TIME = CURRENT_TIMESTAMP,
+            MODIFY_TIME = CURRENT_TIMESTAMP
+    </insert>
+
+    <insert id="upsert" parameterType="com.peach.scheduled.entity.SchedulerHandlerDO" databaseId="postgresql">
+        INSERT INTO PEACH_SCHEDULER_HANDLER (
+            ID,                                               APPLICATION_NAME,                                 HANDLER_NAME,                                     DESCRIPTION,
+            STATUS,                                           INSTANCE_ID,                                      LAST_HEARTBEAT_TIME,                              CREATED_TIME,
+            MODIFY_TIME
+        ) VALUES (
+            #{id,                                             jdbcType=VARCHAR},                                #{applicationName,                                jdbcType=VARCHAR},
+            #{handlerName,                                    jdbcType=VARCHAR},                                #{description,                                    jdbcType=VARCHAR},
+            'ONLINE',                                         #{instanceId,                                     jdbcType=VARCHAR},                                CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP,                                ,                                                 ,                                                 ,
+            CURRENT_TIMESTAMP
+        ) ON CONFLICT (APPLICATION_NAME, HANDLER_NAME) DO UPDATE SET
+            DESCRIPTION = EXCLUDED.DESCRIPTION,
+            STATUS = 'ONLINE',
+            INSTANCE_ID = EXCLUDED.INSTANCE_ID,
+            LAST_HEARTBEAT_TIME = CURRENT_TIMESTAMP,
+            MODIFY_TIME = CURRENT_TIMESTAMP
+    </insert>
+
+    <insert id="upsert" parameterType="com.peach.scheduled.entity.SchedulerHandlerDO" databaseId="oracle">
+        MERGE INTO PEACH_SCHEDULER_HANDLER t
+        USING (SELECT #{applicationName,jdbcType=VARCHAR} APPLICATION_NAME,
+                      #{handlerName,jdbcType=VARCHAR} HANDLER_NAME FROM DUAL) s
+        ON (t.APPLICATION_NAME = s.APPLICATION_NAME AND t.HANDLER_NAME = s.HANDLER_NAME)
+        WHEN MATCHED THEN UPDATE SET
+            t.DESCRIPTION = #{description,jdbcType=VARCHAR},
+            t.STATUS = 'ONLINE',
+            t.INSTANCE_ID = #{instanceId,jdbcType=VARCHAR},
+            t.LAST_HEARTBEAT_TIME = CURRENT_TIMESTAMP,
+            t.MODIFY_TIME = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN INSERT (
+            ID,                                               APPLICATION_NAME,                                 HANDLER_NAME,                                     DESCRIPTION,
+            STATUS,                                           INSTANCE_ID,                                      ,                                                 ,
+            LAST_HEARTBEAT_TIME, CREATED_TIME, MODIFY_TIME
+        ) VALUES (
+            #{id,                                             jdbcType=VARCHAR},                                s.APPLICATION_NAME,                               s.HANDLER_NAME,
+            #{description,                                    jdbcType=VARCHAR},                                ,                                                 ,
+            'ONLINE',                                         #{instanceId,                                     jdbcType=VARCHAR},                                CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP,                                CURRENT_TIMESTAMP,                                ,                                                 ,
+        )
+    </insert>
+
+    <insert id="upsert" parameterType="com.peach.scheduled.entity.SchedulerHandlerDO" databaseId="sqlserver">
+        UPDATE PEACH_SCHEDULER_HANDLER SET
+            DESCRIPTION = #{description,jdbcType=VARCHAR},
+            STATUS = 'ONLINE',
+            INSTANCE_ID = #{instanceId,jdbcType=VARCHAR},
+            LAST_HEARTBEAT_TIME = CURRENT_TIMESTAMP,
+            MODIFY_TIME = CURRENT_TIMESTAMP
+        WHERE APPLICATION_NAME = #{applicationName,jdbcType=VARCHAR}
+          AND HANDLER_NAME = #{handlerName,jdbcType=VARCHAR};
+        IF @@ROWCOUNT = 0
+            INSERT INTO PEACH_SCHEDULER_HANDLER (
+                ID,                                               APPLICATION_NAME,                                 HANDLER_NAME,                                     DESCRIPTION,
+                STATUS,                                           INSTANCE_ID,                                      ,                                                 ,
+                LAST_HEARTBEAT_TIME, CREATED_TIME, MODIFY_TIME
+            ) VALUES (
+                #{id,                                             jdbcType=VARCHAR},                                #{applicationName,                                jdbcType=VARCHAR},
+                #{handlerName,                                    jdbcType=VARCHAR},                                ,                                                 ,
+                #{description,                                    jdbcType=VARCHAR},                                'ONLINE',                                         #{instanceId,
+                jdbcType=VARCHAR},                                ,                                                 ,                                                 ,
+                CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+            );
     </insert>
 
     <select id="selectOne" resultType="com.peach.scheduled.entity.SchedulerHandlerDO">
@@ -44,18 +111,28 @@
         SELECT <include refid="allColumnAlias" /> FROM PEACH_SCHEDULER_HANDLER
         ORDER BY APPLICATION_NAME, HANDLER_NAME
     </select>
+    <!--
+        计算「当前时间减去 N 秒」，各库时间运算语法不同，按 databaseId 提供同名片段。
+        seconds 为 Integer 参数，直接内联到 INTERVAL 表达式。
+    -->
+    <sql id="nowMinusSeconds" databaseId="mysql">DATE_SUB(CURRENT_TIMESTAMP, INTERVAL #{seconds,jdbcType=INTEGER} SECOND)</sql>
+    <sql id="nowMinusSeconds" databaseId="postgresql">(CURRENT_TIMESTAMP - (#{seconds,jdbcType=INTEGER} * INTERVAL '1 second'))</sql>
+    <sql id="nowMinusSeconds" databaseId="oracle">(SYSDATE - #{seconds,jdbcType=INTEGER}/86400)</sql>
+    <sql id="nowMinusSeconds" databaseId="sqlserver">DATEADD(second, -#{seconds,jdbcType=INTEGER}, GETDATE())</sql>
+
     <update id="markOfflineBefore">
         UPDATE PEACH_SCHEDULER_HANDLER
-        SET STATUS = 'OFFLINE', MODIFY_TIME = NOW()
+        SET STATUS = 'OFFLINE', MODIFY_TIME = CURRENT_TIMESTAMP
         WHERE STATUS = 'ONLINE'
-          AND LAST_HEARTBEAT_TIME &lt; DATE_SUB(NOW(), INTERVAL #{seconds,jdbcType=INTEGER} SECOND)
+          AND LAST_HEARTBEAT_TIME &lt; <include refid="nowMinusSeconds"/>
     </update>
     <select id="selectFiltered" resultType="com.peach.scheduled.entity.SchedulerHandlerDO">
+        <bind name="keywordPattern" value="'%' + keyword + '%'" />
         SELECT <include refid="allColumnAlias" /> FROM PEACH_SCHEDULER_HANDLER
         WHERE 1 = 1
         <if test="applicationName != null and applicationName != ''">AND APPLICATION_NAME = #{applicationName}</if>
         <if test="status != null and status != ''">AND STATUS = #{status}</if>
-        <if test="keyword != null and keyword != ''">AND (HANDLER_NAME LIKE CONCAT('%', #{keyword}, '%') OR DESCRIPTION LIKE CONCAT('%', #{keyword}, '%') OR APPLICATION_NAME LIKE CONCAT('%', #{keyword}, '%'))</if>
+        <if test="keyword != null and keyword != ''">AND (HANDLER_NAME LIKE #{keywordPattern} OR DESCRIPTION LIKE #{keywordPattern} OR APPLICATION_NAME LIKE #{keywordPattern})</if>
         ORDER BY APPLICATION_NAME, HANDLER_NAME
     </select>
 </mapper>

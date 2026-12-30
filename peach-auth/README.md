@@ -169,7 +169,7 @@ mvn -pl peach-auth/peach-auth-launch -am -Dspring-boot.run.profiles=dev spring-b
 
 认证服务按用户 ID 获取 Redisson 锁，初始化新会话并替换旧凭证后才返回新 Token。主动退出只注销发起请求的凭证。旧端通过 WebSocket 或下一次 HTTP 请求获知失效。机构切换沿用当前凭证。
 
-升级时应用至 V13，将两份部署模板中的 Sa-Token 和网关白名单变更同步到实际 Nacos，统一升级认证节点。所有节点须连接同一个 Redis。部署本身不清理既有会话，用户下次登录并确认后替换历史凭证。登录设置的配置边界详见 [Guide](../docs/platform-settings-guide.md)。
+升级时应用至 V14，将两份部署模板中的 Sa-Token 和网关白名单变更同步到实际 Nacos，统一升级认证节点。所有节点须连接同一个 Redis。部署本身不清理既有会话，用户下次登录并确认后替换历史凭证。登录设置的配置边界详见 [Guide](../docs/platform-settings-guide.md)。
 
 ## 审计积压
 

@@ -108,10 +108,6 @@ public interface CaptchaEnum {
         public String getValue() {
             return value;
         }
-
-        public static CaptchaCacheType ofCode(String code) {
-            return CaptchaEnum.ofCode(CaptchaCacheType.class, code);
-        }
     }
 
     /**
@@ -123,15 +119,15 @@ public interface CaptchaEnum {
      */
     enum CaptchaServiceType implements CaptchaEnum {
 
-        ROTATEPUZZLE("ROTATEPUZZLE","旋转拼图"),
+        ROTATEPUZZLE("ROTATEPUZZLE", "旋转拼图"),
 
-        BLOCKPUZZLE("BLOCKPUZZLE","滑块拼图"),
+        BLOCKPUZZLE("BLOCKPUZZLE", "滑块拼图"),
 
-        CLICKWORD("CLICKWORD","文字点选"),
+        CLICKWORD("CLICKWORD", "文字点选"),
 
-        KNOWLEDGE("KNOWLEDGE","知识验证"),
+        KNOWLEDGE("KNOWLEDGE", "知识验证"),
 
-        TEXT("TEXT","文本/运算");
+        TEXT("TEXT", "文本/运算");
 
         private final String code;
 
@@ -151,14 +147,10 @@ public interface CaptchaEnum {
         public String getValue() {
             return value;
         }
-
-        public static CaptchaServiceType ofCode(String code) {
-            return CaptchaEnum.ofCode(CaptchaServiceType.class, code);
-        }
     }
 
     /**
-     * 验证码操作类型枚举。
+     * 验证码操作类型枚举，用于构造按客户端隔离的限流键。
      *
      * @Author Mr Shu
      * @Version 1.0.0
@@ -166,15 +158,15 @@ public interface CaptchaEnum {
      */
     enum CaptchaOperationType implements CaptchaEnum {
 
-        GET("GET","获取"),
+        GET("GET", "获取"),
 
-        CHECK("CHECK","验证"),
+        CHECK("CHECK", "验证"),
 
-        VERIFY("VERIFY","二次验证"),
+        VERIFY("VERIFY", "二次验证"),
 
-        LOCK("LOCK","锁定"),
+        LOCK("LOCK", "锁定"),
 
-        FAIL("FAIL","失败");
+        FAIL("FAIL", "失败");
 
         private final String code;
 
@@ -193,53 +185,6 @@ public interface CaptchaEnum {
         @Override
         public String getValue() {
             return value;
-        }
-
-        public static CaptchaOperationType ofCode(String code) {
-            return CaptchaEnum.ofCode(CaptchaOperationType.class, code);
-        }
-    }
-
-    /**
-     * 验证码缓存图片键枚举。
-     *
-     * @Author Mr Shu
-     * @Version 1.0.0
-     * @CreateTime 2026/3/20 16:58
-     */
-    enum CaptchaCacheKeyEnum implements CaptchaEnum {
-
-        ROTATE_ORIGINAL("ROTATE_ORIGINAL", "旋转拼图底图"),
-
-        ROTATE_BLOCK("ROTATE_BLOCK", "旋转拼图旋转块底图"),
-
-        SLIDING_ORIGINAL("SLIDING_ORIGINAL", "滑动拼图底图"),
-
-        SLIDING_BLOCK("SLIDING_BLOCK", "滑动拼图滑块底图"),
-
-        PIC_CLICK("PIC_CLICK", "文字点选底图");
-
-        private final String code;
-
-        private final String value;
-
-        CaptchaCacheKeyEnum(String code, String value) {
-            this.code = code;
-            this.value = value;
-        }
-
-        @Override
-        public String getCode() {
-            return code;
-        }
-
-        @Override
-        public String getValue() {
-            return value;
-        }
-
-        public static CaptchaCacheKeyEnum ofCode(String code) {
-            return CaptchaEnum.ofCode(CaptchaCacheKeyEnum.class, code);
         }
     }
 }

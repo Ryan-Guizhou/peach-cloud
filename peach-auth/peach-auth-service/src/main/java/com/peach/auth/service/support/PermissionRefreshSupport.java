@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public final class PermissionRefreshSupport {
 
     private PermissionRefreshSupport() {
+        throw new IllegalStateException("Utility class");
     }
 
     /**

@@ -40,8 +40,8 @@ import java.util.Optional;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class MenuServiceImpl implements IMenuService {
 
     private final MenuDao menuDao;
@@ -109,7 +109,6 @@ public class MenuServiceImpl implements IMenuService {
         row.setParentMenuId(StringUtil.nvl(row.getParentMenuId(), existing.getParentMenuId()));
         row.fillModifyTime(AdminScope.actor().getUserId());
         validateRelations(row);
-
         try {
             menuDao.updateById(row);
             navigationCache.changed();

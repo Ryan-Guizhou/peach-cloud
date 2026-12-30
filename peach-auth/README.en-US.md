@@ -112,7 +112,7 @@ Failed sign-in counters use the user ID for unique matches and an account digest
 
 Auth uses a per-user Redisson lock, initializes the new session and replaces earlier tokens before returning the new token. Logout targets the requesting token. Old clients learn of invalidation through WebSocket or the next HTTP request. Switching organizations keeps the current token.
 
-Apply migrations through V13 first, publish the Sa-Token and gateway allowlist changes from the deployment templates to Nacos, and update all Auth nodes using a shared Redis. Existing sessions are replaced on the next confirmed sign-in. See the [Guide](../docs/platform-settings-guide.md) for policy settings.
+Apply migrations through V14 first, publish the Sa-Token and gateway allowlist changes from the deployment templates to Nacos, and update all Auth nodes using a shared Redis. Existing sessions are replaced on the next confirmed sign-in. See the [Guide](../docs/platform-settings-guide.md) for policy settings.
 
 ## Audit backlog
 

@@ -26,10 +26,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserOperLogTask {
 
-    /** 每轮数据库批量写入上限。 */
+    /**
+     * 每轮数据库批量写入上限。
+     */
     private static final int BATCH_SIZE = 200;
 
-    /** 停机时限制额外刷写批次，避免无限重试。 */
+    /**
+     * 停机时限制额外刷写批次，避免无限重试。
+     */
     private static final int SHUTDOWN_BATCHES = 5;
 
     private final IUserOperLogService userOperLogService;
@@ -71,7 +75,9 @@ public class UserOperLogTask {
         }
     }
 
-    /** 停机时最多追加五批，失败后保留待写批次并报告剩余条数。 */
+    /**
+     * 停机时最多追加五批，失败后保留待写批次并报告剩余条数。
+     */
     @PreDestroy
     public synchronized void flushOnShutdown() {
         UserOperLogQueue queue = UserOperLogQueue.getInstance();

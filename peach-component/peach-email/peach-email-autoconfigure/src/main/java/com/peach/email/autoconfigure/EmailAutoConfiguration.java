@@ -1,132 +1,145 @@
 package com.peach.email.autoconfigure;
 
-
-import com.peach.email.idempotency.IdempotencyStore;
-import com.peach.email.idempotency.SimpleIdempotencyStore;
 import com.peach.email.constant.EmailConstant;
 import com.peach.email.core.EmailContext;
+import com.peach.email.core.EmailTransport;
+import com.peach.email.idempotency.IdempotencyStore;
+import com.peach.email.idempotency.NoOpIdempotencyStore;
+import com.peach.email.idempotency.RedisIdempotencyStore;
 import com.peach.email.retry.RetryPolicy;
 import com.peach.email.retry.SimpleRetryPolicy;
 import com.peach.email.router.ProviderRouter;
-import com.peach.email.service.EmailSendService;
-import com.peach.email.smtp.SmtpConnectionProvider;
-import com.peach.email.smtp.SmtpConnections;
-import com.peach.email.smtp.ThreadSmtpConnectionProvider;
+import com.peach.email.schedule.InMemoryMailScheduler;
+import com.peach.email.schedule.MailScheduler;
+import com.peach.email.client.MailClient;
 import com.peach.email.template.FreeMarkerTemplateRenderer;
 import com.peach.email.template.TemplateManager;
 import com.peach.email.template.TemplateRenderer;
 import com.peach.email.template.TemplateResolver;
+import com.peach.redis.tool.RedisDao;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Properties;
-import java.util.Set;
 
 /**
- * 邮件发送能力的自动装配，注册默认邮件客户端与模板渲染组件。
+ * 邮件发送能力的自动装配。
+ *
+ * <p>提供商元数据由 {@link EmailProviderRegistrar} 统一解析，只有具备完整凭据的条目会注册为发送候选；
+ * 缺少配置不会阻塞应用启动，发送时返回明确的永久失败。</p>
+ *
+ * <p>业务可通过提供 {@link EmailTransport} Bean 扩展自定义传输实现，这些实现会在内置 SMTP 提供商
+ * 注册后按同名覆盖，用于接入云厂商 API 直发等非 SMTP 通道。</p>
  *
  * @Author Mr Shu
  * @Version 1.0.0
  * @CreateTime 2025/12/9 15:16
  */
-@Configuration
+@Slf4j
+@AutoConfiguration
 @EnableConfigurationProperties(EmailProperties.class)
 public class EmailAutoConfiguration {
 
-
     /**
-     * 根据可用邮件实现装配投递路由。
+     * 解析提供商配置并装配投递路由。
      *
-     * @param props 配置属性
+     * @param properties 配置属性
+     * @param customTransports 业务提供的自定义传输实现
      * @return 提供者路由器
      */
     @Bean
     @ConditionalOnMissingBean(ProviderRouter.class)
-    public ProviderRouter providerRouter(EmailProperties props) {
-        ProviderRouter providerRouter = new ProviderRouter();
-        registerDefault(providerRouter);
-        Map<String, EmailProperties.Provider> providers = props.getProviders();
-        Set<Map.Entry<String, EmailProperties.Provider>> entrySet = providers.entrySet();
-        Iterator<Map.Entry<String, EmailProperties.Provider>> iterator = entrySet.iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<String, EmailProperties.Provider> nextProvider = iterator.next();
-            String name = nextProvider.getKey();
-            EmailProperties.Provider provider = providers.get(name);
-            String host = Optional.ofNullable(provider.getHost()).orElseGet(() -> defaultHost(name));
-            Integer port = Optional.ofNullable( provider.getPort()).orElseGet(() -> defaultPort(name));
-            Boolean ssl = Optional.ofNullable(provider.getSsl()).orElseGet(() -> defaultSsl(name));
-            validateCredentials(name, provider);
-            providerRouter.setContext(name, new EmailContext(host, port, ssl, provider.getUsername(), provider.getPassword(), new Properties()));
-            Optional.ofNullable(provider.getPriority()).ifPresent(priority -> providerRouter.setPriority(name, priority));
-        }
-        return providerRouter;
+    public ProviderRouter providerRouter(EmailProperties properties,
+                                         ObjectProvider<EmailTransport> customTransports) {
+        ProviderRouter router = new ProviderRouter();
+        EmailProviderRegistrar.register(router, properties);
+        registerCustomTransports(router, properties, customTransports);
+        return router;
     }
 
     @Bean
-    @ConditionalOnMissingBean(EmailSendService.class)
-    public EmailSendService emailSendService(ProviderRouter router,
-                                             IdempotencyStore idempotencyStore,
-                                             RetryPolicy retryPolicy,
-                                             EmailProperties props) {
-        return new EmailSendService(router, idempotencyStore, retryPolicy, props.getDefaultProvider());
+    @ConditionalOnMissingBean(MailClient.class)
+    public MailClient mailClient(ProviderRouter router,
+                                 IdempotencyStore idempotencyStore,
+                                 RetryPolicy retryPolicy,
+                                 EmailProperties properties,
+                                 ObjectProvider<MailScheduler> schedulerProvider) {
+        return new MailClient(router, idempotencyStore, retryPolicy,
+                properties.getDefaultProvider(), schedulerProvider.getIfAvailable());
+    }
+
+    @Bean(destroyMethod = "close")
+    @ConditionalOnMissingBean(MailScheduler.class)
+    @ConditionalOnProperty(prefix = "peach.email.schedule", name = "enabled",
+            havingValue = "true", matchIfMissing = true)
+    public MailScheduler mailScheduler(EmailProperties properties) {
+        return new InMemoryMailScheduler();
     }
 
 
     /**
-     * 装配发送幂等记录存储。
+     * 装配无操作幂等存储作为兜底，保证未提供 Redis 时应用仍可启动。
      *
-     * @param properties 组件配置
-     * @return 幂等记录存储
+     * <p>该兜底不具备去重能力，会记录告警。生产环境应提供 {@code RedisDao}
+     * 以启用 {@link RedisIdempotencyStore}，或自行提供 {@link IdempotencyStore} 实现。</p>
+     *
+     * @return 无操作幂等存储
      */
     @Bean
     @ConditionalOnMissingBean(IdempotencyStore.class)
-    public IdempotencyStore idempotencyStore(EmailProperties properties) {
-        return new SimpleIdempotencyStore(
-                properties.getIdempotency().getRetention(),
-                properties.getIdempotency().getMaxEntries());
+    public IdempotencyStore idempotencyStore() {
+        log.warn("No IdempotencyStore available, falling back to no-op; "
+                + "concurrent sends with the same key may deliver duplicates. "
+                + "Provide RedisDao or a custom IdempotencyStore bean for production");
+        return new NoOpIdempotencyStore();
     }
 
     /**
-     * 指数退避重试策略：读取属性配置，默认最多3次，基准延迟200ms
+     * Redis 类与 Bean 同时存在时装配跨实例幂等存储。
      *
-     * @param props
-     * @return
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/30 17:30
      */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(RedisDao.class)
+    static class RedisIdempotencyConfiguration {
+
+        /**
+         * 使用共享 Redis 提供跨实例原子认领。
+         *
+         * @param redis Redis 访问入口
+         * @param properties 组件配置
+         * @return 跨实例幂等存储
+         */
+        @Bean
+        @ConditionalOnBean(RedisDao.class)
+        IdempotencyStore redisIdempotencyStore(RedisDao redis, EmailProperties properties) {
+            return new RedisIdempotencyStore(redis,
+                    properties.getIdempotency().getRetention());
+        }
+    }
+
     @Bean
     @ConditionalOnMissingBean(RetryPolicy.class)
-    public RetryPolicy retryPolicy(EmailProperties props) {
-
-        Integer maxAttempts = Optional.ofNullable(props)
-                .map(EmailProperties::getRetry)
-                .map(EmailProperties.Retry::getMaxAttempts)
-                .orElse(EmailConstant.DEFAULT_MAX_ATTEMPTS);
-
-        long baseDelayMillis = Optional.ofNullable( props)
-                .map(EmailProperties::getRetry)
-                .map(EmailProperties.Retry::getBaseDelayMillis)
-                .orElse(EmailConstant.DEFAULT_BASE_DELAY_MILLIS);
-
-        return new SimpleRetryPolicy(maxAttempts,baseDelayMillis);
-    }
-
-    /**
-     * 配置 SMTP 连接提供者。
-     *
-     * @return 连接提供者
-     */
-    @Bean
-    @ConditionalOnMissingBean(SmtpConnectionProvider.class)
-    public SmtpConnectionProvider smtpConnectionProvider() {
-        SmtpConnectionProvider simpleSmtpConnectProvider = new ThreadSmtpConnectionProvider();
-        SmtpConnections.setProvider(simpleSmtpConnectProvider);
-        return simpleSmtpConnectProvider;
+    public RetryPolicy retryPolicy(EmailProperties properties) {
+        EmailProperties.Retry retry = properties.getRetry();
+        int maxAttempts = retry == null || retry.getMaxAttempts() == null
+                ? EmailConstant.DEFAULT_MAX_ATTEMPTS
+                : retry.getMaxAttempts();
+        long baseDelayMillis = retry == null || retry.getBaseDelayMillis() == null
+                ? EmailConstant.DEFAULT_BASE_DELAY_MILLIS
+                : retry.getBaseDelayMillis();
+        return new SimpleRetryPolicy(maxAttempts, baseDelayMillis);
     }
 
     @Bean
@@ -137,84 +150,37 @@ public class EmailAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(TemplateManager.class)
-    public TemplateManager templateManager(TemplateRenderer templateRenderer, ObjectProvider<List<TemplateResolver>> resolversProvider) {
+    public TemplateManager templateManager(TemplateRenderer templateRenderer,
+                                           ObjectProvider<List<TemplateResolver>> resolversProvider) {
         List<TemplateResolver> resolvers = resolversProvider.getIfAvailable();
         return new TemplateManager(templateRenderer, resolvers);
     }
 
     /**
-     * 注册内置提供商的默认主机端口与SSL
+     * 注册业务自定义传输实现。
+     *
+     * <p>自定义传输必须能按名称匹配到已配置的提供商，才能获得主机与凭据；
+     * 未匹配到配置的实现不会被注册，避免无上下文的传输参与路由。</p>
+     *
+     * @param router 提供者路由器
+     * @param properties 配置属性
+     * @param customTransports 业务提供的传输实现
      */
-    private void registerDefault(ProviderRouter router) {
-        router.setContext("ali", new EmailContext(defaultHost("ali"), defaultPort("ali"), defaultSsl("ali"), null, null, new Properties()));
-        router.setContext("163", new EmailContext(defaultHost("163"), defaultPort("163"), defaultSsl("163"), null, null, new Properties()));
-        router.setContext("qq", new EmailContext(defaultHost("qq"), defaultPort("qq"), defaultSsl("qq"), null, null, new Properties()));
-        router.setContext("gmail", new EmailContext(defaultHost("gmail"), defaultPort("gmail"), defaultSsl("gmail"), null, null, new Properties()));
-    }
-
-    /**
-     * 默认主机名
-     */
-    private String defaultHost(String name) {
-        if ("ali".equals(name)) {
-            return "smtpdm.aliyun.com";
-        }
-        if ("163".equals(name)) {
-            return "smtp.163.com";
-        }
-        if ("qq".equals(name)) {
-            return "smtp.qq.com";
-        }
-        if ("gmail".equals(name)){
-            return "smtp.gmail.com";
-        }
-        return "localhost";
-    }
-
-    /**
-     * 默认端口（SSL 465），可按需改为 587/TLS
-     */
-    private int defaultPort(String name) {
-        if ("gmail".equals(name)){
-            return 465; // 可切换为587(TLS)
-        }
-        if ("ali".equals(name)) {
-            return 465;
-        }
-        if ("163".equals(name)) {
-            return 465;
-        }
-        if ("qq".equals(name)) {
-            return 465;
-        }
-        return 25;
-    }
-
-    private boolean defaultSsl(String name) { return true; }
-
-
-    /**
-     * 基础校验：用户名域名匹配常见提供商规则
-     */
-    private void validateCredentials(String name, EmailProperties.Provider p) {
-        // 允许匿名作为占位
-        if (p.getUsername() == null || p.getPassword() == null) {
+    private void registerCustomTransports(ProviderRouter router, EmailProperties properties,
+                                          ObjectProvider<EmailTransport> customTransports) {
+        Map<String, EmailProperties.Provider> providers = properties.getProviders();
+        if (providers == null || providers.isEmpty()) {
             return;
         }
-        if ("qq".equals(name)) {
-            if (!p.getUsername().endsWith("@qq.com")) {
-                throw new IllegalArgumentException("QQ邮箱用户名必须以@qq.com结尾");
+        customTransports.orderedStream().forEach(transport -> {
+            String name = transport.getName();
+            EmailProperties.Provider provider = providers.get(name);
+            if (provider == null) {
+                log.warn("Custom email transport has no matching provider configuration, transport={}, skipped", name);
+                return;
             }
-        }
-        if ("163".equals(name)) {
-            if (!p.getUsername().endsWith("@163.com") && !p.getUsername().endsWith("@126.com")) {
-                throw new IllegalArgumentException("网易邮箱用户名需@163.com或@126.com");
-            }
-        }
-        if ("gmail".equals(name)) {
-            if (!p.getUsername().endsWith("@gmail.com")) {
-                throw new IllegalArgumentException("Gmail用户名需@gmail.com");
-            }
-        }
+            EmailContext context = EmailProviderRegistrar.buildContext(name, provider);
+            router.register(name, transport, context, provider.getPriority());
+        });
     }
 }

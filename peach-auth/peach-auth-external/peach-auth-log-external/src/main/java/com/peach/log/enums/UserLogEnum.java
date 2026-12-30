@@ -9,30 +9,31 @@ package com.peach.log.enums;
  */
 public final class UserLogEnum {
 
-    private UserLogEnum() {
-        throw new IllegalStateException("Utility class");
-    }
-
     /**
      * 日志枚举无法识别时使用的编码。
      */
     public static final String UNKNOWN_VALUE = "UNKNOWN";
 
-    /**
-     * 模块枚举
-     *
-     * @Author Mr Shu
-     * @Version 1.0.0
-     * @CreateTime 2026/11/22 23:05
-     */
+    private UserLogEnum() {
+        throw new IllegalStateException("Utility class");
+    }
+
     public enum Module {
+
         USERSERVICE("USERSERVICE", "用户服务"),
+
         FILESERVICE("FILESERVICE", "文件服务"),
+
         MONIORSERVICE("MONIORSERVICE", "监控服务"),
+
         SCHEDULESERVICE("SCHEDULESERVICE", "定时任务模块"),
+
         SYSCONFIG("SYSCONFIG", "系统配置"),
+
         SETTING("SETTING", "系统设置"),
+
         DEFAULT(UNKNOWN_VALUE, "未知"),
+
         GENERATOR("GENERATOR", "未知");
 
         private final String moduleCode;

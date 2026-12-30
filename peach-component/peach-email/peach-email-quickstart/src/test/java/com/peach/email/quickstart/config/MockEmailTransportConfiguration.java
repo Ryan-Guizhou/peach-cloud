@@ -47,8 +47,7 @@ public class MockEmailTransportConfiguration {
     public void registerMockProvider() {
         EmailContext context = new EmailContext("localhost", 25, false,
                 "demo@example.com", "unused-placeholder", new Properties());
-        providerRouter.register(PROVIDER_NAME, mockEmailTransport, context);
-        providerRouter.setPriority(PROVIDER_NAME, 0);
+        providerRouter.register(PROVIDER_NAME, mockEmailTransport, context, 0);
     }
 
     /**
@@ -70,7 +69,10 @@ public class MockEmailTransportConfiguration {
         private final AtomicInteger sendCount = new AtomicInteger();
         private final List<String> subjects = Collections.synchronizedList(new ArrayList<>());
         private final AtomicInteger lastToCount = new AtomicInteger();
+        private final AtomicInteger lastCcCount = new AtomicInteger();
+        private final AtomicInteger lastBccCount = new AtomicInteger();
         private final AtomicInteger lastAttachmentCount = new AtomicInteger();
+        private final AtomicInteger lastInlineCount = new AtomicInteger();
         private volatile boolean lastHadHtml;
 
         @Override
@@ -89,13 +91,22 @@ public class MockEmailTransportConfiguration {
             } else {
                 lastToCount.set(0);
             }
+            lastCcCount.set(emailMessage != null && emailMessage.getCc() != null
+                    ? emailMessage.getCc().size()
+                    : 0);
+            lastBccCount.set(emailMessage != null && emailMessage.getBcc() != null
+                    ? emailMessage.getBcc().size()
+                    : 0);
             lastAttachmentCount.set(emailMessage != null && emailMessage.getAttachments() != null
                     ? emailMessage.getAttachments().size()
+                    : 0);
+            lastInlineCount.set(emailMessage != null && emailMessage.getInlineResources() != null
+                    ? emailMessage.getInlineResources().size()
                     : 0);
             lastHadHtml = emailMessage != null
                     && emailMessage.getHtml() != null
                     && !emailMessage.getHtml().isBlank();
-            return new SendResult(PROVIDER_NAME, UUID.randomUUID().toString(), 1L, true, null);
+            return SendResult.success(PROVIDER_NAME, UUID.randomUUID().toString(), 1L);
         }
 
         public int getSendCount() {
@@ -110,8 +121,20 @@ public class MockEmailTransportConfiguration {
             return lastToCount.get();
         }
 
+        public int getLastCcCount() {
+            return lastCcCount.get();
+        }
+
+        public int getLastBccCount() {
+            return lastBccCount.get();
+        }
+
         public int getLastAttachmentCount() {
             return lastAttachmentCount.get();
+        }
+
+        public int getLastInlineCount() {
+            return lastInlineCount.get();
         }
 
         public boolean isLastHadHtml() {
@@ -125,7 +148,10 @@ public class MockEmailTransportConfiguration {
             sendCount.set(0);
             subjects.clear();
             lastToCount.set(0);
+            lastCcCount.set(0);
+            lastBccCount.set(0);
             lastAttachmentCount.set(0);
+            lastInlineCount.set(0);
             lastHadHtml = false;
         }
     }

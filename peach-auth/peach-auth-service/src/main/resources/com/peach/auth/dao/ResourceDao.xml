@@ -292,7 +292,7 @@
         <where>
             AND IS_DELETE = 0
             <if test="keyword != null and keyword != ''">
-                AND (LOCATE(#{keyword}, RESOURCE_CODE) &gt; 0 OR LOCATE(#{keyword}, RESOURCE_NAME) &gt; 0)
+                AND (POSITION(#{keyword} IN RESOURCE_CODE) &gt; 0 OR POSITION(#{keyword} IN RESOURCE_NAME) &gt; 0)
             </if>
             <if test="resourceId != null and resourceId != ''">
                 AND RESOURCE_ID = #{resourceId,jdbcType=VARCHAR}

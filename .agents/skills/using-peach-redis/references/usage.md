@@ -120,7 +120,7 @@ key 范围、过期时间、异常/释放行为
 
 ## 动态缓存和过滤器
 
-以下为按项目 API 改写的 Service 片段。用构造器注入 Spring CacheManager，orgId 来自可信上下文，dao 为业务占位。读写必须使用相同的范围。写入在公开事务方法内执行，使用同一 JDBC 数据源，部署 V14 后再启动。
+以下为按项目 API 改写的 Service 片段。用构造器注入 Spring CacheManager，orgId 来自可信上下文，dao 为业务占位。读写必须使用相同的范围。写入在公开事务方法内执行，使用同一 JDBC 数据源，部署 V15 后再启动。
 
 ```java
 return cacheManager.getCache("storage:" + orgId)

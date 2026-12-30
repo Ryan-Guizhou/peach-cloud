@@ -524,7 +524,7 @@
                 AND MENU_CODE = #{menuCode,jdbcType=VARCHAR}
             </if>
             <if test="menuName != null and menuName != ''">
-                AND LOCATE(#{menuName,jdbcType=VARCHAR}, MENU_NAME) &gt; 0
+                AND POSITION(#{menuName,jdbcType=VARCHAR} IN MENU_NAME) &gt; 0
             </if>
             <if test="menuIdList != null and menuIdList.size() > 0">
                 AND menuId in

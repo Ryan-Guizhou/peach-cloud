@@ -18,7 +18,7 @@
 
 使用 @EnableCaching 和构造器注入的 Spring CacheManager。按需通过 CacheResolver 动态组装名称。一个名称对应一起失效的范围，一个键标识一条查询。受保护的回源使用 @Cacheable(sync = true) 或 Cache.get(key, Callable)。单条用 Cache.evict，整组用 Cache.clear。返回可变对象前复制，最终授权查权威数据。
 
-共享池默认上限 10000 条，本地 30 秒，Redis 10 分钟加最多 30 秒正向抖动。默认不缓存空值。特殊期限通过 CachePolicyProvider 覆盖。JDBC 服务先执行 V14，事务切面包围缓存切面。失效记录随业务一起提交，提交后立即尝试，失败后持久补偿。putIfAbsent 等即时操作仅限无事务调用。事务内 put 转为失效。无事务时直接执行失效并传播异常。
+共享池默认上限 10000 条，本地 30 秒，Redis 10 分钟加最多 30 秒正向抖动。默认不缓存空值。特殊期限通过 CachePolicyProvider 覆盖。JDBC 服务先执行 V15，事务切面包围缓存切面。失效记录随业务一起提交，提交后立即尝试，失败后持久补偿。putIfAbsent 等即时操作仅限无事务调用。事务内 put 转为失效。无事务时直接执行失效并传播异常。
 
 **Redis DAO 失败语义：** 键管理、写入、发布、列表删除和计数器操作不会将 Redis 故障或未知确认静默解释为成功。`expire(key, Duration)` 对不存在的键返回 `false`；条件写入的 `false` 表示条件不满足。批量删除失败时可能已有部分键被删除，不能视为整体回滚；Pub/Sub 发布给 0 个订阅者属于正常结果。调用方仍需处理故障与业务幂等。
 

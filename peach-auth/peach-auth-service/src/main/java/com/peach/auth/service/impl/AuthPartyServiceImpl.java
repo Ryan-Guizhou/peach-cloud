@@ -25,8 +25,8 @@ import java.util.List;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class AuthPartyServiceImpl implements IAuthPartyService {
 
     private final AuthPartyDao authPartyDao;

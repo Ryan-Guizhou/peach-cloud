@@ -19,18 +19,20 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
  * @Version 1.0.0
  * @CreateTime 2026/12/26 00:00
  */
-final class AvatarPreview {
+public final class AvatarPreview {
 
-    /**
-     * 允许生成头像预览的源文件字节上限。
-     */
-    private static final int MAX_BYTES = 5 * 1024 * 1024;
     /**
      * 头像预览图边长（像素）。
      */
     private static final int EDGE = 192;
 
+    /**
+     * 允许生成头像预览的源文件字节上限。
+     */
+    private static final int MAX_BYTES = 5 * 1024 * 1024;
+
     private AvatarPreview() {
+        throw new IllegalStateException("Utility class");
     }
 
     /**

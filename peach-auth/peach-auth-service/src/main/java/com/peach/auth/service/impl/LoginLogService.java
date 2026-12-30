@@ -36,14 +36,12 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class LoginLogService {
+
     private final LoginLogDao dao;
 
-    /**
-     * 当前机构查询，或经显式平台授权查询未归属记录；单次时间跨度不得超过90天。
-     */
     public PageInfo<LoginLogDO> pageList(
             @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid LoginLogQO query) {
         UserContext actor = AdminScope.actor();

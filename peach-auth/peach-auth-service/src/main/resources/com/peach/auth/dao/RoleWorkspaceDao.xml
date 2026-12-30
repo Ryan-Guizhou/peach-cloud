@@ -109,7 +109,7 @@
           AND COALESCE(IS_DELETE, 0) = 0
     </update>
 
-    <insert id="insertFunction">
+    <insert id="insertFunction" databaseId="mysql">
         INSERT INTO PEACH_AUTH_FUNCTION (
         ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
         FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
@@ -126,7 +126,61 @@
             MODIFIER_ID = #{creatorId}
     </insert>
 
-    <insert id="insertResource">
+    <insert id="insertFunction" databaseId="postgresql">
+        INSERT INTO PEACH_AUTH_FUNCTION (
+        ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+        FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID
+        ) VALUES (
+        #{id},                                            #{orgId},                                         #{partyCode},                                     'ROLE',
+        #{funcCode},                                      'ENABLE',                                         0,                                                #{createdTime},
+        #{creatorId}
+        )
+        ON CONFLICT (ORG_ID, PARTY_CODE, PARTY_TYPE, FUNC_CODE) DO UPDATE
+        SET IS_DELETE = 0, STATE = 'ENABLE',
+            MODIFY_TIME = EXCLUDED.MODIFY_TIME, MODIFIER_ID = EXCLUDED.MODIFIER_ID
+    </insert>
+
+    <insert id="insertFunction" databaseId="oracle">
+        MERGE INTO PEACH_AUTH_FUNCTION t
+        USING (SELECT #{id,jdbcType=VARCHAR} ID, #{orgId,jdbcType=VARCHAR} ORG_ID,
+                      #{partyCode,                                      jdbcType=VARCHAR} PARTY_CODE,                     #{funcCode,                                       jdbcType=VARCHAR} FUNC_CODE,
+                      #{createdTime,jdbcType=VARCHAR} CREATED_TIME, #{creatorId,jdbcType=VARCHAR} CREATOR_ID
+               FROM DUAL) s
+        ON (t.ORG_ID = s.ORG_ID AND t.PARTY_CODE = s.PARTY_CODE
+            AND t.PARTY_TYPE = 'ROLE' AND t.FUNC_CODE = s.FUNC_CODE)
+        WHEN MATCHED THEN UPDATE SET t.IS_DELETE = 0, t.STATE = 'ENABLE',
+            t.MODIFY_TIME = s.CREATED_TIME, t.MODIFIER_ID = s.CREATOR_ID
+        WHEN NOT MATCHED THEN INSERT (
+            ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+            FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+            CREATOR_ID,                                       ,                                                 ,                                                 ,
+        ) VALUES (
+            s.ID,                                             s.ORG_ID,                                         s.PARTY_CODE,                                     'ROLE',
+            s.FUNC_CODE,                                      'ENABLE',                                         0,                                                s.CREATED_TIME,
+            s.CREATOR_ID,                                     ,                                                 ,                                                 ,
+        )
+    </insert>
+
+    <insert id="insertFunction" databaseId="sqlserver">
+        UPDATE PEACH_AUTH_FUNCTION SET IS_DELETE = 0, STATE = 'ENABLE',
+            MODIFY_TIME = #{createdTime,jdbcType=VARCHAR}, MODIFIER_ID = #{creatorId,jdbcType=VARCHAR}
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND PARTY_CODE = #{partyCode,jdbcType=VARCHAR}
+          AND PARTY_TYPE = 'ROLE' AND FUNC_CODE = #{funcCode,jdbcType=VARCHAR};
+        IF @@ROWCOUNT = 0
+            INSERT INTO PEACH_AUTH_FUNCTION (
+                ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+                FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+                CREATOR_ID,                                       ,                                                 ,                                                 ,
+            ) VALUES (
+                #{id,                                             jdbcType=VARCHAR},                                #{orgId,                                          jdbcType=VARCHAR},
+                #{partyCode,                                      jdbcType=VARCHAR},                                'ROLE',                                           ,
+                #{funcCode,                                       jdbcType=VARCHAR},                                'ENABLE',                                         0,
+                #{createdTime,                                    jdbcType=VARCHAR},                                #{creatorId,                                      jdbcType=VARCHAR},
+            );
+    </insert>
+
+    <insert id="insertResource" databaseId="mysql">
         INSERT INTO PEACH_AUTH_RESOURCE (
         RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
         OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
@@ -144,7 +198,68 @@
             MODIFIER_ID = #{creatorId}
     </insert>
 
-    <insert id="insertMember">
+    <insert id="insertResource" databaseId="postgresql">
+        INSERT INTO PEACH_AUTH_RESOURCE (
+        RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+        OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID
+        ) VALUES (
+        #{resourceId},                                    #{orgId},                                         #{partyCode},                                     #{funcCode},
+        #{opType},                                        #{resourceCode},                                  #{resourceName},                                  0,
+        #{createdTime},                                   #{creatorId}
+        )
+        ON CONFLICT (ORG_ID, PARTY_CODE, FUNC_CODE, RESOURCE_CODE) DO UPDATE
+        SET IS_DELETE = 0,
+            OP_TYPE = EXCLUDED.OP_TYPE,
+            RESOURCE_NAME = EXCLUDED.RESOURCE_NAME,
+            MODIFY_TIME = EXCLUDED.MODIFY_TIME, MODIFIER_ID = EXCLUDED.MODIFIER_ID
+    </insert>
+
+    <insert id="insertResource" databaseId="oracle">
+        MERGE INTO PEACH_AUTH_RESOURCE t
+        USING (SELECT #{resourceId,jdbcType=VARCHAR} RESOURCE_ID, #{orgId,jdbcType=VARCHAR} ORG_ID,
+                      #{partyCode,                                      jdbcType=VARCHAR} PARTY_CODE,                     #{funcCode,                                       jdbcType=VARCHAR} FUNC_CODE,
+                      #{opType,                                         jdbcType=VARCHAR} OP_TYPE,                        #{resourceCode,                                   jdbcType=VARCHAR} RESOURCE_CODE,
+                      #{resourceName,jdbcType=VARCHAR} RESOURCE_NAME,
+                      #{createdTime,jdbcType=VARCHAR} CREATED_TIME, #{creatorId,jdbcType=VARCHAR} CREATOR_ID
+               FROM DUAL) s
+        ON (t.ORG_ID = s.ORG_ID AND t.PARTY_CODE = s.PARTY_CODE
+            AND t.FUNC_CODE = s.FUNC_CODE AND t.RESOURCE_CODE = s.RESOURCE_CODE)
+        WHEN MATCHED THEN UPDATE SET t.IS_DELETE = 0, t.OP_TYPE = s.OP_TYPE,
+            t.RESOURCE_NAME = s.RESOURCE_NAME, t.MODIFY_TIME = s.CREATED_TIME, t.MODIFIER_ID = s.CREATOR_ID
+        WHEN NOT MATCHED THEN INSERT (
+            RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+            OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+            CREATED_TIME, CREATOR_ID
+        ) VALUES (
+            s.RESOURCE_ID,                                    s.ORG_ID,                                         s.PARTY_CODE,                                     s.FUNC_CODE,
+            s.OP_TYPE,                                        s.RESOURCE_CODE,                                  s.RESOURCE_NAME,                                  0,
+            s.CREATED_TIME, s.CREATOR_ID
+        )
+    </insert>
+
+    <insert id="insertResource" databaseId="sqlserver">
+        UPDATE PEACH_AUTH_RESOURCE SET IS_DELETE = 0,
+            OP_TYPE = #{opType,                               jdbcType=VARCHAR},                                RESOURCE_NAME = #{resourceName,                   jdbcType=VARCHAR},
+            MODIFY_TIME = #{createdTime,jdbcType=VARCHAR}, MODIFIER_ID = #{creatorId,jdbcType=VARCHAR}
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND PARTY_CODE = #{partyCode,jdbcType=VARCHAR}
+          AND FUNC_CODE = #{funcCode,jdbcType=VARCHAR} AND RESOURCE_CODE = #{resourceCode,jdbcType=VARCHAR};
+        IF @@ROWCOUNT = 0
+            INSERT INTO PEACH_AUTH_RESOURCE (
+                RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+                OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+                CREATED_TIME, CREATOR_ID
+            ) VALUES (
+                #{resourceId,                                     jdbcType=VARCHAR},                                #{orgId,                                          jdbcType=VARCHAR},
+                #{partyCode,                                      jdbcType=VARCHAR},                                ,                                                 ,
+                #{funcCode,                                       jdbcType=VARCHAR},                                #{opType,                                         jdbcType=VARCHAR},
+                #{resourceCode,                                   jdbcType=VARCHAR},                                ,                                                 ,
+                #{resourceName,                                   jdbcType=VARCHAR},                                0,                                                #{createdTime,
+                jdbcType=VARCHAR},                                #{creatorId,                                      jdbcType=VARCHAR},                                ,
+            );
+    </insert>
+
+    <insert id="insertMember" databaseId="mysql">
         INSERT INTO PEACH_AUTH_PARTY (
         ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
         PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
@@ -159,6 +274,64 @@
             ROLE_TYPE = #{roleType},
             MODIFY_TIME = #{createdTime},
             MODIFIER_ID = #{creatorId}
+    </insert>
+
+    <insert id="insertMember" databaseId="postgresql">
+        INSERT INTO PEACH_AUTH_PARTY (
+        ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
+        PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID
+        ) VALUES (
+        #{id},                                            #{orgId},                                         #{roleCode},                                      #{roleType},
+        #{partyCode},                                     'USER',                                           0,                                                #{createdTime},
+        #{creatorId}
+        )
+        ON CONFLICT (ORG_ID, ROLE_CODE, ROLE_TYPE, PARTY_CODE, PARTY_TYPE) DO UPDATE
+        SET IS_DELETE = 0,
+            ROLE_TYPE = EXCLUDED.ROLE_TYPE,
+            MODIFY_TIME = EXCLUDED.MODIFY_TIME, MODIFIER_ID = EXCLUDED.MODIFIER_ID
+    </insert>
+
+    <insert id="insertMember" databaseId="oracle">
+        MERGE INTO PEACH_AUTH_PARTY t
+        USING (SELECT #{id,jdbcType=VARCHAR} ID, #{orgId,jdbcType=VARCHAR} ORG_ID,
+                      #{roleCode,                                       jdbcType=VARCHAR} ROLE_CODE,                      #{roleType,                                       jdbcType=VARCHAR} ROLE_TYPE,
+                      #{partyCode,jdbcType=VARCHAR} PARTY_CODE,
+                      #{createdTime,jdbcType=VARCHAR} CREATED_TIME, #{creatorId,jdbcType=VARCHAR} CREATOR_ID
+               FROM DUAL) s
+        ON (t.ORG_ID = s.ORG_ID AND t.ROLE_CODE = s.ROLE_CODE
+            AND t.ROLE_TYPE = s.ROLE_TYPE AND t.PARTY_CODE = s.PARTY_CODE AND t.PARTY_TYPE = 'USER')
+        WHEN MATCHED THEN UPDATE SET t.IS_DELETE = 0, t.ROLE_TYPE = s.ROLE_TYPE,
+            t.MODIFY_TIME = s.CREATED_TIME, t.MODIFIER_ID = s.CREATOR_ID
+        WHEN NOT MATCHED THEN INSERT (
+            ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
+            PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
+            CREATOR_ID,                                       ,                                                 ,                                                 ,
+        ) VALUES (
+            s.ID,                                             s.ORG_ID,                                         s.ROLE_CODE,                                      s.ROLE_TYPE,
+            s.PARTY_CODE,                                     'USER',                                           0,                                                s.CREATED_TIME,
+            s.CREATOR_ID,                                     ,                                                 ,                                                 ,
+        )
+    </insert>
+
+    <insert id="insertMember" databaseId="sqlserver">
+        UPDATE PEACH_AUTH_PARTY SET IS_DELETE = 0, ROLE_TYPE = #{roleType,jdbcType=VARCHAR},
+            MODIFY_TIME = #{createdTime,jdbcType=VARCHAR}, MODIFIER_ID = #{creatorId,jdbcType=VARCHAR}
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND ROLE_CODE = #{roleCode,jdbcType=VARCHAR}
+          AND ROLE_TYPE = #{roleType,jdbcType=VARCHAR} AND PARTY_CODE = #{partyCode,jdbcType=VARCHAR}
+          AND PARTY_TYPE = 'USER';
+        IF @@ROWCOUNT = 0
+            INSERT INTO PEACH_AUTH_PARTY (
+                ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
+                PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
+                CREATOR_ID,                                       ,                                                 ,                                                 ,
+            ) VALUES (
+                #{id,                                             jdbcType=VARCHAR},                                #{orgId,                                          jdbcType=VARCHAR},
+                #{roleCode,                                       jdbcType=VARCHAR},                                ,                                                 ,
+                #{roleType,                                       jdbcType=VARCHAR},                                #{partyCode,                                      jdbcType=VARCHAR},
+                'USER',                                           0,                                                ,                                                 ,
+                #{createdTime,jdbcType=VARCHAR}, #{creatorId,jdbcType=VARCHAR}
+            );
     </insert>
 
     <select id="countReferences" resultType="int">

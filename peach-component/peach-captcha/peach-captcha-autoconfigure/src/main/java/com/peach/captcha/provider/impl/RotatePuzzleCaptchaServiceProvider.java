@@ -6,7 +6,7 @@ import com.peach.captcha.service.CaptchaService;
 import com.peach.captcha.service.impl.RotatePuzzleCaptchaServiceImpl;
 
 /**
- * RotatePuzzle验证码服务提供者。
+ * 旋转拼图验证的服务提供者。
  *
  * @Author Mr Shu
  * @Version 1.0.0

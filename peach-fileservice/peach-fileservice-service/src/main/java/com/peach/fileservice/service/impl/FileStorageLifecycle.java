@@ -34,8 +34,11 @@ import org.springframework.validation.annotation.Validated;
 public class FileStorageLifecycle {
 
     private final FileObjectDao objects;
+
     private final FileRecordDao records;
+
     private final FileUploadSessionDao sessions;
+
     private final MultiZoneStorage storage;
 
     /**

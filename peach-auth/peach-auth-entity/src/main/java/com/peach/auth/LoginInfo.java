@@ -10,6 +10,8 @@ import com.peach.auth.vo.UserOrgVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -22,7 +24,10 @@ import java.util.List;
  */
 @Data
 @Schema(description = "登录信息")
-public class LoginInfo {
+public class LoginInfo implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 2057344678678871686L;
 
     @Schema(description = "用户ID")
     private String userId;

@@ -1,3 +1,0 @@
-com.peach.captcha.provider.impl.cache.RedisCaptchaCacheProvider
-com.peach.captcha.provider.impl.cache.MemoryCaptchaCacheProvider
-

@@ -26,8 +26,8 @@ import org.springframework.validation.annotation.Validated;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @Validated
+@RequiredArgsConstructor
 public class AuthLogServiceImpl implements IAuthLogService {
 
     private final AuthLogDao authLogDao;
@@ -41,6 +41,7 @@ public class AuthLogServiceImpl implements IAuthLogService {
     @Override
     public void saveLog(AuthLogDO authLogDO) {
         if (ObjectUtil.isNull(authLogDO)) {
+            log.error("authLogDO is null");
             return;
         }
         if (StringUtil.isBlank(authLogDO.getLogId())) {

@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.scheduler.dao.SchedulerExecutionAttemptDao">
+    <!--
+        datetime(3) 列需要毫秒精度时间，各库函数不同，按 databaseId 提供同名片段。
+    -->
+    <sql id="nowMillis" databaseId="mysql">NOW(3)</sql>
+    <sql id="nowMillis" databaseId="postgresql">CURRENT_TIMESTAMP</sql>
+    <sql id="nowMillis" databaseId="oracle">CURRENT_TIMESTAMP</sql>
+    <sql id="nowMillis" databaseId="sqlserver">SYSDATETIME()</sql>
     <insert id="insertStart">
         INSERT INTO PEACH_SCHEDULER_EXECUTION_ATTEMPT (
             EXECUTION_ID, ATTEMPT_NO, EXECUTOR_INSTANCE, STATE,
             START_TIME, CREATED_TIME
         ) VALUES (
             #{executionId,jdbcType=VARCHAR}, #{attemptNo,jdbcType=INTEGER}, #{executorInstance,jdbcType=VARCHAR},
-            'RUNNING', #{startTime,jdbcType=TIMESTAMP}, NOW(3)
+            'RUNNING', #{startTime,jdbcType=TIMESTAMP}, <include refid="nowMillis"/>
         )
     </insert>
 

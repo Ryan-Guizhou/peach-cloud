@@ -384,7 +384,7 @@
         SELECT <include refid="allColumnAlias"/> FROM PEACH_FUNCTION
         WHERE IS_DELETE = 0
         <if test="funcCode != null and funcCode != ''">AND FUNC_CODE = #{funcCode}</if>
-        <if test="funcName != null and funcName != ''">AND LOCATE(#{funcName}, FUNC_NAME) &gt; 0</if>
+        <if test="funcName != null and funcName != ''">AND POSITION(#{funcName} IN FUNC_NAME) &gt; 0</if>
         ORDER BY FUNC_SEQ, FUNC_CODE, FUNC_ID
     </select>
     <select id="lockByCode" resultType="com.peach.auth.vo.FunctionVO">
