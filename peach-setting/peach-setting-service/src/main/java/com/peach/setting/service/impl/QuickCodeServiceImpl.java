@@ -1,14 +1,18 @@
 package com.peach.setting.service.impl;
 
+import com.peach.setting.common.constant.BrandOptionCodes;
+import com.peach.setting.common.constant.LoginOptionCodes;
 import com.peach.setting.common.constant.SettingConst;
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
 import com.peach.common.audit.AuditContext;
+import com.peach.common.constant.CaptchaTypeEnum;
 import com.peach.common.exception.BusinessException;
 import com.peach.common.unique.UniqueIdFacade;
 import com.peach.redission.repeat.annoation.RepeatLimit;
 import com.peach.setting.dao.QuickCodeDao;
+import com.peach.setting.dto.BrandPolicyDTO;
 import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.entity.QuickCodeDO;
@@ -46,11 +50,11 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
     /**
      * 公开登录验证码开关编码。
      */
-    private static final String ENABLED = "AUTH_LOGIN.CAPTCHA_ENABLED";
+    private static final String ENABLED = LoginOptionCodes.CAPTCHA_ENABLED;
     /**
      * 公开登录验证码类型编码。
      */
-    private static final String TYPE = "AUTH_LOGIN.CAPTCHA_TYPE";
+    private static final String TYPE = LoginOptionCodes.CAPTCHA_TYPE;
 
     private final QuickCodeDao dao;
 
@@ -69,12 +73,14 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
     @Override
     public Map<String, String> publicLoginOptions() {
         Map<String, String> values = new LinkedHashMap<>();
-        for (QuickCodeVO option : dao.selectLoginOptions()) {
+        for (QuickCodeVO option : dao.selectPublicOptions(LoginOptionCodes.ALL)) {
             String value = option.getValue() == null ? option.getDefaultValue() : option.getValue();
             values.put(option.getCode(), value);
         }
-        if (values.size() != 5 || !Set.of("true", "false").contains(String.valueOf(values.get(ENABLED)))
-                || !Set.of("BLOCKPUZZLE", "CLICKWORD").contains(String.valueOf(values.get(TYPE)))) {
+        // 逐项校验而不是比对固定数量，新增登录参数不会让整页失效。
+        if (!values.keySet().containsAll(LoginOptionCodes.ALL)
+                || !Set.of("true", "false").contains(String.valueOf(values.get(ENABLED)))
+                || !CaptchaTypeEnum.supports(String.valueOf(values.get(TYPE)))) {
             throw new BusinessException("Invalid login settings");
         }
         return values;
@@ -88,12 +94,68 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
     }
 
     @Override
+    public BrandPolicyDTO brandPolicy() {
+        requireAdministrator();
+        Map<String, String> values = new LinkedHashMap<>();
+        BrandOptionCodes.ALL.forEach(code -> values.put(code, ""));
+        for (QuickCodeVO option : dao.selectPublicOptions(BrandOptionCodes.ALL)) {
+            if (option != null && option.getCode() != null) {
+                String value = option.getValue() == null ? option.getDefaultValue() : option.getValue();
+                values.put(option.getCode(), value == null ? "" : value);
+            }
+        }
+        return new BrandPolicyDTO(
+                values.get(BrandOptionCodes.LOGO_URL),
+                values.get(BrandOptionCodes.LOGO_DARK_URL),
+                values.get(BrandOptionCodes.FAVICON_URL),
+                values.get(BrandOptionCodes.COPYRIGHT_TEXT),
+                values.get(BrandOptionCodes.ICP_LICENSE));
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public void updateBrandPolicy(BrandPolicyDTO policy) {
+        requireAdministrator();
+        var rows = dao.lockOptions(BrandOptionCodes.ALL);
+        if (rows.size() != BrandOptionCodes.ALL.size()) {
+            throw new BusinessException("Brand configuration is not initialized");
+        }
+        Map<String, String> submitted = new LinkedHashMap<>();
+        submitted.put(BrandOptionCodes.LOGO_URL, policy.logoUrl());
+        submitted.put(BrandOptionCodes.LOGO_DARK_URL, policy.logoDarkUrl());
+        submitted.put(BrandOptionCodes.FAVICON_URL, policy.faviconUrl());
+        submitted.put(BrandOptionCodes.COPYRIGHT_TEXT, policy.copyrightText());
+        submitted.put(BrandOptionCodes.ICP_LICENSE, policy.icpLicense());
+
+        for (QuickCodeVO row : rows) {
+            QuickCodeDO value = new QuickCodeDO();
+            BeanUtils.copyProperties(row, value);
+            String next = submitted.get(row.getCode());
+            // 允许清空展示项：空字符串写入 PARAM_VALUE，不保留旧值。
+            value.setValue(next == null ? "" : next);
+            value.setValueType("STRING");
+            value.setPublicFlag(1);
+            value.setStatus(1);
+            validate(value);
+            value.fillModifyTime();
+            // 行锁已确认记录存在；内容未变化时影响行数可能为 0，因此只在确实失败时报告。
+            if (dao.updateBrandOption(value) != 1
+                    && (!value.getValue().equals(row.getValue())
+                    || !Integer.valueOf(1).equals(row.getStatus())
+                    || !Integer.valueOf(1).equals(row.getPublicFlag()))) {
+                throw new BusinessException("Brand configuration was not updated");
+            }
+        }
+        cache.changed();
+    }
+
+    @Override
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void updateLoginPolicy(LoginPolicyDTO policy) {
         requireAdministrator();
-        var rows = dao.lockLoginPolicy();
-        if (rows.size() != 2 || policy.enabled() == null
-                || !Set.of("BLOCKPUZZLE", "CLICKWORD").contains(String.valueOf(policy.type()))) {
+        var rows = dao.lockOptions(LoginOptionCodes.POLICY_MANAGED);
+        if (rows.size() != LoginOptionCodes.POLICY_MANAGED.size() || policy.enabled() == null
+                || !CaptchaTypeEnum.supports(String.valueOf(policy.type()))) {
             throw new BusinessException("Invalid login captcha policy");
         }
         for (QuickCodeVO row : rows) {
@@ -232,8 +294,11 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
      * @param code 参数稳定编码
      */
     private void requireGenericParameter(String code) {
-        if (ENABLED.equalsIgnoreCase(code) || TYPE.equalsIgnoreCase(code)) {
+        if (code != null && LoginOptionCodes.POLICY_MANAGED.contains(code)) {
             throw new BusinessException("Use the login policy endpoint");
+        }
+        if (code != null && BrandOptionCodes.ALL.contains(code)) {
+            throw new BusinessException("Use the brand policy endpoint");
         }
         if (code == null || code.startsWith("GATEWAY_")) {
             throw new BusinessException("Gateway parameters require the dedicated policy endpoint");

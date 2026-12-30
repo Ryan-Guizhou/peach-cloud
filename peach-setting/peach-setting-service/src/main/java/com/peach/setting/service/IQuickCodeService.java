@@ -3,6 +3,7 @@ package com.peach.setting.service;
 import com.peach.common.PageResult;
 import com.peach.common.PeachGroup;
 import com.peach.common.constant.ValidationMessageKey;
+import com.peach.setting.dto.BrandPolicyDTO;
 import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.qo.QuickCodeQO;
@@ -35,6 +36,20 @@ public interface IQuickCodeService {
      * @param policy 完整登录策略
      */
     void updateLoginPolicy(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid LoginPolicyDTO policy);
+
+    /**
+     * 读取平台品牌与版权策略。
+     *
+     * @return 已保存的品牌配置
+     */
+    BrandPolicyDTO brandPolicy();
+
+    /**
+     * 同一事务内修改全部品牌配置并发布一次版本。
+     *
+     * @param policy 完整品牌配置
+     */
+    void updateBrandPolicy(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid BrandPolicyDTO policy);
 
     /**
      * 单条查询获取允许匿名读取的登录选项。

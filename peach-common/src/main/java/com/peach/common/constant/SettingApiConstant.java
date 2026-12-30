@@ -66,6 +66,8 @@ public final class SettingApiConstant {
     public static final String OPTION_PAGE = "/optionPage";
     public static final String QUICK_CODE_PREFIX = ROOT + "/quickCode";
     public static final String LOGIN_POLICY = "/loginPolicy";
+    public static final String BRAND_POLICY = "/brandPolicy";
+    public static final String BRAND_CONFIG = "/brandConfig";
     public static final String SELECT_BY_ID = "/selectById";
     public static final String ADD = "/add";
     public static final String DEL_BY_ID = "/delById";

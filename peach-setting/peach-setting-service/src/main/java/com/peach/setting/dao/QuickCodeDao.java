@@ -59,18 +59,20 @@ public interface QuickCodeDao extends PeachDao<QuickCodeDO, QuickCodeVO> {
     boolean isAdministrator(@Param("userId") String userId, @Param("orgId") String orgId);
 
     /**
-     * 以同一数据库快照读取公开登录参数。
+     * 以同一数据库快照读取指定的公开参数。
      *
-     * @return 公开且启用的五项设置
+     * @param codes 需要读取的公开参数编码，由调用方提供唯一清单
+     * @return 公开且启用的参数记录
      */
-    List<QuickCodeVO> selectLoginOptions();
+    List<QuickCodeVO> selectPublicOptions(@Param("codes") List<String> codes);
 
     /**
-     * 以固定顺序锁定两项策略。
+     * 以固定顺序锁定由专用入口维护的参数。
      *
-     * @return 当前登录策略记录
+     * @param codes 需要锁定的参数编码
+     * @return 当前参数记录
      */
-    List<QuickCodeVO> lockLoginPolicy();
+    List<QuickCodeVO> lockOptions(@Param("codes") List<String> codes);
 
     /**
      * 仅更新专用登录策略，允许幂等保存。
@@ -79,4 +81,12 @@ public interface QuickCodeDao extends PeachDao<QuickCodeDO, QuickCodeVO> {
      * @return 实际更新的记录数
      */
     int updateLoginOption(QuickCodeDO value);
+
+    /**
+     * 仅更新专用品牌配置，允许清空为空白展示项。
+     *
+     * @param value 已锁定且验证过的品牌参数
+     * @return 实际更新的记录数
+     */
+    int updateBrandOption(QuickCodeDO value);
 }

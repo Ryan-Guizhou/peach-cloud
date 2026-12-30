@@ -4,6 +4,7 @@ import com.peach.database.PeachDatabaseAutoConfiguration;
 import com.peach.database.PeachMigrationStrategy;
 import com.peach.setting.dao.NoticePublicationDao;
 import com.peach.setting.dao.NoticeReadRecordDao;
+import com.peach.setting.common.constant.LoginOptionCodes;
 import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.entity.NoticeReadRecordDO;
 import com.peach.setting.entity.QuickCodeDO;
@@ -105,8 +106,10 @@ class PlatformSettingsDatabaseTest {
         assertThat(parameters.isAdministrator(user, org)).isTrue();
         assertThat(parameters.isAdministrator(user, "missing")).isFalse();
         assertThat(parameters.isAdministrator("missing", org)).isFalse();
-        assertThat(parameters.lockLoginPolicy()).hasSize(2);
-        assertThat(parameters.selectLoginOptions()).hasSize(5);
+        assertThat(parameters.lockOptions(LoginOptionCodes.POLICY_MANAGED))
+                .hasSize(LoginOptionCodes.POLICY_MANAGED.size());
+        assertThat(parameters.selectPublicOptions(LoginOptionCodes.ALL))
+                .hasSize(LoginOptionCodes.ALL.size());
         var type = parameters.selectByCode("AUTH_LOGIN.CAPTCHA_TYPE");
         type.setValue("CLICKWORD");
         assertThat(parameters.updateDefinition(type)).isZero();

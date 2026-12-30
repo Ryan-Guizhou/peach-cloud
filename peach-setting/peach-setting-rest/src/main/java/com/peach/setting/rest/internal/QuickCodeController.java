@@ -6,6 +6,7 @@ import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
 import com.peach.common.constant.ValidationMessageKey;
+import com.peach.setting.dto.BrandPolicyDTO;
 import com.peach.setting.dto.LoginPolicyDTO;
 import com.peach.setting.dto.QuickCodeDTO;
 import com.peach.setting.qo.QuickCodeQO;
@@ -48,6 +49,19 @@ public class QuickCodeController {
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Update login captcha policy'")
     public Response updateLoginPolicy(@Valid @RequestBody LoginPolicyDTO command) {
         service.updateLoginPolicy(command);
+        return Response.success();
+    }
+
+    @GetMapping(SettingApiConstant.BRAND_POLICY)
+    public Response brandPolicy() {
+        return Response.success(service.brandPolicy());
+    }
+
+    @PostMapping(SettingApiConstant.BRAND_POLICY)
+    @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
+            optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Update brand settings'")
+    public Response updateBrandPolicy(@Valid @RequestBody BrandPolicyDTO command) {
+        service.updateBrandPolicy(command);
         return Response.success();
     }
 

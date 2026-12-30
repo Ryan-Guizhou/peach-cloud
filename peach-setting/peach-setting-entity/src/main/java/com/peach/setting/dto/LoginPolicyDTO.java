@@ -1,5 +1,6 @@
 package com.peach.setting.dto;
 
+import com.peach.common.constant.CaptchaTypeEnum;
 import com.peach.common.constant.ValidationMessageKey;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -22,7 +23,7 @@ public record LoginPolicyDTO(
         @Schema(description = "是否启用登录验证码") Boolean enabled,
         @NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
         @Schema(description = "验证码类型")
-        @Pattern(regexp = "BLOCKPUZZLE|CLICKWORD",
+        @Pattern(regexp = CaptchaTypeEnum.PATTERN,
                 message = ValidationMessageKey.FIELD_PATTERN) String type) implements Serializable {
 
     @Serial
