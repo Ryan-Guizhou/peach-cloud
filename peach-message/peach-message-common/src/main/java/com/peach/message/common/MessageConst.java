@@ -1,5 +1,7 @@
 package com.peach.message.common;
 
+import com.peach.common.constant.MessageApiConstant;
+
 /**
  * 消息模块常量。
  *
@@ -8,6 +10,9 @@ package com.peach.message.common;
  * @CreateTime 2026/6/23 14:45
  */
 public final class MessageConst {
+
+    /** 配置发布完成后通知客户端刷新的事件类型。 */
+    public static final String SETTINGS_CHANGED = "SETTINGS_CHANGED";
 
     private MessageConst() {
         throw new IllegalStateException("Utility class");
@@ -21,7 +26,7 @@ public final class MessageConst {
     /**
      * 客户端建立实时消息连接的端点。
      */
-    public static final String WEBSOCKET_ENDPOINT = "/webSocket/message";
+    public static final String WEBSOCKET_ENDPOINT = MessageApiConstant.WEBSOCKET_ENDPOINT;
 
     /**
      * 跨实例分发推送消息的 Redis 主题。

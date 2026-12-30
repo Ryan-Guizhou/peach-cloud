@@ -9,6 +9,25 @@ package com.peach.common.constant;
  */
 public final class ServicePathConstant {
 
+    public static final String ALL_PATHS = "/**";
+    public static final String KNIFE4J_DOC = "/doc.html";
+    public static final String SWAGGER_RESOURCES = "/swagger-resources";
+    public static final String WEBJARS = "/webjars";
+    public static final String SWAGGER_V2_DOCS = "/v2/api-docs";
+    public static final String ACTUATOR = "/actuator";
+    public static final String HEALTH = "/health";
+    public static final String SSE = "/sse";
+    public static final String FAVICON = "/favicon.ico";
+    public static final String ACTUATOR_PATHS = ACTUATOR + ALL_PATHS;
+    public static final String RELATIVE_HEALTH = "health";
+
+    /** 网关聚合业务服务的公共前缀。 */
+    public static final String GATEWAY_PREFIX = "/api";
+    /** 业务服务 OpenAPI JSON 入口。 */
+    public static final String OPEN_API_DOCS = "/v3/api-docs";
+    /** 文件服务现行路由根路径。 */
+    public static final String FILE_ROOT = "/file";
+
     private ServicePathConstant() {
         throw new IllegalStateException("Utility class");
     }

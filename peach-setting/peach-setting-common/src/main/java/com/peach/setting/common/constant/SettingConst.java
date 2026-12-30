@@ -9,6 +9,12 @@ package com.peach.setting.common.constant;
  */
 public final class SettingConst {
 
+    public static final String IP_WHITELIST_ENABLED_CODE = "GATEWAY_IP_WHITELIST_ENABLED";
+    public static final String PUBLISHED = "PUBLISHED";
+    public static final String REVISION_FIELD = "revision";
+    public static final int MAX_TRANSLATION_ENTRIES = 10_000;
+    public static final int MAX_SNAPSHOT_BYTES = 2_000_000;
+
     private SettingConst() {
         throw new IllegalStateException("Utility class");
     }

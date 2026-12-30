@@ -1,5 +1,6 @@
 package com.peach.openfeign.constant;
 
+import com.peach.common.constant.PubCommonConst;
 import java.util.List;
 
 /**
@@ -20,12 +21,12 @@ public final class PeachOpenfeignConstants {
     /**
      * 透传请求追踪标识的头名称。
      */
-    public static final String HEADER_REQUEST_ID = "X-Request-Id";
+    public static final String HEADER_REQUEST_ID = PubCommonConst.HEADER_REQUEST_ID;
 
     /**
      * 读取调用方身份凭证的请求头。
      */
-    public static final String HEADER_AUTHORIZATION = "Authorization";
+    public static final String HEADER_AUTHORIZATION = PubCommonConst.HEADER_AUTHORIZATION;
 
     /**
      * 转交下游授权信息的请求头。
@@ -51,8 +52,8 @@ public final class PeachOpenfeignConstants {
      * 默认允许重试的只读方法。
      */
     public static final List<String> DEFAULT_RETRY_READ_METHODS = List.of(
-            "GET",
-            "HEAD"
+            PubCommonConst.REQUEST_GET,
+            PubCommonConst.REQUEST_HEAD
     );
 
     /**

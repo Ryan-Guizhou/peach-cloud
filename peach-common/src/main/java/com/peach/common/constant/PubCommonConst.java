@@ -194,6 +194,18 @@ public final class PubCommonConst {
      * HTTP 请求方式：DELETE
      */
     public static final String REQUEST_DELETE = "DELETE";
+    public static final String REQUEST_OPTIONS = "OPTIONS";
+    public static final String REQUEST_TRACE = "TRACE";
+    public static final String REQUEST_HEAD = "HEAD";
+    public static final String REQUEST_CONNECT = "CONNECT";
+    public static final String REQUEST_ANY = "ANY";
+    public static final String DIGEST_SHA256 = "SHA-256";
+    public static final String HEADER_AUTHORIZATION = "Authorization";
+    public static final String HEADER_FORWARDED_FOR = "X-Forwarded-For";
+    public static final String HEADER_PEACH_CLIENT_IP = "X-Peach-Client-IP";
+    public static final String HEADER_REQUEST_ID = "X-Request-Id";
+    public static final String HEADER_ACCEPT_LANGUAGE = "Accept-Language";
+    public static final String UPGRADE_WEBSOCKET = "websocket";
 
     /**
      * HTTP 请求头：User-Agent
@@ -203,7 +215,7 @@ public final class PubCommonConst {
     /**
      * HTTP 请求头：Authorization 身份认证
      */
-    public static final String KNIFE4J_AUTHORIZATION_HEADER = "Authorization";
+    public static final String KNIFE4J_AUTHORIZATION_HEADER = HEADER_AUTHORIZATION;
 
     /**
      * HTTP 鉴权 Token 前缀 Bearer
