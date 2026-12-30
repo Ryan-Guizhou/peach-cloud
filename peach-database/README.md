@@ -6,6 +6,8 @@ JDBC 应用共享的 MySQL 初始化模块。Flyway V1 从 `src/main/resources/d
 
 [V11](src/main/resources/db/peach/migration/V11__presentation_translations.sql) 补齐 OpenAPI 和操作审计中英文资源。升级后由设置中心发布语言快照，详见 [Guide](../docs/platform-settings-guide.md)。
 
+V13 增加账号异地登录确认和凭证过期的中英文提示，保留已有自定义文案并触发语言包发布。
+
 V12 为已有有效机构预置只读、运维查看、日志审计角色和个人改密文案。角色编码或授权已存在时跳过，不写入用户与角色的关联。升级后请在设置中心确认语言包发布成功。
 
 ## 开发库启动

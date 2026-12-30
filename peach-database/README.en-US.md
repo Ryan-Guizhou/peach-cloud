@@ -6,6 +6,8 @@ Shared MySQL initialization for JDBC applications. Flyway V1 reads the frozen SQ
 
 [V11](src/main/resources/db/peach/migration/V11__presentation_translations.sql) adds Chinese and English resources for OpenAPI and audit logs. The settings service publishes the language snapshot after the upgrade. See the [Guide](../docs/platform-settings-guide.md).
 
+V13 adds Chinese and English messages for sign-in confirmation and expiry, preserves custom messages and requests publication of the updated bundle.
+
 V12 adds viewer, operations viewer and audit roles to existing active organizations and adds password change translations. Existing role codes and grants are preserved. No users are assigned. Confirm language publication in Settings after upgrading.
 
 ## Starting a development database
