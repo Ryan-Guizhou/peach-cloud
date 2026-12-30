@@ -82,8 +82,8 @@
          CREATED_TIME, MODIFIER_ID, MODIFY_TIME)
         VALUES
         (#{id},                                           #{jobCode},                                       #{jobName},                                       #{applicationName},
-        #{handlerName},                                   #{description},                                   #{scheduleType},                                  ,
-         #{cronExpression},                                #{intervalSeconds},                               #{startAt},                                       #{timeZone},
+        #{handlerName},                                   #{description},                                   #{scheduleType},                                  #{cronExpression},
+         #{intervalSeconds},                               #{startAt},                                       #{timeZone},
          #{misfirePolicy}, #{concurrencyPolicy},
          #{timeoutMs},                                     #{maxAttempts},                                   #{retryIntervalSeconds},                          #{parametersJson},
          #{state}, #{scheduleVersion},
@@ -123,21 +123,13 @@
             SYNC_STATUS, VERSION, CREATOR_ID,
             CREATED_TIME, MODIFIER_ID, MODIFY_TIME
         ) VALUES (
-            #{id,                                             jdbcType=VARCHAR},                                s.JOB_CODE,                                       #{jobName,
-            jdbcType=VARCHAR},                                #{applicationName,                                jdbcType=VARCHAR},                                ,
-            #{handlerName,                                    jdbcType=VARCHAR},                                #{description,                                    jdbcType=VARCHAR},
-            #{scheduleType,                                   jdbcType=VARCHAR},                                ,                                                 ,
-            #{cronExpression,                                 jdbcType=VARCHAR},                                #{intervalSeconds,                                jdbcType=BIGINT},
-            #{startAt,                                        jdbcType=TIMESTAMP},                              ,                                                 ,
-            #{timeZone,                                       jdbcType=VARCHAR},                                #{misfirePolicy,                                  jdbcType=VARCHAR},
-            #{concurrencyPolicy,                              jdbcType=VARCHAR},                                ,                                                 ,
-            #{timeoutMs,                                      jdbcType=BIGINT},                                 #{maxAttempts,                                    jdbcType=INTEGER},
-            #{retryIntervalSeconds,                           jdbcType=INTEGER},                                ,                                                 ,
-            #{parametersJson,                                 jdbcType=VARCHAR},                                #{state,                                          jdbcType=VARCHAR},
-            #{scheduleVersion,                                jdbcType=INTEGER},                                ,                                                 ,
-            #{syncStatus,                                     jdbcType=VARCHAR},                                #{version,                                        jdbcType=INTEGER},
-            #{creatorId,                                      jdbcType=VARCHAR},                                ,                                                 ,
-            CURRENT_TIMESTAMP, #{modifierId,jdbcType=VARCHAR}, CURRENT_TIMESTAMP
+            #{id,jdbcType=VARCHAR},                           s.JOB_CODE,                                       #{jobName,jdbcType=VARCHAR},                      #{applicationName,jdbcType=VARCHAR},
+            #{handlerName,jdbcType=VARCHAR},                  #{description,jdbcType=VARCHAR},                  #{scheduleType,jdbcType=VARCHAR},                 #{cronExpression,jdbcType=VARCHAR},
+            #{intervalSeconds,jdbcType=BIGINT},               #{startAt,jdbcType=TIMESTAMP},                    #{timeZone,jdbcType=VARCHAR},                     #{misfirePolicy,jdbcType=VARCHAR},
+            #{concurrencyPolicy,jdbcType=VARCHAR},            #{timeoutMs,jdbcType=BIGINT},                     #{maxAttempts,jdbcType=INTEGER},                  #{retryIntervalSeconds,jdbcType=INTEGER},
+            #{parametersJson,jdbcType=VARCHAR},               #{state,jdbcType=VARCHAR},                        #{scheduleVersion,jdbcType=INTEGER},              #{syncStatus,jdbcType=VARCHAR},
+            #{version,jdbcType=INTEGER},                      #{creatorId,jdbcType=VARCHAR},                    CURRENT_TIMESTAMP,                                #{modifierId,jdbcType=VARCHAR},
+            CURRENT_TIMESTAMP
         )
     </insert>
 

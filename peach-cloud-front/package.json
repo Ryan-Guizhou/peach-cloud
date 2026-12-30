@@ -13,6 +13,7 @@
     "test": "node --experimental-strip-types --test src/views/system/function/tree.test.mjs src/views/system/role/state.test.mjs src/router/menu-groups.test.mjs src/router/dynamic.test.mjs src/api/login-normalization.test.mjs"
   },
   "dependencies": {
+    "@ant-design/icons-vue": "^7.0.1",
     "ant-design-vue": "^4.2.6",
     "axios": "^1.9.0",
     "file-saver": "^2.0.5",

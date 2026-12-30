@@ -21,13 +21,13 @@
   --color-bg-raised: #fff;
   --color-bg-soft: color-mix(in srgb, var(--color-accent) 8%, white);
   --color-text-secondary: color-mix(in srgb, var(--color-text-primary) 80%, white);
-  --color-text-muted: color-mix(in srgb, var(--color-text-primary) 68%, white);
+  --color-text-muted: color-mix(in srgb, var(--color-text-primary) 70%, white);
   --color-accent-strong: color-mix(in srgb, var(--color-accent) 86%, black);
   --color-success: #08755a;
   --color-danger: #bd3045;
   --color-border-strong: color-mix(in srgb, var(--color-accent) 42%, white);
   --rail-ink: var(--color-text-primary);
-  --rail-muted: var(--color-text-muted);
+  --rail-muted: var(--color-text-secondary);
   --rail-line: var(--color-border);
   --rail-hover: var(--color-bg-canvas);
   --rail-selected: color-mix(in srgb, var(--rail-active) 11%, var(--rail));
@@ -324,9 +324,9 @@ svg { display: block; }
 }
 
 .console-page {
-  max-width: 1920px;
+  width: 100%;
   margin: 0 auto;
-  padding: 24px clamp(16px, 2vw, 32px) 42px;
+  padding: 24px clamp(18px, 1.8vw, 32px) 42px;
 }
 
 .admin-sider {
@@ -465,7 +465,7 @@ svg { display: block; }
 }
 
 .admin-data-table {
-  margin-top: 4px;
+  min-width: 0;
 }
 
 .admin-data-table .ant-table {
@@ -666,6 +666,7 @@ html { scrollbar-gutter: stable; scroll-padding-top: 84px; }
 .console-page .ant-card-head { border-color: var(--color-border); }
 .console-page .ant-table { font-variant-numeric: tabular-nums; }
 .console-page .ant-table-thead > tr > th {
+  padding-block: 13px;
   background: var(--color-bg-canvas);
   color: var(--color-text-secondary);
   font-size: 13px;
@@ -678,16 +679,50 @@ html { scrollbar-gutter: stable; scroll-padding-top: 84px; }
 .console-page .ant-btn-primary:not(.ant-btn-dangerous):not(:disabled) {
   box-shadow: 0 2px 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
+.console-page .ant-table-tbody > tr > td { padding-block: 14px; overflow-wrap: anywhere; }
+.console-page .ant-table-cell .ant-btn-link { padding-inline: 5px; }
+.console-page .ant-btn:not(.ant-btn-link, .ant-btn-text) { font-weight: 500; }
+.console-page .ant-alert + :is(.ant-table-wrapper, .ant-spin-nested-loading) { margin-top: 16px; }
+.console-page .ant-card-head-wrapper { gap: 12px; }
+.console-page .ant-card-extra { flex-shrink: 0; }
+.console-page .ant-tabs-nav { margin-bottom: 20px; }
+.console-page .ant-tabs-tab-active .ant-tabs-tab-btn { font-weight: 600; }
+.console-page .ant-form-item-label > label { font-weight: 500; }
+.console-page .ant-form-inline { row-gap: 12px; }
+.console-page .ant-table-small .ant-table-cell { padding-block: 10px; }
+.console-page .ant-form-inline > * { max-width: 100%; }
+.console-page :is(.catalog-filters, .audit-filters, .scheduler-toolbar, .storage-filters, .resource-filters, .route-filters) {
+  margin: 0 0 var(--space-6);
+  min-width: 0;
+}
+.storage-filters, .filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.scheduler-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.scheduler-toolbar > :is(.ant-input-affix-wrapper, .ant-picker, .ant-select) {
+  flex: 1 1 192px;
+  min-width: 0;
+  max-width: 300px;
+}
+.scheduler-toolbar > .ant-select { flex-basis: 156px; max-width: 210px; }
+.scheduler-toolbar > .ant-picker { flex-basis: 216px; }
+.jobs-card .ant-table-cell > div { font-size: 13px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.jobs-card .ant-table-cell > small { color: var(--color-text-muted); }
+.console-page .audit-filters { row-gap: 14px; }
+.console-page .audit-filters .ant-form-item { margin-bottom: 0; }
+.console-shell :focus-visible:is(button, a) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .catalog-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(176px, 23%)), 1fr));
   align-items: end;
   gap: 14px 16px;
-  margin-bottom: 22px;
 }
 .catalog-filters .ant-form-item { margin: 0; min-width: 0; }
 .catalog-filters .ant-form-item-label > label { color: var(--color-text-secondary); font-size: 13px; }
-.catalog-filters .ant-space { flex-wrap: wrap; }
+.catalog-filters .ant-space { flex-wrap: wrap; min-height: 38px; }
 @media (min-width: 1160px) {
   .catalog-filters .filter-wide { grid-column: span 2; }
 }
@@ -701,6 +736,13 @@ html { scrollbar-gutter: stable; scroll-padding-top: 84px; }
 @media (max-width: 640px) {
   .console-tool, .console-tool.ant-btn { width: 42px; height: 42px; }
   .console-page .ant-card-head { padding-inline: 16px; }
+  .console-page .ant-card-head-wrapper { flex-wrap: wrap; gap: 0 12px; }
+  .console-page .ant-card-extra { max-width: 100%; white-space: normal; }
+  .console-page .ant-card-head-title:has(.page-heading) { flex-basis: 100%; padding-block: 16px; }
+  .console-page .ant-card-head-title:has(.page-heading) + .ant-card-extra { margin: 0 0 14px; padding: 0; }
+  .scheduler-toolbar > :is(.ant-input-affix-wrapper, .ant-picker, .ant-select) { flex-basis: 100%; max-width: none; }
+  .filter-actions { width: 100%; gap: 8px; }
+  .console-page .ant-form-inline .ant-form-item { margin-inline-end: 0; width: 100%; }
   .console-page .ant-card-body { padding: 16px; }
   .page-heading { gap: 12px; }
   .page-heading h2 { font-size: 18px; }
@@ -708,4 +750,5 @@ html { scrollbar-gutter: stable; scroll-padding-top: 84px; }
   .console-menu-item { min-height: 44px; }
   .catalog-filters { gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr)); }
   .catalog-filters .ant-space { grid-column: 1 / -1; }
+  .catalog-filters .filter-wide { grid-column: 1 / -1; }
 }

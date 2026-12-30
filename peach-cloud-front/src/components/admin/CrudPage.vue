@@ -3,6 +3,7 @@ import {
   Button as AButton,
   Card as ACard,
   Empty as AEmpty,
+  Grid,
   Form as AForm,
   FormItem as AFormItem,
   Input as AInput,
@@ -24,7 +25,9 @@ import { tr } from '../../composables/translations'
 
 import { useLocale } from '../../composables/useLocale'
 import { computed, h, onMounted, reactive, ref } from 'vue'
-import { message, Tag } from 'ant-design-vue'
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import StatusBadge from './StatusBadge.vue'
+import { message } from 'ant-design-vue'
 
 import { deleteById, fetchPage, fetchRecord, postRecord, type CrudEndpoint, type DataRecord } from '../../api/admin'
 import { usePermission } from '../../composables/usePermission'
@@ -109,6 +112,7 @@ const emptyDescription = computed(() => {
   }
   return tr('ui.shell.no.records.in.0.refresh.or.check', [props.title])
 })
+const screens = Grid.useBreakpoint()
 const tableColumns = computed(() => {
   const columns = props.columns.map(column => {
     const field = props.fields.find(item => item.name === column.dataIndex && item.type === 'select')
@@ -116,12 +120,12 @@ const tableColumns = computed(() => {
     const { format, statusColors, ...definition } = column
     const base = { ellipsis: true, ...definition, title: t(column.title) }
     if (format) return { ...base, customRender: ({ text, record }: { text: unknown; record: DataRecord }) => format(text, record) }
-    if (statusColors && field) return { ...base, customRender: ({ text }: { text: unknown }) =>
-      h(Tag, { color: statusColors[String(text)] }, () => field.options?.find(item => item.value === text)?.label ?? '—') }
     if (!field) return base
+    const isStatus = statusColors || column.dataIndex === 'status' || column.dataIndex === 'fileStatus'
     return { ...base, customRender: ({ text }: { text: unknown }) => {
       const value = optionValue(field, text)
-      return field.options?.find(option => option.value === value)?.label ?? String(text ?? '')
+      const label = field.options?.find(option => option.value === value)?.label ?? String(text ?? '—')
+      return isStatus ? h(StatusBadge, { value, tone: statusColors?.[String(text)] }, () => label) : label
     } }
   })
   const visibleColumns = props.numbered
@@ -139,7 +143,7 @@ const tableColumns = computed(() => {
       title: t('ui.shell.actions'),
       dataIndex: 'actions',
       width: props.permissionPrefix === 'valueSet' ? 260 : 180,
-      fixed: 'right' as const,
+      fixed: screens.value.md ? 'right' as const : undefined,
     },
   ]
 })
@@ -312,9 +316,9 @@ onMounted(() => {
             <p>{{ t(description) }}</p>
           </div>
           <a-space>
-            <a-button :loading="loading" @click="loadData">{{ t('ui.shell.refresh') }}</a-button>
+            <a-button :loading="loading" @click="loadData"><template #icon><ReloadOutlined /></template>{{ t('ui.shell.refresh') }}</a-button>
             <slot name="toolbar" :reload="() => search(true)" />
-            <a-button v-if="canAdd" :disabled="loading" type="primary" @click="openCreate">{{ t('common.create') }}</a-button>
+            <a-button v-if="canAdd" :disabled="loading" type="primary" @click="openCreate"><template #icon><PlusOutlined /></template>{{ t('common.create') }}</a-button>
           </a-space>
         </div>
       </template>

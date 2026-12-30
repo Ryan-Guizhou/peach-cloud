@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from './StatusBadge.vue'
 import {
   Alert as AAlert,
   Button as AButton,
@@ -20,7 +21,6 @@ import {
   Spin as ASpin,
   Statistic as AStatistic,
   Table as ATable,
-  Tag as ATag,
   Textarea as ATextarea,
 } from 'ant-design-vue'
 import { tr } from '../../composables/translations'
@@ -352,7 +352,7 @@ const statusText = (status: string) => t('notice.status.' + status, status)
         <template v-if="manager">
           <a-card v-for="row in drafts" :key="row.id" class="notice-card">
             <template #title>{{ locale.startsWith('en') ? row.titleEn || row.titleZh || row.noticeCode : row.titleZh || row.noticeCode }}</template>
-            <template #extra><a-tag :color="row.publishStatus === 'PUBLISHED' ? 'success' : undefined">{{ statusText(row.publishStatus) }}</a-tag></template>
+            <template #extra><StatusBadge :value="row.publishStatus">{{ statusText(row.publishStatus) }}</StatusBadge></template>
             <p class="notice-summary">{{ locale.startsWith('en') ? row.contentEn || row.contentZh : row.contentZh }}</p>
             <p v-if="row.effectiveFrom || row.effectiveTo" class="notice-period">{{ row.effectiveFrom || '—' }} → {{ row.effectiveTo || '—' }}</p>
             <p v-if="row.recipientCount">{{ t('notice.readers') }} {{ row.readCount ?? 0 }} / {{ row.recipientCount }}</p>
@@ -374,7 +374,7 @@ const statusText = (status: string) => t('notice.status.' + status, status)
         </template>
         <template v-else>
           <a-card v-for="row in publications" :key="row.id" class="notice-card" :title="row.title">
-            <template #extra><a-tag :color="row.readTime ? undefined : 'processing'">{{ row.readTime ? t('notice.read') : t('notice.unread') }}</a-tag></template>
+            <template #extra><StatusBadge :value="row.readTime ? 'READ' : 'UNREAD'">{{ row.readTime ? t('notice.read') : t('notice.unread') }}</StatusBadge></template>
             <p>{{ t('notice.version') }} {{ row.version }}</p>
             <p class="notice-summary">{{ row.summary }}</p>
             <a-button type="primary" @click="openDetail(row)">{{ t('notice.detail') }}</a-button>

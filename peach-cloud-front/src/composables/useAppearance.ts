@@ -3,9 +3,9 @@ import { brandConfig } from './useBrandConfig'
 
 export const appearances = [
   {
-    id: 'cloud', accent: '#2359cd', canvas: '#f3f6fb', ink: '#17253e', line: '#dfe6f0',
-    rail: '#ffffff', active: '#2359cd', radius: 8, panel: 14,
-    series: ['#00766d', '#8146bc'], shadow: '0 3px 12px #19356008, 0 1px 2px #19356006',
+    id: 'cloud', accent: '#4056cf', canvas: '#f5f7fb', ink: '#19243b', line: '#e2e7f0',
+    rail: '#ffffff', active: '#4056cf', radius: 8, panel: 12,
+    series: ['#00766d', '#8146bc'], shadow: '0 2px 6px #19243b06, 0 1px 2px #19243b05',
   },
   {
     id: 'pine', accent: '#006e62', canvas: '#eef4f3', ink: '#172f32', line: '#d9e5e2',
@@ -71,10 +71,12 @@ export function useAppearance() {
       token: {
         colorPrimary: a.accent, colorLink: a.accent, colorInfo: a.accent,
         colorBgLayout: a.canvas, colorText: a.ink, colorBorderSecondary: a.line,
+        colorBorder: a.id === 'cloud' ? '#d4dbea' : a.line, colorTextPlaceholder: '#728097',
+        colorTextSecondary: '#54627a', colorFillAlter: a.canvas,
         colorSuccess: '#08755a', colorSuccessBg: '#eaf9f2', colorSuccessBorder: '#bde9d6',
         colorError: '#bd3045', colorErrorBg: '#fff2f3', colorErrorBorder: '#facbd2',
         colorInfoBg: a.canvas, colorInfoBorder: a.line,
-        borderRadius: a.radius, borderRadiusLG: a.panel, controlHeight: 36,
+        borderRadius: a.radius, borderRadiusLG: a.panel, controlHeight: 38,
         fontFamily: '"Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
       },
     }

@@ -78,22 +78,24 @@
         ORDER BY o.ORG_NAME
     </select>
     <select id="selectRoleOptions" resultType="com.peach.setting.vo.SettingOptionVO">
-        <bind name="keywordPattern" value="'%' + keyword + '%'" />
         SELECT ROLE_CODE as value, ROLE_NAME as label, ORG_ID as orgId FROM PEACH_ROLE
         WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND COALESCE(IS_DELETE, 0) = 0
         <if test="keyword != null and keyword != ''">
+            <bind name="keywordPattern" value="'%' + keyword + '%'" />
             AND (ROLE_NAME LIKE #{keywordPattern}
                 OR ROLE_CODE LIKE #{keywordPattern})
         </if>
         ORDER BY ROLE_CODE
     </select>
     <select id="selectUserOptions" resultType="com.peach.setting.vo.SettingOptionVO">
-        <bind name="keywordPattern" value="'%' + keyword + '%'" />
         SELECT u.USER_ID as value, u.USER_NAME as label, b.ORG_ID as orgId
         FROM PEACH_USER_ORG b JOIN PEACH_USER u ON u.USER_ID = b.USER_ID
         WHERE b.ORG_ID = #{orgId,jdbcType=VARCHAR} AND (b.STATUS IS NULL OR b.STATUS IN ('ENABLE', '1')) AND (u.STATUS IS NULL OR u.STATUS IN ('ENABLE', '1'))
           AND COALESCE(b.IS_DELETE, 0) = 0 AND COALESCE(u.IS_DELETE, 0) = 0
-        <if test="keyword != null and keyword != ''">AND u.USER_NAME LIKE #{keywordPattern}</if>
+        <if test="keyword != null and keyword != ''">
+            <bind name="keywordPattern" value="'%' + keyword + '%'" />
+            AND u.USER_NAME LIKE #{keywordPattern}
+        </if>
         ORDER BY u.USER_ID
     </select>
     <insert id="insert">

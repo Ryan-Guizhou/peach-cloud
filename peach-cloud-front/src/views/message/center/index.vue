@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '../../../components/admin/StatusBadge.vue'
 import {
   Badge as ABadge,
   Button as AButton,
@@ -12,7 +13,6 @@ import {
   TabPane as ATabPane,
   Table as ATable,
   Tabs as ATabs,
-  Tag as ATag,
   TypographyText as ATypographyText,
 } from 'ant-design-vue'
 import { tr } from '../../../composables/translations'
@@ -230,9 +230,9 @@ onBeforeUnmount(() => { ++requestId })
           </a-button>
           <template v-else-if="column.dataIndex === 'messageType'">{{ typeLabels.get(String(record.messageType)) ?? record.messageType }}</template>
           <template v-else-if="column.dataIndex === 'sourceType'">{{ sourceLabel(record.sourceType) }}</template>
-          <a-tag v-else-if="column.dataIndex === 'readFlag'" :color="Number(record.readFlag) === 1 ? 'green' : 'blue'">
+          <StatusBadge v-else-if="column.dataIndex === 'readFlag'" :value="Number(record.readFlag) === 1 ? 'READ' : 'UNREAD'">
             {{ readFlagText(record.readFlag) }}
-          </a-tag>
+          </StatusBadge>
           <a-button
             v-else-if="column.dataIndex === 'actions'"
             type="link"

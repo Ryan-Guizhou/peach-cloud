@@ -8,6 +8,16 @@ let savedScroll = 0
 
 <script setup lang="ts">
 
+import {
+  ApartmentOutlined, AppstoreOutlined, AuditOutlined, BellOutlined, BookOutlined, BranchesOutlined,
+  ClockCircleOutlined, CloudServerOutlined, CodeOutlined, ControlOutlined, DashboardOutlined,
+  DatabaseOutlined, DeploymentUnitOutlined, FileSearchOutlined, FileTextOutlined, FolderOpenOutlined,
+  GlobalOutlined, HistoryOutlined, HddOutlined, InboxOutlined, KeyOutlined, LockOutlined, MenuOutlined,
+  NotificationOutlined, OrderedListOutlined, PartitionOutlined, ProfileOutlined, ReadOutlined,
+  SafetyCertificateOutlined, ScheduleOutlined, SettingOutlined, SolutionOutlined, TeamOutlined,
+  ThunderboltOutlined, UserOutlined, UserSwitchOutlined, WifiOutlined,
+} from '@ant-design/icons-vue'
+import type { Component } from 'vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocale } from '../../composables/useLocale'
 import type { AdminMenuGroup } from '../../router/dynamic'
@@ -28,13 +38,23 @@ const visible = computed(() => props.groups.map(group => {
   return { title: group.title, items }
 }).filter(group => group.items.length))
 const filteredClosed = reactive(new Set<string>())
-const icons: Record<string, string> = {
-  快捷入口: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
-  系统监控: 'M3 4h18v13H3z M8 21h8 M12 17v4 M5 11h4l2-4 3 7 2-3h3',
-  系统设置: 'M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10 M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M10 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
-  日志审计: 'M5 3h10l4 4v14H5z M14 3v5h5 M9 12h6 M9 16h4',
-  文件与存储: 'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18',
-  任务调度: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l4 2',
+const groupIcons: Record<string, Component> = {
+  快捷入口: AppstoreOutlined, 系统监控: DashboardOutlined, 系统设置: SettingOutlined,
+  日志审计: AuditOutlined, 文件与存储: FolderOpenOutlined, 任务调度: ScheduleOutlined,
+}
+const pageIcons: Record<string, Component> = {
+  '/workspace': DashboardOutlined, '/profile': UserOutlined, '/message-center': BellOutlined,
+  '/notice': NotificationOutlined, '/dict': BookOutlined, '/value-set': OrderedListOutlined,
+  '/multi-message': GlobalOutlined, '/ip-whitelist': SafetyCertificateOutlined, '/quick-code': ControlOutlined,
+  '/brand-settings': ControlOutlined, '/login-settings': LockOutlined, '/user': UserOutlined,
+  '/role': TeamOutlined, '/menu': MenuOutlined, '/function': PartitionOutlined, '/router': BranchesOutlined,
+  '/organization': ApartmentOutlined, '/resource': ProfileOutlined, '/authorization': KeyOutlined,
+  '/runtime-monitor': CloudServerOutlined, '/runtime-monitor/redis': ThunderboltOutlined,
+  '/runtime-monitor/database': DatabaseOutlined, '/runtime-monitor/rocketmq': InboxOutlined,
+  '/runtime-monitor/jvm': CodeOutlined, '/runtime-monitor/nacos': DeploymentUnitOutlined,
+  '/login-log': UserSwitchOutlined, '/auth-log': SolutionOutlined, '/operation-log': FileSearchOutlined,
+  '/file-record': FileTextOutlined, '/storage-instance': HddOutlined, '/object-browser': FolderOpenOutlined,
+  '/scheduler/jobs': ClockCircleOutlined, '/scheduler/executions': HistoryOutlined, '/scheduler/handlers': WifiOutlined,
 }
 function isOpen(title: string) {
   return term.value ? !filteredClosed.has(title) : expanded.has(title)
@@ -100,14 +120,15 @@ watch([current, mobileOpen], () => nextTick(restorePosition))
         <section v-for="group in visible" :key="group.title">
           <button type="button" class="heading" :class="{ current: group.title === current }"
             :aria-expanded="isOpen(group.title)" @click="toggle(group.title)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons[group.title] || icons['快捷入口']" /></svg>
+            <component :is="groupIcons[group.title] ?? AppstoreOutlined" class="group-icon" aria-hidden="true" />
             <span>{{ t(group.title) }}</span>
             <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
           </button>
           <div v-if="isOpen(group.title)" class="children">
             <button v-for="item in group.items" :key="item.path" type="button"
               :aria-current="activePath === item.path ? 'page' : undefined" @click="navigate(item.path)">
-              {{ item.label }}
+              <component :is="pageIcons[item.path] ?? ReadOutlined" class="page-icon" aria-hidden="true" />
+              <span>{{ item.label }}</span>
             </button>
           </div>
         </section>
@@ -126,7 +147,7 @@ input::placeholder { color: var(--rail-muted); }
 button { transition: background-color .16s, color .16s; overflow-wrap: anywhere; }
 .mobile { display: none; }
 svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.search { display: flex; align-items: center; gap: 8px; padding: 0 10px; min-height: 36px; background: var(--rail-hover); border: 1px solid var(--rail-line); border-radius: var(--control-radius); color: var(--rail-muted); }
+.search { display: flex; align-items: center; gap: 8px; padding: 0 10px; min-height: 38px; background: var(--rail-hover); border: 1px solid var(--rail-line); border-radius: var(--control-radius); color: var(--rail-muted); }
 .search:focus-within { border-color: var(--rail-active); }
 input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--rail-ink); background: transparent; font-size: 13px; }
 .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 6px 8px; color: var(--rail-muted); font-size: 12px; }
@@ -134,15 +155,19 @@ input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--rail-ink)
 .groups { overflow-anchor: none; overscroll-behavior: contain; overflow-y: auto; min-height: 0; padding: 0 3px 14px 0; scrollbar-width: thin; }
 section + section { margin-top: 5px; }
 .heading { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; font-size: 14px; font-weight: 650; color: var(--rail-ink); border-radius: var(--control-radius); text-align: left; }
-.heading span { flex: 1; }
+.heading > span:not(.group-icon) { flex: 1; }
+.group-icon, .page-icon { flex: none; }
+.group-icon { font-size: 18px; color: var(--rail-active); }
+.page-icon { font-size: 16px; }
+.heading:focus-visible, .children button:focus-visible { background: var(--rail-selected); }
 .heading.current { color: var(--rail-active); }
 .heading:hover, .children button:hover { background: var(--rail-hover); }
 .arrow { width: 16px; transition: transform .16s; stroke-width: 2.3; }
 [aria-expanded="true"] .arrow { transform: rotate(90deg); }
-.children { margin: 3px 0 9px 18px; border-left: 1px solid var(--rail-line); padding-left: 10px; }
-.children button { display: block; width: 100%; min-height: 36px; padding: 7px 12px; border-radius: var(--control-radius); color: var(--rail-muted); font-size: 13px; text-align: left; }
+.children { display: grid; gap: 2px; margin: 2px 0 8px; }
+.children button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 38px; padding: 8px 10px 8px 28px; border-radius: var(--control-radius); color: var(--rail-muted); font-size: 14px; text-align: left; }
 .children [aria-current="page"] { position: relative; background: var(--rail-selected); color: var(--rail-active); font-weight: 650; }
-.children [aria-current="page"]::before { content: ''; position: absolute; left: -12px; top: 50%; transform: translate(-2px, -50%); width: 7px; height: 7px; box-shadow: 0 0 0 3px var(--rail); border-radius: 50%; background: var(--rail-active); }
+.children [aria-current="page"]::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--rail-active); }
 p { padding: 16px 0; color: var(--rail-muted); text-align: center; }
 @media (max-width: 640px) {
   .mobile { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 6px; padding: 0 10px; min-height: 44px; border-radius: var(--control-radius); background: var(--rail-hover); color: var(--rail-active); font-size: 13px; font-weight: 600; }

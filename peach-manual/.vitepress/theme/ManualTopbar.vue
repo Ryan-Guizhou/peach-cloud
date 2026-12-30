@@ -39,14 +39,16 @@ function navIsActive(activeMatch: string | undefined, link: string): boolean {
         aria-label="打开目录"
         @click="$emit('toggle-menu')"
       >
-        ☰
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M3 5h18M3 12h18M3 19h18" />
+        </svg>
       </button>
 
       <a v-if="isHome" class="manual-brand" :href="withBase('/')">
-        <span class="manual-brand__mark">P</span>
+        <img class="manual-brand__mark" :src="withBase('/logo-mark.svg')" alt="" />
         <div class="manual-brand__meta">
           <strong>Peach Cloud</strong>
-          <small>USER MANUAL</small>
+          <small>用户手册</small>
         </div>
       </a>
 

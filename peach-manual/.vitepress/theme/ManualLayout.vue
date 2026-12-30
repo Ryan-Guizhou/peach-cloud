@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Content, useData } from 'vitepress'
+import { useData } from 'vitepress'
 import { useCloseSidebarOnEscape, useSidebar } from 'vitepress/dist/client/theme-default/composables/sidebar'
 import VPDocAsideOutline from 'vitepress/dist/client/theme-default/components/VPDocAsideOutline.vue'
 import VPDocFooter from 'vitepress/dist/client/theme-default/components/VPDocFooter.vue'
@@ -49,7 +49,7 @@ const contentClass = computed(() => ({
 
     <main class="manual-main">
       <div class="manual-main__inner">
-        <div class="manual-content">
+        <div class="manual-content" :class="{ VPDoc: !isHome }">
           <NotFound v-if="isNotFound" />
           <Content v-else :class="contentClass" />
           <div v-if="showDocFooter" class="manual-doc-footer">

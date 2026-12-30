@@ -10,7 +10,7 @@
     <sql id="allColumnAlias">
         ID as id,                                         CODE as code,                                     NAME as name,                                     MODULE_CODE as moduleCode,
         VALUE_TYPE as valueType,                          PARAM_VALUE as value,                             DEFAULT_VALUE as defaultValue,                    MIN_VALUE as minValue,
-        MAX_VALUE as maxValue,                            PUBLIC_FLAG as publicFlag,                        STATUS as status,                                 IS_DELETE as isDelete,
+        MAX_VALUE as "maxValue",                          PUBLIC_FLAG as publicFlag,                        STATUS as status,                                 IS_DELETE as isDelete,
         CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
     <sql id="allColumnValue">
@@ -151,11 +151,18 @@
     </select>
     <select id="count" resultType="int">SELECT COUNT(*) FROM PEACH_QUICK_CODE WHERE COALESCE(IS_DELETE, 0) = 0 <include refid="allColumnCond"/></select>
     <select id="selectByQO" parameterType="com.peach.setting.qo.QuickCodeQO" resultType="com.peach.setting.vo.QuickCodeVO">
-        <bind name="keywordPattern" value="'%' + keyword + '%'" />
         SELECT <include refid="allColumnAlias"/> FROM PEACH_QUICK_CODE
         WHERE COALESCE(IS_DELETE, 0) = 0 AND LEFT(CODE, 8) != 'GATEWAY_'
-          AND CODE NOT IN ('AUTH_LOGIN.CAPTCHA_ENABLED', 'AUTH_LOGIN.CAPTCHA_TYPE')
-        <if test="keyword != null and keyword != ''">AND (CODE LIKE #{keywordPattern} OR NAME LIKE #{keywordPattern})</if>
+          AND CODE NOT IN
+        <foreach collection="@com.peach.setting.common.constant.LoginOptionCodes@POLICY_MANAGED"
+                 item="code" open="(" close=")" separator=",">#{code,jdbcType=VARCHAR}</foreach>
+          AND CODE NOT IN
+        <foreach collection="@com.peach.setting.common.constant.BrandOptionCodes@ALL"
+                 item="code" open="(" close=")" separator=",">#{code,jdbcType=VARCHAR}</foreach>
+        <if test="keyword != null and keyword != ''">
+            <bind name="keywordPattern" value="'%' + keyword + '%'" />
+            AND (CODE LIKE #{keywordPattern} OR NAME LIKE #{keywordPattern})
+        </if>
         <if test="moduleCode != null and moduleCode != ''">AND MODULE_CODE = #{moduleCode,jdbcType=VARCHAR}</if>
         ORDER BY MODULE_CODE, CODE
     </select>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '../../../components/admin/StatusBadge.vue'
 import {
   Alert as AAlert,
   Button as AButton,
@@ -15,7 +16,6 @@ import {
   Space as ASpace,
   Spin as ASpin,
   Table as ATable,
-  Tag as ATag,
 } from 'ant-design-vue'
 import { tr } from '../../../composables/translations'
 
@@ -147,7 +147,7 @@ onBeforeUnmount(() => { disposed = true; request?.abort(); detailRequest?.abort(
         <template #emptyText><a-empty :description="errorMessage ? tr('ui.log.cannot.load.logs.try.again') : tr('ui.log.no.logs.adjust.the.dates.account.or')" /></template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'eventType'">{{ eventLabel(record.eventType) }}</template>
-          <template v-else-if="column.dataIndex === 'result'"><a-tag :color="record.result === 'SUCCESS' ? 'success' : 'error'">{{ record.result === 'SUCCESS' ? tr('ui.scheduler.success') : tr('ui.scheduler.failed') }}</a-tag></template>
+          <template v-else-if="column.dataIndex === 'result'"><StatusBadge :value="record.result">{{ record.result === 'SUCCESS' ? tr('ui.scheduler.success') : tr('ui.scheduler.failed') }}</StatusBadge></template>
           <template v-else-if="column.dataIndex === 'reasonCode'">{{ reasonLabel(record.reasonCode) }}</template>
           <template v-else-if="column.dataIndex === 'account'">{{ record.account || tr('ui.log.not.provided') }}</template>
           <template v-else-if="column.dataIndex === 'durationMs'">{{ record.durationMs }} ms</template>

@@ -44,6 +44,7 @@ onUnmounted(() => {
       type="button"
       class="manual-theme-segment__item"
       :class="{ 'is-active': mode === option.value }"
+      :aria-pressed="mode === option.value"
       @click="selectMode(option.value)"
     >
       {{ option.label }}

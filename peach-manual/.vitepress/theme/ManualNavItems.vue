@@ -15,13 +15,8 @@ defineProps<{
 const route = useRoute()
 
 function linkIsActive(link: string): boolean {
-  const target = withBase(link)
-  const current = route.path.replace(/\.html$/, '')
-  if (current === target) {
-    return true
-  }
-  const normalizedTarget = target.endsWith('/') ? target : `${target}/`
-  return current.startsWith(normalizedTarget)
+  const normalize = (path: string) => path.replace(/(?:\/index)?\.html$/, '').replace(/\/$/, '')
+  return normalize(route.path) === normalize(withBase(link))
 }
 </script>
 
@@ -30,9 +25,13 @@ function linkIsActive(link: string): boolean {
     <a
       v-if="item.link"
       class="manual-nav__item"
-      :class="{ 'is-active': linkIsActive(item.link) }"
+      :aria-current="linkIsActive(item.link) ? 'page' : undefined"
       :href="manualLink(item.link)"
     >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 3h10l4 4v14H5z M14 3v6h5 M9 13h6 M9 17h4" />
+      </svg>
       {{ item.text }}
     </a>
     <ManualNavItems v-else-if="item.items" :items="item.items" />

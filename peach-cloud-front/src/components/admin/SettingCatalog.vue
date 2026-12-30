@@ -110,7 +110,12 @@ function filtersFor(item: Panel): CrudField[] {
 }
 </script>
 <template>
-  <AdminLayout>
+  <template v-if="kind === 'quickCode'">
+    <CrudPage v-for="item in panels" :key="item.key" embedded :title="item.title" :description="item.description"
+      row-key="id" :permission-prefix="item.permission" :endpoint="item.endpoint" :columns="item.columns"
+      :fields="item.fields" :filters="filtersFor(item)" />
+  </template>
+  <AdminLayout v-else>
     <IpPolicyControl v-if="kind === 'ipWhitelist'" />
     <a-tabs v-model:active-key="active">
       <a-tab-pane v-for="item in panels" :key="item.key" :tab="t(item.title)">

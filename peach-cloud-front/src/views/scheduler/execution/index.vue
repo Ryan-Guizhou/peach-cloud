@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '../../../components/admin/StatusBadge.vue'
 import {
   Alert as AAlert,
   Button as AButton,
@@ -12,7 +13,6 @@ import {
   Select as ASelect,
   Space as ASpace,
   Spin as ASpin,
-  Tag as ATag,
   Textarea as ATextarea,
   Tooltip as ATooltip,
 } from 'ant-design-vue'
@@ -140,24 +140,26 @@ watch(() => route.query.jobCode, (value) => { query.jobCode = typeof value === '
   <AdminLayout>
     <a-card class="admin-page-card">
       <template #title><div class="page-heading"><div><h2>{{ tr('ui.shell.executions') }}</h2><p>{{ tr('ui.scheduler.review.job.executions.and.intervene.based.on') }}</p></div></div></template>
-      <a-space wrap class="scheduler-toolbar">
+      <div class="scheduler-toolbar">
         <a-input v-model:value="query.jobCode" :aria-label="tr('ui.scheduler.job.code')" :placeholder="tr('ui.scheduler.job.code')" allow-clear @press-enter="load(1)" />
-        <a-select v-model:value="query.state" :aria-label="tr('ui.scheduler.execution.status')" :placeholder="tr('ui.file.all.statuses')" allow-clear :options="options(executionStates)" style="width: 160px" />
+        <a-select v-model:value="query.state" :aria-label="tr('ui.scheduler.execution.status')" :placeholder="tr('ui.file.all.statuses')" allow-clear :options="options(executionStates)" />
         <a-input v-model:value="query.executionId" :aria-label="tr('ui.scheduler.execution.id')" :placeholder="tr('ui.scheduler.execution.id')" allow-clear @press-enter="load(1)" />
         <a-input v-model:value="query.executorInstance" :aria-label="tr('ui.scheduler.executor.instance')" :placeholder="tr('ui.scheduler.executor.instance')" allow-clear @press-enter="load(1)" />
-        <a-select v-model:value="query.triggerType" :aria-label="tr('ui.scheduler.trigger.source')" :placeholder="tr('ui.scheduler.all.trigger.sources')" allow-clear :options="options(triggerLabels)" style="width: 160px" />
+        <a-select v-model:value="query.triggerType" :aria-label="tr('ui.scheduler.trigger.source')" :placeholder="tr('ui.scheduler.all.trigger.sources')" allow-clear :options="options(triggerLabels)" />
         <a-date-picker v-model:value="query.scheduledFrom" :aria-label="tr('ui.scheduler.scheduled.start')" :placeholder="tr('ui.scheduler.scheduled.start')" show-time value-format="YYYY-MM-DDTHH:mm:ss" />
         <a-date-picker v-model:value="query.scheduledTo" :aria-label="tr('ui.scheduler.scheduled.end')" :placeholder="tr('ui.scheduler.scheduled.end')" show-time value-format="YYYY-MM-DDTHH:mm:ss" />
-        <a-button type="primary" :loading="loading" @click="load(1)">{{ tr('ui.shell.search') }}</a-button>
-        <a-button :disabled="loading" @click="query.jobCode = ''; query.state = undefined; query.executionId = ''; query.executorInstance = ''; query.triggerType = undefined; query.scheduledFrom = undefined; query.scheduledTo = undefined; load(1)">{{ tr('ui.shell.reset') }}</a-button>
-        <a-button :disabled="loading" @click="load()">{{ tr('ui.shell.refresh') }}</a-button>
-      </a-space>
+        <div class="filter-actions">
+          <a-button type="primary" :loading="loading" @click="load(1)">{{ tr('ui.shell.search') }}</a-button>
+          <a-button :disabled="loading" @click="query.jobCode = ''; query.state = undefined; query.executionId = ''; query.executorInstance = ''; query.triggerType = undefined; query.scheduledFrom = undefined; query.scheduledTo = undefined; load(1)">{{ tr('ui.shell.reset') }}</a-button>
+          <a-button :disabled="loading" @click="load()">{{ tr('ui.shell.refresh') }}</a-button>
+        </div>
+      </div>
       <a-alert v-if="failure" type="error" show-icon :message="failure"><template #action><a-button size="small" @click="load()">{{ tr('ui.log.retry') }}</a-button></template></a-alert>
       <a-spin :spinning="loading">
         <a-empty v-if="!rows.length && !loading" :description="failure ? tr('ui.log.loading.failed.try.again') : tr('ui.scheduler.no.executions')" />
         <div class="execution-grid">
           <article v-for="record in rows" :key="record.executionId" class="execution-card">
-            <header><strong>{{ record.jobCode }}</strong><a-tag :color="record.state === 'SUCCEEDED' ? 'success' : record.state === 'RUNNING' ? 'processing' : 'default'">{{ executionStates[record.state] }}</a-tag></header>
+            <header><strong>{{ record.jobCode }}</strong><StatusBadge :value="record.state">{{ executionStates[record.state] }}</StatusBadge></header>
             <p v-if="dispatchHint(record)" class="dispatch-hint">{{ dispatchHint(record) }}</p>
             <p class="execution-id">{{ record.executionId }}</p>
             <dl>
@@ -192,7 +194,6 @@ watch(() => route.query.jobCode, (value) => { query.jobCode = typeof value === '
 </template>
 
 <style scoped>
-.scheduler-toolbar { margin-bottom: var(--space-4); }
 .execution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--space-4); }
 .execution-card { min-width: 0; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
 .execution-card header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

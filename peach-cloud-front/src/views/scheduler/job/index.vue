@@ -1,14 +1,18 @@
 <script setup lang="ts">
+import StatusBadge from '../../../components/admin/StatusBadge.vue'
+import { DownOutlined, PlusOutlined } from '@ant-design/icons-vue'
 import {
   Alert as AAlert,
   Button as AButton,
   Card as ACard,
+  Dropdown as ADropdown,
+  Grid,
   Input as AInput,
+  Menu as AMenu,
+  MenuItem as AMenuItem,
   Select as ASelect,
   Space as ASpace,
   Table as ATable,
-  Tag as ATag,
-  Tooltip as ATooltip,
 } from 'ant-design-vue'
 import { tr } from '../../../composables/translations'
 
@@ -24,6 +28,7 @@ import JobEditor from '../components/JobEditor.vue'
 import SchedulerDetail from '../components/SchedulerDetail.vue'
 import SchedulerPager from '../components/SchedulerPager.vue'
 
+const screens = Grid.useBreakpoint()
 const router = useRouter()
 const { hasPermission } = usePermission()
 const allowedActions = computed(() => (Object.keys(actionLabels) as JobAction[]).filter(action =>
@@ -46,10 +51,10 @@ const columns = computed(() => ([
   { title: tr('ui.scheduler.job.code.name'), key: 'job', width: 220 },
   { title: tr('ui.scheduler.application.handler'), key: 'handler', width: 220 },
   { title: tr('ui.scheduler.schedule'), key: 'schedule', width: 220 },
-  { title: tr('ui.shell.status'), key: 'state', width: 110 },
-  { title: tr('ui.scheduler.engine.sync'), dataIndex: 'syncStatus', width: 120 },
+  { title: tr('ui.shell.status'), key: 'state', width: 126 },
+  { title: tr('ui.scheduler.engine.sync'), dataIndex: 'syncStatus', width: 136 },
   { title: tr('ui.scheduler.next.trigger'), key: 'nextFireTime', width: 190 },
-  { title: tr('ui.shell.actions'), key: 'actions', width: 350, fixed: 'right' as const },
+  { title: tr('ui.shell.actions'), key: 'actions', width: 280, fixed: screens.value.lg ? 'right' as const : undefined },
 ]))
 const fields = computed(() => detail.value ? [
   { label: tr('ui.scheduler.job.id'), value: detail.value.id }, { label: tr('ui.scheduler.job.code'), value: detail.value.jobCode },
@@ -112,33 +117,47 @@ onMounted(() => load())
 
 <template>
   <AdminLayout>
-    <a-card class="admin-page-card">
+    <a-card class="admin-page-card jobs-card">
       <template #title><div class="page-heading"><div><h2>{{ tr('ui.shell.jobs') }}</h2><p>{{ tr('ui.scheduler.configure.schedules.manage.jobs.and.trigger.manual') }}</p></div></div></template>
-      <template #extra><a-button v-if="hasPermission('POST:/api/scheduler/jobs')" type="primary" @click="create">{{ tr('ui.scheduler.add.job') }}</a-button></template>
-      <a-space wrap class="scheduler-toolbar">
+      <template #extra><a-button v-if="hasPermission('POST:/api/scheduler/jobs')" type="primary" @click="create"><template #icon><PlusOutlined /></template>{{ tr('ui.scheduler.add.job') }}</a-button></template>
+      <div class="scheduler-toolbar">
         <a-input v-model:value="query.keyword" :aria-label="tr('ui.scheduler.job.code.or.name')" :placeholder="tr('ui.scheduler.job.code.or.name')" allow-clear @press-enter="load(1)" />
         <a-input v-model:value="query.applicationName" :aria-label="tr('ui.scheduler.target.application')" :placeholder="tr('ui.scheduler.target.application')" allow-clear @press-enter="load(1)" />
-        <a-select v-model:value="query.state" :aria-label="tr('ui.scheduler.job.status')" :placeholder="tr('ui.file.all.statuses')" allow-clear :options="options(Object.fromEntries(Object.entries(jobStates).filter(([state]) => state !== 'DELETED')))" style="width: 150px" />
-        <a-button type="primary" :loading="loading" @click="load(1)">{{ tr('ui.shell.search') }}</a-button>
-        <a-button :disabled="loading" @click="query.keyword = ''; query.applicationName = ''; query.state = undefined; load(1)">{{ tr('ui.shell.reset') }}</a-button>
-      </a-space>
+        <a-select v-model:value="query.state" :aria-label="tr('ui.scheduler.job.status')" :placeholder="tr('ui.file.all.statuses')" allow-clear :options="options(Object.fromEntries(Object.entries(jobStates).filter(([state]) => state !== 'DELETED')))" />
+        <div class="filter-actions">
+          <a-button type="primary" :loading="loading" @click="load(1)">{{ tr('ui.shell.search') }}</a-button>
+          <a-button :disabled="loading" @click="query.keyword = ''; query.applicationName = ''; query.state = undefined; load(1)">{{ tr('ui.shell.reset') }}</a-button>
+        </div>
+      </div>
       <a-alert v-if="failure" type="error" show-icon :message="failure"><template #action><a-button size="small" @click="load()">{{ tr('ui.log.retry') }}</a-button></template></a-alert>
-      <a-table row-key="id" :columns="columns" :data-source="rows" :loading="loading" :pagination="false" :scroll="{ x: 1430 }" :locale="{ emptyText: failure ? tr('ui.log.loading.failed.try.again') : tr('ui.scheduler.no.scheduled.jobs') }">
+      <a-table row-key="id" :columns="columns" :data-source="rows" :loading="loading" :pagination="false" :scroll="{ x: 1392 }" :locale="{ emptyText: failure ? tr('ui.log.loading.failed.try.again') : tr('ui.scheduler.no.scheduled.jobs') }">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'job'"><strong>{{ record.jobName }}</strong><div>{{ record.jobCode }}</div></template>
           <template v-else-if="column.key === 'handler'">{{ record.applicationName }}<div>{{ record.handlerName }}</div></template>
           <template v-else-if="column.key === 'schedule'">{{ scheduleLabels[record.scheduleType as keyof typeof scheduleLabels] }}<div>{{ record.scheduleType === 'CRON' ? record.cronExpression : record.scheduleType === 'FIXED_INTERVAL' ? tr('ui.scheduler.0.seconds', [record.intervalSeconds]) : displayTime(record.startAt) }}</div><small>{{ record.timeZone }}</small></template>
-          <template v-else-if="column.key === 'state'"><a-tag :color="record.state === 'ENABLED' ? 'success' : 'default'">{{ jobStates[record.state as keyof typeof jobStates] }}</a-tag></template>
-          <template v-else-if="column.dataIndex === 'syncStatus'">{{ tr('scheduler.sync.' + record.syncStatus) }}</template>
+          <template v-else-if="column.key === 'state'"><StatusBadge :value="record.state">{{ jobStates[record.state as keyof typeof jobStates] }}</StatusBadge></template>
+          <template v-else-if="column.dataIndex === 'syncStatus'"><StatusBadge :value="record.syncStatus">{{ tr('scheduler.sync.' + record.syncStatus) }}</StatusBadge></template>
           <template v-else-if="column.key === 'nextFireTime'">{{ displayTime(record.nextFireTime) }}</template>
           <template v-else-if="column.key === 'actions'">
             <a-space wrap size="small">
               <a-button size="small" type="link" :disabled="busy" @click="openJob(record as SchedulerJob, false)">{{ tr('ui.log.details') }}</a-button>
               <a-button v-if="hasPermission('PUT:/api/scheduler/jobs/*')" size="small" type="link" :disabled="busy || record.state === 'DELETED'" @click="openJob(record as SchedulerJob, true)">{{ tr('common.edit') }}</a-button>
               <a-button size="small" type="link" @click="router.push({ path: '/scheduler/executions', query: { jobCode: record.jobCode } })">{{ tr('ui.shell.executions') }}</a-button>
-              <a-tooltip v-for="action in allowedActions" :key="action" :title="canAct(record.state, action) ? undefined : tr('ui.scheduler.action.unavailable.in.this.state')">
-                <span><a-button size="small" type="link" :danger="action === 'delete'" :disabled="busy || !canAct(record.state, action)" @click="confirmAction(record as SchedulerJob, action)">{{ actionLabels[action] }}</a-button></span>
-              </a-tooltip>
+              <a-dropdown v-if="allowedActions.length" :trigger="['click']" :disabled="busy">
+                <a-button size="small" type="link" :disabled="busy" aria-haspopup="menu">
+                  {{ tr('ui.shell.actions') }} <DownOutlined />
+                </a-button>
+                <template #overlay>
+                  <a-menu>
+                    <a-menu-item v-for="action in allowedActions" :key="action"
+                      :disabled="busy || !canAct(record.state, action)" :danger="action === 'delete'"
+                      :title="canAct(record.state, action) ? undefined : tr('ui.scheduler.action.unavailable.in.this.state')"
+                      @click="confirmAction(record as SchedulerJob, action)">
+                      {{ actionLabels[action] }}
+                    </a-menu-item>
+                  </a-menu>
+                </template>
+              </a-dropdown>
             </a-space>
           </template>
         </template>
@@ -149,7 +168,3 @@ onMounted(() => load())
     <SchedulerDetail :open="detailOpen" :title="tr('ui.scheduler.job.details')" :loading="detailLoading" :fields="fields" @close="detailOpen = false" />
   </AdminLayout>
 </template>
-
-<style scoped>
-.scheduler-toolbar { margin-bottom: var(--space-4); }
-</style>

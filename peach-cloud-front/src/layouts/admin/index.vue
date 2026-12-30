@@ -16,7 +16,7 @@ import TopbarMenu from '../../components/admin/TopbarMenu.vue'
 import WebSocketNotifier from '../../components/admin/WebSocketNotifier.vue'
 import LanguagePicker from '../../components/LanguagePicker.vue'
 import SidebarNav from './SidebarNav.vue'
-import { buildMenuGroups } from '../../router/dynamic'
+import { buildMenuGroups, buildMenuItems, parameterTabs } from '../../router/dynamic'
 import { clearDynamicRoutes, syncDynamicRoutes } from '../../router'
 import { useAuthStore } from '../../stores/auth'
 import { useWebSocketStore } from '../../stores/websocket'
@@ -40,7 +40,10 @@ const userOrgOptions = computed(() => (authStore.loginInfo?.userOrgList ?? []).m
 })))
 
 const title = computed(() => String(route.meta.title ?? 'Peach Cloud'))
-const activePath = computed(() => route.path)
+const activePath = computed(() => {
+  const tabs = parameterTabs(buildMenuItems(authStore.loginInfo))
+  return tabs.some(tab => tab.path === route.path) ? tabs[0]?.path ?? route.path : route.path
+})
 const roleLabel = computed(() => authStore.loginInfo?.roleList?.[0]?.roleName ?? tr('ui.shell.console.user'))
 const manualEnabled = isManualFeatureEnabled()
 const avatarText = computed(() => {

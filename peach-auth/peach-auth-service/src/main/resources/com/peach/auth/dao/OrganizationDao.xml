@@ -284,7 +284,6 @@
     </select>
 
     <select id="selectByQO" parameterType="com.peach.auth.qo.OrganizationQO" resultType="com.peach.auth.vo.OrganizationVO">
-        <bind name="orgNamePattern" value="'%' + orgName + '%'" />
         SELECT
             <include refid="allColumnAlias" />
         FROM PEACH_ORGANIZATION
@@ -297,6 +296,7 @@
                 AND ORG_CODE = #{orgCode,jdbcType=VARCHAR}
             </if>
             <if test="orgName != null and orgName != ''">
+                <bind name="orgNamePattern" value="'%' + orgName + '%'" />
                 AND ORG_NAME LIKE #{orgNamePattern}
             </if>
             <if test="status != null and status != ''">

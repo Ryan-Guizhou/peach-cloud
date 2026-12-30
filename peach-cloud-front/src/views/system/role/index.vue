@@ -306,7 +306,7 @@ onBeforeUnmount(() => { disposed = true; listRequest?.abort(); workspaceRequest?
 .role-workspace { display: grid; grid-template-columns: minmax(340px, 1.1fr) minmax(280px, 1fr) minmax(290px, 1fr); gap: 16px; }
 .role-workspace :deep(.ant-card) { min-width: 0; min-height: 560px; }
 .role-workspace :deep(.ant-tree) { max-height: 65vh; overflow: auto; }
-.role-table { margin-top: 12px; }
+.role-table { margin-top: var(--space-6); }
 .role-table :deep(.ant-btn-link) { padding-inline: 3px; font-size: 12px; }
 .role-code { display: block; color: var(--color-text-muted); font-size: 11px; overflow-wrap: anywhere; }
 .grant-note { margin: 12px 0; font-size: 12px; color: var(--color-text-muted); overflow-wrap: anywhere; }

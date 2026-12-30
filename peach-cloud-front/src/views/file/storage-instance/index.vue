@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from '../../../components/admin/StatusBadge.vue'
 import {
   Button as AButton,
   Card as ACard,
@@ -204,7 +205,7 @@ onMounted(loadData)
           </a-space>
         </div>
       </template>
-      <a-form :model="{ keyword, enabled }" layout="inline" style="margin-bottom:16px; gap:10px" @finish="search()">
+      <a-form :model="{ keyword, enabled }" layout="inline" class="storage-filters" @finish="search()">
         <a-input v-model:value="keyword" :maxlength="256" :aria-label="tr('ui.file.find.storage.instances')" :placeholder="tr('ui.file.name.storage.type.or.bucket')" allow-clear style="width:240px" />
         <a-select v-model:value="enabled" :aria-label="tr('ui.file.enabled.status')" :placeholder="tr('ui.file.all.statuses')" allow-clear style="width:140px"
           :options="[{ value: 1, label: tr('common.enable') }, { value: 0, label: tr('common.disable') }]" />
@@ -225,9 +226,9 @@ onMounted(loadData)
         </template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.dataIndex === 'storeType' && record.storeType === 'LOCAL'">{{ tr('ui.file.local') }}</template>
-          <a-tag v-else-if="column.dataIndex === 'enabled'" :color="Number(record.enabled) === 1 ? 'green' : 'default'">
+          <StatusBadge v-else-if="column.dataIndex === 'enabled'" :value="record.enabled">
             {{ enabledText(record.enabled) }}
-          </a-tag>
+          </StatusBadge>
           <a-tag v-else-if="column.dataIndex === 'builtIn'" :color="Number(record.builtIn) === 1 ? 'blue' : 'default'">
             {{ booleanText(record.builtIn) }}
           </a-tag>

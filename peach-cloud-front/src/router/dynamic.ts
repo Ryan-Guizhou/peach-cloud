@@ -168,9 +168,16 @@ function buildRouteConfigs(loginInfo: LoginInfo | null): AdminRouteConfig[] {
   return Array.from(routeByPath.values())
 }
 
+const parameterPaths = ['/quick-code', '/login-settings', '/brand-settings']
+
+export function parameterTabs(items: AdminRouteConfig[]) {
+  return parameterPaths.flatMap(path => items.filter(item => item.path === path))
+}
+
 export function buildAdminRoutes(loginInfo: LoginInfo | null): RouteRecordRaw[] {
   return buildRouteConfigs(loginInfo).flatMap((route): RouteRecordRaw[] => {
-    const component = findView(route.componentPath)
+    // 三个地址共用页签容器，保留原路由和各自的权限守卫。
+    const component = findView(parameterPaths.includes(route.path) ? 'setting/quick-code' : route.componentPath)
     if (!component) return []
     return [{
       path: route.path,
@@ -226,5 +233,8 @@ export function buildMenuItems(loginInfo: LoginInfo | null): AdminRouteConfig[] 
 }
 
 export function buildMenuGroups(loginInfo: LoginInfo | null): AdminMenuGroup[] {
-  return groupMenuItems(buildMenuItems(loginInfo), loginInfo?.menuList ?? [])
+  const items = buildMenuItems(loginInfo)
+  const [entry] = parameterTabs(items)
+  const visible = items.filter(item => !parameterPaths.includes(item.path) || item === entry)
+  return groupMenuItems(visible, loginInfo?.menuList ?? [])
 }
