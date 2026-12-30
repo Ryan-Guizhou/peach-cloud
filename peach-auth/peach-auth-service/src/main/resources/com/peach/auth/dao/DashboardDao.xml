@@ -4,10 +4,10 @@
     <!--
         日期列格式化为 yyyy-MM-dd 文本，各库函数不同，按 databaseId 提供同名片段。
     -->
-    <sql id="dateText" databaseId="mysql">DATE_FORMAT(, '%Y-%m-%d')</sql>
-    <sql id="dateText" databaseId="postgresql">TO_CHAR(, 'YYYY-MM-DD')</sql>
-    <sql id="dateText" databaseId="oracle">TO_CHAR(, 'YYYY-MM-DD')</sql>
-    <sql id="dateText" databaseId="sqlserver">FORMAT(, 'yyyy-MM-dd')</sql>
+    <!--
+        日期列格式化为 yyyy-MM-dd 文本；各库函数不同，
+        由调用方在语句内直接书写，不使用片段以避免 ${} 注入风险。
+    -->
     <select id="authorized" resultType="boolean">
         SELECT EXISTS (
             SELECT 1 FROM PEACH_USER u
@@ -84,10 +84,10 @@
         <if test="orgId != null">AND ORG_ID = #{orgId}</if>
     </sql>
 
-    <select id="totals" resultType="com.peach.auth.vo.DashboardVO">
+    <select id="totals" resultType="com.peach.auth.vo.DashboardVO" databaseId="mysql">
         SELECT members.users, members.newUsers, members.previousNewUsers,
                visits.views, visits.previousViews, visits.visitors,
-               (SELECT <include refid="dateText">MIN(VIEW_DAY)</include> <include refid="visitScope"/>) AS firstDay
+               (SELECT DATE_FORMAT(MIN(VIEW_DAY), '%Y-%m-%d') <include refid="visitScope"/>) AS firstDay
         FROM (
             SELECT COUNT(*) AS users,
                    COUNT(CASE WHEN joinedAt &gt;= #{start} AND joinedAt &lt; #{end} THEN 1 END) AS newUsers,
@@ -95,15 +95,72 @@
             FROM (<include refid="members"/>) population
         ) members
         CROSS JOIN (
-            SELECT COALESCE(SUM(IF(VIEW_DAY &gt;= #{start}, VIEW_COUNT, 0)), 0) AS views,
-                   COALESCE(SUM(IF(VIEW_DAY &lt; #{start}, VIEW_COUNT, 0)), 0) AS previousViews,
+            SELECT COALESCE(SUM(CASE WHEN VIEW_DAY &gt;= #{start} THEN VIEW_COUNT ELSE 0 END), 0) AS views,
+                   COALESCE(SUM(CASE WHEN VIEW_DAY &lt; #{start} THEN VIEW_COUNT ELSE 0 END), 0) AS previousViews,
                    COUNT(DISTINCT CASE WHEN VIEW_DAY &gt;= #{start} THEN USER_ID END) AS visitors
             <include refid="visitScope"/>
             AND VIEW_DAY &gt;= #{previous} AND VIEW_DAY &lt; #{end}
         ) visits
     </select>
 
-    <select id="trend" resultType="com.peach.auth.vo.DashboardDayVO">
+    <select id="totals" resultType="com.peach.auth.vo.DashboardVO" databaseId="postgresql">
+        SELECT members.users, members.newUsers, members.previousNewUsers,
+               visits.views, visits.previousViews, visits.visitors,
+               (SELECT TO_CHAR(MIN(VIEW_DAY), 'YYYY-MM-DD') <include refid="visitScope"/>) AS firstDay
+        FROM (
+            SELECT COUNT(*) AS users,
+                   COUNT(CASE WHEN joinedAt &gt;= #{start} AND joinedAt &lt; #{end} THEN 1 END) AS newUsers,
+                   COUNT(CASE WHEN joinedAt &gt;= #{previous} AND joinedAt &lt; #{start} THEN 1 END) AS previousNewUsers
+            FROM (<include refid="members"/>) population
+        ) members
+        CROSS JOIN (
+            SELECT COALESCE(SUM(CASE WHEN VIEW_DAY &gt;= #{start} THEN VIEW_COUNT ELSE 0 END), 0) AS views,
+                   COALESCE(SUM(CASE WHEN VIEW_DAY &lt; #{start} THEN VIEW_COUNT ELSE 0 END), 0) AS previousViews,
+                   COUNT(DISTINCT CASE WHEN VIEW_DAY &gt;= #{start} THEN USER_ID END) AS visitors
+            <include refid="visitScope"/>
+            AND VIEW_DAY &gt;= #{previous} AND VIEW_DAY &lt; #{end}
+        ) visits
+    </select>
+
+    <select id="totals" resultType="com.peach.auth.vo.DashboardVO" databaseId="oracle">
+        SELECT members.users, members.newUsers, members.previousNewUsers,
+               visits.views, visits.previousViews, visits.visitors,
+               (SELECT TO_CHAR(MIN(VIEW_DAY), 'YYYY-MM-DD') <include refid="visitScope"/>) AS firstDay
+        FROM (
+            SELECT COUNT(*) AS users,
+                   COUNT(CASE WHEN joinedAt &gt;= #{start} AND joinedAt &lt; #{end} THEN 1 END) AS newUsers,
+                   COUNT(CASE WHEN joinedAt &gt;= #{previous} AND joinedAt &lt; #{start} THEN 1 END) AS previousNewUsers
+            FROM (<include refid="members"/>) population
+        ) members
+        CROSS JOIN (
+            SELECT COALESCE(SUM(CASE WHEN VIEW_DAY &gt;= #{start} THEN VIEW_COUNT ELSE 0 END), 0) AS views,
+                   COALESCE(SUM(CASE WHEN VIEW_DAY &lt; #{start} THEN VIEW_COUNT ELSE 0 END), 0) AS previousViews,
+                   COUNT(DISTINCT CASE WHEN VIEW_DAY &gt;= #{start} THEN USER_ID END) AS visitors
+            <include refid="visitScope"/>
+            AND VIEW_DAY &gt;= #{previous} AND VIEW_DAY &lt; #{end}
+        ) visits
+    </select>
+
+    <select id="totals" resultType="com.peach.auth.vo.DashboardVO" databaseId="sqlserver">
+        SELECT members.users, members.newUsers, members.previousNewUsers,
+               visits.views, visits.previousViews, visits.visitors,
+               (SELECT FORMAT(MIN(VIEW_DAY), 'yyyy-MM-dd') <include refid="visitScope"/>) AS firstDay
+        FROM (
+            SELECT COUNT(*) AS users,
+                   COUNT(CASE WHEN joinedAt &gt;= #{start} AND joinedAt &lt; #{end} THEN 1 END) AS newUsers,
+                   COUNT(CASE WHEN joinedAt &gt;= #{previous} AND joinedAt &lt; #{start} THEN 1 END) AS previousNewUsers
+            FROM (<include refid="members"/>) population
+        ) members
+        CROSS JOIN (
+            SELECT COALESCE(SUM(CASE WHEN VIEW_DAY &gt;= #{start} THEN VIEW_COUNT ELSE 0 END), 0) AS views,
+                   COALESCE(SUM(CASE WHEN VIEW_DAY &lt; #{start} THEN VIEW_COUNT ELSE 0 END), 0) AS previousViews,
+                   COUNT(DISTINCT CASE WHEN VIEW_DAY &gt;= #{start} THEN USER_ID END) AS visitors
+            <include refid="visitScope"/>
+            AND VIEW_DAY &gt;= #{previous} AND VIEW_DAY &lt; #{end}
+        ) visits
+    </select>
+
+    <select id="trend" resultType="com.peach.auth.vo.DashboardDayVO" databaseId="mysql">
         SELECT metricDay AS day, SUM(newUsers) AS newUsers, SUM(views) AS views, SUM(visitors) AS visitors
         FROM (
             SELECT LEFT(joinedAt, 10) AS metricDay, COUNT(*) AS newUsers, 0 AS views, 0 AS visitors
@@ -111,7 +168,52 @@
             WHERE joinedAt &gt;= #{start} AND joinedAt &lt; #{end}
             GROUP BY LEFT(joinedAt, 10)
             UNION ALL
-            SELECT <include refid="dateText">VIEW_DAY</include>, 0, SUM(VIEW_COUNT), COUNT(DISTINCT USER_ID)
+            SELECT DATE_FORMAT(VIEW_DAY, '%Y-%m-%d'), 0, SUM(VIEW_COUNT), COUNT(DISTINCT USER_ID)
+            <include refid="visitScope"/>
+            AND VIEW_DAY &gt;= #{start} AND VIEW_DAY &lt; #{end}
+            GROUP BY VIEW_DAY
+        ) daily GROUP BY metricDay ORDER BY metricDay
+    </select>
+
+    <select id="trend" resultType="com.peach.auth.vo.DashboardDayVO" databaseId="postgresql">
+        SELECT metricDay AS day, SUM(newUsers) AS newUsers, SUM(views) AS views, SUM(visitors) AS visitors
+        FROM (
+            SELECT LEFT(joinedAt, 10) AS metricDay, COUNT(*) AS newUsers, 0 AS views, 0 AS visitors
+            FROM (<include refid="members"/>) population
+            WHERE joinedAt &gt;= #{start} AND joinedAt &lt; #{end}
+            GROUP BY LEFT(joinedAt, 10)
+            UNION ALL
+            SELECT TO_CHAR(VIEW_DAY, 'YYYY-MM-DD'), 0, SUM(VIEW_COUNT), COUNT(DISTINCT USER_ID)
+            <include refid="visitScope"/>
+            AND VIEW_DAY &gt;= #{start} AND VIEW_DAY &lt; #{end}
+            GROUP BY VIEW_DAY
+        ) daily GROUP BY metricDay ORDER BY metricDay
+    </select>
+
+    <select id="trend" resultType="com.peach.auth.vo.DashboardDayVO" databaseId="oracle">
+        SELECT metricDay AS day, SUM(newUsers) AS newUsers, SUM(views) AS views, SUM(visitors) AS visitors
+        FROM (
+            SELECT SUBSTR(joinedAt, 1, 10) AS metricDay, COUNT(*) AS newUsers, 0 AS views, 0 AS visitors
+            FROM (<include refid="members"/>) population
+            WHERE joinedAt &gt;= #{start} AND joinedAt &lt; #{end}
+            GROUP BY SUBSTR(joinedAt, 1, 10)
+            UNION ALL
+            SELECT TO_CHAR(VIEW_DAY, 'YYYY-MM-DD'), 0, SUM(VIEW_COUNT), COUNT(DISTINCT USER_ID)
+            <include refid="visitScope"/>
+            AND VIEW_DAY &gt;= #{start} AND VIEW_DAY &lt; #{end}
+            GROUP BY VIEW_DAY
+        ) daily GROUP BY metricDay ORDER BY metricDay
+    </select>
+
+    <select id="trend" resultType="com.peach.auth.vo.DashboardDayVO" databaseId="sqlserver">
+        SELECT metricDay AS day, SUM(newUsers) AS newUsers, SUM(views) AS views, SUM(visitors) AS visitors
+        FROM (
+            SELECT LEFT(joinedAt, 10) AS metricDay, COUNT(*) AS newUsers, 0 AS views, 0 AS visitors
+            FROM (<include refid="members"/>) population
+            WHERE joinedAt &gt;= #{start} AND joinedAt &lt; #{end}
+            GROUP BY LEFT(joinedAt, 10)
+            UNION ALL
+            SELECT FORMAT(VIEW_DAY, 'yyyy-MM-dd'), 0, SUM(VIEW_COUNT), COUNT(DISTINCT USER_ID)
             <include refid="visitScope"/>
             AND VIEW_DAY &gt;= #{start} AND VIEW_DAY &lt; #{end}
             GROUP BY VIEW_DAY
