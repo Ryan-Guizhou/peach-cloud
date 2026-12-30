@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.auth.dto.UserRoleAuthDTO;
@@ -27,20 +28,20 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/authParty")
+@RequestMapping(AuthApiConstant.AUTH_PARTY_PREFIX)
 @Tag(name = "AuthPartyController", description = "用户角色绑定")
 @RequiredArgsConstructor
 public class AuthPartyController {
 
     private final IAuthPartyService authPartyService;
 
-    @PostMapping("/listUserRoles")
+    @PostMapping(AuthApiConstant.LIST_USER_ROLES)
     @Operation(summary = "查询用户已绑定角色")
     public Response listUserRoles(@Valid @RequestBody AuthPartyQO authPartyQO) {
         return Response.success(authPartyService.listUserRoles(authPartyQO));
     }
 
-    @PostMapping("/saveUserRoles")
+    @PostMapping(AuthApiConstant.SAVE_USER_ROLES)
     @Operation(summary = "保存用户角色绑定")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO,

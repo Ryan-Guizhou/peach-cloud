@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.group.RouterGroup;
@@ -37,27 +38,27 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/auth/router")
+@RequestMapping(AuthApiConstant.ROUTER_PREFIX)
 @Tag(name = "RouterController", description = "路由管理管理")
 public class RouterController {
 
     private final IRouterService routerService;
 
-    @GetMapping("/selectById")
+    @GetMapping(AuthApiConstant.SELECT_BY_ID)
     @Operation(summary = "根据路由ID查询路由信息")
     public Response selectById(String routerId) {
         RouterVO routerVO = routerService.selectById(routerId);
         return Response.success(routerVO);
     }
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询路由信息")
     public Response pageList(@Valid @RequestBody RouterQO routerQO) {
         PageInfo<RouterVO> pageInfo = routerService.pageList(routerQO);
         return Response.success(pageInfo);
     }
 
-    @PostMapping("/add")
+    @PostMapping(AuthApiConstant.ADD)
     @Operation(summary = "新增路由信息")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'新增路由信息,路由信息:['+#p0+']'")
@@ -66,7 +67,7 @@ public class RouterController {
         return Response.success();
     }
 
-    @DeleteMapping("/delById")
+    @DeleteMapping(AuthApiConstant.DEL_BY_ID)
     @Operation(summary = "根据ID删除路由信息")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
                  optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除路由信息,路由ID:['+#p0+']'")
@@ -75,7 +76,7 @@ public class RouterController {
         return Response.success();
     }
 
-    @PostMapping("update")
+    @PostMapping(AuthApiConstant.UPDATE_RELATIVE)
     @Operation(summary = "更新路由信息")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'跟新路由信息,路由ID:['+#p0+']'")

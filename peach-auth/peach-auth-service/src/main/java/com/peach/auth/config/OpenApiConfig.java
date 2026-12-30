@@ -1,5 +1,6 @@
 package com.peach.auth.config;
 
+import com.peach.common.constant.PubCommonConst;
 import com.peach.common.util.StringUtil;
 
 import io.swagger.v3.oas.models.Components;
@@ -61,16 +62,16 @@ public class OpenApiConfig {
         OpenAPI openAPI = new OpenAPI()
                 .info(createApiInfo())
                 // 全局安全要求（所有接口默认需要 Token）
-                .addSecurityItem(new SecurityRequirement().addList("Authorization"))
+                .addSecurityItem(new SecurityRequirement().addList(PubCommonConst.HEADER_AUTHORIZATION))
                 // 安全方案定义
                 .components(new Components()
-                        .addSecuritySchemes("Authorization",
+                        .addSecuritySchemes(PubCommonConst.HEADER_AUTHORIZATION,
                                 new SecurityScheme()
                                         .name("全局请求token")
                                         .type(SecurityScheme.Type.APIKEY)
                                         .in(SecurityScheme.In.HEADER)
                                         .description("Sa-Token 登录凭证")
-                        ).addSecuritySchemes("User-Agent",new SecurityScheme()
+                        ).addSecuritySchemes(PubCommonConst.USER_AGENT,new SecurityScheme()
                                 .name("全局请求User-Agent")
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER)

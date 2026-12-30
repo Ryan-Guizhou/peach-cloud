@@ -32,7 +32,7 @@ import jakarta.validation.constraints.NotBlank;
  */
 @Validated
 @RestController
-@RequestMapping(FileApiConstant.INTERNAL_PREFIX + "/multipart")
+@RequestMapping(FileApiConstant.INTERNAL_MULTIPART_PREFIX)
 @Tag(name = "文件分片上传接口", description = "文件分片上传初始化、分片 URL、完成与中止接口")
 @RequiredArgsConstructor
 public class FileMultipartController {
@@ -45,7 +45,7 @@ public class FileMultipartController {
      * @param data 分片上传初始化参数
      * @return 分片上传初始化结果
      */
-    @PostMapping("/init")
+    @PostMapping(FileApiConstant.INIT)
     @Operation(summary = "初始化分片上传")
     public Response initMultipart(@Valid @RequestBody FileMultipartInitDTO data) {
         return Response.success(fileDomainService.initMultipartUpload(data));
@@ -57,7 +57,7 @@ public class FileMultipartController {
      * @param data 分片 URL 参数
      * @return 分片上传地址
      */
-    @PostMapping("/part-url")
+    @PostMapping(FileApiConstant.PART_URL)
     @Operation(summary = "获取分片上传地址")
     public Response partUrl(@Valid @RequestBody FileMultipartPartUrlDTO data) {
         return Response.success(fileDomainService.prepareMultipartPart(data));
@@ -69,7 +69,7 @@ public class FileMultipartController {
      * @param data 分片完成参数
      * @return 文件上传结果
      */
-    @PostMapping("/complete")
+    @PostMapping(FileApiConstant.COMPLETE)
     @Operation(summary = "完成分片上传")
     public Response completeMultipart(@Valid @RequestBody FileMultipartCompleteDTO data) {
         return Response.success(fileDomainService.completeMultipartUpload(data));
@@ -81,7 +81,7 @@ public class FileMultipartController {
      * @param sessionId 上传会话 ID
      * @return 统一响应
      */
-    @PostMapping("/abort/{sessionId}")
+    @PostMapping(FileApiConstant.ABORT_SESSION_ID)
     @Operation(summary = "中止分片上传")
     public Response abortMultipart(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String sessionId) {
         fileDomainService.abortMultipartUpload(sessionId);

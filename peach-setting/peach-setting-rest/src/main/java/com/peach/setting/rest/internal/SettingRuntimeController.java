@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import com.peach.common.constant.SettingApiConstant;
 import com.peach.common.response.Response;
 import com.peach.setting.service.impl.SettingRuntimeService;
 import lombok.RequiredArgsConstructor;
@@ -16,17 +17,17 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/setting/runtime")
+@RequestMapping(SettingApiConstant.RUNTIME_PREFIX)
 public class SettingRuntimeController {
 
     private final SettingRuntimeService service;
 
-    @GetMapping("/frontend")
+    @GetMapping(SettingApiConstant.FRONTEND)
     public Response frontend() {
         return Response.success(service.frontend());
     }
 
-    @GetMapping("/version")
+    @GetMapping(SettingApiConstant.VERSION)
     public Response version() {
         return Response.success(service.version());
     }

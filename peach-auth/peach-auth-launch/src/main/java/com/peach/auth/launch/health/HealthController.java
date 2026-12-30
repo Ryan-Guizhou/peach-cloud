@@ -1,5 +1,6 @@
 package com.peach.auth.launch.health;
 
+import com.peach.common.constant.AuthApiConstant;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +21,7 @@ import java.util.Map;
  */
 @Slf4j
 @RestController
-@RequestMapping("/auth")
+@RequestMapping(AuthApiConstant.ROOT)
 @Tag(name = "HealthController", description = "用户服务健康检查")
 public class HealthController {
 
@@ -30,7 +31,7 @@ public class HealthController {
      * @return 服务标识与健康状态
      */
     @Operation(summary = "用户服务健康检查")
-    @GetMapping("/health")
+    @GetMapping(AuthApiConstant.HEALTH)
     public Map<String,Object> health() {
         Map<String,Object> map = new HashMap<>();
         map.put("status","ok");

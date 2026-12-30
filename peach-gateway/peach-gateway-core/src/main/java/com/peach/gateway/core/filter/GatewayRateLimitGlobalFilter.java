@@ -33,11 +33,6 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
-    /**
-     * 限流过滤器在网关链中的次序。
-     */
-    private static final int FILTER_ORDER = -175;
-
     private final RateLimitEnforcementService enforcementService;
     private final RateLimitMetrics metrics;
 
@@ -75,7 +70,7 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
                 log.warn("Gateway rate limit policy rejected request, requestId={}, reason={}",
                         requestId(exchange), result.reason());
                 yield GatewayFilterSupport.writeError(exchange, HttpStatus.FORBIDDEN,
-                        "Request blocked by gateway rate limit policy");
+                        GatewayConstant.RATE_LIMIT_BLOCKED);
             }
             case UNAVAILABLE -> handleUnavailable(exchange, chain,
                     new IllegalStateException(result.reason()));
@@ -100,7 +95,7 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
         log.warn("Gateway rate limit rejected request, requestId={}, scope={}, algorithm={}, retryAfterSeconds={}",
                 requestId(exchange), rule.scope(), rule.algorithm(), retryAfterSeconds);
         return GatewayFilterSupport.writeError(exchange, HttpStatus.TOO_MANY_REQUESTS,
-                "Too many requests");
+                GatewayConstant.TOO_MANY_REQUESTS);
     }
 
     /**
@@ -116,16 +111,16 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
                                          Throwable error) {
         String requestId = requestId(exchange);
         if (enforcementService.failureMode(exchange) == GatewayRateLimitProperties.FailureMode.FAIL_OPEN) {
-            metrics.recordPolicy("fail-open");
+            metrics.recordPolicy(GatewayConstant.FAIL_OPEN);
             log.warn("Gateway rate limit unavailable; request allowed, requestId={}, reason={}",
                     requestId, error.getClass().getSimpleName());
             return chain.filter(exchange);
         }
-        metrics.recordPolicy("fail-closed");
+        metrics.recordPolicy(GatewayConstant.FAIL_CLOSED);
         log.error("Gateway rate limit unavailable; request rejected, requestId={}, reason={}",
                 requestId, error.getClass().getSimpleName());
         return GatewayFilterSupport.writeError(exchange, HttpStatus.SERVICE_UNAVAILABLE,
-                "Rate limit service unavailable");
+                GatewayConstant.RATE_LIMIT_UNAVAILABLE);
     }
 
     /**
@@ -171,6 +166,6 @@ public class GatewayRateLimitGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return FILTER_ORDER;
+        return GatewayConstant.RATE_LIMIT_ORDER;
     }
 }

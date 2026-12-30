@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import com.github.pagehelper.PageInfo;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.auth.dto.RoleDTO;
@@ -39,26 +40,26 @@ import jakarta.validation.constraints.NotBlank;
 @Validated
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/auth/role")
+@RequestMapping(AuthApiConstant.ROLE_PREFIX)
 @Tag(name = "RoleController", description = "角色管理")
 public class RoleController {
 
     private final IRoleService roleService;
     private final RoleWorkspaceService workspace;
 
-    @GetMapping("/workspace")
+    @GetMapping(AuthApiConstant.WORKSPACE)
     @Operation(summary = "查询角色功能和资源完整快照")
     public Response workspace(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String roleId) {
         return Response.success(workspace.get(roleId));
     }
 
-    @GetMapping("/members")
+    @GetMapping(AuthApiConstant.MEMBERS)
     @Operation(summary = "查询角色成员和可选用户")
     public Response members(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String roleId) {
         return Response.success(workspace.members(roleId));
     }
 
-    @PostMapping("/saveGrants")
+    @PostMapping(AuthApiConstant.SAVE_GRANTS)
     @Operation(summary = "保存角色功能与资源授权")
     @UserOperLog(optContent = "角色功能与资源授权")
     public Response saveGrants(@Validated @RequestBody RoleWorkspaceDTO input) {
@@ -66,13 +67,13 @@ public class RoleController {
         return Response.success();
     }
 
-    @PostMapping("/calibrate")
+    @PostMapping(AuthApiConstant.CALIBRATE)
     @Operation(summary = "预览失效或越界授权，不写库")
     public Response calibrate(@Validated @RequestBody RoleWorkspaceDTO input) {
         return Response.success(workspace.calibrate(input));
     }
 
-    @PostMapping("/saveMembers")
+    @PostMapping(AuthApiConstant.SAVE_MEMBERS)
     @Operation(summary = "保存角色成员")
     @UserOperLog(optContent = "角色成员维护")
     public Response saveMembers(@Validated @RequestBody RoleWorkspaceDTO input) {
@@ -80,7 +81,7 @@ public class RoleController {
         return Response.success();
     }
 
-    @PostMapping("/saveDefault")
+    @PostMapping(AuthApiConstant.SAVE_DEFAULT)
     @Operation(summary = "保存角色默认菜单")
     @UserOperLog(optContent = "角色默认菜单设置")
     public Response saveDefault(@Validated @RequestBody RoleWorkspaceDTO input) {
@@ -88,21 +89,21 @@ public class RoleController {
         return Response.success();
     }
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询角色")
     public Response pageList(@Valid @RequestBody RoleQO roleQO) {
         PageInfo<RoleVO> pageInfo = roleService.pageList(roleQO);
         return Response.success(pageInfo);
     }
 
-    @GetMapping("/selectById")
+    @GetMapping(AuthApiConstant.SELECT_BY_ID)
     @Operation(summary = "根据角色ID查询角色")
     public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String roleId) {
         RoleVO roleVO = roleService.selectById(roleId);
         return Response.success(roleVO);
     }
 
-    @PostMapping("/add")
+    @PostMapping(AuthApiConstant.ADD)
     @Operation(summary = "新增角色")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增角色信息,角色信息:['+#p0+']'")
@@ -111,7 +112,7 @@ public class RoleController {
         return Response.success();
     }
 
-    @DeleteMapping("/delById")
+    @DeleteMapping(AuthApiConstant.DEL_BY_ID)
     @Operation(summary = "根据角色ID删除角色")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除角色信息,角色ID:['+#p0+']'")
@@ -120,7 +121,7 @@ public class RoleController {
         return Response.success();
     }
 
-    @PostMapping("/update")
+    @PostMapping(AuthApiConstant.UPDATE)
     @Operation(summary = "更新角色")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'更新角色信息,角色信息:['+#p0+']'")

@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
@@ -38,34 +39,34 @@ import jakarta.validation.constraints.NotBlank;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/function")
+@RequestMapping(AuthApiConstant.FUNCTION_PREFIX)
 @Tag(name = "FunctionController", description = "功能定义")
 @RequiredArgsConstructor
 public class FunctionController {
 
     private final IFunctionService functionService;
 
-    @PostMapping("/list")
+    @PostMapping(AuthApiConstant.LIST)
     @Operation(summary = "查询完整功能树定义节点")
     public Response definitionTree() {
         return Response.success(functionService.definitionTree());
     }
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询功能")
     public Response pageList(@Valid @RequestBody FunctionQO functionQO) {
         PageInfo<FunctionVO> pageInfo = functionService.pageList(functionQO);
         return Response.success(pageInfo);
     }
 
-    @GetMapping("/selectById")
+    @GetMapping(AuthApiConstant.SELECT_BY_ID)
     @Operation(summary = "根据功能ID查询功能")
     public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String funcId) {
         FunctionVO functionVO = functionService.selectById(funcId);
         return Response.success(functionVO);
     }
 
-    @PostMapping("/add")
+    @PostMapping(AuthApiConstant.ADD)
     @Operation(summary = "新增功能")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增功能信息,功能信息:['+#p0+']'")
@@ -74,7 +75,7 @@ public class FunctionController {
         return Response.success();
     }
 
-    @DeleteMapping("/delById")
+    @DeleteMapping(AuthApiConstant.DEL_BY_ID)
     @Operation(summary = "根据功能ID删除功能")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除功能信息,功能ID:['+#p0+']'")
@@ -83,7 +84,7 @@ public class FunctionController {
         return Response.success();
     }
 
-    @PostMapping("/update")
+    @PostMapping(AuthApiConstant.UPDATE)
     @Operation(summary = "更新功能")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'更新功能信息,功能信息:['+#p0+']'")

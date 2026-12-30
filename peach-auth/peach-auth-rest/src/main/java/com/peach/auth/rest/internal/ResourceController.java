@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
@@ -38,21 +39,21 @@ import jakarta.validation.constraints.NotBlank;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/resource")
+@RequestMapping(AuthApiConstant.RESOURCE_PREFIX)
 @Tag(name = "ResourceController", description = "资源管理")
 @RequiredArgsConstructor
 public class ResourceController {
 
     private final IResouceService resourceService;
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询资源")
     public Response pageList(@Valid @RequestBody ResourceQO resourceQO) {
         PageInfo<ResourceVO> pageInfo = resourceService.pageList(resourceQO);
         return Response.success(pageInfo);
     }
 
-    @GetMapping("/selectById")
+    @GetMapping(AuthApiConstant.SELECT_BY_ID)
     @Operation(summary = "根据资源ID查询资源")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'根据ID查询资源信息,资源信息:['+#p0+']'")
@@ -61,7 +62,7 @@ public class ResourceController {
         return Response.success(resourceVO);
     }
 
-    @PostMapping("/add")
+    @PostMapping(AuthApiConstant.ADD)
     @Operation(summary = "新增资源")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'新增资源信息,资源信息:['+#p0+']'")
@@ -70,7 +71,7 @@ public class ResourceController {
         return Response.success();
     }
 
-    @DeleteMapping("/delById")
+    @DeleteMapping(AuthApiConstant.DEL_BY_ID)
     @Operation(summary = "根据资源ID删除资源")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除资源信息,资源ID:['+#p0+']'")
@@ -79,7 +80,7 @@ public class ResourceController {
         return Response.success();
     }
 
-    @PostMapping("/update")
+    @PostMapping(AuthApiConstant.UPDATE)
     @Operation(summary = "更新资源")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'更新资源信息,资源信息:['+#p0+']'")

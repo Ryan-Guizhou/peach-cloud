@@ -1,5 +1,6 @@
 package com.peach.gateway.core.config;
 
+import com.peach.common.constant.ServicePathConstant;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
@@ -30,7 +31,7 @@ public class GatewayCorsConfig {
         config.addAllowedHeader("*");
         config.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource(new PathPatternParser());
-        source.registerCorsConfiguration("/**", config);
+        source.registerCorsConfiguration(ServicePathConstant.ALL_PATHS, config);
         return new CorsWebFilter(source);
     }
 }

@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import com.peach.common.constant.SettingApiConstant;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
@@ -40,27 +41,27 @@ import java.util.List;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/setting/multiMessage")
+@RequestMapping(SettingApiConstant.MULTI_MESSAGE_PREFIX)
 @Tag(name = "多语言管理接口", description = "多语言管理接口")
 @RequiredArgsConstructor
 public class MultiMessageController {
 
     private final IMultiMessageService i18nService;
 
-    @PostMapping("/language/pageList")
+    @PostMapping(SettingApiConstant.LANGUAGE_PAGE_LIST)
     @Operation(summary = "分页查询语言配置")
     public Response languagePageList(@Valid @RequestBody LanguageQO qo) {
         return Response.success(i18nService.languagePageList(qo));
     }
 
-    @GetMapping("/language/selectById/{id}")
+    @GetMapping(SettingApiConstant.LANGUAGE_SELECT_BY_ID_ID)
     @Operation(summary = "查询语言配置详情")
     public Response languageSelectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String id) {
         return Response.success(i18nService.languageSelectById(id));
     }
 
-    @PostMapping("/language/save")
+    @PostMapping(SettingApiConstant.LANGUAGE_SAVE)
     @Operation(summary = "新增语言配置")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增语言配置:['+#p0+']'")
@@ -69,7 +70,7 @@ public class MultiMessageController {
         return Response.success();
     }
 
-    @PostMapping("/language/update")
+    @PostMapping(SettingApiConstant.LANGUAGE_UPDATE)
     @Operation(summary = "更新语言配置")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新语言配置:['+#p0+']'")
@@ -78,7 +79,7 @@ public class MultiMessageController {
         return Response.success();
     }
 
-    @DeleteMapping("/language/delete")
+    @DeleteMapping(SettingApiConstant.LANGUAGE_DELETE)
     @Operation(summary = "删除语言配置")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除语言配置,语言ID集合:['+#p0+']'")
@@ -90,27 +91,27 @@ public class MultiMessageController {
         return Response.success();
     }
 
-    @PostMapping("/message/pageList")
+    @PostMapping(SettingApiConstant.MESSAGE_PAGE_LIST)
     @Operation(summary = "分页查询多语言消息")
     public Response messagePageList(@Valid @RequestBody MulitMessageQO qo) {
         return Response.success(i18nService.messagePageList(qo));
     }
 
-    @GetMapping("/message/selectById/{id}")
+    @GetMapping(SettingApiConstant.MESSAGE_SELECT_BY_ID_ID)
     @Operation(summary = "查询多语言消息详情")
     public Response messageSelectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String id) {
         return Response.success(i18nService.messageSelectById(id));
     }
 
-    @GetMapping("/message/list/{messageKey}")
+    @GetMapping(SettingApiConstant.MESSAGE_LIST_MESSAGE_KEY)
     @Operation(summary = "根据消息键查询翻译列表")
     public Response messageList(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String messageKey) {
         return Response.success(i18nService.messageListByKey(messageKey));
     }
 
-    @PostMapping("/message/save")
+    @PostMapping(SettingApiConstant.MESSAGE_SAVE)
     @Operation(summary = "新增多语言消息")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增多语言消息:['+#p0+']'")
@@ -119,7 +120,7 @@ public class MultiMessageController {
         return Response.success();
     }
 
-    @PostMapping("/message/update")
+    @PostMapping(SettingApiConstant.MESSAGE_UPDATE)
     @Operation(summary = "更新多语言消息")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新多语言消息:['+#p0+']'")
@@ -128,7 +129,7 @@ public class MultiMessageController {
         return Response.success();
     }
 
-    @DeleteMapping("/message/delete")
+    @DeleteMapping(SettingApiConstant.MESSAGE_DELETE)
     @Operation(summary = "删除多语言消息")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除多语言消息,消息ID集合:['+#p0+']'")

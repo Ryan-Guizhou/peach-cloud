@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import lombok.RequiredArgsConstructor;
 
 import com.peach.common.response.Response;
@@ -27,14 +28,14 @@ import org.springframework.http.MediaType;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/file")
+@RequestMapping(AuthApiConstant.FILE_PREFIX)
 @Tag(name = "FileController", description = "资源管理")
 @RequiredArgsConstructor
 public class FileController {
 
     private final FileFeignClient fileFeignClient;
 
-    @PostMapping("/upload")
+    @PostMapping(AuthApiConstant.UPLOAD)
     public Response upload(@RequestPart("file") MultipartFile file,
 
                            @RequestParam("bizType") String bizType,
@@ -47,19 +48,19 @@ public class FileController {
         return fileFeignClient.upload(file, bizType, bizId, bizTag, displayName, contentType, remark, storageProvider);
     }
 
-    @PostMapping("/url")
+    @PostMapping(AuthApiConstant.URL)
     @Operation(summary = "获取文件 URL")
     public Response getUrl(@RequestParam("fileId") String fileId) {
         return fileFeignClient.getUrl(fileId);
     }
 
-    @PostMapping(value = "/sha256", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = AuthApiConstant.SHA256, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "计算文件 SHA-256")
     public Response sha256(@RequestPart("file") MultipartFile file) {
         return fileFeignClient.sha256(file);
     }
 
-    @DeleteMapping("/delete")
+    @DeleteMapping(AuthApiConstant.DELETE)
     @Operation(summary = "删除文件")
     public Response delete(@RequestParam("fileId") String fileId) {
         return fileFeignClient.delete(fileId);

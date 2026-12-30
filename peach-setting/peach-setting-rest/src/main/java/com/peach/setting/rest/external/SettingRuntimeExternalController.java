@@ -1,7 +1,7 @@
 package com.peach.setting.rest.external;
 
+import com.peach.common.constant.SettingApiConstant;
 import cn.dev33.satoken.same.SaSameUtil;
-import com.peach.common.constant.ServicePathConstant;
 import com.peach.common.response.Response;
 import com.peach.setting.service.impl.SettingRuntimeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,13 +20,13 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(ServicePathConstant.SETTING_PATH_SERVICE + "/runtime")
+@RequestMapping(SettingApiConstant.EXTERNAL_PREFIX + SettingApiConstant.RUNTIME_SEGMENT)
 @Tag(name = "SettingRuntimeExternalController", description = "配置版本外部接口")
 public class SettingRuntimeExternalController {
 
     private final SettingRuntimeService service;
 
-    @GetMapping("/version")
+    @GetMapping(SettingApiConstant.VERSION)
     @Operation(summary = "查询平台配置版本")
     public Response version() {
         SaSameUtil.checkCurrentRequestToken();

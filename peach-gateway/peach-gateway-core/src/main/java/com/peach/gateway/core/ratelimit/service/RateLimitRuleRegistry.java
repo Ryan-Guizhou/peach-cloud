@@ -1,5 +1,6 @@
 package com.peach.gateway.core.ratelimit.service;
 
+import com.peach.common.constant.ServicePathConstant;
 import com.peach.gateway.core.ratelimit.config.GatewayRateLimitProperties;
 import com.peach.gateway.core.ratelimit.model.RateLimitAlgorithm;
 import com.peach.gateway.core.ratelimit.model.RateLimitConfigurationSnapshot;
@@ -232,7 +233,7 @@ public class RateLimitRuleRegistry {
 
     private boolean isBroadRule(RateLimitRule rule) {
         return rule.paths().isEmpty()
-                || rule.paths().stream().anyMatch(path -> "/**".equals(path) || path.endsWith("/**"));
+                || rule.paths().stream().anyMatch(path -> ServicePathConstant.ALL_PATHS.equals(path) || path.endsWith(ServicePathConstant.ALL_PATHS));
     }
 
     /**

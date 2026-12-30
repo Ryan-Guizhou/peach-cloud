@@ -1,8 +1,8 @@
 package com.peach.auth.openfeign;
 
+import com.peach.common.constant.AuthApiConstant;
 import com.peach.common.constant.ServiceContextConstant;
 import com.peach.common.constant.ServiceNameConstant;
-import com.peach.common.constant.ServicePathConstant;
 import com.peach.common.response.Response;
 import com.peach.auth.openfeign.fallback.AuthFeignClientFallbackFactory;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 @FeignClient(
     contextId = ServiceContextConstant.AUTH_SERVICE_CONTEXT,
     name = ServiceNameConstant.AUTH_SERVICE,
-    path = ServicePathConstant.AUTH_PATH_SERVICE,
+    path = AuthApiConstant.EXTERNAL_PREFIX,
     fallbackFactory = AuthFeignClientFallbackFactory.class
 )
 public interface AuthFeignClient {
@@ -32,7 +32,7 @@ public interface AuthFeignClient {
      * @param routerId 路由 ID
      * @return 路由信息
      */
-    @GetMapping("/router/{routerId}")
+    @GetMapping(AuthApiConstant.ROUTER_ROUTER_ID)
     Response getRouterInfo(@PathVariable("routerId") String routerId);
 
     /**
@@ -41,7 +41,7 @@ public interface AuthFeignClient {
      * @param roleId 角色 ID
      * @return 角色信息
      */
-    @GetMapping("/role/{roleId}")
+    @GetMapping(AuthApiConstant.ROLE_ROLE_ID)
     Response getRoleInfo(@PathVariable("roleId") String roleId);
 }
 

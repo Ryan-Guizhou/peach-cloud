@@ -1,5 +1,9 @@
 package com.peach.gateway.core.filter;
 
+import com.peach.gateway.core.constant.GatewayConstant;
+import com.peach.common.constant.PubCommonConst;
+import com.peach.common.constant.MessageApiConstant;
+
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.core.Ordered;
@@ -18,11 +22,11 @@ import reactor.core.publisher.Mono;
 public class GatewayWebSocketHandshakeGlobalFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        if ("/webSocket/message".equals(exchange.getRequest().getPath().value())
-                && "websocket".equalsIgnoreCase(exchange.getRequest().getHeaders().getUpgrade())) {
-            String token = exchange.getRequest().getQueryParams().getFirst("Authorization");
-            if (token != null && !token.isBlank() && token.length() <= 4096) {
-                var request = exchange.getRequest().mutate().headers(headers -> headers.set("Authorization", token)).build();
+        if (MessageApiConstant.WEBSOCKET_ENDPOINT.equals(exchange.getRequest().getPath().value())
+                && PubCommonConst.UPGRADE_WEBSOCKET.equalsIgnoreCase(exchange.getRequest().getHeaders().getUpgrade())) {
+            String token = exchange.getRequest().getQueryParams().getFirst(PubCommonConst.HEADER_AUTHORIZATION);
+            if (token != null && !token.isBlank() && token.length() <= GatewayConstant.MAX_WEBSOCKET_TOKEN_LENGTH) {
+                var request = exchange.getRequest().mutate().headers(headers -> headers.set(PubCommonConst.HEADER_AUTHORIZATION, token)).build();
                 return chain.filter(exchange.mutate().request(request).build());
             }
         }
@@ -30,6 +34,6 @@ public class GatewayWebSocketHandshakeGlobalFilter implements GlobalFilter, Orde
     }
     @Override
     public int getOrder() {
-        return -295;
+        return GatewayConstant.WEBSOCKET_ORDER;
     }
 }

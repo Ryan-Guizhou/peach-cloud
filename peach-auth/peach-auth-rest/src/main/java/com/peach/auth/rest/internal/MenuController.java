@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import jakarta.validation.Valid;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.PeachGroup;
@@ -38,28 +39,28 @@ import jakarta.validation.constraints.NotBlank;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth/menu")
+@RequestMapping(AuthApiConstant.MENU_PREFIX)
 @Tag(name = "MenuController", description = "菜单管理")
 @RequiredArgsConstructor
 public class MenuController {
 
     private final IMenuService menuService;
 
-    @PostMapping("/pageList")
+    @PostMapping(AuthApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询菜单")
     public Response pageList(@Valid @RequestBody MenuQO menuQO) {
         PageInfo<MenuVO> pageInfo = menuService.pageList(menuQO);
         return Response.success(pageInfo);
     }
 
-    @GetMapping("/selectById")
+    @GetMapping(AuthApiConstant.SELECT_BY_ID)
     @Operation(summary = "根据菜单ID查询菜单")
     public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String menuId) {
         MenuVO menuVO = menuService.selectById(menuId);
         return Response.success(menuVO);
     }
 
-    @PostMapping("/add")
+    @PostMapping(AuthApiConstant.ADD)
     @Operation(summary = "新增菜单")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增菜单信息,菜单信息:['+#p0+']'")
@@ -68,7 +69,7 @@ public class MenuController {
         return Response.success();
     }
 
-    @DeleteMapping("/delById")
+    @DeleteMapping(AuthApiConstant.DEL_BY_ID)
     @Operation(summary = "根据菜单ID删除菜单")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除菜单信息,菜单ID:['+#p0+']'")
@@ -77,7 +78,7 @@ public class MenuController {
         return Response.success();
     }
 
-    @PostMapping("/update")
+    @PostMapping(AuthApiConstant.UPDATE)
     @Operation(summary = "更新菜单")
     @UserOperLog(moduleCode = UserLogEnum.Module.USERSERVICE, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.DEBUG, optContent = "'更新菜单信息,菜单信息:['+#p0+']'")

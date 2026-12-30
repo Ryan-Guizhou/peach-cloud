@@ -157,7 +157,7 @@ public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
 
         // 4. Spring Cloud Gateway 路由找不到异常
         if (exception instanceof NotFoundException) {
-            log.warn("Gateway route not found: {}", exception.getMessage());
+            log.warn("Gateway route not found, errorType={}", exception.getClass().getSimpleName());
             return Response.fail(StatusEnum.NOT_FOUND).setMsg("请求地址不存在");
         }
 

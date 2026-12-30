@@ -24,7 +24,7 @@
 - 基础风控：URI 长度、请求头数量、危险 HTTP 方法、静态黑名单、Redis 动态 IP 黑名单。
 - 统一异常映射，避免向客户端返回原始异常细节。
 - 请求 ID 传递和访问日志，不记录 query、body、token、password 或完整 DTO。
-- Knife4j/OpenAPI 文档聚合。
+- Knife4j/OpenAPI 文档聚合。打开网关 `/doc.html`，在右下角选择已发布语言。选择保存在当前标签页，刷新后对文档生效。直接请求 `/api/auth/v3/api-docs` 等 JSON 文档时可使用 `Accept-Language: en-US`。语言资源见[设置中心](../peach-setting/README.md)。
 
 不提供能力：
 

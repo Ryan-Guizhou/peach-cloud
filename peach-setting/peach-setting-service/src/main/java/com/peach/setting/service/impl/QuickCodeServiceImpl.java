@@ -1,5 +1,6 @@
 package com.peach.setting.service.impl;
 
+import com.peach.setting.common.constant.SettingConst;
 import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import com.peach.common.PageResult;
@@ -304,7 +305,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
         if ("AUTH_LOGIN.ENCRYPTION_ALGORITHM".equals(value.getCode()) && !"RSA-OAEP".equals(effective)) {
             throw new BusinessException("Unsupported login encryption algorithm");
         }
-        if ("GATEWAY_IP_WHITELIST_ENABLED".equals(value.getCode())
+        if (SettingConst.IP_WHITELIST_ENABLED_CODE.equals(value.getCode())
                 && (!"BOOLEAN".equals(value.getValueType()) || !Integer.valueOf(1).equals(value.getStatus()))) {
             throw new BusinessException("IP policy must remain an enabled boolean parameter");
         }

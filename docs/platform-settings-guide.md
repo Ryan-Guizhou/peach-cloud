@@ -91,6 +91,14 @@ Servlet业务服务通过PlatformResponseLocalizer在响应输出前应用已发
 
 Flyway 在 V7 初始化平台资源，V9 登记登录设置，V10 补齐校验、业务提示和菜单键。V10 保留自定义文案、停用及逻辑删除状态，并推进平台版本至待发布。发布成功后检查前端版本和后端响应。使用 Flyway 的环境无需另跑 [离线语言资源脚本](../sql/migrations/v1_platform_translations.sql)。
 
+### 接口文档与操作审计
+
+Flyway 通过 [V11 迁移](../peach-database/src/main/resources/db/peach/migration/V11__presentation_translations.sql) 补齐文档与审计中英文资源，保留同键同语言的已有译文，将平台版本标为待发布。确认设置中心完成发布后再切换语言。新增语言前按已启用资源合计核对条数和体积上限。
+
+展示键由 `presentation.` 与原始标签拼接，中文逗号归一为英文逗号。例如 `presentation.用户管理`、`presentation.UserController`。在设置中心按原键维护其他语言的后端资源，原始标签变化时同步补键。文档读取当前请求的语言快照，只改 JSON 副本中的可读文案，保留路径、参数名、类型和枚举值。未命中时显示原文。
+
+操作日志写入固定标签和允许的目标摘要。代码注解只允许从白名单中选择标识，集合可记录数量。查询时翻译标签及已知失败原因，保留原始审计记录。语言资源和历史记录都不作为 SpEL 表达式执行。服务运行日志使用英文模板。
+
 ## 5. 公告生命周期与受众
 
 ```mermaid

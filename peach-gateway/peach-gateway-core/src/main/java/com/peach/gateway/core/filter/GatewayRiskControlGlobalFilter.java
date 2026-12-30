@@ -1,5 +1,6 @@
 package com.peach.gateway.core.filter;
 
+import com.peach.common.constant.PubCommonConst;
 import com.peach.gateway.core.GatewayRedisOperations;
 import com.peach.gateway.core.config.GatewayRiskControlProperties;
 import com.peach.gateway.core.config.GatewaySaTokenProperties;
@@ -62,14 +63,14 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
         String client = GatewayFilterSupport.remoteAddress(exchange);
-        String userAgent = exchange.getRequest().getHeaders().getFirst("User-Agent");
+        String userAgent = exchange.getRequest().getHeaders().getFirst(PubCommonConst.USER_AGENT);
         String reason = rejectReason(exchange, path, method, client, userAgent);
         if (reason != null) {
             return reject(exchange, method, path, client, reason);
         }
         return isRedisBlockedIp(client)
                 .flatMap(blocked -> Boolean.TRUE.equals(blocked)
-                        ? reject(exchange, method, path, client, "redis-blocked-ip")
+                        ? reject(exchange, method, path, client, GatewayConstant.REDIS_BLOCKED_IP)
                         : chain.filter(exchange));
     }
 
@@ -86,19 +87,19 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
     private String rejectReason(ServerWebExchange exchange, String path, String method,
                                 String client, String userAgent) {
         if (path == null || path.length() > riskControlProperties.getMaxUriLength()) {
-            return "uri-length";
+            return GatewayConstant.URI_LENGTH;
         }
         if (exchange.getRequest().getHeaders().size() > riskControlProperties.getMaxHeaderCount()) {
-            return "header-count";
+            return GatewayConstant.HEADER_COUNT;
         }
-        if ("TRACE".equalsIgnoreCase(method) || "CONNECT".equalsIgnoreCase(method)) {
-            return "unsupported-method";
+        if (PubCommonConst.REQUEST_TRACE.equalsIgnoreCase(method) || PubCommonConst.REQUEST_CONNECT.equalsIgnoreCase(method)) {
+            return GatewayConstant.UNSUPPORTED_METHOD;
         }
         if (isListed(riskControlProperties.getBlockedIps(), client)) {
-            return "blocked-ip";
+            return GatewayConstant.BLOCKED_IP;
         }
         if (isListed(riskControlProperties.getBlockedUserAgents(), userAgent)) {
-            return "blocked-user-agent";
+            return GatewayConstant.BLOCKED_USER_AGENT;
         }
         return null;
     }
@@ -110,7 +111,7 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
      * @return 命中结果
      */
     private Mono<Boolean> isRedisBlockedIp(String client) {
-        if (redis == null || isBlank(client) || "unknown".equals(client) || isBlank(GatewayConstant.RISK_CONTROL_BLOCKED_IP_KEY)) {
+        if (redis == null || isBlank(client) || GatewayConstant.UNKNOWN_CLIENT.equals(client) || isBlank(GatewayConstant.RISK_CONTROL_BLOCKED_IP_KEY)) {
             return Mono.just(false);
         }
         return redis.isMember(GatewayConstant.RISK_CONTROL_BLOCKED_IP_KEY, client)
@@ -138,7 +139,7 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
         log.warn("Gateway risk-control rejected request, requestId={}, method={}, path={}, client={}, reason={}",
                 requestId, method, path, client, reason);
         return GatewayFilterSupport.writeError(exchange, HttpStatus.FORBIDDEN,
-                "Request blocked by gateway security policy");
+                GatewayConstant.RISK_BLOCKED);
     }
 
     /**
@@ -166,6 +167,6 @@ public class GatewayRiskControlGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return -250;
+        return GatewayConstant.RISK_CONTROL_ORDER;
     }
 }

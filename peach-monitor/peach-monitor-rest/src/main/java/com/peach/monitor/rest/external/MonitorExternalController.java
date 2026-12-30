@@ -1,5 +1,6 @@
 package com.peach.monitor.rest.external;
 
+import com.peach.common.constant.MonitorApiConstant;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @Slf4j
 @RestController
-@RequestMapping("/external/monitor")
+@RequestMapping(MonitorApiConstant.EXTERNAL_MONITOR_PREFIX)
 @Tag(name = "MonitorExternalController", description = "暴露给外部的监控服务接口")
 public class MonitorExternalController {
 

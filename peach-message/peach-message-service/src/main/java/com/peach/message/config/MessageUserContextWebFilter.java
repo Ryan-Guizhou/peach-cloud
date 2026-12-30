@@ -1,5 +1,7 @@
 package com.peach.message.config;
 
+import com.peach.common.constant.MessageApiConstant;
+
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.common.constant.SaTokenConstant;
 import com.peach.satoken.context.UserContext;
@@ -42,7 +44,7 @@ public class MessageUserContextWebFilter implements WebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
         // WebSocket 握手由已有 Handler 校验凭证；这里只处理同步业务 REST 控制器。
-        if (!path.startsWith("/message/")) {
+        if (!path.startsWith(MessageApiConstant.ROOT + "/")) {
             return chain.filter(exchange);
         }
         String token = exchange.getRequest().getHeaders().getFirst(StpUtil.getTokenName());

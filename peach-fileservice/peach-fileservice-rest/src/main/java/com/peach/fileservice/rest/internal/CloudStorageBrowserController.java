@@ -47,7 +47,7 @@ public class CloudStorageBrowserController {
 
     private final ICloudStorageBrowserService cloudStorageBrowserService;
 
-    @GetMapping("/{instanceId}/bucket-exists")
+    @GetMapping(FileApiConstant.INSTANCE_ID_BUCKET_EXISTS)
     @Operation(summary = "检查存储桶是否存在")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'检查存储桶是否存在,实例ID:['+#p0+']'")
@@ -56,7 +56,7 @@ public class CloudStorageBrowserController {
         return Response.success(cloudStorageBrowserService.bucketExists(instanceId));
     }
 
-    @GetMapping("/{instanceId}/object-exists")
+    @GetMapping(FileApiConstant.INSTANCE_ID_OBJECT_EXISTS)
     @Operation(summary = "检查对象是否存在")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'检查对象是否存在,实例ID:['+#p0+']'")
@@ -67,7 +67,7 @@ public class CloudStorageBrowserController {
         return Response.success(cloudStorageBrowserService.objectExists(instanceId, objectKey));
     }
 
-    @PostMapping("/{instanceId}/list")
+    @PostMapping(FileApiConstant.INSTANCE_ID_LIST)
     @Operation(summary = "查询对象列表")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象列表,实例ID:['+#p0+']'")
@@ -78,7 +78,7 @@ public class CloudStorageBrowserController {
         return Response.success(cloudStorageBrowserService.list(instanceId, data));
     }
 
-    @GetMapping("/{instanceId}/stat")
+    @GetMapping(FileApiConstant.INSTANCE_ID_STAT)
     @Operation(summary = "查询对象元数据")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.SELECT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'查询对象元数据,实例ID:['+#p0+']'")
@@ -97,7 +97,7 @@ public class CloudStorageBrowserController {
      * @param file 待上传文件
      * @return 上传结果
      */
-    @PostMapping("/{instanceId}/upload")
+    @PostMapping(FileApiConstant.INSTANCE_ID_UPLOAD)
     @Operation(summary = "上传对象")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'上传云存储对象,实例ID:['+#p0+']'")
@@ -116,7 +116,7 @@ public class CloudStorageBrowserController {
      * @param data 待创建目录的路径
      * @return 目录创建结果
      */
-    @PostMapping("/{instanceId}/mkdir")
+    @PostMapping(FileApiConstant.INSTANCE_ID_MKDIR)
     @Operation(summary = "创建目录")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'创建云存储目录,实例ID:['+#p0+']'")
@@ -135,7 +135,7 @@ public class CloudStorageBrowserController {
      * @param data 待删除对象的键
      * @return 对象删除结果
      */
-    @PostMapping("/{instanceId}/delete-object")
+    @PostMapping(FileApiConstant.INSTANCE_ID_DELETE_OBJECT)
     @Operation(summary = "删除对象")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储对象,实例ID:['+#p0+']'")
@@ -154,7 +154,7 @@ public class CloudStorageBrowserController {
      * @param data 待删除目录的路径
      * @return 目录删除结果
      */
-    @PostMapping("/{instanceId}/delete-directory")
+    @PostMapping(FileApiConstant.INSTANCE_ID_DELETE_DIRECTORY)
     @Operation(summary = "删除目录")
     @UserOperLog(moduleCode = UserLogEnum.Module.FILESERVICE, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.ERROR, optContent = "'删除云存储目录,实例ID:['+#p0+']'")

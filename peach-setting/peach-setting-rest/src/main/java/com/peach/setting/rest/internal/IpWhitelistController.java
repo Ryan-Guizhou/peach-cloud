@@ -1,5 +1,6 @@
 package com.peach.setting.rest.internal;
 
+import com.peach.common.constant.SettingApiConstant;
 import com.peach.common.response.Response;
 import com.peach.log.annoation.UserOperLog;
 import com.peach.log.enums.UserLogEnum;
@@ -37,7 +38,7 @@ import java.util.List;
  */
 @Validated
 @RestController
-@RequestMapping("/setting/ipWhitelist")
+@RequestMapping(SettingApiConstant.IP_WHITELIST_PREFIX)
 @Tag(name = "IP白名单管理接口", description = "IP白名单管理接口")
 @RequiredArgsConstructor
 public class IpWhitelistController {
@@ -46,12 +47,12 @@ public class IpWhitelistController {
 
     private final IpWhitelistPolicyService policyService;
 
-    @GetMapping("/policy")
+    @GetMapping(SettingApiConstant.POLICY)
     public Response policy() {
         return Response.success(policyService.enabled());
     }
 
-    @PostMapping("/policy")
+    @PostMapping(SettingApiConstant.POLICY)
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'Change gateway IP policy'")
     public Response configurePolicy(@Validated @RequestBody IpWhitelistPolicyDTO command) {
@@ -59,20 +60,20 @@ public class IpWhitelistController {
         return Response.success();
     }
 
-    @PostMapping("/pageList")
+    @PostMapping(SettingApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询IP白名单")
     public Response pageList(@Valid @RequestBody IpWhitelistQO qo) {
         return Response.success(ipWhitelistService.pageList(qo));
     }
 
-    @GetMapping("/selectById/{id}")
+    @GetMapping(SettingApiConstant.SELECT_BY_ID_ID)
     @Operation(summary = "查询IP白名单详情")
     public Response selectById(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED)
             @PathVariable String id) {
         return Response.success(ipWhitelistService.selectById(id));
     }
 
-    @PostMapping("/save")
+    @PostMapping(SettingApiConstant.SAVE)
     @Operation(summary = "新增IP白名单")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.INSERT,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'新增IP白名单,IP:['+#p0.ipAddress+']'")
@@ -81,7 +82,7 @@ public class IpWhitelistController {
         return Response.success();
     }
 
-    @PostMapping("/update")
+    @PostMapping(SettingApiConstant.UPDATE)
     @Operation(summary = "更新IP白名单")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'更新IP白名单,ID:['+#p0.id+'],IP:['+#p0.ipAddress+']'")
@@ -90,7 +91,7 @@ public class IpWhitelistController {
         return Response.success();
     }
 
-    @DeleteMapping("/delete")
+    @DeleteMapping(SettingApiConstant.DELETE)
     @Operation(summary = "删除IP白名单")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.DELETE,
             optLevel = UserLogEnum.LogLevel.WARN, optContent = "'删除IP白名单,ID集合数量:['+#p0.size()+']'")
@@ -102,7 +103,7 @@ public class IpWhitelistController {
         return Response.success();
     }
 
-    @PostMapping("/warmUp")
+    @PostMapping(SettingApiConstant.WARM_UP)
     @Operation(summary = "预热IP白名单缓存")
     @UserOperLog(moduleCode = UserLogEnum.Module.SETTING, optType = UserLogEnum.OptType.UPDATE,
             optLevel = UserLogEnum.LogLevel.INFO, optContent = "'预热IP白名单缓存'")

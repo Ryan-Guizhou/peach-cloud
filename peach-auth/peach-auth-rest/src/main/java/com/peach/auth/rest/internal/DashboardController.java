@@ -1,5 +1,6 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.common.constant.AuthApiConstant;
 import com.peach.auth.service.impl.DashboardService;
 import com.peach.common.response.Response;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/auth/dashboard")
+@RequestMapping(AuthApiConstant.DASHBOARD_PREFIX)
 @Tag(name = "DashboardController", description = "工作台统计")
 public class DashboardController {
     private final DashboardService service;
@@ -32,7 +33,7 @@ public class DashboardController {
     /**
      * 上报当前页面浏览，不接受外部身份或计数。
      */
-    @PostMapping("/visit")
+    @PostMapping(AuthApiConstant.VISIT)
     @Operation(summary = "记录一次页面浏览")
     public Response visit() {
         service.visit();
@@ -42,7 +43,7 @@ public class DashboardController {
     /**
      * 查询当前机构最近一周或三十天的统计。
      */
-    @GetMapping("/organization")
+    @GetMapping(AuthApiConstant.ORGANIZATION)
     @Operation(summary = "查询本机构看板")
     public Response organization(@RequestParam(value = "days", defaultValue = "7") int days) {
         return Response.success(service.organization(days));
@@ -51,7 +52,7 @@ public class DashboardController {
     /**
      * 查询全系统最近一周或三十天的统计。
      */
-    @GetMapping("/global")
+    @GetMapping(AuthApiConstant.GLOBAL)
     @Operation(summary = "查询全系统看板")
     public Response global(@RequestParam(value = "days", defaultValue = "7") int days) {
         return Response.success(service.global(days));

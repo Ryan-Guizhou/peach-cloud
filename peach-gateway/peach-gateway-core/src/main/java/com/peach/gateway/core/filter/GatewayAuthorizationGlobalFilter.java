@@ -1,5 +1,8 @@
 package com.peach.gateway.core.filter;
 
+import com.peach.common.constant.PubCommonConst;
+import com.peach.common.constant.MessageApiConstant;
+
 import cn.dev33.satoken.SaManager;
 import cn.dev33.satoken.exception.DisableServiceException;
 import cn.dev33.satoken.exception.NotLoginException;
@@ -43,11 +46,6 @@ import java.util.Locale;
 @Component
 public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
-    /**
-     * 网关路径的分段分隔符。
-     */
-    private static final String PATH_SEPARATOR = "/";
-
     private final GatewaySaTokenProperties properties;
 
     private final GatewayRedisOperations redis;
@@ -72,7 +70,6 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
         this.redis = redisProvider.getIfAvailable();
         this.tokenContextResolver = tokenContextResolver;
     }
-
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -115,12 +112,12 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      */
     private Mono<Boolean> checkApiPermission(String loginId, String method, String path,
                                              ServerWebExchange exchange) {
-        // 机构切换同时用于刷新自身权限；登录和目标机构绑定仍分别由网关与认证服务校验。
-        if ("GET".equals(method) && "/webSocket/message".equals(path)
-                && "websocket".equalsIgnoreCase(exchange.getRequest().getHeaders().getUpgrade())) {
+        if (PubCommonConst.REQUEST_GET.equals(method) && MessageApiConstant.WEBSOCKET_ENDPOINT.equals(path)
+                && PubCommonConst.UPGRADE_WEBSOCKET.equalsIgnoreCase(exchange.getRequest().getHeaders().getUpgrade())) {
             return tokenContextResolver.resolve(exchange).map(context -> true).defaultIfEmpty(false);
         }
-        if ("POST".equals(method) && "/api/auth/switchContext".equals(path)) {
+        // 机构切换同时用于刷新自身权限；登录和目标机构绑定仍分别由网关与认证服务校验。
+        if (PubCommonConst.REQUEST_POST.equals(method) && GatewayConstant.SWITCH_CONTEXT_PATH.equals(path)) {
             return Mono.just(true);
         }
         if (!properties.isApiPermissionEnabled()) {
@@ -177,10 +174,10 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
             return "";
         }
         String normalizedPath = path.trim();
-        if (!normalizedPath.startsWith(PATH_SEPARATOR)) {
-            normalizedPath = PATH_SEPARATOR + normalizedPath;
+        if (!normalizedPath.startsWith(PubCommonConst.SLASH)) {
+            normalizedPath = PubCommonConst.SLASH + normalizedPath;
         }
-        return method.trim().toUpperCase(Locale.ENGLISH) + ":" + normalizedPath;
+        return method.trim().toUpperCase(Locale.ENGLISH) + PubCommonConst.SEPARATOR_COLON + normalizedPath;
     }
 
     /**
@@ -195,21 +192,21 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
         if (isBlank(resourceCode) || isBlank(method) || isBlank(path)) {
             return false;
         }
-        int separator = resourceCode.indexOf(':');
+        int separator = resourceCode.indexOf(PubCommonConst.SEPARATOR_COLON);
         if (separator <= 0 || separator >= resourceCode.length() - 1) {
             return false;
         }
         String resourceMethod = resourceCode.substring(0, separator).trim().toUpperCase(Locale.ENGLISH);
-        String resourcePath = resourceCode.substring(separator + 1).trim();
-        if (!"ANY".equals(resourceMethod) && !resourceMethod.equals(method.trim().toUpperCase(Locale.ENGLISH))) {
+        String resourcePath = resourceCode.substring(separator + PubCommonConst.SEPARATOR_COLON.length()).trim();
+        if (!PubCommonConst.REQUEST_ANY.equals(resourceMethod) && !resourceMethod.equals(method.trim().toUpperCase(Locale.ENGLISH))) {
             return false;
         }
         String normalizedPath = path.trim();
-        if (!normalizedPath.startsWith(PATH_SEPARATOR)) {
-            normalizedPath = PATH_SEPARATOR + normalizedPath;
+        if (!normalizedPath.startsWith(PubCommonConst.SLASH)) {
+            normalizedPath = PubCommonConst.SLASH + normalizedPath;
         }
-        if (!resourcePath.startsWith(PATH_SEPARATOR)) {
-            resourcePath = PATH_SEPARATOR + resourcePath;
+        if (!resourcePath.startsWith(PubCommonConst.SLASH)) {
+            resourcePath = PubCommonConst.SLASH + resourcePath;
         }
         return pathMatcher.match(resourcePath, normalizedPath);
     }
@@ -226,7 +223,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
         String requestId = exchange.getRequest().getHeaders().getFirst(GatewayConstant.REQUEST_ID_HEADER);
         log.warn("Gateway API permission rejected, requestId={}, method={}, path={}",
                 requestId, method, path);
-        return GatewayFilterSupport.writeError(exchange, HttpStatus.FORBIDDEN, "Permission denied");
+        return GatewayFilterSupport.writeError(exchange, HttpStatus.FORBIDDEN, GatewayConstant.PERMISSION_DENIED);
     }
 
     /**
@@ -242,7 +239,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
                                                 String path, Throwable e) {
         HttpStatus status = resolveStatus(e);
         if (e instanceof NotLoginException failure && NotLoginException.BE_REPLACED.equals(failure.getType())) {
-            exchange.getResponse().getHeaders().set("X-Peach-Session-State", "replaced");
+            exchange.getResponse().getHeaders().set(GatewayConstant.SESSION_STATE_HEADER, GatewayConstant.SESSION_REPLACED);
         }
         String requestId = exchange.getRequest().getHeaders().getFirst(GatewayConstant.REQUEST_ID_HEADER);
         log.warn("Gateway authorization rejected, requestId={}, method={}, path={}, status={}, reason={}, detail={}",
@@ -262,7 +259,7 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
         if (e instanceof NotLoginException notLoginException) {
             String tokenName = StpUtil.getTokenName();
             boolean configuredHeaderExists = exchange.getRequest().getHeaders().containsKey(tokenName);
-            boolean authorizationHeaderExists = exchange.getRequest().getHeaders().containsKey("Authorization");
+            boolean authorizationHeaderExists = exchange.getRequest().getHeaders().containsKey(PubCommonConst.HEADER_AUTHORIZATION);
             return "type=" + notLoginException.getType()
                     + ", code=" + notLoginException.getCode()
                     + ", tokenName=" + tokenName
@@ -301,24 +298,24 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
      */
     private String resolveMessage(Throwable e) {
         if (e instanceof NotLoginException failure) {
-            return NotLoginException.BE_REPLACED.equals(failure.getType()) ? "Session replaced" : "Authentication required";
+            return NotLoginException.BE_REPLACED.equals(failure.getType()) ? GatewayConstant.SESSION_REPLACED_MESSAGE : GatewayConstant.AUTHENTICATION_REQUIRED;
         }
         if (e instanceof NotPermissionException) {
-            return "Permission denied";
+            return GatewayConstant.PERMISSION_DENIED;
         }
         if (e instanceof NotRoleException) {
-            return "Role permission denied";
+            return GatewayConstant.ROLE_DENIED;
         }
         if (e instanceof NotSafeException) {
-            return "Secondary authentication required";
+            return GatewayConstant.SECONDARY_AUTH_REQUIRED;
         }
         if (e instanceof DisableServiceException) {
-            return "Account access restricted";
+            return GatewayConstant.ACCOUNT_RESTRICTED;
         }
         if (e instanceof RedisConnectionFailureException) {
-            return "Authentication service unavailable";
+            return GatewayConstant.AUTH_UNAVAILABLE;
         }
-        return "Authentication service error";
+        return GatewayConstant.AUTH_ERROR;
     }
 
     private boolean isBlank(String value) {
@@ -327,6 +324,6 @@ public class GatewayAuthorizationGlobalFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return -200;
+        return GatewayConstant.AUTHORIZATION_ORDER;
     }
 }

@@ -24,7 +24,7 @@ It provides:
 - Basic risk control for URI length, header count, unsafe HTTP methods, static blocklists, and Redis dynamic IP blocklist.
 - Safe exception mapping without leaking raw internal exception details.
 - Request ID propagation and access logs without query, body, token, password, or full DTO data.
-- Knife4j/OpenAPI document aggregation.
+- Knife4j/OpenAPI document aggregation. Open `/doc.html` on the gateway and choose a published locale in the lower right. The selection applies to documentation after reload and stays in the current tab. Direct JSON requests such as `/api/auth/v3/api-docs` accept `Accept-Language: en-US`. See [Settings](../peach-setting/README.en-US.md) for translation resources.
 
 It does not provide:
 

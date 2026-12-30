@@ -52,7 +52,7 @@ public class FileController {
      * @param data 文件上传校验数据传输对象
      * @return 统一响应结果，包含文件上传校验结果
      */
-    @PostMapping("/upload/check")
+    @PostMapping(FileApiConstant.UPLOAD_CHECK)
     @Operation(summary = "文件上传预检查")
     public Response uploadCheck(@Valid @RequestBody FileUploadCheckDTO data) {
         return Response.success(fileDomainService.uploadCheck(data));
@@ -67,7 +67,7 @@ public class FileController {
      * @param file 上传的文件对象
      * @return 统一响应结果，包含文件上传结果
      */
-    @PostMapping("/upload")
+    @PostMapping(FileApiConstant.UPLOAD)
     @Operation(summary = "普通文件上传")
     public Response upload(@Valid @ModelAttribute FileUploadCheckDTO data,
 
@@ -83,7 +83,7 @@ public class FileController {
      * @param fileId 文件ID（不能为空）
      * @return 统一响应结果，包含文件记录详情
      */
-    @GetMapping("/{fileId}")
+    @GetMapping(FileApiConstant.FILE_ID)
     @Operation(summary = "查询文件详情")
     public Response selectByFileId(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String fileId) {
         return Response.success(fileDomainService.selectByFileId(fileId));
@@ -97,7 +97,7 @@ public class FileController {
      * @param fileId 文件ID（不能为空）
      * @return 统一响应结果，包含文件下载URL结果
      */
-    @GetMapping("/{fileId}/url")
+    @GetMapping(FileApiConstant.FILE_ID_URL)
     @Operation(summary = "获取文件下载地址")
     public Response getDownloadUrl(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String fileId) {
         return Response.success(fileDomainService.getDownloadUrl(fileId));
@@ -111,7 +111,7 @@ public class FileController {
      * @param qo 文件查询参数对象
      * @return 统一响应结果，包含文件记录分页结果
      */
-    @PostMapping("/pageList")
+    @PostMapping(FileApiConstant.PAGE_LIST)
     @Operation(summary = "分页查询业务文件")
     public Response pageList(@Valid @RequestBody FileQueryQO qo) {
         return Response.success(fileDomainService.pageList(qo));
@@ -125,7 +125,7 @@ public class FileController {
      * @param fileId 文件ID（不能为空）
      * @return 统一响应结果
      */
-    @DeleteMapping("/{fileId}")
+    @DeleteMapping(FileApiConstant.FILE_ID)
     @Operation(summary = "逻辑删除文件")
     public Response delete(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String fileId) {
         fileDomainService.logicalDelete(fileId);
@@ -140,7 +140,7 @@ public class FileController {
      * @param fileId 文件ID（不能为空）
      * @return 统一响应结果
      */
-    @PostMapping("/{fileId}/restore")
+    @PostMapping(FileApiConstant.FILE_ID_RESTORE)
     @Operation(summary = "恢复逻辑删除文件")
     public Response restore(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) @PathVariable String fileId) {
         fileDomainService.restore(fileId);

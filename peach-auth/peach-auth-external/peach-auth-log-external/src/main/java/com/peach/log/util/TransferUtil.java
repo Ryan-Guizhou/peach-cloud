@@ -15,6 +15,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 采集可信身份与操作白名单，不执行请求对象SpEL，不保存完整请求、响应或异常消息。
@@ -24,6 +25,11 @@ import java.util.Map;
  * @CreateTime 2026/11/22 21:00
  */
 public final class TransferUtil {
+
+    private static final List<String> TARGET_FIELDS = List.of(
+            "roleId", "roleCode", "routerId", "routerCode", "userId", "funcId", "funcCode", "resourceId");
+    private static final Pattern TARGET_ID = Pattern.compile("[A-Za-z0-9_-]{1,128}");
+    private static final Pattern TARGET_EXPRESSION = Pattern.compile("#(p[0-9]{1,3})\\.([a-zA-Z]+)(?:\\(\\))?");
 
     private TransferUtil() {
     }
@@ -64,7 +70,8 @@ public final class TransferUtil {
         }
 
         List<String> targets = new ArrayList<>();
-        List<String> fields = List.of("roleId", "roleCode", "routerId", "routerCode", "userId", "funcId", "funcCode", "resourceId");
+        var expression = TARGET_EXPRESSION.matcher(annotation.optContent());
+        boolean hasTarget = expression.find();
         Object[] arguments = invocation.getArguments();
         if (arguments != null) {
             for (int index = 0; index < arguments.length; index++) {
@@ -72,22 +79,35 @@ public final class TransferUtil {
                 if (argument == null) {
                     continue;
                 }
+                boolean selected = hasTarget && expression.group(1).equals("p" + index);
+                if (selected && argument instanceof List<?> list && "size".equals(expression.group(2))) {
+                    targets.add("count=" + list.size());
+                    continue;
+                }
                 if (argument instanceof String value) {
                     String name = index < invocation.getMethod().getParameterCount()
                             ? invocation.getMethod().getParameters()[index].getName()
                             : "";
-                    if (fields.contains(name) && value.matches("[A-Za-z0-9_-]{1,128}")) {
+                    if (TARGET_FIELDS.contains(name) && TARGET_ID.matcher(value).matches()) {
                         targets.add(name + "=" + value);
                     }
                 } else if (!(argument instanceof Map<?, ?>)) {
                     BeanWrapperImpl bean = new BeanWrapperImpl(argument);
-                    for (String field : fields) {
+                    for (String field : TARGET_FIELDS) {
                         if (!bean.isReadableProperty(field)) {
                             continue;
                         }
                         Object value = bean.getPropertyValue(field);
-                        if (value instanceof String text && text.matches("[A-Za-z0-9_-]{1,128}")) {
-                            targets.add(field + "=" + text);
+                        if (value instanceof String text && TARGET_ID.matcher(text).matches()) {
+                            // SpEL 仅接收已校验的标识，原始请求、方法调用与翻译文案均不进入表达式。
+                            if (selected && field.equals(expression.group(2))) {
+                                String variable = expression.group(1);
+                                String summary = SpelParse.create().setVariable(variable, Map.of(field, text))
+                                        .parseExpression("'" + field + "=' + #" + variable + "['" + field + "']");
+                                targets.add(summary);
+                            } else {
+                                targets.add(field + "=" + text);
+                            }
                         }
                     }
                 }

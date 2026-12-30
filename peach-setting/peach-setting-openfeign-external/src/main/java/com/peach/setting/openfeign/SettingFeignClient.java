@@ -1,8 +1,8 @@
 package com.peach.setting.openfeign;
 
+import com.peach.common.constant.SettingApiConstant;
 import com.peach.common.constant.ServiceContextConstant;
 import com.peach.common.constant.ServiceNameConstant;
-import com.peach.common.constant.ServicePathConstant;
 import com.peach.common.response.Response;
 import com.peach.setting.openfeign.fallback.SettingFeignClientFallbackFactory;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 @FeignClient(
    contextId = ServiceContextConstant.SETTING_SERVICE_CONTEXT,
    name = ServiceNameConstant.SETTING_SERVICE,
-   path = ServicePathConstant.SETTING_PATH_SERVICE,
+   path = SettingApiConstant.EXTERNAL_PREFIX,
    fallbackFactory = SettingFeignClientFallbackFactory.class
 )
 public interface SettingFeignClient {
@@ -30,7 +30,7 @@ public interface SettingFeignClient {
      * @param valueSetCode 值集编码
      * @return 值集项查询响应
      */
-    @GetMapping("/valueSet/item/list/{valueSetCode}")
+    @GetMapping(SettingApiConstant.VALUE_SET_SEGMENT + SettingApiConstant.ITEM_LIST_VALUE_SET_CODE)
     Response listValueSetItems(@PathVariable("valueSetCode") String valueSetCode);
 
     /**
@@ -38,6 +38,6 @@ public interface SettingFeignClient {
      *
      * @return 已提交的配置版本
      */
-    @GetMapping("/runtime/version")
+    @GetMapping(SettingApiConstant.RUNTIME_SEGMENT + SettingApiConstant.VERSION)
     Response version();
 }

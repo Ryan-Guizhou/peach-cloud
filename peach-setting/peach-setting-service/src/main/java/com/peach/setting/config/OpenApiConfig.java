@@ -1,5 +1,6 @@
 package com.peach.setting.config;
 
+import com.peach.common.constant.PubCommonConst;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -28,7 +29,7 @@ public class OpenApiConfig {
     /**
      * 接口文档声明的授权请求头名称。
      */
-    private static final String AUTHORIZATION_HEADER = "Authorization";
+    private static final String AUTHORIZATION_HEADER = PubCommonConst.HEADER_AUTHORIZATION;
 
     @Value("${peach.openapi.title:PEACH-CLOUD 设置中心 API}")
     private String title;
@@ -71,9 +72,9 @@ public class OpenApiConfig {
                                         .type(SecurityScheme.Type.APIKEY)
                                         .in(SecurityScheme.In.HEADER)
                                         .description("Sa-Token 认证"))
-                        .addSecuritySchemes("User-Agent",
+                        .addSecuritySchemes(PubCommonConst.USER_AGENT,
                                 new SecurityScheme()
-                                        .name("User-Agent")
+                                        .name(PubCommonConst.USER_AGENT)
                                         .type(SecurityScheme.Type.APIKEY)
                                         .in(SecurityScheme.In.HEADER)
                                         .description("User-Agent 请求头"))
