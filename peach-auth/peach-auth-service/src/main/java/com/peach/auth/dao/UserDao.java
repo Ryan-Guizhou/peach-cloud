@@ -51,4 +51,8 @@ public interface UserDao extends PeachDao<UserDO, UserVO> {
 
                            @Param("mobilePhone") String mobilePhone, @Param("email") String email,
                            @Param("modifyTime") String modifyTime, @Param("modifierId") String modifierId);
+
+    /** 仅当当前凭证和有效机构关系同时匹配时更新本人密码。 */
+    int changeOwnPassword(@Param("userId") String userId, @Param("orgId") String orgId,
+                          @Param("currentPassword") String currentPassword, @Param("newPassword") String newPassword);
 }

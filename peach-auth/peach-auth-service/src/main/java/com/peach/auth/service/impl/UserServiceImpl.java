@@ -1,5 +1,7 @@
 package com.peach.auth.service.impl;
 
+import com.peach.auth.dto.ChangePasswordDTO;
+import com.peach.auth.common.AuthPermissionConst;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.github.pagehelper.PageInfo;
@@ -421,7 +423,7 @@ public class UserServiceImpl implements IUserService {
         userDO.setUserCode(userDTO.getUserCode().trim());
         userDO.setDefaultOrgId(AdminScope.actor().getOrgId());
         userDO.setPassword(Base64Util.encodeToString(userDTO.getPassword().getBytes(StandardCharsets.UTF_8)));
-        userDO.setStatus(StringUtil.nvl(userDO.getStatus(), "ENABLE"));
+        userDO.setStatus(StringUtil.nvl(userDO.getStatus(), AuthPermissionConst.ENABLED));
         UserSensitiveFieldSupport.encryptUserFields(userDO);
         userDO.fillCreateTime(AdminScope.actor().getUserId());
         userDO.setIsDelete(PubCommonConst.LOGIC_FLASE);
@@ -435,7 +437,7 @@ public class UserServiceImpl implements IUserService {
         membership.setUserId(userDO.getUserId());
         membership.setOrgId(userDO.getDefaultOrgId());
         membership.setIsDefault(1);
-        membership.setStatus("ENABLE");
+        membership.setStatus(AuthPermissionConst.ENABLED);
         membership.setIsDelete(0);
         membership.fillCreateTime(AdminScope.actor().getUserId());
         userOrgDao.insert(membership);
@@ -457,7 +459,7 @@ public class UserServiceImpl implements IUserService {
         UserVO existing = scopedUser(userDTO.getUserId());
         ThrowUtil.throwIf(userDTO.getUserId().equals(AdminScope.actor().getUserId())
                         && userDTO.getStatus() != null
-                        && !"ENABLE".equals(userDTO.getStatus()) && !"1".equals(userDTO.getStatus()),
+                        && !AuthPermissionConst.isEnabled(userDTO.getStatus()),
                 () -> new BusinessException("Cannot disable the current account"));
         ThrowUtil.throwIf(userDTO.getUserCode() != null && !userDTO.getUserCode().equals(existing.getUserCode()),
                 () -> new BusinessException("User account cannot be changed after creation"));
@@ -472,7 +474,7 @@ public class UserServiceImpl implements IUserService {
         UserSensitiveFieldSupport.encryptUserFields(userDO);
         userDO.fillModifyTime(AdminScope.actor().getUserId());
         if (userDTO.getPassword() != null || (userDTO.getStatus() != null
-                && !"ENABLE".equals(userDTO.getStatus()) && !"1".equals(userDTO.getStatus()))) {
+                && !AuthPermissionConst.isEnabled(userDTO.getStatus()))) {
             loginPermissionCacheRefresher.clearAfterCommit(existing.getUserId(), () -> StpUtil.logout(existing.getUserId()));
         } else if (userDTO.getUserName() != null) {
             loginPermissionCacheRefresher.renameAfterCommit(existing.getUserId(), userDTO.getUserName());
@@ -492,5 +494,34 @@ public class UserServiceImpl implements IUserService {
                         .noneMatch(item -> AdminScope.actor().getOrgId().equals(item.getOrgId())),
                 () -> new BusinessException("User does not exist or is not accessible"));
         return row;
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public Response changePassword(ChangePasswordDTO request) {
+        var actor = AdminScope.actor();
+        String current;
+        String next;
+        try {
+            current = RsaPasswordUtil.decrypt(request.getCurrentPassword());
+            next = RsaPasswordUtil.decrypt(request.getNewPassword());
+        } catch (Exception ex) {
+            return Response.fail("Password decryption failed");
+        }
+        if (StringUtil.isBlank(current) || StringUtil.isBlank(next) || next.length() < 6 || next.length() > 64) {
+            return Response.fail("New password must contain 6 to 64 characters");
+        }
+        if (current.equals(next)) {
+            return Response.fail("New password must differ from the current password");
+        }
+        String userId = actor.getUserId();
+        int changed = userDao.changeOwnPassword(userId, actor.getOrgId(),
+                Base64Util.encodeToString(current.getBytes(StandardCharsets.UTF_8)),
+                Base64Util.encodeToString(next.getBytes(StandardCharsets.UTF_8)));
+        if (changed != 1) {
+            return Response.fail("Current password is incorrect");
+        }
+        loginPermissionCacheRefresher.clearAfterCommit(userId, () -> StpUtil.logout(userId));
+        return Response.success();
     }
 }

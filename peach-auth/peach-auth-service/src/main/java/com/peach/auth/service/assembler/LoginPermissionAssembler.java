@@ -1,5 +1,7 @@
 package com.peach.auth.service.assembler;
 
+import com.peach.common.constant.PubCommonConst;
+import com.peach.auth.common.AuthPermissionConst;
 import com.peach.auth.dao.AuthFunctionDao;
 import com.peach.auth.dao.AuthResourceDao;
 import com.peach.auth.vo.AuthFunctionVO;
@@ -67,8 +69,8 @@ public class LoginPermissionAssembler {
         snapshot.setMenuList(definitions.getMenus());
         snapshot.setRouterList(definitions.getRouters());
         snapshot.setPermissionList(buildPermissionList(resources));
-        snapshot.setApiResourceCodes(extractResourceCodes(resources, "API"));
-        snapshot.setButtonResourceCodes(extractResourceCodes(resources, "BUTTON"));
+        snapshot.setApiResourceCodes(extractResourceCodes(resources, AuthPermissionConst.API));
+        snapshot.setButtonResourceCodes(extractResourceCodes(resources, AuthPermissionConst.BUTTON));
         return snapshot;
     }
 
@@ -133,7 +135,7 @@ public class LoginPermissionAssembler {
             if (resource == null || StringUtil.isBlank(resource.getResourceCode())) {
                 continue;
             }
-            String key = resource.getOpType() + ":" + resource.getResourceCode();
+            String key = resource.getOpType() + PubCommonConst.SEPARATOR_COLON + resource.getResourceCode();
             resourceMap.put(key, resource);
         }
         return new ArrayList<>(resourceMap.values());

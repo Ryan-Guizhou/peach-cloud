@@ -584,4 +584,13 @@
         WHERE USER_ID = #{userId,jdbcType=VARCHAR}
           AND IS_DELETE = 0
     </update>
+    <update id="changeOwnPassword">
+        UPDATE PEACH_USER
+        SET PASSWORD = #{newPassword}, PASSWD_MODIFY_TIME = NOW(), MODIFY_TIME = NOW(), MODIFIER_ID = #{userId}
+        WHERE USER_ID = #{userId} AND BINARY PASSWORD = BINARY #{currentPassword}
+          AND (STATUS IS NULL OR STATUS IN ('ENABLE', '1')) AND COALESCE(IS_DELETE, 0) = 0
+          AND EXISTS (SELECT 1 FROM PEACH_USER_ORG uo
+                      WHERE uo.USER_ID = #{userId} AND uo.ORG_ID = #{orgId}
+                        AND uo.STATUS IN ('ENABLE', '1') AND COALESCE(uo.IS_DELETE, 0) = 0)
+    </update>
 </mapper>

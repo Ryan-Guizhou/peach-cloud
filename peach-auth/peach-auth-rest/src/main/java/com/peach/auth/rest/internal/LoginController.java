@@ -1,5 +1,7 @@
 package com.peach.auth.rest.internal;
 
+import com.peach.auth.dto.ChangePasswordDTO;
+import com.peach.common.constant.AuthApiConstant;
 import cn.dev33.satoken.stp.StpUtil;
 import com.peach.auth.LoginInfo;
 import com.peach.auth.common.RsaPasswordUtil;
@@ -37,7 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/auth")
+@RequestMapping(AuthApiConstant.ROOT)
 @Tag(name = "LoginController", description = "用户登录")
 @RequiredArgsConstructor
 public class LoginController {
@@ -55,7 +57,7 @@ public class LoginController {
      * @return 认证结果与允许返回的登录信息
      */
     @Operation(summary = "用户登录")
-    @PostMapping("/login")
+    @PostMapping(AuthApiConstant.LOGIN)
     public Response login(@RequestBody @Validated(LoginGroup.Login.class) LoginDTO loginDTO) {
         LoginAuditContext.account(loginDTO.getUsername());
         Response response = userService.login(loginDTO);
@@ -70,13 +72,13 @@ public class LoginController {
     }
 
     @Operation(summary = "切换当前机构上下文")
-    @PostMapping("/switchContext")
+    @PostMapping(AuthApiConstant.SWITCH_CONTEXT)
     public Response switchContext(@RequestBody @Validated SwitchContextDTO switchContextDTO) {
         return userService.switchContext(switchContextDTO);
     }
 
     @Operation(summary = "获取登录密码加密公钥")
-    @GetMapping("/rsa-public-key")
+    @GetMapping(AuthApiConstant.RSA_PUBLIC_KEY)
     public Response rsaPublicKey() {
         return Response.success(RsaPasswordUtil.getPublicKeyBase64());
     }
@@ -86,7 +88,7 @@ public class LoginController {
      *
      * @return 登出结果
      */
-    @PostMapping("/logout")
+    @PostMapping(AuthApiConstant.LOGOUT)
     @Operation(summary = "用户登出")
     public Response logout() {
         var actor = SecurityContextHolder.get();
@@ -113,37 +115,37 @@ public class LoginController {
         return success;
     }
 
-    @PostMapping("/forget")
+    @PostMapping(AuthApiConstant.FORGET)
     @Operation(summary = "用户忘记密码")
     public Response forget() {
         return Response.fail("Password recovery is not available");
     }
 
-    @PostMapping("/reset")
+    @PostMapping(AuthApiConstant.RESET)
     @Operation(summary = "用户重置密码")
     public Response reset() {
         return Response.fail("Password reset is not available");
     }
 
-    @PostMapping("/changePassword")
+    @PostMapping(AuthApiConstant.CHANGE_PASSWORD)
     @Operation(summary = "用户修改密码")
-    public Response changePassword() {
-        return Response.fail("Password changes are not available");
+    public Response changePassword(@RequestBody @Validated ChangePasswordDTO request) {
+        return userService.changePassword(request);
     }
 
-    @PostMapping("/changeInfo")
+    @PostMapping(AuthApiConstant.CHANGE_INFO)
     @Operation(summary = "用户修改信息")
     public Response changeInfo() {
         return Response.fail("Account information changes are not available through this operation");
     }
 
-    @PostMapping("/changeAvatar")
+    @PostMapping(AuthApiConstant.CHANGE_AVATAR)
     @Operation(summary = "用户修改头像")
     public Response changeAvatar() {
         return Response.fail("Avatar changes are not available through this operation");
     }
 
-    @PostMapping("/init")
+    @PostMapping(AuthApiConstant.INIT)
     @Operation(summary = "初始化系统配置")
     public Response init() {
         return Response.success(userService.initLogin());
@@ -155,7 +157,7 @@ public class LoginController {
      * @param request 预览类型及绘图参数
      * @return 验证码图片或预览失败提示
      */
-    @PostMapping("/previewCaptcha")
+    @PostMapping(AuthApiConstant.PREVIEW_CAPTCHA)
     @Operation(summary = "预览登录验证码")
     public Response previewCaptcha(@RequestBody CaptchaVO request) {
         if (!"CLICKWORD".equals(request.getCaptchaType()) && !"BLOCKPUZZLE".equals(request.getCaptchaType())) {
@@ -179,7 +181,7 @@ public class LoginController {
      * @param captchaVO 客户端请求的验证码参数，可省略
      * @return 验证码挑战或策略变更提示
      */
-    @PostMapping("/getCaptcha")
+    @PostMapping(AuthApiConstant.GET_CAPTCHA)
     @Operation(summary = "获取登录验证码")
     public Response getCaptcha(@RequestBody(required = false) CaptchaVO captchaVO) {
         CaptchaVO request = captchaVO == null ? new CaptchaVO() : captchaVO;
@@ -199,7 +201,7 @@ public class LoginController {
      * @param captchaVO 验证码请求
      * @return 验证码服务的校验结果或参数失败响应
      */
-    @PostMapping("/checkCaptcha")
+    @PostMapping(AuthApiConstant.CHECK_CAPTCHA)
     @Operation(summary = "校验登录验证码")
     public Response checkCaptcha(@RequestBody CaptchaVO captchaVO) {
         if (captchaVO == null) {

@@ -1,5 +1,6 @@
 package com.peach.auth.service;
 
+import com.peach.auth.dto.ChangePasswordDTO;
 import com.github.pagehelper.PageInfo;
 import com.peach.auth.dto.RegisterDTO;
 import com.peach.auth.dto.SwitchContextDTO;
@@ -104,4 +105,7 @@ public interface IUserService {
             @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid
             @ConvertGroup(to = PeachGroup.UpdateGroup.class) UserDTO userDTO);
 
+
+    /** 校验当前密码并在更新提交后注销该账号全部会话。 */
+    Response changePassword(@NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid ChangePasswordDTO request);
 }
