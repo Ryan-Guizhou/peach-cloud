@@ -2,48 +2,47 @@ package com.peach.redis.config;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.boot.context.properties.NestedConfigurationProperty;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.time.Duration;
 
 /**
- * 多级缓存配置。
+ * 全应用共享的多级缓存预算，不预注册业务名称。
  *
  * @Author Mr Shu
  * @Version 1.0.0
- * @CreateTime 2025/12/4 16:06
+ * @CreateTime 2026/12/30 12:00
  */
 @Data
-@ConfigurationProperties(prefix = "peach.multicache")
+@ConfigurationProperties("peach.multicache")
 public class MultiCacheConfig {
-
-    private Set<String> cacheNames = new HashSet<>();
-
-    /**
-     * 每个缓存名独占 Caffeine L1 实例；限制动态创建缓存名的总数。
-     */
-    private int maxCacheInstances = 256;
+    private boolean enabled = true;
+    private Local local = new Local();
+    private Redis redis = new Redis();
+    private Duration nullTtl = Duration.ZERO;
 
     /**
-     * 是否存储空值，默认true，防止缓存穿透
+     * 所有逻辑缓存共用的本地容量。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/30 12:00
      */
-    private boolean cacheNullValues = false;
+    @Data
+    public static class Local {
+        private long maximumSize = 10000;
+        private Duration ttl = Duration.ofSeconds(30);
+    }
 
     /**
-     * 缓存key的前缀, 默认空字符串
+     * 分布式数据的独立有效期和正向随机抖动。
+     *
+     * @Author Mr Shu
+     * @Version 1.0.0
+     * @CreateTime 2026/12/30 12:00
      */
-    private String cachePrefix;
-
-    /**
-     * redis 缓存配置
-     */
-    @NestedConfigurationProperty
-    private RedisCacheConfig redis = new RedisCacheConfig();
-
-    /**
-     * caffeine 缓存配置
-     */
-    @NestedConfigurationProperty
-    private CaffeineCacheConfig caffeine = new CaffeineCacheConfig();
+    @Data
+    public static class Redis {
+        private Duration ttl = Duration.ofMinutes(10);
+        private Duration jitter = Duration.ofSeconds(30);
+    }
 }

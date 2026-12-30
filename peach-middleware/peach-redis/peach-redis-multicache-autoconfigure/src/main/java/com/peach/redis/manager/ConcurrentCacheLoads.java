@@ -16,7 +16,7 @@ import java.util.function.Supplier;
  * @Version 1.0.0
  * @CreateTime 2026/12/29 08:46
  */
-public final class ConcurrentCacheLoads {
+final class ConcurrentCacheLoads {
 
     /**
      * 记录本次回源的线程与共享结果，防止递归读取等待自身。
@@ -30,10 +30,20 @@ public final class ConcurrentCacheLoads {
 
     private final ConcurrentHashMap<String, Load> active = new ConcurrentHashMap<>();
 
+    void detach(String scope, String id) {
+        if (scope == null) {
+            active.clear();
+        } else if (id == null) {
+            active.keySet().removeIf(key -> key.startsWith(scope + ":"));
+        } else {
+            active.remove(scope + ":" + id);
+        }
+    }
+
     /**
      * 合并同进程同键的在途查询，等待超时后独立回源并传播加载异常。
      *
-     * @param key 包含权限范围、版本和类型的完整键
+     * @param key 包含权限范围和类型的完整键
      * @param loader 原始查询动作
      * @param <T> 同键共享的结果类型
      * @return 加载结果，可变对象由调用者复制

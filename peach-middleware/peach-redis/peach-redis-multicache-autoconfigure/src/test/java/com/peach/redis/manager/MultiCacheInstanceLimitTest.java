@@ -1,20 +1,17 @@
 package com.peach.redis.manager;
 
 import com.peach.redis.config.MultiCacheConfig;
-import com.peach.redis.tool.RedisDao;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.RedisTemplate;
 
-import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * 验证动态缓存实例容量限制在并发创建时不会超额。
+ * 验证共享池容量不会限制动态名称。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -29,8 +26,8 @@ class MultiCacheInstanceLimitTest {
     @SuppressWarnings("unchecked")
     void shouldBoundConcurrentDynamicCacheCreation() throws InterruptedException {
         MultiCacheConfig config = new MultiCacheConfig();
-        config.setMaxCacheInstances(2);
-        MultiCacheManager manager = new MultiCacheManager(mock(RedisTemplate.class), config, mock(RedisDao.class));
+        config.getLocal().setMaximumSize(2);
+        MultiCacheManager manager = new MultiCacheManager(mock(RedisTemplate.class), config, "test", java.util.List.of(), null);
         CountDownLatch start = new CountDownLatch(1);
         CountDownLatch done = new CountDownLatch(24);
         AtomicInteger created = new AtomicInteger();
@@ -41,8 +38,6 @@ class MultiCacheInstanceLimitTest {
                     start.await();
                     manager.getCache(name);
                     created.incrementAndGet();
-                } catch (IllegalStateException expected) {
-                    // 超过容量必须显式拒绝，不创建新缓存实例。
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                 } finally {
@@ -52,21 +47,17 @@ class MultiCacheInstanceLimitTest {
         }
         start.countDown();
         done.await();
-        assertThat(created.get()).isEqualTo(2);
-        assertThat(manager.getCacheNames()).hasSize(2);
-        assertThatThrownBy(() -> manager.getCache("overflow"))
-                .isInstanceOf(IllegalStateException.class);
+        assertThat(created.get()).isEqualTo(24);
+        assertThat(manager.getCacheNames()).hasSize(24);
     }
 
-    /**
-     * 验证延迟创建前保留配置中的缓存名。
-     */
+    /** 无需静态注册名称。 */
     @Test
     @SuppressWarnings("unchecked")
-    void shouldPreserveConfiguredNamesBeforeLazyInstantiation() {
+    void shouldStartWithoutRegisteredNames() {
         MultiCacheConfig config = new MultiCacheConfig();
-        config.setCacheNames(Set.of("known"));
-        MultiCacheManager manager = new MultiCacheManager(mock(RedisTemplate.class), config, mock(RedisDao.class));
-        assertThat(manager.getCacheNames()).containsExactly("known");
+
+        MultiCacheManager manager = new MultiCacheManager(mock(RedisTemplate.class), config, "test", java.util.List.of(), null);
+        assertThat(manager.getCacheNames()).isEmpty();
     }
 }

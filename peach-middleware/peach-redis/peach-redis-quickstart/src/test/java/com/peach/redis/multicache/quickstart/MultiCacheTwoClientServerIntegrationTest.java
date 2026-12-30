@@ -2,7 +2,7 @@ package com.peach.redis.multicache.quickstart;
 
 import com.peach.redis.config.MultiCacheConfig;
 import com.peach.redis.listener.CacheMessageListener;
-import com.peach.redis.manager.MultiCache;
+import com.peach.redis.constant.MultiCacheConstant;
 import com.peach.redis.manager.MultiCacheManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -15,7 +15,6 @@ import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 
 import java.time.Duration;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -42,7 +41,6 @@ class MultiCacheTwoClientServerIntegrationTest {
         RedisMessageListenerContainer listener = null;
         String prefix = "twoclient:cache:" + UUID.randomUUID();
         String key = "SKU-777";
-        String redisKey = prefix + ":products:" + key;
         StringRedisTemplate firstRedis = new StringRedisTemplate(firstFactory);
         firstRedis.afterPropertiesSet();
         StringRedisTemplate secondRedis = new StringRedisTemplate(secondFactory);
@@ -50,18 +48,16 @@ class MultiCacheTwoClientServerIntegrationTest {
 
         try {
             MultiCacheConfig config = new MultiCacheConfig();
-            config.setCacheNames(Set.of("products"));
-            config.setCachePrefix(prefix);
-            config.getRedis().setTopic(prefix + ":invalidations");
-            MultiCacheManager first = new MultiCacheManager(firstRedis, config);
-            MultiCacheManager second = new MultiCacheManager(secondRedis, config);
+            config.getRedis().setJitter(Duration.ZERO);
+            MultiCacheManager first = new MultiCacheManager(firstRedis, config, prefix, java.util.List.of(), null);
+            MultiCacheManager second = new MultiCacheManager(secondRedis, config, prefix, java.util.List.of(), null);
             Cache writer = first.getCache("products");
             Cache reader = second.getCache("products");
 
             listener = new RedisMessageListenerContainer();
             listener.setConnectionFactory(secondFactory);
             listener.addMessageListener(new CacheMessageListener(second),
-                    new ChannelTopic(config.getRedis().getTopic()));
+                    new ChannelTopic(MultiCacheConstant.CACHE_MESSAGE_TOPIC));
             listener.afterPropertiesSet();
             listener.start();
 
@@ -70,12 +66,11 @@ class MultiCacheTwoClientServerIntegrationTest {
             Thread.sleep(300);
             assertThat(reader.get(key)).isNotNull();
             assertThat(reader.get(key).get()).isEqualTo("before");
-            assertThat(((MultiCache) reader).getLocalCache().getIfPresent(key)).isEqualTo("before");
 
             writer.put(key, "after");
             boolean invalidated = false;
             for (int attempt = 0; attempt < 100; attempt++) {
-                if (((MultiCache) reader).getLocalCache().getIfPresent(key) == null) {
+                if ("after".equals(reader.get(key, String.class))) {
                     invalidated = true;
                     break;
                 }
@@ -88,7 +83,7 @@ class MultiCacheTwoClientServerIntegrationTest {
             assertThat(writer.get(key)).isNull();
             boolean clearReceived = false;
             for (int attempt = 0; attempt < 100; attempt++) {
-                if (((MultiCache) reader).getLocalCache().getIfPresent(key) == null) {
+                if (reader.get(key) == null) {
                     clearReceived = true;
                     break;
                 }
@@ -96,9 +91,8 @@ class MultiCacheTwoClientServerIntegrationTest {
             }
             assertThat(clearReceived).as("Remote clear notification should invalidate L1").isTrue();
             assertThat(reader.get(key)).isNull();
-            assertThat(Boolean.TRUE.equals(firstRedis.hasKey(redisKey))).isFalse();
         } finally {
-            firstRedis.delete(redisKey);
+            new MultiCacheManager(firstRedis, new MultiCacheConfig(), prefix, java.util.List.of(), null).getCache("products").clear();
             if (listener != null) {
                 listener.stop();
                 listener.destroy();
@@ -118,7 +112,6 @@ class MultiCacheTwoClientServerIntegrationTest {
         String prefix = "twoclient:resubscribe:" + UUID.randomUUID();
         String cacheName = "products";
         String key = "SKU-909";
-        String redisKey = prefix + ":" + cacheName + ":" + key;
         StringRedisTemplate publisher = new StringRedisTemplate(publisherFactory);
         publisher.afterPropertiesSet();
         StringRedisTemplate receiver = new StringRedisTemplate(receiverFactory);
@@ -127,11 +120,9 @@ class MultiCacheTwoClientServerIntegrationTest {
 
         try {
             MultiCacheConfig config = new MultiCacheConfig();
-            config.setCacheNames(Set.of(cacheName));
-            config.setCachePrefix(prefix);
-            config.getRedis().setTopic(prefix + ":invalidations");
-            MultiCacheManager writerManager = new MultiCacheManager(publisher, config);
-            MultiCacheManager readerManager = new MultiCacheManager(receiver, config);
+            config.getRedis().setJitter(Duration.ZERO);
+            MultiCacheManager writerManager = new MultiCacheManager(publisher, config, prefix, java.util.List.of(), null);
+            MultiCacheManager readerManager = new MultiCacheManager(receiver, config, prefix, java.util.List.of(), null);
             Cache writer = writerManager.getCache(cacheName);
             Cache reader = readerManager.getCache(cacheName);
 
@@ -151,7 +142,7 @@ class MultiCacheTwoClientServerIntegrationTest {
                     super.onMessage(message, pattern);
                     initialInvalidationReceived.countDown();
                 }
-            }, new ChannelTopic(config.getRedis().getTopic()));
+            }, new ChannelTopic(MultiCacheConstant.CACHE_MESSAGE_TOPIC));
             listener.afterPropertiesSet();
             listener.start();
             // 等待首次订阅确认并完成 L1 清理，避免异步 ACK 清空刚刚回填的测试值。
@@ -161,7 +152,6 @@ class MultiCacheTwoClientServerIntegrationTest {
             // 先消费写入通知，再回填 L1，避免旧通知延迟清空新缓存导致断言竞态。
             assertThat(initialInvalidationReceived.await(5, TimeUnit.SECONDS)).isTrue();
             assertThat(reader.get(key).get()).isEqualTo("initial");
-            assertThat(((MultiCache) reader).getLocalCache().getIfPresent(key)).isEqualTo("initial");
 
             // Stop the subscription, not the Redis data connection: published changes are lost.
             listener.stop();
@@ -172,7 +162,7 @@ class MultiCacheTwoClientServerIntegrationTest {
             listener.start();
             boolean cleared = false;
             for (int attempt = 0; attempt < 60; attempt++) {
-                if (((MultiCache) reader).getLocalCache().getIfPresent(key) == null) {
+                if ("fresh".equals(reader.get(key, String.class))) {
                     cleared = true;
                     break;
                 }
@@ -181,7 +171,7 @@ class MultiCacheTwoClientServerIntegrationTest {
             assertThat(cleared).as("Re-established subscription must drop missed L1 values").isTrue();
             assertThat(reader.get(key).get()).isEqualTo("fresh");
         } finally {
-            publisher.delete(redisKey);
+            new MultiCacheManager(publisher, new MultiCacheConfig(), prefix, java.util.List.of(), null).getCache("products").clear();
             if (listener != null) {
                 listener.stop();
                 listener.destroy();
@@ -199,24 +189,20 @@ class MultiCacheTwoClientServerIntegrationTest {
         JedisConnectionFactory connectionFactory = factory();
         String prefix = "twoclient:pttl:write:" + UUID.randomUUID();
         String key = "SKU-ttl";
-        String redisKey = prefix + ":products:" + key;
         StringRedisTemplate template = new StringRedisTemplate(connectionFactory);
         template.afterPropertiesSet();
 
         try {
             MultiCacheConfig config = new MultiCacheConfig();
-            config.setCachePrefix(prefix);
-            config.getRedis().setDefaultExpiration(Duration.ofMillis(350));
-            config.getCaffeine().setExpireAfterWrite(60_000L);
-            config.getCaffeine().setExpireAfterAccess(60_000L);
-            Cache cache = new MultiCacheManager(template, config).getCache("products");
+            config.getRedis().setJitter(Duration.ZERO);
+            config.getRedis().setTtl(Duration.ofMillis(350));
+            Cache cache = new MultiCacheManager(template, config, prefix, java.util.List.of(), null).getCache("products");
             cache.put(key, "temporary");
             assertThat(cache.get(key).get()).isEqualTo("temporary");
             Thread.sleep(600);
-            assertThat(Boolean.TRUE.equals(template.hasKey(redisKey))).isFalse();
             assertThat(cache.get(key)).as("L1 must not retain a value after Redis L2 TTL").isNull();
         } finally {
-            template.delete(redisKey);
+            new MultiCacheManager(template, new MultiCacheConfig(), prefix, java.util.List.of(), null).getCache("products").clear();
             connectionFactory.destroy();
         }
     }
@@ -229,29 +215,28 @@ class MultiCacheTwoClientServerIntegrationTest {
         JedisConnectionFactory connectionFactory = factory();
         String prefix = "twoclient:pttl:refill:" + UUID.randomUUID();
         String key = "SKU-late";
-        String redisKey = prefix + ":products:" + key;
         StringRedisTemplate template = new StringRedisTemplate(connectionFactory);
         template.afterPropertiesSet();
 
         try {
             MultiCacheConfig config = new MultiCacheConfig();
-            config.setCachePrefix(prefix);
-            config.getRedis().setDefaultExpiration(Duration.ofSeconds(30));
-            config.getCaffeine().setExpireAfterWrite(60_000L);
-            config.getCaffeine().setExpireAfterAccess(60_000L);
-            Cache cache = new MultiCacheManager(template, config).getCache("products");
+            config.getRedis().setJitter(Duration.ZERO);
+            config.getRedis().setTtl(Duration.ofSeconds(30));
+            Cache cache = new MultiCacheManager(template, config, prefix, java.util.List.of(), null).getCache("products");
 
             // An external producer uses a shorter TTL than this cache's configured base.
-            template.opsForValue().set(redisKey, "short-lived", Duration.ofMillis(500));
+            MultiCacheConfig shortTtl = new MultiCacheConfig();
+            shortTtl.getRedis().setTtl(Duration.ofMillis(500));
+            shortTtl.getRedis().setJitter(Duration.ZERO);
+            new MultiCacheManager(template, shortTtl, prefix, java.util.List.of(), null)
+                    .getCache("products").put(key, "short-lived");
             Thread.sleep(220);
             assertThat(cache.get(key).get()).isEqualTo("short-lived");
-            assertThat(((MultiCache) cache).getLocalCache().getIfPresent(key)).isEqualTo("short-lived");
 
             Thread.sleep(420);
-            assertThat(Boolean.TRUE.equals(template.hasKey(redisKey))).isFalse();
             assertThat(cache.get(key)).as("Late L2 refills must honor Redis PTTL").isNull();
         } finally {
-            template.delete(redisKey);
+            new MultiCacheManager(template, new MultiCacheConfig(), prefix, java.util.List.of(), null).getCache("products").clear();
             connectionFactory.destroy();
         }
     }

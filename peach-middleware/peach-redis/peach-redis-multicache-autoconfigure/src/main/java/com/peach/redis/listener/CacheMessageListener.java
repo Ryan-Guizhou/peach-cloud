@@ -50,7 +50,7 @@ public class CacheMessageListener implements MessageListener, SubscriptionListen
                         new String(message.getChannel(), StandardCharsets.UTF_8));
                 return;
             }
-            multiCacheManager.clearLocal(cacheMessage.cacheName(), cacheMessage.key(), cacheMessage.sender());
+            multiCacheManager.clearLocal(cacheMessage.scope(), cacheMessage.key());
         } catch (RuntimeException exception) {
             log.warn("Ignore invalid multi-cache sync message", exception);
         }

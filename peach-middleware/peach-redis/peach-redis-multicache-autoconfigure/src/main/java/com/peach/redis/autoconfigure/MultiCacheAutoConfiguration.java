@@ -2,11 +2,17 @@ package com.peach.redis.autoconfigure;
 
 
 import com.peach.redis.listener.CacheMessageListener;
-import com.peach.redis.tool.RedisDao;
+import com.peach.redis.constant.MultiCacheConstant;
 import com.peach.redis.config.MultiCacheConfig;
 import com.peach.redis.manager.MultiCacheManager;
-import com.peach.redis.manager.MultiCacheManagerService;
-import com.peach.virtualthread.registry.VirtualExecutorRegistry;
+import com.peach.redis.manager.CacheInvalidations;
+import com.peach.redis.spi.CachePolicyProvider;
+import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
+import java.time.Duration;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -33,7 +39,9 @@ import java.util.Objects;
  */
 @Slf4j
 @AutoConfiguration
-@AutoConfigureAfter(name = "com.peach.redis.autoconfigure.PeachRedisAutoConfiguration")
+@AutoConfigureAfter(name = {"com.peach.redis.autoconfigure.PeachRedisAutoConfiguration",
+        "org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration",
+        "org.springframework.boot.autoconfigure.jdbc.DataSourceTransactionManagerAutoConfiguration"})
 @EnableConfigurationProperties(MultiCacheConfig.class)
 @ConditionalOnProperty(prefix = "peach.multicache", name = "enabled", matchIfMissing = true)
 public class MultiCacheAutoConfiguration<K, V>{
@@ -41,11 +49,30 @@ public class MultiCacheAutoConfiguration<K, V>{
     @Bean
     @DependsOn("redisTemplate")
     @ConditionalOnMissingBean(MultiCacheManager.class)
-    public MultiCacheManager cacheManager(RedisTemplate<K, V> redisTemplate, MultiCacheConfig cacheConfig, RedisDao redisDao) {
-        log.info("init MultiCacheManager successful");
-        return new MultiCacheManager(redisTemplate, cacheConfig, redisDao);
+    public MultiCacheManager cacheManager(RedisTemplate<K, V> redisTemplate, MultiCacheConfig cacheConfig,
+                                          Environment environment, ObjectProvider<CachePolicyProvider> providers,
+                                          ObjectProvider<CacheInvalidations> events) {
+        return new MultiCacheManager(redisTemplate, cacheConfig, environment.getProperty("spring.application.name", "local"),
+                providers.orderedStream().toList(), events.getIfAvailable());
     }
 
+    @Bean
+    @ConditionalOnBean({JdbcTemplate.class, PlatformTransactionManager.class})
+    @ConditionalOnMissingBean
+    public CacheInvalidations cacheInvalidations(JdbcTemplate jdbc) {
+        return new CacheInvalidations(jdbc);
+    }
+
+    @Bean
+    @org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization
+    @ConditionalOnBean(CacheInvalidations.class)
+    public org.springframework.beans.factory.DisposableBean cacheRetryWorker(MultiCacheManager manager) {
+        ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+        scheduler.setThreadNamePrefix("cache-invalidation-");
+        scheduler.initialize();
+        scheduler.scheduleWithFixedDelay(manager::retryPending, Duration.ofSeconds(1));
+        return scheduler::shutdown;
+    }
 
     /**
      * 注册节点间缓存失效监听容器。
@@ -63,18 +90,8 @@ public class MultiCacheAutoConfiguration<K, V>{
         RedisMessageListenerContainer cacheListenerContainer = new RedisMessageListenerContainer();
         cacheListenerContainer.setConnectionFactory(Objects.requireNonNull(redisTemplate.getConnectionFactory()));
         CacheMessageListener cacheMessageListener = new CacheMessageListener(cacheManager);
-        cacheListenerContainer.addMessageListener(cacheMessageListener, new ChannelTopic(cacheConfig.getRedis().getTopic()));
+        cacheListenerContainer.addMessageListener(cacheMessageListener, new ChannelTopic(MultiCacheConstant.CACHE_MESSAGE_TOPIC));
         return cacheListenerContainer;
     }
-
-    @Bean
-    @ConditionalOnBean(MultiCacheManager.class)
-    @ConditionalOnMissingBean(MultiCacheManagerService.class)
-    public MultiCacheManagerService cacheManagerService(MultiCacheManager cacheManager,
-                                                       ObjectProvider<VirtualExecutorRegistry> registryProvider) {
-        log.info("init MultiCacheManagerService successful");
-        return new MultiCacheManagerService(cacheManager, registryProvider.getIfAvailable());
-    }
-
 
 }

@@ -1,6 +1,5 @@
 package com.peach.redis.multicache.quickstart.example;
 
-import com.peach.redis.manager.MultiCache;
 import com.peach.redis.multicache.quickstart.domain.Product;
 import com.peach.redis.multicache.quickstart.store.InMemoryProductStore;
 import lombok.RequiredArgsConstructor;
@@ -53,27 +52,19 @@ public class ProductManagerCacheExample {
     }
 
     /**
-     * 分层证明：写入 L1+L2 后仅清本地 → 读取应命中 Redis 并回填 L1，且不回源。
+     * 主动写入会清理本地副本，下一次查询从 Redis 回填。
      */
     public Product proveLocalMissHitsRedis(String productId) {
         Cache cache = requiredCache();
-        MultiCache multiCache = asMultiCache(cache);
+
 
         Product product = productStore.findById(productId);
         cache.put(productId, product);
         productStore.resetLoadCount();
 
-        multiCache.clearLocal(productId);
-        if (multiCache.getLocalCache().getIfPresent(productId) != null) {
-            throw new IllegalStateException("expected L1 miss after clearLocal");
-        }
-
         Product restored = getProduct(cache, productId);
         if (restored == null) {
             throw new IllegalStateException("expected L2 hit from redis");
-        }
-        if (multiCache.getLocalCache().getIfPresent(productId) == null) {
-            throw new IllegalStateException("expected L1 refill from redis");
         }
         if (productStore.loadCount() != 0) {
             throw new IllegalStateException("store must not be hit when redis still has value");
@@ -103,20 +94,6 @@ public class ProductManagerCacheExample {
             throw new IllegalStateException("cache not found: " + CACHE_NAME);
         }
         return cache;
-    }
-
-    /**
-     * 检查缓存是否支持多级操作。
-     *
-     * @param cache 目标缓存
-     * @return 多级缓存实例
-     * @throws IllegalStateException 当前状态不允许继续处理
-     */
-    private static MultiCache asMultiCache(Cache cache) {
-        if (!(cache instanceof MultiCache multiCache)) {
-            throw new IllegalStateException("expected MultiCache instance, actual=" + cache.getClass().getName());
-        }
-        return multiCache;
     }
 
     /**

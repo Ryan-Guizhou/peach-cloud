@@ -6,7 +6,7 @@ English | [中文](README.md)
 
 ## Purpose and compatibility
 
-**Assembly boundary:** feature Starters supply the Jedis foundation; Tool/Stream do not declare unused Redisson dependencies. MultiCache autoconfigure references the Tool contracts, while its Starter assembles runtime dependencies. Application entry points retain Boot's default scan filters to avoid evaluating conditional beans too early. Scan rules are in the repository root README.
+**Assembly boundary:** feature Starters supply the Jedis foundation; Tool/Stream do not declare unused Redisson dependencies. The MultiCache Starter assembles its runtime dependencies. Application entry points retain Boot's default scan filters to avoid evaluating conditional beans too early. Scan rules are in the repository root README.
 
 **Audience:** Spring Boot services needing Redis data structures, Caffeine L1 + Redis L2 caching, or Redis Stream messages. `peach-redis` is a Maven aggregator, **not** one dependency that enables every feature. Select only the needed starter.
 
@@ -29,11 +29,11 @@ The independent `peach-redis-starter` supports separate credentials for data nod
 
 Redis Cluster requires database `0`; invalid values fail during startup. Both Nacos templates use the same property keys. Put real passwords in a secure configuration source, never the repository. User-provided `RedisConnectionFactory` still wins over the default Jedis factory. See the Issue #47 section below for real topology verification.
 
-**MultiCache L1 invalidation race:** each Pub/Sub invalidation advances a local revision; in-flight Redis GET/PTTL results populate Caffeine only if the revision is unchanged. On a detected race, reads re-fetch L2 instead of returning the invalidated value. Pub/Sub remains an eventually consistent invalidation channel and does not replace domain version checks or database transactions.
+### Spring Cache
 
-**Managed async cache clear:** `MultiCacheManagerService.asyncClear(cacheName)` submits exclusively to the `peach-virtual-thread` static group `multicache-clear` rather than creating unmanaged threads. Configure `peach.virtual-thread.groups.multicache-clear` with bounded `max-concurrency`, `max-pending`, and `backpressure: REJECT`. Without this group the method fails explicitly; rejection on capacity/shutdown is propagated to the caller. Use synchronous `clear` if the caller must observe completion.
+Use @EnableCaching and constructor injection of Spring CacheManager. Resolve names dynamically with CacheResolver. A name identifies an eviction scope and a key identifies one result. Use @Cacheable(sync = true) or Cache.get(key, Callable) for protected loads. Choose Cache.evict for a key or Cache.clear for the scope. Keep mutable results isolated and query authoritative storage for final authorization.
 
-**Dynamic cache instance cap:** `peach.multicache.max-cache-instances` defaults to `256` and limits the number of named Caffeine/L1 caches created per manager. A new name beyond the limit fails explicitly instead of retaining unbounded cache objects. `getCacheNames()` now includes instantiated dynamic names, so `clearAll()` can clear them. Keep cache names stable and put user-specific values in cache keys.
+The shared pool defaults to 10,000 entries with 30s local TTL, 10m Redis TTL and up to 30s added jitter. Null caching is off. Override durations through CachePolicyProvider. In JDBC services apply V14 and place the transaction advisor outside cache advice. Evictions join the business transaction, run after commit and retry from durable records. Immediate operations such as putIfAbsent require a non-transactional caller. A transactional put requests eviction. Without a transaction, eviction runs immediately and propagates errors.
 
 **Redis DAO failure semantics:** Key management, writes, publishing, list removal and counters do not hide Redis failures or missing confirmations as success. `expire(key, Duration)` returns false for missing keys; conditional writes return false when their conditions fail. Batch deletion failures may leave partially deleted data, not a rollback. Publishing to zero subscribers is valid. Callers must still handle failures and business idempotency.
 
@@ -43,7 +43,7 @@ Redis Cluster requires database `0`; invalid values fail during startup. Both Na
 | --- | --- | --- | --- | --- |
 | Foundation / `peach-redis-starter` (recommended) | `RedisConnectionFactory`, `RedisTemplate`, `StringRedisTemplate` | Independent Jedis, standalone/Sentinel/Cluster, TLS, ACL, pooling, custom-factory backoff | Sa-Token / Tool / cache / Stream | No `RedissonClient`; Cluster DB must be 0; stored format retained, rolling session compatibility still pending |
 | `peach-redis-tool-starter` | `RedisDao` | String, TTL, Hash, List, Set, ZSet, Pub/Sub and batch deletion | KV, counters, tags, session support | `scan()` supports standalone and all Cluster masters; 10,000 unique keys / 10s by default, throws on overflow; `count` remains a cursor hint; cross-slot deletion stays per-key |
-| `peach-redis-multicache-starter` | `MultiCacheManager`, `MultiCacheManagerService`, Spring Cache | Caffeine L1 and Redis L2; TTL jitter; manual and annotation APIs; Pub/Sub invalidation | Product detail, configuration and dictionary caching | Best-effort invalidation, not strong consistency; `clear()` uses bounded deletion; over-limit scans throw and still evict local L1, but Redis L2 may remain; no cross-node strong consistency |
+| `peach-redis-multicache-starter` | Spring CacheManager, Cache | Caffeine, Redis, Pub/Sub | Catalog views | Eventual consistency, scoped deletion |
 | `peach-redis-stream-starter` | `RedisStreamPushHandler`, `RedisStreamHandler`, `MessageConsumer` | Produce Stream records, group/broadcast consumption, consumer callbacks | Lightweight event messages | Group consumers ACK only on success and retain failures in PEL; opt-in scheduled reclaim, backoff and DLQ are implemented but disabled by default and require fault-injection acceptance |
 
 After the Stream listener stops, the default executor waits up to seven seconds for pending reads to return. A timeout logs a warning without interrupting business handlers. Applications providing their own executor under the same name manage its shutdown policy.
@@ -51,7 +51,7 @@ After the Stream listener stops, the default executor waits up to seven seconds 
 ### Which module should I use?
 
 - Inject `RedisDao` for application access. Use `vGet`, `vSet`, `hmGet`, `hmSet` and `convertAndSend` for strings and objects. The template handles serialization. Publication does not confirm subscriber processing.
-- Lua writes permission sets, user profiles and settings snapshots with the template value or hash serializers. Counter, expiration and version arguments use UTF-8 text. When upgrading from raw text caches, update the gateway first and republish the settings snapshots. Users with incompatible cached profiles must sign in again.
+- Lua writes permission sets and user profiles with the template value or hash serializers. Counter and expiration arguments use UTF-8 text. When upgrading from raw text caches, update the gateway first and republish the settings snapshots. Users with incompatible cached profiles must sign in again.
 - Store shared scripts in the [Lua resource directory](peach-redis-tool-autoconfigure/src/main/resources/lua/). Declare each script and its result type in `RedisDao`, then pass the key list and text arguments separately to `execute`. Multiple keys must share a cluster slot. The gateway, Streams, Redisson and multi-level cache retain their client adapters.
 - `RedisDao.replaceSet` and `replaceHash` replace a text set or hash in a single-key script. Empty inputs delete the key. Replacement discards the old TTL. Changes across keys are not atomic.
 - **Key enumeration and cleanup:** `RedisDao#scan` returns at most 10,000 unique keys within a 10-second traversal by default; exceeding either bound throws without returning partial results. `deletePattern` rejects unscoped wildcard patterns such as `*` and deletes only after a complete bounded scan. `COUNT` remains a cursor hint; large keyspaces need separate business namespaces.
@@ -65,7 +65,7 @@ After the Stream listener stops, the default executor waits up to seven seconds 
 ### Collection scans and cache-clear compatibility (Issue #97)
 
 - Collection scans use typed `RedisDao#hmScan/sScan/zScan(key, count)`. The first argument is the actual Hash/Set/ZSet key, COUNT is only a cursor hint, and result/time budgets apply. Removed APIs have no compatibility wrappers: `keys` becomes `scan`; `hscan` / `sscan` / `zscan` become `hmScan` / `sScan` / `zScan`; seconds-based `expire` and `vSetUpdate` become `expire(key, Duration)`; `hmDel` / `hmSetIncrement` become `hmDelete` / `hmIncrement`; `lLeftIndexFirst` / `lRightIndexFirst` become `lindex(key, 0)` / `lindex(key, -1)`; unbounded `lRange(key)`, single-argument `lRemove` and `delete(String[])` become the ranged or `Set` overloads; `rangeByScore` becomes `zRangeByScore`. The seconds-based `vSet` remains. `expire(key, Duration)` returns false when the key is missing. This removal does not migrate stored Redis data.
-- `MultiCache.clear()` uses an injected `RedisDao`, not a global Hutool `SpringUtil` lookup; it retains bounded namespace deletion and evicts local L1 even when the remote L2 delete fails.
+- Scope cleanup uses an indexed, bounded delete. A partial failure is retried for transactional writes.
 - Update TTL with `expire(key, Duration)`, which returns false for a missing key. The seconds-based `vSet` remains and still atomically writes value and TTL.
 
 ### Bounded Redis Tool SCAN configuration
@@ -131,7 +131,7 @@ Uses the existing `RedisDao` API. Production code should standardize key naming,
 | Situation | Recommendation |
 | --- | --- |
 | Redis unavailable | Ordinary caches may fall back to source; authentication, tokens and CAPTCHA must not be bypassed |
-| Multicache subscription disconnected | Local data can become stale; bound L1 TTL; reconnect invalidation and cross-node consistency still need improvement |
+| Subscription lost | L1 may be stale until expiration or resubscription |
 | Stream handler fails | Group-mode failures stay pending; optional XPENDING/XCLAIM recovery, backoff and DLQ are disabled by default. Durable business idempotency and failure-injection acceptance remain required |
 | Changing Jackson or client driver | Test persisted JSON and existing keys first; do not silently change stored session format |
 
@@ -213,7 +213,7 @@ The repository provides `peach-redis-autoconfigure`, `peach-redis-starter` and `
 | --- | --- | --- |
 | Redis-only / `peach-redis-starter` | `RedisConnectionFactory` / `RedisTemplate` / `StringRedisTemplate` | Jedis default; custom connection factories win; JSON values retain legacy Jackson2JsonRedisSerializer format |
 | Tool / `peach-redis-tool-starter` | `RedisDao` | Depends on the new foundation; avoid SCAN on hot or huge keyspaces |
-| MultiCache / `peach-redis-multicache-starter` | `MultiCacheManagerService` | Includes Tool, Caffeine and Hutool; invalidation remains best-effort |
+| MultiCache / `peach-redis-multicache-starter` | Spring CacheManager | Caffeine + Redis + JDBC |
 | Stream / `peach-redis-stream-starter` | `RedisStreamHandler` | Uses generic `RedisConnectionFactory`, ACKs on success and leaves failures pending; optional Pending recovery, backoff and DLQ are disabled by default |
 
 **Minimal dependency** (version is managed by the project parent POM):
@@ -232,9 +232,9 @@ The repository provides `peach-redis-autoconfigure`, `peach-redis-starter` and `
 
 ## Consistency
 
-- Pub/Sub invalidation carries the cache name and sender. Remote instances clear the whole cacheName in L1, not one business key.
+- Pub/Sub carries a scope digest and an optional key digest. Redis scripts revoke in-flight load ownership on eviction.
 - The first subscription and each resubscription clear only Caffeine L1 caches already created in the current JVM. Pub/Sub does not replay notifications missed while disconnected.
-- Filling L1 reads the Redis PTTL and stores a bounded local deadline. A pure L1 hit does not call Redis. Do not use the local value when the remaining TTL has ended, the local deadline was evicted, or PTTL cannot be confirmed. A PTTL of -1 still follows Caffeine expiry.
+- Local reads avoid Redis. L1 deadlines never exceed the remaining Redis TTL.
 - A normal build does not start Sentinel, Cluster, TLS or ACL. Those topologies, in-place reconnection and real legacy-session rollout need separate acceptance in the target environment.
 - The gateway keeps its own reactive Lettuce client. Bounded Sa-Token SCAN is documented in the peach-satoken README.
 
@@ -244,7 +244,3 @@ The repository provides `peach-redis-autoconfigure`, `peach-redis-starter` and `
 - Caches need an explicit TTL, invalidation, reload and consistency policy. Do not authorize or take payments from L1 alone.
 - Stream consumers need business idempotency and an explicit ACK, retry, backlog and failure policy.
 - Pub/Sub, Stream and cache are not strong consistency or exactly-once.
-
-## Coalescing concurrent cache misses
-
-Reuse a `ConcurrentCacheLoads` instance and call `loads.load(key, loader)` on a miss. Include authorization scope, type, version and query criteria in the key. Overlapping calls in one process share the result for that key. After two seconds a waiter loads independently. Waiters receive loader failures and completed entries are removed. Load directly inside transactions and copy mutable results. The `shared` and `timeout` results of `peach.cache.load` track reuse and timeouts.

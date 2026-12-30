@@ -1,6 +1,6 @@
 package com.peach.redis.multicache.quickstart.example;
 
-import com.peach.redis.manager.MultiCacheManager;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.interceptor.CacheOperationInvocationContext;
 import org.springframework.cache.interceptor.SimpleCacheResolver;
 import org.springframework.stereotype.Component;
@@ -23,7 +23,7 @@ public class ScopedCacheResolver extends SimpleCacheResolver {
      */
     private static final Set<String> SCOPES = Set.of("catalog", "inventory");
 
-    public ScopedCacheResolver(MultiCacheManager cacheManager) {
+    public ScopedCacheResolver(CacheManager cacheManager) {
         super(cacheManager);
     }
 

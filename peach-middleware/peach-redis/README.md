@@ -6,7 +6,7 @@
 
 ## 组件定位与版本
 
-**装配边界：** 业务通过能力 Starter 获取 Jedis 底座，Tool/Stream 不声明未使用的 Redisson 依赖；MultiCache 的 autoconfigure 只引用 Tool 契约，运行依赖由 Starter 聚合。启动入口保留 Boot 默认扫描过滤器，避免条件 Bean 提前评估。扫描约定见仓库根 README。
+**装配边界：** 业务通过能力 Starter 获取 Jedis 底座，Tool/Stream 不声明未使用的 Redisson 依赖；MultiCache 的运行依赖由 Starter 聚合。启动入口保留 Boot 默认扫描过滤器，避免条件 Bean 提前评估。扫描约定见仓库根 README。
 
 **面向谁：** 需要 Redis 数据结构操作、应用级 L1 + Redis L2 缓存或 Redis Stream 消息能力的 Spring Boot 业务服务。这里的 `peach-redis` 是 Maven 聚合模块，不是将全部能力打包的单个依赖。按需要选用对应 Starter，避免将 Stream、缓存和通用 DAO 一并接入。
 
@@ -14,23 +14,11 @@
 
 仓库内的 Redis 7.2 测试覆盖独立客户端、Tool、MultiCache 和 Stream。尚未覆盖的是真实旧发行版 SaSession、混合发布、目标环境的 Nacos/ACL/TLS 轮换，以及业务故障注入。连通性测试不能代替这些验收。
 
-**MultiCache L1 竞争边界：** 收到 Pub/Sub 失效通知后会推进本地失效版本号；在途 Redis GET/PTTL 只在版本未变化时回填 Caffeine，避免通知到达后被旧读取重新污染 L1。Redis Pub/Sub 仍是最终一致的失效通道，网络中断期间依赖重新订阅时全量清空 L1，不能替代业务数据版本或数据库事务。
+### Spring Cache
 
-**异步缓存清理：** `MultiCacheManagerService.asyncClear(cacheName)` 只向 `peach-virtual-thread` 已注册的 `multicache-clear` 业务组提交任务，不再创建独立平台线程。接入多级缓存 Starter 时需配置：
+使用 @EnableCaching 和构造器注入的 Spring CacheManager。按需通过 CacheResolver 动态组装名称。一个名称对应一起失效的范围，一个键标识一条查询。受保护的回源使用 @Cacheable(sync = true) 或 Cache.get(key, Callable)。单条用 Cache.evict，整组用 Cache.clear。返回可变对象前复制，最终授权查权威数据。
 
-```yaml
-peach:
-  virtual-thread:
-    groups:
-      multicache-clear:
-        max-concurrency: 4
-        max-pending: 16
-        backpressure: REJECT
-```
-
-未配置业务组时 `asyncClear` 会明确拒绝；组满或关闭时遵守现有虚拟线程背压策略。清理操作异常由虚拟线程异常处理器记录，涉及强一致性时请使用同步 `clear` 等待结果。
-
-**动态缓存数量上限：** `peach.multicache.max-cache-instances` 默认为 `256`，限定一个 `MultiCacheManager` 可创建的 Caffeine/L1 缓存实例总数；新缓存名超过上限会显式报错，而不是无限占用堆内存。已创建的动态缓存也计入 `getCacheNames()`，可被 `clearAll()` 遍历。请不要直接使用无限变化的用户输入作为缓存名称；缓存 Key 应放在固定缓存名之下。
+共享池默认上限 10000 条，本地 30 秒，Redis 10 分钟加最多 30 秒正向抖动。默认不缓存空值。特殊期限通过 CachePolicyProvider 覆盖。JDBC 服务先执行 V14，事务切面包围缓存切面。失效记录随业务一起提交，提交后立即尝试，失败后持久补偿。putIfAbsent 等即时操作仅限无事务调用。事务内 put 转为失效。无事务时直接执行失效并传播异常。
 
 **Redis DAO 失败语义：** 键管理、写入、发布、列表删除和计数器操作不会将 Redis 故障或未知确认静默解释为成功。`expire(key, Duration)` 对不存在的键返回 `false`；条件写入的 `false` 表示条件不满足。批量删除失败时可能已有部分键被删除，不能视为整体回滚；Pub/Sub 发布给 0 个订阅者属于正常结果。调用方仍需处理故障与业务幂等。
 
@@ -55,7 +43,7 @@ Redis Cluster 只支持数据库 `0`，非法值启动时直接失败。两份 N
 | --- | --- | --- | --- | --- |
 | 连接底座 / `peach-redis-starter`（推荐） | `RedisConnectionFactory`、`RedisTemplate`、`StringRedisTemplate` | 独立 Jedis、Standalone/Sentinel/Cluster、TLS、ACL、连接池、自定义工厂退让 | Sa-Token / Tool / 缓存 / Stream | 不创建 `RedissonClient`；Cluster 仅数据库 0；保留旧序列化格式，旧会话滚动兼容待验证 |
 | `peach-redis-tool-starter` | `RedisDao` | String、TTL、Hash、List、Set、ZSet、Pub/Sub 和批量删除 | 会话辅助数据、计数、业务 KV、标签 | `scan()` 支持单机/Cluster；默认最多返回 10,000 个唯一 key、最长 10 秒，超限抛异常；`count` 仅为批次提示，跨槽删除逐键执行 |
-| `peach-redis-multicache-starter` | `MultiCacheManager`、`MultiCacheManagerService`、Spring Cache | Caffeine L1 + Redis L2、TTL 抖动、CacheManager/注解接入、Pub/Sub 失效广播 | 商品详情、相对稳定的配置/字典缓存 | Pub/Sub 是尽力失效而非强一致；`clear()` 使用有界模式删除；扫描超限直接失败并清理本地 L1，不能承诺 Redis L2 已全部删除；跨实例无强一致保证 |
+| `peach-redis-multicache-starter` | Spring CacheManager、Cache | Caffeine、Redis、Pub/Sub | 目录视图 | 最终一致性，按范围删除 |
 | `peach-redis-stream-starter` | `RedisStreamPushHandler`、`RedisStreamHandler`、`MessageConsumer` | Stream 生产、group/broadcast 消费、消费者回调 | 轻量业务消息、事件处理 | 消费组仅在业务成功后显式 ACK；失败保留 PEL；可选定时认领、指数退避及 DLQ（默认关闭，仍需故障注入） |
 
 停止 Stream 监听器后，默认线程池最多等待 7 秒，让阻塞读取返回。超时会记录告警，正在处理的业务消息不会被强制中断。自定义同名线程池的关闭策略由提供方负责。
@@ -63,7 +51,7 @@ Redis Cluster 只支持数据库 `0`，非法值启动时直接失败。两份 N
 ### 如何选择
 
 - 业务统一注入 `RedisDao`。文本和对象均使用 `vGet`、`vSet`、`hmGet`、`hmSet` 和 `convertAndSend`，由模板统一序列化。发布成功不代表订阅者已处理消息。
-- 权限集合、用户资料哈希和设置快照的 Lua 写入使用模板的值或哈希序列化器。计数、超时和版本参数使用 UTF-8 文本。从旧版明文缓存升级时，先更新网关，再发布设置快照。旧用户资料无法解码时需要重新登录。
+- 权限集合和用户资料哈希的 Lua 写入使用模板的值或哈希序列化器。计数和超时参数使用 UTF-8 文本。从旧版明文缓存升级时，先更新网关，再发布设置快照。旧用户资料无法解码时需要重新登录。
 - 共享脚本放在 [lua 资源目录](peach-redis-tool-autoconfigure/src/main/resources/lua/)，在 `RedisDao` 声明脚本和返回类型，调用 `execute` 时分别传入键列表和文本参数。多键脚本要求同槽。网关、Stream、Redisson 和多级缓存保留各自的客户端适配。
 - `RedisDao.replaceSet` 和 `replaceHash` 使用单键脚本整体替换文本集合或哈希，空内容删除键，替换后不保留旧 TTL。跨键操作不保证原子性。
 - **批量查找与清理：** `RedisDao#scan` 默认最多收集 10,000 个唯一键且最多执行 10 秒；超限明确报错、不返回截断结果。`deletePattern` 拒绝 `*` 等无业务前缀的通配模式，全部扫描成功才分批删除。`COUNT` 仍只是 Redis 遍历提示，操作不是一致快照；大键空间需按业务 namespace 拆分处理。
@@ -77,7 +65,7 @@ Redis Cluster 只支持数据库 `0`，非法值启动时直接失败。两份 N
 ### 集合扫描与缓存清理兼容说明（Issue #97）
 
 - 集合扫描统一使用 `RedisDao#hmScan/sScan/zScan(key, count)`，第一个参数是实际 Hash/Set/ZSet 键，`count` 只是游标提示；结果类型明确并受数量和时间预算保护。已删除且不保留兼容包装的入口：`keys` 改为 `scan`；`hscan` / `sscan` / `zscan` 改为 `hmScan` / `sScan` / `zScan`；秒数版 `expire` 和 `vSetUpdate` 改为 `expire(key, Duration)`；`hmDel` / `hmSetIncrement` 改为 `hmDelete` / `hmIncrement`；`lLeftIndexFirst` / `lRightIndexFirst` 改为 `lindex(key, 0)` / `lindex(key, -1)`；无界 `lRange(key)`、单参数 `lRemove` 和 `delete(String[])` 改为带范围或 `Set` 的重载；`rangeByScore` 改为 `zRangeByScore`。秒数版 `vSet` 仍保留。`expire(key, Duration)` 对不存在的键返回 `false`。这次删除不迁移 Redis 存量数据。
-- `MultiCache.clear()` 通过构造器注入的 `RedisDao` 执行有界命名空间删除，不再依赖全局 Hutool `SpringUtil`；扫描失败仍清理本地 L1，不能视为远端 L2 成功删除。
+- 范围删除使用独立索引并限制每批工作量。事务失效未完成时由补偿任务继续处理。
 - TTL 更新统一使用 `expire(key, Duration)`，键不存在返回 `false`；秒数版 `vSet` 保留，写入值与 TTL 仍原子执行。
 
 ### Redis Tool 有界扫描配置
@@ -143,7 +131,7 @@ public class ProfileCacheService {
 | 情况 | 处理原则 |
 | --- | --- |
 | Redis 不可达 | 缓存可按业务回源；凭证、鉴权、验证码等关键路径不应放行 |
-| 多级缓存失效订阅掉线 | 本地值可能陈旧，限制 L1 TTL，重连清理和跨实例一致性仍待完善 |
+| 订阅断开 | 本地值可能陈旧，过期或重新订阅时失效 |
 | Stream 处理异常 | group 模式失败消息留在 PEL；可选的 XPENDING/XCLAIM 定时恢复、退避及 DLQ 默认关闭，启用前必须完成业务持久幂等和故障注入验收 |
 | 更换 Jackson/客户端 | 先验证旧 Redis JSON 与存量 key 可读，不可直接变更会话协议 |
 
@@ -225,7 +213,7 @@ peach:
 | --- | --- | --- |
 | Redis-only / `peach-redis-starter` | `RedisConnectionFactory` / `RedisTemplate` / `StringRedisTemplate` | 默认 Jedis；已有用户工厂优先；JSON value 使用旧 Jackson2JsonRedisSerializer 协议 |
 | Tool / `peach-redis-tool-starter` | `RedisDao` | 独立依赖新底座，SCAN 大键空间需低频执行 |
-| MultiCache / `peach-redis-multicache-starter` | `MultiCacheManagerService` | 额外依赖 Tool、Caffeine 与 Hutool，缓存同步为尽力而为 |
+| MultiCache / `peach-redis-multicache-starter` | Spring CacheManager | Caffeine + Redis + JDBC |
 | Stream / `peach-redis-stream-starter` | `RedisStreamHandler` | 使用通用 `RedisConnectionFactory`；业务成功后 ACK、失败保留 PEL；可选 Pending 认领、退避与 DLQ 默认关闭 |
 
 **最小依赖**（项目父 POM 管理版本）：
@@ -244,9 +232,9 @@ peach:
 
 ## 一致性
 
-- Pub/Sub 失效广播只携带缓存名和发送者，远端按整个 cacheName 清空 L1，不按单个业务 key 失效。
+- Pub/Sub 携带范围摘要和可选的具体键摘要。Redis 失效脚本同时撤销在途加载的回填资格。
 - 首次订阅和重新订阅确认时，只清除当前 JVM 已创建缓存的 Caffeine L1。Pub/Sub 不能重放断线期间的通知。
-- 回填 L1 时读取 Redis PTTL，并在本地保存有界截止时间。纯 L1 命中不再访问 Redis。剩余寿命已结束、本地截止时间丢失或 PTTL 无法确认时不使用这份本地值。PTTL 为 -1 的键仍按 Caffeine 自己的过期策略。
+- 纯本地命中不访问 Redis。本地截止时间不超过 Redis 剩余有效期。
 - 普通构建不会启动 Sentinel、Cluster、TLS 或 ACL。这些拓扑、长连接原位重连和真实旧会话滚动兼容都要在目标环境单独验收。
 - 网关继续使用自己的响应式 Lettuce，不经过这些 Starter。Sa-Token 的有界 SCAN 见 `peach-satoken` README。
 
@@ -256,7 +244,3 @@ peach:
 - 缓存必须明确 TTL、失效、回源和一致性策略。鉴权和支付不能只靠 L1。
 - Stream 消费必须业务幂等，并明确 ACK、重试、积压和失败治理。
 - Pub/Sub、Stream 和缓存都不是强一致或 Exactly-Once。
-
-## 合并并发回源
-
-在缓存未命中的分支复用同一个 `ConcurrentCacheLoads` 实例，调用 `loads.load(key, loader)`。键须覆盖权限范围、数据类型、版本和查询条件。仅同进程、同键且时间重叠的调用共享结果，等待超过两秒后独立加载。异常会传给等待方，结束后移除占位。事务内直接回源。可变结果由调用方复制。通过 `peach.cache.load` 的 `shared` 和 `timeout` 结果观察合并与超时。

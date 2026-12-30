@@ -1,6 +1,6 @@
 package com.peach.redis.multicache.quickstart.example;
 
-import com.peach.redis.manager.MultiCacheManager;
+import org.springframework.cache.CacheManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
 import org.springframework.cache.annotation.CacheEvict;
@@ -20,7 +20,7 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class ScopedCacheExample {
 
-    private final MultiCacheManager cacheManager;
+    private final CacheManager cacheManager;
 
     /**
      * 通过 Spring 代理调用；生产实现应在此查询权威数据源。
@@ -29,7 +29,7 @@ public class ScopedCacheExample {
      * @param productId 演示商品标识
      * @return 演示商品描述
      */
-    @Cacheable(cacheNames = "scoped-product", key = "#productId", cacheResolver = "scopedCacheResolver")
+    @Cacheable(sync = true, cacheNames = "scoped-product", key = "#productId", cacheResolver = "scopedCacheResolver")
     public String find(String scope, String productId) {
         return scope + ":" + productId;
     }

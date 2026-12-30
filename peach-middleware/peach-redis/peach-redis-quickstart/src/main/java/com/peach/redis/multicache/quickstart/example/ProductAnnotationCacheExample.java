@@ -30,7 +30,7 @@ public class ProductAnnotationCacheExample {
     /**
      * 首次调用回源并缓存；同 key 再次调用应命中多级缓存。
      */
-    @Cacheable(cacheNames = CACHE_NAME, key = "#productId")
+    @Cacheable(sync = true, cacheNames = CACHE_NAME, key = "#productId")
     public Product getById(String productId) {
         log.info("annotation cache miss, loading productId={}", productId);
         return productStore.findById(productId);

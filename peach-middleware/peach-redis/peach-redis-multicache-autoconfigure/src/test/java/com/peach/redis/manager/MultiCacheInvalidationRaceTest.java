@@ -1,11 +1,8 @@
 package com.peach.redis.manager;
 
-import com.github.benmanes.caffeine.cache.Caffeine;
-import com.peach.redis.tool.RedisDao;
 import com.peach.redis.config.MultiCacheConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -32,36 +29,34 @@ class MultiCacheInvalidationRaceTest {
     @SuppressWarnings("unchecked")
     void shouldNotRepopulateL1AfterConcurrentInvalidation() throws InterruptedException {
         RedisTemplate<Object, Object> redis = mock(RedisTemplate.class);
-        ValueOperations<Object, Object> values = mock(ValueOperations.class);
-        when(redis.opsForValue()).thenReturn(values);
-        when(redis.getExpire("cache:key", TimeUnit.MILLISECONDS)).thenReturn(5_000L);
-
+        org.mockito.Mockito.doReturn(org.springframework.data.redis.serializer.RedisSerializer.string())
+                .when(redis).getValueSerializer();
         CountDownLatch readStarted = new CountDownLatch(1);
         CountDownLatch releaseRead = new CountDownLatch(1);
         AtomicInteger reads = new AtomicInteger();
-        when(values.get("cache:key")).thenAnswer(invocation -> {
+        when(redis.execute(org.mockito.ArgumentMatchers.any(org.springframework.data.redis.core.RedisCallback.class))).thenAnswer(invocation -> {
             if (reads.getAndIncrement() == 0) {
                 readStarted.countDown();
                 if (!releaseRead.await(5, TimeUnit.SECONDS)) {
                     throw new IllegalStateException("Test Redis read timeout");
                 }
-                return "old-value";
+                return "5000:\001old-value".getBytes(java.nio.charset.StandardCharsets.UTF_8);
             }
             return null;
         });
 
-        MultiCache cache = new MultiCache("cache", redis, Caffeine.newBuilder().build(),
-                new MultiCacheConfig(), mock(RedisDao.class));
+        MultiCacheManager manager = new MultiCacheManager(redis, new MultiCacheConfig(), "test", java.util.List.of(), null);
+        var cache = manager.getCache("cache");
         AtomicReference<Object> resolved = new AtomicReference<>();
         Thread reader = Thread.ofVirtual().start(() -> resolved.set(cache.get("key", String.class)));
         assertThat(readStarted.await(5, TimeUnit.SECONDS)).isTrue();
-        cache.clearLocal("key");
+        manager.clearAllLocal();
         releaseRead.countDown();
         reader.join(5_000L);
 
         assertThat(reader.isAlive()).isFalse();
         assertThat(resolved.get()).isNull();
-        assertThat(cache.getLocalCache().getIfPresent("key")).isNull();
+        assertThat(cache.get("key")).isNull();
         assertThat(reads.get()).isEqualTo(2);
     }
 }

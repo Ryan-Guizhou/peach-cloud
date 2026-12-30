@@ -1,6 +1,5 @@
 package com.peach.redis.multicache.quickstart;
 
-import com.peach.redis.config.CaffeineCacheConfig;
 import com.peach.redis.config.MultiCacheConfig;
 import com.peach.redis.manager.MultiCacheManager;
 import com.peach.redis.multicache.quickstart.domain.Product;
@@ -114,9 +113,7 @@ class MulticacheCapabilityTest {
     @Test
     void strongReferenceConfigurationShouldCreateCacheWithoutException() {
         MultiCacheConfig config = new MultiCacheConfig();
-        config.getCaffeine().setKeyStrength(CaffeineCacheConfig.CaffeineStrength.STRONG);
-        config.getCaffeine().setValueStrength(CaffeineCacheConfig.CaffeineStrength.STRONG);
-        MultiCacheManager cacheManager = new MultiCacheManager(Mockito.mock(RedisTemplate.class), config);
+        MultiCacheManager cacheManager = new MultiCacheManager(Mockito.mock(RedisTemplate.class), config, "test", java.util.List.of(), null);
         assertThat(cacheManager.getCache("strong-reference")).isNotNull();
     }
 
@@ -128,7 +125,7 @@ class MulticacheCapabilityTest {
         MultiCacheConfig config = new MultiCacheConfig();
         RedisTemplate redis = Mockito.mock(RedisTemplate.class);
         Mockito.when(redis.opsForValue()).thenReturn(Mockito.mock(ValueOperations.class));
-        MultiCacheManager cacheManager = new MultiCacheManager(redis, config);
+        MultiCacheManager cacheManager = new MultiCacheManager(redis, config, "test", java.util.List.of(), null);
         Cache cache = cacheManager.getCache("loader-error");
         assertThatThrownBy(() -> cache.get("missing", () -> {
             throw new IOException("load failed");
