@@ -1,4 +1,5 @@
 import { computed, ref, watchEffect } from 'vue'
+import { brandConfig } from './useBrandConfig'
 
 export const appearances = [
   {
@@ -47,8 +48,10 @@ export function useAppearance() {
     const a = appearance.value
     const root = document.documentElement
     root.dataset.appearance = a.id
+    // 品牌配置了页签图标时优先使用品牌图标，主题生成的图标只作兜底。
+    const brandIcon = brandConfig.value?.faviconUrl
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-    if (icon) {
+    if (icon && !brandIcon) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="${a.accent}"/><path d="M7 10h18M7 16h18M7 22h18" stroke="white" stroke-width="2"/><circle cx="9" cy="10" r="3" fill="#ff994a"/><circle cx="16" cy="16" r="3" fill="#6dd3ff"/><circle cx="23" cy="22" r="3" fill="#ffd84d"/></svg>`
       icon.href = 'data:image/svg+xml,' + encodeURIComponent(svg)
     }

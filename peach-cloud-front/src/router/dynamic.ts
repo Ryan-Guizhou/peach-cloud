@@ -45,6 +45,7 @@ export const fallbackAdminRoutes: AdminRouteConfig[] = [
   { path: '/dict', name: 'dict-manage', componentPath: 'setting/dict', meta: { title: '字典管理', menuCode: 'dict', permissionCode: 'dict:view' } },
   { path: '/value-set', name: 'value-set-manage', componentPath: 'setting/value-set', meta: { title: '值集管理', menuCode: 'valueSet', permissionCode: 'valueSet:view' } },
   { path: '/login-settings', name: 'login-settings', componentPath: 'setting/login-settings', meta: { title: '登录设置', menuCode: 'loginSettings', permissionCode: 'loginSettings:view' } },
+  { path: '/brand-settings', name: 'brand-settings', componentPath: 'setting/brand-settings', meta: { title: '品牌设置', menuCode: 'brandSettings', permissionCode: 'brandSettings:view' } },
   { path: '/quick-code', name: 'quick-code-manage', componentPath: 'setting/quick-code', meta: { title: '业务参数', menuCode: 'quickCode', permissionCode: 'quickCode:view' } },
   { path: '/multi-message', name: 'multi-message-manage', componentPath: 'setting/multi-message', meta: { title: '多语言管理', menuCode: 'multiMessage', permissionCode: 'multiMessage:view' } },
   { path: '/ip-whitelist', name: 'ip-whitelist-manage', componentPath: 'setting/ip-whitelist', meta: { title: 'IP 白名单', menuCode: 'ipWhitelist', permissionCode: 'ipWhitelist:view' } },

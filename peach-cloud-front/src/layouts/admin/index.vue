@@ -11,6 +11,7 @@ import { switchContext } from '../../api/admin'
 import { submitLogout } from '../../api/auth'
 import AppearanceMenu from '../../components/admin/AppearanceMenu.vue'
 import PeachCloudLogo from '../../components/auth/PeachCloudLogo.vue'
+import { brandConfig } from '../../composables/useBrandConfig'
 import TopbarMenu from '../../components/admin/TopbarMenu.vue'
 import WebSocketNotifier from '../../components/admin/WebSocketNotifier.vue'
 import LanguagePicker from '../../components/LanguagePicker.vue'
@@ -141,7 +142,7 @@ function handleOpenManual() {
   <div class="console-shell" :class="{ 'console-shell--responsive': responsive }">
     <aside class="console-sidebar">
       <div class="console-sidebar__head">
-        <PeachCloudLogo />
+        <PeachCloudLogo :logo-url="brandConfig?.logoUrl" :logo-dark-url="brandConfig?.logoDarkUrl" />
       </div>
 
       <SidebarNav :groups="menuGroups" :active-path="activePath" @navigate="handleMenuClick" />

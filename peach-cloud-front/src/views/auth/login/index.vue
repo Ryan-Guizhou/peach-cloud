@@ -6,6 +6,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { initLogin, submitLogin } from '../../../api/auth'
+import { brandConfig, loadBrandConfig } from '../../../composables/useBrandConfig'
 import AuthShell from '../../../components/auth/AuthShell.vue'
 import ClickWordCaptcha from '../../../components/auth/ClickWordCaptcha.vue'
 import BlockPuzzleCaptcha from '../../../components/auth/BlockPuzzleCaptcha.vue'
@@ -198,6 +199,8 @@ onBeforeUnmount(() => {
 
 onMounted(async () => {
   window.addEventListener('keydown', closeOnEscape, true)
+  // 品牌配置与登录初始化并行加载，任一失败都不阻塞登录表单。
+  void loadBrandConfig()
   await initializeLogin()
   if (disposed) return
   try {
@@ -212,6 +215,10 @@ onMounted(async () => {
   <AuthShell
     :system-name="initInfo?.systemName"
     :system-description="initInfo?.systemDescription"
+    :logo-url="brandConfig?.logoUrl"
+    :logo-dark-url="brandConfig?.logoDarkUrl"
+    :copyright-text="brandConfig?.copyrightText"
+    :icp-license="brandConfig?.icpLicense"
   >
     <header class="form-header form-header--left">
       <div class="system-status" :class="{ 'system-status--error': formError && !initInfo }">

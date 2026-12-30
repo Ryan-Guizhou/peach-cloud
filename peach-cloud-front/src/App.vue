@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Alert as AAlert, Button as AButton, ConfigProvider as AConfigProvider } from 'ant-design-vue'
 import { useAppearance } from './composables/useAppearance'
+import { brandConfig, loadBrandConfig } from './composables/useBrandConfig'
 import { ready, t, tr } from './composables/translations'
 
 import { onMounted, onBeforeUnmount, ref, watchEffect } from 'vue'
@@ -26,6 +27,19 @@ watchEffect(() => {
     : t(authTitles[String(route.name)] ?? '', '')
   document.title = ready.value && title ? title + ' · Peach Cloud' : 'Peach Cloud'
 })
+
+// 品牌配置决定页签图标；未配置时保留主题生成的图标。
+watchEffect(() => {
+  const favicon = brandConfig.value?.faviconUrl
+  if (!favicon) return
+  let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'icon'
+    document.head.appendChild(link)
+  }
+  link.href = favicon
+})
 const languageError = ref('')
 let disposed = false
 let versionTimer: ReturnType<typeof setInterval> | undefined
@@ -49,6 +63,7 @@ function syncSettings(event: Event) {
 }
 onMounted(() => {
   void refreshLanguage()
+  void loadBrandConfig()
   window.addEventListener('peach:settings-changed', syncSettings)
   window.addEventListener('online', syncSettings)
   document.addEventListener('visibilitychange', checkLanguageVersion)
