@@ -174,22 +174,6 @@ export function clearAuthSession(): void {
   window.sessionStorage.removeItem(LOGIN_INFO_KEY)
 }
 
-/** 将仅存在于 sessionStorage 的会话镜像到 localStorage，供新标签页手册站点读取。 */
-export function mirrorSessionStorageForNewTab(): void {
-  if (window.localStorage.getItem(SESSION_KEY)) {
-    return
-  }
-  const sessionRaw = window.sessionStorage.getItem(SESSION_KEY)
-  if (!sessionRaw) {
-    return
-  }
-  window.localStorage.setItem(SESSION_KEY, sessionRaw)
-  const loginInfoRaw = window.sessionStorage.getItem(LOGIN_INFO_KEY)
-  if (loginInfoRaw) {
-    window.localStorage.setItem(LOGIN_INFO_KEY, loginInfoRaw)
-  }
-}
-
 /** 只清理触发失效的会话，保留其后建立的新身份。整页导航同步释放旧路由、连接与页面状态。 */
 export function expireSession(token: string | undefined, replaced: boolean) {
   if (!token || readAuthSession()?.token !== token) return

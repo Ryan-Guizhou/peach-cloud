@@ -1,4 +1,4 @@
-import { mirrorSessionStorageForNewTab, readAuthSession } from './auth-storage'
+import { readAuthSession } from './auth-storage'
 
 function resolveManualBaseUrl(): string {
   const base = import.meta.env.VITE_MANUAL_BASE_URL
@@ -41,6 +41,17 @@ export function openPeachManual(path = '/'): void {
     return
   }
 
-  mirrorSessionStorageForNewTab()
-  window.open(targetUrl, '_blank', 'noopener,noreferrer')
+  const target = new URL(targetUrl, window.location.origin)
+  if (target.origin !== window.location.origin) {
+    window.open(target.href, '_blank', 'noopener,noreferrer')
+    return
+  }
+  // 同源空白页继承当前标签的 sessionStorage，导航前断开 opener，避免持久化登录凭证。
+  const tab = window.open('about:blank', '_blank')
+  if (!tab) {
+    window.location.assign(target.href)
+    return
+  }
+  tab.opener = null
+  tab.location.replace(target.href)
 }

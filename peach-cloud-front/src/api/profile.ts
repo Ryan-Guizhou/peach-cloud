@@ -27,3 +27,8 @@ export async function selectProfileAvatar(avatarHistoryId: string): Promise<Avat
   )
   return unwrapApiResponse(data, tr('ui.profile.could.not.change.avatar'), { requireData: true })
 }
+
+export async function changeOwnPassword(currentPassword: string, newPassword: string): Promise<void> {
+  const { data } = await http.post<ApiResponse<unknown>>('/auth/changePassword', { currentPassword, newPassword })
+  unwrapApiResponse(data, tr('ui.profile.password.failed'))
+}

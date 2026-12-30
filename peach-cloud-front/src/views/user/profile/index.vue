@@ -3,7 +3,13 @@ import { tr } from '../../../composables/translations'
 
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
-import { fetchCurrentProfile, selectProfileAvatar, updateCurrentProfile, uploadProfileAvatar } from '../../../api/profile'
+import { useRouter } from 'vue-router'
+import { message } from 'ant-design-vue'
+import { initLogin } from '../../../api/auth'
+import { encryptLoginPassword } from '../../../utils/rsa'
+import { useWebSocketStore } from '../../../stores/websocket'
+import { clearDynamicRoutes } from '../../../router'
+import { changeOwnPassword, fetchCurrentProfile, selectProfileAvatar, updateCurrentProfile, uploadProfileAvatar } from '../../../api/profile'
 import AdminLayout from '../../../layouts/admin/index.vue'
 import { useAuthStore } from '../../../stores/auth'
 import type { AvatarHistoryItem, UserProfile, UserProfileUpdateRequest } from '../../../types/profile'
@@ -14,6 +20,48 @@ const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png'])
 const LOADING_TIP_MS = 3000
 
 const authStore = useAuthStore()
+const router = useRouter()
+const socket = useWebSocketStore()
+const ownerToken = authStore.session?.token
+let disposed = false
+const isCurrent = () => !disposed && !!ownerToken && ownerToken === authStore.session?.token
+const passwords = reactive({ current: '', next: '', repeat: '' })
+const changingPassword = ref(false)
+const passwordError = ref('')
+async function changePassword() {
+  if (!isCurrent() || changingPassword.value || isSaving.value || isUploading.value || selectingId.value) return
+  passwordError.value = ''
+  if (!passwords.next.trim() || passwords.next.length < 6 || passwords.next.length > 64) {
+    passwordError.value = tr('ui.profile.password.rule')
+    return
+  }
+  if (passwords.next !== passwords.repeat || passwords.current === passwords.next) {
+    passwordError.value = tr(passwords.next !== passwords.repeat ? 'ui.profile.password.mismatch' : 'ui.profile.password.same')
+    return
+  }
+  changingPassword.value = true
+  try {
+    const { publicKey } = await initLogin()
+    if (!isCurrent()) return
+    const [current, next] = await Promise.all([
+      encryptLoginPassword(passwords.current, publicKey),
+      encryptLoginPassword(passwords.next, publicKey),
+    ])
+    if (!isCurrent()) return
+    await changeOwnPassword(current, next)
+    if (!isCurrent()) return
+    message.success(tr('ui.profile.password.changed'))
+    socket.disconnect()
+    authStore.clearSession()
+    clearDynamicRoutes()
+    await router.replace('/login')
+  } catch (error: unknown) {
+    passwordError.value = error instanceof Error ? error.message : tr('ui.profile.password.failed')
+  } finally {
+    passwords.current = passwords.next = passwords.repeat = ''
+    changingPassword.value = false
+  }
+}
 const fileInput = ref<HTMLInputElement | null>(null)
 const profile = ref<UserProfile | null>(null)
 const isLoading = ref(true)
@@ -165,6 +213,7 @@ const loadProfile = async (preserveChanges = false): Promise<void> => {
 
   try {
     const raw = await fetchCurrentProfile()
+    if (!isCurrent()) return
     const normalized = normalizeUserProfile(raw, fallbackProfile.value)
     profile.value = normalized
     authStore.setAvatar(normalized.currentAvatar?.avatarUrl)
@@ -197,11 +246,11 @@ const nameInput = ref<HTMLInputElement>()
 const emailInput = ref<HTMLInputElement>()
 const invalidField = ref<'name' | 'email'>()
 const handleSaveProfile = async () => {
-  if (!profile.value || isSaving.value || isUploading.value || selectingId.value) return
+  if (!isCurrent() || changingPassword.value || !profile.value || isSaving.value || isUploading.value || selectingId.value) return
   invalidField.value = undefined
   const userName = profileForm.userName.trim()
-  const mobilePhone = profileForm.mobilePhone?.trim() || undefined
-  const email = profileForm.email?.trim() || undefined
+  const mobilePhone = profileForm.mobilePhone?.trim() ?? ''
+  const email = profileForm.email?.trim() ?? ''
   errorMessage.value = ''
   successMessage.value = ''
   if (!userName) {
@@ -218,6 +267,7 @@ const handleSaveProfile = async () => {
   isSaving.value = true
   try {
     const raw = await updateCurrentProfile({ userName, mobilePhone, email })
+    if (!isCurrent()) return
     const normalized = normalizeUserProfile(raw, fallbackProfile.value)
     profile.value = normalized
     applyProfileToForm(normalized)
@@ -232,7 +282,7 @@ const handleSaveProfile = async () => {
 
 const handleFileChange = async (event: Event) => {
   const target = event.target
-  if (isSaving.value || isUploading.value || selectingId.value || !profile.value) return
+  if (!isCurrent() || changingPassword.value || isSaving.value || isUploading.value || selectingId.value || !profile.value) return
   if (!(target instanceof HTMLInputElement) || !target.files?.length) {
     return
   }
@@ -252,6 +302,7 @@ const handleFileChange = async (event: Event) => {
   isUploading.value = true
   try {
     const saved = await uploadProfileAvatar(file)
+    if (!isCurrent()) return
     authStore.setAvatar(saved.avatarUrl)
     await loadProfile(true)
     if (!errorMessage.value) successMessage.value = tr('ui.user.new.avatar.uploaded.and.selected')
@@ -263,13 +314,14 @@ const handleFileChange = async (event: Event) => {
 }
 
 const handleSelectAvatar = async (avatarHistoryId: string) => {
-  if (isSaving.value || isUploading.value || selectingId.value || !profile.value) return
+  if (!isCurrent() || changingPassword.value || isSaving.value || isUploading.value || selectingId.value || !profile.value) return
   if (!avatarHistoryId) return
   selectingId.value = avatarHistoryId
   errorMessage.value = ''
   successMessage.value = ''
   try {
     const saved = await selectProfileAvatar(avatarHistoryId)
+    if (!isCurrent()) return
     authStore.setAvatar(saved.avatarUrl)
     await loadProfile(true)
     if (!errorMessage.value) successMessage.value = tr('ui.user.avatar.restored.and.moved.to.the.top')
@@ -280,9 +332,9 @@ const handleSelectAvatar = async (avatarHistoryId: string) => {
   }
 }
 
-onMounted(loadProfile)
+onMounted(() => { void loadProfile() })
 
-onBeforeUnmount(clearLoadingTipTimer)
+onBeforeUnmount(() => { disposed = true; clearLoadingTipTimer() })
 </script>
 
 <template>
@@ -290,7 +342,7 @@ onBeforeUnmount(clearLoadingTipTimer)
   <div class="profile-page">
 
 
-    <main class="profile-content">
+    <div class="profile-content">
       <section class="profile-heading">
         <div>
           <span>{{ tr('ui.user.personal.profile') }}</span>
@@ -354,35 +406,6 @@ onBeforeUnmount(clearLoadingTipTimer)
               <div><span>{{ tr('ui.user.current.role') }}</span><strong>{{ roleNames || tr('ui.user.no.role') }}</strong></div>
               <div><span>{{ tr('ui.user.last.sign.in') }}</span><strong>{{ profile?.lastestLogin || tr('ui.monitor.no.records') }}</strong></div>
             </div>
-          </article>
-
-          <article class="profile-card profile-details">
-            <header>
-              <div>
-                <span class="profile-card__eyebrow">{{ tr('profile.basic') }}</span>
-                <h2>{{ tr('ui.user.personal.information') }}</h2>
-              </div>
-              <small>{{ tr('ui.user.editable') }}</small>
-            </header>
-            <form class="profile-form" novalidate @submit.prevent="handleSaveProfile">
-              <label class="profile-field">
-                <span>{{ tr('ui.system.user.name') }}</span>
-                <input ref="nameInput" v-model="profileForm.userName" type="text" maxlength="50" required autocomplete="name"
-                  :aria-invalid="invalidField === 'name'" :aria-describedby="invalidField === 'name' ? 'profile-name-error' : undefined"
-                  @input="invalidField === 'name' && (invalidField = undefined)" />
-                <small v-if="invalidField === 'name'" id="profile-name-error" role="alert">{{ tr('ui.user.user.name.is.required') }}</small>
-              </label>
-              <label class="profile-field">
-                <span>{{ tr('ui.user.mobile.phone') }}</span>
-                <input v-model="profileForm.mobilePhone" type="tel" maxlength="20" autocomplete="tel" :placeholder="tr('ui.system.unset')" />
-              </label>
-              <label class="profile-field">
-                <span>{{ tr('ui.user.email.address') }}</span>
-                <input ref="emailInput" v-model="profileForm.email" type="email" maxlength="100" autocomplete="email" :placeholder="tr('ui.system.unset')"
-                  :aria-invalid="invalidField === 'email'" :aria-describedby="invalidField === 'email' ? 'profile-email-error' : undefined"
-                  @input="invalidField === 'email' && (invalidField = undefined)" />
-                <small v-if="invalidField === 'email'" id="profile-email-error" role="alert">{{ tr('ui.user.invalid.email') }}</small>
-              </label>
               <div class="profile-readonly-grid">
                 <div>
                   <span>{{ tr('ui.user.user.id') }}</span>
@@ -401,11 +424,67 @@ onBeforeUnmount(clearLoadingTipTimer)
                   <strong>{{ defaultOrgName }}</strong>
                 </div>
               </div>
-              <button class="profile-save" type="submit" :disabled="!profile || isSaving || isUploading || Boolean(selectingId)">
+          </article>
+
+          <div class="account-panels">
+          <article class="profile-card profile-details">
+            <header>
+              <div>
+                <span class="profile-card__eyebrow">{{ tr('profile.basic') }}</span>
+                <h2>{{ tr('ui.user.personal.information') }}</h2>
+              </div>
+              <small>{{ tr('ui.user.editable') }}</small>
+            </header>
+            <form class="profile-form" novalidate @submit.prevent="handleSaveProfile">
+              <label class="profile-field">
+                <span>{{ tr('ui.system.user.name') }}</span>
+                <input ref="nameInput" :disabled="!profile || isSaving || changingPassword" v-model="profileForm.userName" type="text" maxlength="50" required autocomplete="name"
+                  :aria-invalid="invalidField === 'name'" :aria-describedby="invalidField === 'name' ? 'profile-name-error' : undefined"
+                  @input="invalidField === 'name' && (invalidField = undefined)" />
+                <small v-if="invalidField === 'name'" id="profile-name-error" role="alert">{{ tr('ui.user.user.name.is.required') }}</small>
+              </label>
+              <label class="profile-field">
+                <span>{{ tr('ui.user.mobile.phone') }}</span>
+                <input :disabled="!profile || isSaving || changingPassword" v-model="profileForm.mobilePhone" type="tel" maxlength="20" autocomplete="tel" :placeholder="tr('ui.system.unset')" />
+              </label>
+              <label class="profile-field">
+                <span>{{ tr('ui.user.email.address') }}</span>
+                <input ref="emailInput" :disabled="!profile || isSaving || changingPassword" v-model="profileForm.email" type="email" maxlength="100" autocomplete="email" :placeholder="tr('ui.system.unset')"
+                  :aria-invalid="invalidField === 'email'" :aria-describedby="invalidField === 'email' ? 'profile-email-error' : undefined"
+                  @input="invalidField === 'email' && (invalidField = undefined)" />
+                <small v-if="invalidField === 'email'" id="profile-email-error" role="alert">{{ tr('ui.user.invalid.email') }}</small>
+              </label>
+              <button class="profile-save" type="submit" :disabled="changingPassword || !profile || isSaving || isUploading || Boolean(selectingId)">
                 {{ isSaving ? tr('ui.user.saving') : tr('ui.user.save.profile') }}
               </button>
             </form>
           </article>
+          <article v-if="profile" class="profile-card profile-details">
+            <header><div>
+              <h2>{{ tr('ui.profile.password.title') }}</h2>
+              <p>{{ tr('ui.profile.password.notice') }}</p>
+            </div></header>
+            <form class="profile-form password-form" @submit.prevent="changePassword">
+              <label class="profile-field">
+                <span>{{ tr('ui.profile.password.current') }}</span>
+                <input v-model="passwords.current" type="password" required autocomplete="current-password" :disabled="changingPassword" />
+              </label>
+              <label class="profile-field">
+                <span>{{ tr('ui.profile.password.new') }}</span>
+                <input v-model="passwords.next" type="password" required minlength="6" maxlength="64" autocomplete="new-password"
+                  :placeholder="tr('ui.profile.password.rule')" :disabled="changingPassword" />
+              </label>
+              <label class="profile-field">
+                <span>{{ tr('ui.profile.password.confirm') }}</span>
+                <input v-model="passwords.repeat" type="password" required maxlength="64" autocomplete="new-password" :disabled="changingPassword" />
+              </label>
+              <p v-if="passwordError" role="alert">{{ passwordError }}</p>
+              <button type="submit" class="profile-save" :disabled="changingPassword || isSaving || isUploading || Boolean(selectingId)">
+                {{ changingPassword ? tr('ui.user.saving') : tr('ui.profile.password.title') }}
+              </button>
+            </form>
+          </article>
+          </div>
         </section>
 
         <!-- 头像管理卡片 -->
@@ -458,7 +537,7 @@ onBeforeUnmount(clearLoadingTipTimer)
           <RouterLink class="profile-back profile-back--inline" to="/login">{{ tr('ui.shell.back.to.sign.in') }}</RouterLink>
         </div>
 </template>
-    </main>
+    </div>
   </div>
   </AdminLayout>
 </template>
@@ -488,4 +567,16 @@ onBeforeUnmount(clearLoadingTipTimer)
 .profile-heading h1 { font-size: 24px; }
 .profile-field [role="alert"] { color: var(--color-danger); }
 .profile-field input[aria-invalid="true"] { border-color: var(--color-danger); }
+.profile-grid { align-items:start; grid-template-columns:minmax(240px, 30%) minmax(0, 1fr); gap:20px; }
+.profile-identity .profile-readonly-grid { width:100%; margin-top:18px; grid-template-columns:minmax(0,1fr); text-align:left; }
+.profile-form .profile-save { grid-column:1/-1; }
+.account-panels { display:grid; min-width:0; gap:20px; }
+.profile-details header p { color:var(--color-text-secondary); line-height:1.6; margin:6px 0 0; font-size:13px; }
+.profile-form .profile-field { min-width:0; }
+.profile-form input { width:100%; }
+.profile-form .profile-field:first-child,.password-form [role=alert] { grid-column:1/-1; }
+.password-form [role=alert] { margin:0; color:var(--color-danger,#b42318); }
+.profile-readonly-grid strong,.profile-context strong { overflow-wrap:anywhere; }
+@media (max-width:960px) { .profile-grid { grid-template-columns:1fr; } }
+@media (max-width:540px) { .profile-details,.avatar-manager { padding:18px; } .profile-heading { flex-wrap:wrap; } }
 </style>

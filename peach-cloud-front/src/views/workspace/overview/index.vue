@@ -30,15 +30,9 @@ const roles = computed(() => authStore.loginInfo?.roleList ?? [])
           <span v-for="role in roles" :key="role.roleCode" class="role">{{ role.roleName || role.roleCode }}</span>
         </div>
       </div>
-      <svg viewBox="0 0 320 110" aria-hidden="true">
-        <g fill="none" stroke="var(--color-border-strong)" stroke-width="1.3">
-          <path v-for="i in 9" :key="i" :transform="'translate(0 ' + (i * 5) + ')'"
-            d="M0 90 Q45 0 115 47 T230 32 T344 18" :opacity="i / 14" />
-        </g>
-        <g fill="#fff" stroke="var(--color-accent)" stroke-width="2">
-          <circle cx="115" cy="72" r="4" /><circle cx="230" cy="57" r="5" />
-        </g>
-      </svg>
+      <button type="button" class="profile-link" @click="router.push('/profile')">
+        {{ tr('ui.shell.profile') }} <span aria-hidden="true">→</span>
+      </button>
     </header>
     <ActivityPanel />
     <section class="shortcuts" :aria-label="tr('ui.workspace.available.features')">
@@ -64,7 +58,7 @@ const roles = computed(() => authStore.loginInfo?.roleList ?? [])
 <style scoped>
 .welcome { position: relative; overflow: hidden; display: flex; align-items: center; padding: 22px 26px; border: 1px solid var(--color-border); border-radius: var(--card-radius); box-shadow: var(--shadow-raised); background: linear-gradient(112deg, #fff, var(--color-bg-soft)); }
 .welcome > div { position: relative; z-index: 1; overflow-wrap: anywhere; }
-.welcome svg { position: absolute; width: min(40%, 370px); right: 0; bottom: 0; }
+
 h1 { margin: 0 0 10px; font-size: 23px; font-weight: 700; }
 h2 { margin: 0; font-size: 16px; }
 .identity, .categories { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -78,5 +72,9 @@ button { color: var(--color-text-secondary); background: transparent; border: 0;
 .links { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
 .links button { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--color-border); }
 .links span { color: var(--color-accent); font-size: 16px; }
-@media (max-width: 640px) { .welcome { padding: 16px; } .welcome svg { opacity: .4; } }
+@media (max-width: 640px) { .welcome { padding: 16px; } }
+.welcome { gap:18px; justify-content:space-between; flex-wrap:wrap; }
+.profile-link { display:inline-flex; align-items:center; gap:12px; color:var(--color-accent); background:var(--color-bg-soft); border:1px solid var(--color-border); padding:9px 14px; border-radius:9px; font-weight:600; }
+.profile-link:hover { border-color:currentColor; }
+.categories { flex-wrap:wrap; }
 </style>
