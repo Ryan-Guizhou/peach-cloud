@@ -63,19 +63,4 @@ public interface CloudStorageInstanceDao extends PeachDao<CloudStorageInstanceDO
      * @return 已锁定的主键，实例不存在时为空
      */
     String lockOwned(@Param("orgId") String orgId, @Param("instanceId") String instanceId);
-
-    /**
-     * 查询机构目录版本，尚未写入时返回零。
-     *
-     * @param orgId 当前机构
-     * @return 目录版本
-     */
-    long catalogVersion(String orgId);
-
-    /**
-     * 与实例写入同事务推进机构目录版本。
-     *
-     * @param orgId 当前机构
-     */
-    void advanceCatalog(String orgId);
 }

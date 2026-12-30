@@ -259,13 +259,4 @@
         WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND INSTANCE_ID = #{instanceId,jdbcType=VARCHAR}
         FOR UPDATE
     </select>
-
-    <select id="catalogVersion" resultType="long">
-        SELECT COALESCE((SELECT REVISION FROM PEACH_STORAGE_REVISION WHERE ORG_ID = #{value,jdbcType=VARCHAR}), 0)
-    </select>
-
-    <insert id="advanceCatalog">
-        INSERT INTO PEACH_STORAGE_REVISION (ORG_ID, REVISION) VALUES (#{value,jdbcType=VARCHAR}, 1)
-        ON DUPLICATE KEY UPDATE REVISION = REVISION + 1
-    </insert>
 </mapper>

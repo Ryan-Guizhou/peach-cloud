@@ -68,7 +68,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         instanceDO.setOrgId(requireOrgId());
         instanceDO.fillCreateTime();
         cloudStorageInstanceDao.insert(instanceDO);
-        cloudStorageInstanceDao.advanceCatalog(requireOrgId());
+        storageInstanceCache.changed(requireOrgId());
         return selectById(instanceDO.getInstanceId());
     }
 
@@ -97,7 +97,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         if (cloudStorageInstanceDao.updateOwned(instanceDO) != 1) {
             throw new IllegalArgumentException("cloud storage instance not found");
         }
-        cloudStorageInstanceDao.advanceCatalog(requireOrgId());
+        storageInstanceCache.changed(requireOrgId());
         return selectById(data.getInstanceId());
     }
 
@@ -118,7 +118,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         if (cloudStorageInstanceDao.selectOwned(orgId, locked) != null) {
             throw new IllegalStateException("Storage instance deletion failed");
         }
-        cloudStorageInstanceDao.advanceCatalog(requireOrgId());
+        storageInstanceCache.changed(requireOrgId());
     }
 
     @Override
@@ -164,7 +164,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         CloudStorageInstanceQO query = new CloudStorageInstanceQO();
         query.setEnabled(ENABLED);
         fillCurrentOrg(query);
-        return storageInstanceCache.readEnabled(query.getOrgId(), cloudStorageInstanceDao.catalogVersion(query.getOrgId()),
+        return storageInstanceCache.readEnabled(query.getOrgId(),
                 () -> sanitize(cloudStorageInstanceDao.selectByQO(query))).stream()
                 .map(StorageInstanceCache::copy).toList();
     }
@@ -186,7 +186,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
         if (cloudStorageInstanceDao.updateOwned(update) != 1) {
             throw new IllegalArgumentException("cloud storage instance not found");
         }
-        cloudStorageInstanceDao.advanceCatalog(requireOrgId());
+        storageInstanceCache.changed(requireOrgId());
     }
 
     /**
@@ -235,7 +235,7 @@ public class CloudStorageInstanceServiceImpl implements ICloudStorageInstanceSer
     private CloudStorageInstanceVO requireById(String instanceId) {
         String orgId = requireOrgId();
         CloudStorageInstanceVO instanceVO = storageInstanceCache.read(orgId, instanceId,
-                cloudStorageInstanceDao.catalogVersion(orgId), () -> {
+                () -> {
                     CloudStorageInstanceVO loaded = cloudStorageInstanceDao.selectOwned(orgId, instanceId);
                     return loaded == null ? null : sanitize(loaded);
                 });

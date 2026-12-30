@@ -28,6 +28,7 @@ import javax.sql.DataSource;
  * @Version 1.0.0
  * @CreateTime 2026/1/25 16:02
  */
+@org.springframework.transaction.annotation.EnableTransactionManagement(order = Integer.MAX_VALUE - 1)
 @EnableCaching
 @SpringBootApplication(scanBasePackages = "com.peach")
 @MapperScan(basePackages = {"com.peach.*.dao"},

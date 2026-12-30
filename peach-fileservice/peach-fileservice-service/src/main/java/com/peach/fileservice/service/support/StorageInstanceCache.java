@@ -1,11 +1,10 @@
 package com.peach.fileservice.service.support;
 
 import com.peach.fileservice.vo.CloudStorageInstanceVO;
-import com.peach.redis.manager.ConcurrentCacheLoads;
 import org.springframework.beans.BeanUtils;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,45 +20,24 @@ import java.util.function.Supplier;
 @Component
 public class StorageInstanceCache {
 
-    private final ConcurrentCacheLoads loads = new ConcurrentCacheLoads();
+    private final CacheManager caches;
 
-    /**
-     * 存储实例目录缓存名。
-     */
-    public static final String CACHE = "peach-file-storage-instance";
-    /**
-     * 写事务内绕过共享缓存的条件表达式。
-     */
-    private static final String ENABLED = "#root.target.cacheAllowed()";
-
-    /**
-     * 按机构与实例标识读取脱敏视图。
-     *
-     * @param orgId 当前机构
-     * @param instanceId 实例标识
-     * @param version 写入事务提交后的机构目录版本
-     * @param loader 回源查询
-     * @return 脱敏实例，不存在时返回 null
-     */
-    @Cacheable(cacheNames = CACHE, key = "'id:' + #p0 + ':' + #p1 + ':' + #p2", condition = ENABLED, unless = "#result == null")
-    public CloudStorageInstanceVO read(String orgId, String instanceId, long version, Supplier<CloudStorageInstanceVO> loader) {
-        return copy(TransactionSynchronizationManager.isActualTransactionActive() ? loader.get()
-                : loads.load("id:" + orgId + ":" + instanceId + ":" + version, loader));
+    public StorageInstanceCache(CacheManager caches) {
+        this.caches = caches;
     }
 
-    /**
-     * 按机构缓存已启用实例列表，空列表不缓存。
-     *
-     * @param orgId 当前机构
-     * @param version 写入事务提交后的机构目录版本
-     * @param loader 回源查询
-     * @return 脱敏实例列表
-     */
-    @Cacheable(cacheNames = CACHE, key = "'enabled:' + #p0 + ':' + #p1", condition = ENABLED,
-            unless = "#result == null || #result.isEmpty()")
-    public List<CloudStorageInstanceVO> readEnabled(String orgId, long version, Supplier<List<CloudStorageInstanceVO>> loader) {
-        List<CloudStorageInstanceVO> result = TransactionSynchronizationManager.isActualTransactionActive() ? loader.get()
-                : loads.load("enabled:" + orgId + ":" + version, loader);
+    public void changed(String orgId) {
+        caches.getCache("storage:" + orgId).clear();
+    }
+
+    @Cacheable(cacheNames = "storage", cacheResolver = "storageCacheResolver", key = "'id:' + #p1", sync = true)
+    public CloudStorageInstanceVO read(String orgId, String instanceId, Supplier<CloudStorageInstanceVO> loader) {
+        return copy(loader.get());
+    }
+
+    @Cacheable(cacheNames = "storage", cacheResolver = "storageCacheResolver", key = "'enabled'", sync = true)
+    public List<CloudStorageInstanceVO> readEnabled(String orgId, Supplier<List<CloudStorageInstanceVO>> loader) {
+        List<CloudStorageInstanceVO> result = loader.get();
         if (result == null) {
             return null;
         }
@@ -68,16 +46,6 @@ public class StorageInstanceCache {
             copies.add(copy(item));
         }
         return copies;
-    }
-
-    /**
-     * 写事务内直接回源，避免把未提交实例放进共享缓存。
-     *
-     * @return 当前是否允许读写共享缓存
-     */
-    public boolean cacheAllowed() {
-        return !TransactionSynchronizationManager.isActualTransactionActive()
-                || TransactionSynchronizationManager.isCurrentTransactionReadOnly();
     }
 
     /**
