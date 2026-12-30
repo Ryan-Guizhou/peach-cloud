@@ -18,7 +18,7 @@
 
 | 当前目标 | 源码符号 | 核对内容 |
 | --- | --- | --- |
-| 指定/自动发送 | `service/MailClient.java` | send 与 sendAuto 的治理差异、失败分类、并发认领及结果未知时的处理 |
+| 指定/自动发送 | `client/MailClient.java` | send 与 sendAuto 的治理差异、失败分类、并发认领及结果未知时的处理 |
 | provider 排序/发现 | `router/ProviderRouter.java`、`autoconfigure/EmailProviderRegistrar.java`、`enums/MailProviderEnum.java` | 实际候选、凭据与优先级，不从 default-provider 名称推断路由结果 |
 | 配置/Bean 覆盖 | `autoconfigure/EmailProperties.java` 与当前自动配置 | 绑定、默认值、必需运行依赖和用户覆盖 |
 | 幂等 | `IdempotencyStore` 与当前实现 | 本地保护和跨节点原子认领区别、结果存储与外部 SMTP 副作用先后 |

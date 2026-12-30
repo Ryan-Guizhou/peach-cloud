@@ -66,7 +66,9 @@ public class RedisDaoImpl extends AbstractBaseRedisDao<Object, Object> implement
      */
     private static final int SCAN_BATCH_MAX_HINT = 1_000;
 
-    /** 快照发布参数依次为版本号、快照内容，Java 下标从 0 开始。 */
+    /**
+     * 快照发布参数依次为版本号、快照内容，Java 下标从 0 开始。
+     */
     private static final int REVISION_PAYLOAD_INDEX = 1;
 
     private final String redisMode;

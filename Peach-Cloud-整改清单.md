@@ -1220,7 +1220,7 @@
 | --- | ---: | --- | --- | --- |
 | PC-0543 | 42 | 错误 | `class MysqlCodeConcurrentIntegrationTest 创建时间格式不完整` | 已改，规范头部标签与创建时间格式 |
 
-### [peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java](peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java)
+### [peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java](peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/idempotency/SimpleIdempotencyStore.java)
 
 | 编号 | 原行 | 等级 | 定位与说明 | 处置 |
 | --- | ---: | --- | --- | --- |
@@ -3691,7 +3691,7 @@
 | PC-0567 | 24 | 错误 | `constant SAFE_PART 缺少注释` | 已改，补充常量用途 |
 | PC-0568 | 26 | 错误 | `constant DEFAULT_WIDTH 缺少注释` | 已改，补充常量用途 |
 
-### [peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java](peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java)
+### [peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java](peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/idempotency/SimpleIdempotencyStore.java)
 
 | 编号 | 原行 | 等级 | 定位与说明 | 处置 |
 | --- | ---: | --- | --- | --- |
@@ -4859,7 +4859,7 @@
 | PC-0511 | 13 | 错误 | `next(String codeType, long durable, long maximum) is missing @param maximum` | 已改，补全接口参数或返回语义 |
 | PC-0512 | 13 | 错误 | `next(String codeType, long durable, long maximum) is missing @return` | 已改，补全接口参数或返回语义 |
 
-### [peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/IdempotencyStore.java](peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/IdempotencyStore.java)
+### [peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/IdempotencyStore.java](peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/idempotency/IdempotencyStore.java)
 
 | 编号 | 原行 | 等级 | 定位与说明 | 处置 |
 | --- | ---: | --- | --- | --- |
@@ -5949,7 +5949,7 @@
 | --- | ---: | --- | --- | --- |
 | PC-0570 | 23 | 错误 | `shouldExposeSingleSpringBootApplicationEntryPoint() 缺少方法契约` | 已改，说明用例预期或夹具作用 |
 
-### [peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java](peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java)
+### [peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/Idempotency/SimpleIdempotencyStore.java](peach-component/peach-email/peach-email-autoconfigure/src/main/java/com/peach/email/idempotency/SimpleIdempotencyStore.java)
 
 | 编号 | 原行 | 等级 | 定位与说明 | 处置 |
 | --- | ---: | --- | --- | --- |
@@ -6106,13 +6106,13 @@
 
 | 编号 | 原行 | 等级 | 定位与说明 | 处置 |
 | --- | ---: | --- | --- | --- |
-| PC-0668 | 35 | 错误 | `AttachmentEmailExample(EmailSendService emailSendService, String from, String to, String provider) 缺少方法契约` | 已改，补充方法用途与调用契约 |
+| PC-0668 | 35 | 错误 | `AttachmentEmailExample(EmailSendService mailClient, String from, String to, String provider) 缺少方法契约` | 已改，补充方法用途与调用契约 |
 
 ### [peach-component/peach-email/peach-email-quickstart/src/main/java/com/peach/email/quickstart/example/IdempotentSendExample.java](peach-component/peach-email/peach-email-quickstart/src/main/java/com/peach/email/quickstart/example/IdempotentSendExample.java)
 
 | 编号 | 原行 | 等级 | 定位与说明 | 处置 |
 | --- | ---: | --- | --- | --- |
-| PC-0670 | 29 | 错误 | `IdempotentSendExample(EmailSendService emailSendService, String from, String to) 缺少方法契约` | 已改，补充方法用途与调用契约 |
+| PC-0670 | 29 | 错误 | `IdempotentSendExample(EmailSendService mailClient, String from, String to) 缺少方法契约` | 已改，补充方法用途与调用契约 |
 
 ### [peach-component/peach-email/peach-email-quickstart/src/main/java/com/peach/email/quickstart/example/TemplateEmailExample.java](peach-component/peach-email/peach-email-quickstart/src/main/java/com/peach/email/quickstart/example/TemplateEmailExample.java)
 
@@ -6124,7 +6124,7 @@
 
 | 编号 | 原行 | 等级 | 定位与说明 | 处置 |
 | --- | ---: | --- | --- | --- |
-| PC-0673 | 31 | 错误 | `WelcomeEmailExample(EmailSendService emailSendService, String from, String to, String provider) 缺少方法契约` | 已改，补充方法用途与调用契约 |
+| PC-0673 | 31 | 错误 | `WelcomeEmailExample(EmailSendService mailClient, String from, String to, String provider) 缺少方法契约` | 已改，补充方法用途与调用契约 |
 
 ### [peach-component/peach-email/peach-email-quickstart/src/main/java/com/peach/email/quickstart/retry/FixedDelayRetryPolicy.java](peach-component/peach-email/peach-email-quickstart/src/main/java/com/peach/email/quickstart/retry/FixedDelayRetryPolicy.java)
 

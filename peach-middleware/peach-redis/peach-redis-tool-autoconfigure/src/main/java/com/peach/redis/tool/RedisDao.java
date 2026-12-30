@@ -26,30 +26,45 @@ import java.util.Set;
  */
 public interface RedisDao {
 
-    /** 查询登录锁定状态。 */
-    RedisScript<List> CHECK_LOCK = RedisScript.of(
-            new ClassPathResource("lua/check-lock.lua"), List.class);
-    /** 累计失败次数并更新锁定状态。 */
-    RedisScript<List> RECORD_FAILURE = RedisScript.of(
-            new ClassPathResource("lua/record-failure.lua"), List.class);
-    /** 在持久化水位基础上分配下一流水号。 */
-    RedisScript<String> ALLOCATE = RedisScript.of(
-            new ClassPathResource("lua/allocate.lua"), String.class);
-    /** 防止旧版本覆盖新配置。 */
-    RedisScript<Long> PUBLISH_REVISION = RedisScript.of(
-            new ClassPathResource("lua/publish-revision.lua"), Long.class);
-    /** 递增验证码计数并设置过期时间。 */
-    RedisScript<Long> CAPTCHA_INCREMENT_WITH_TTL = RedisScript.of(
-            new ClassPathResource("lua/captcha-increment-with-ttl.lua"), Long.class);
-    /** 整体替换文本集合。 */
-    RedisScript<Long> REPLACE_SET = RedisScript.of(
-            new ClassPathResource("lua/replace-set.lua"), Long.class);
-    /** 整体替换文本哈希。 */
-    RedisScript<Long> REPLACE_HASH = RedisScript.of(
-            new ClassPathResource("lua/replace-hash.lua"), Long.class);
-    /** 仅在哈希已存在时更新指定字段。 */
-    RedisScript<Long> UPDATE_EXISTING_HASH = RedisScript.of(
-            new ClassPathResource("lua/update-existing-hash.lua"), Long.class);
+    /**
+     * 查询登录锁定状态。
+     */
+    RedisScript<List> CHECK_LOCK = RedisScript.of(new ClassPathResource("lua/check-lock.lua"), List.class);
+
+    /**
+     * 累计失败次数并更新锁定状态。
+     */
+    RedisScript<List> RECORD_FAILURE = RedisScript.of(new ClassPathResource("lua/record-failure.lua"), List.class);
+
+    /**
+     * 在持久化水位基础上分配下一流水号。
+     */
+    RedisScript<String> ALLOCATE = RedisScript.of(new ClassPathResource("lua/allocate.lua"), String.class);
+
+    /**
+     * 防止旧版本覆盖新配置。
+     */
+    RedisScript<Long> PUBLISH_REVISION = RedisScript.of(new ClassPathResource("lua/publish-revision.lua"), Long.class);
+
+    /**
+     * 递增验证码计数并设置过期时间。
+     */
+    RedisScript<Long> CAPTCHA_INCREMENT_WITH_TTL = RedisScript.of(new ClassPathResource("lua/captcha-increment-with-ttl.lua"), Long.class);
+
+    /**
+     * 整体替换文本集合。
+     */
+    RedisScript<Long> REPLACE_SET = RedisScript.of(new ClassPathResource("lua/replace-set.lua"), Long.class);
+
+    /**
+     * 整体替换文本哈希。
+     */
+    RedisScript<Long> REPLACE_HASH = RedisScript.of(new ClassPathResource("lua/replace-hash.lua"), Long.class);
+
+    /**
+     * 仅在哈希已存在时更新指定字段。
+     */
+    RedisScript<Long> UPDATE_EXISTING_HASH = RedisScript.of(new ClassPathResource("lua/update-existing-hash.lua"), Long.class);
 
     /**
      * 判断精确键是否存在，不读取键对应的值。

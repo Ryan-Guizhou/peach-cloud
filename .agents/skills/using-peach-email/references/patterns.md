@@ -2,7 +2,7 @@
 
 ## 自动发送通知
 
-业务模块依赖 peach-email-starter，构造器注入 com.peach.email.service.MailClient。使用 com.peach.email.core.EmailMessage、SendResult 和 java.util.List。以下片段位于返回 SendResult 的业务方法中，地址、主题和正文为已校验输入，notificationId 为稳定通知标识。
+业务模块依赖 peach-email-starter，构造器注入 com.peach.email.client.MailClient。使用 com.peach.email.core.EmailMessage、SendResult 和 java.util.List。以下片段位于返回 SendResult 的业务方法中，地址、主题和正文为已校验输入，notificationId 为稳定通知标识。
 
 ```java
 EmailMessage message = EmailMessage.builder()
