@@ -17,7 +17,7 @@ description: 为业务增加缓存、失效、计数、分布式锁、防重复�
 | --- | --- |
 | Spring Data Redis/Jedis 基础连接 | `peach-redis`；不会顺带创建 RedissonClient |
 | String/Hash 等封装操作 | `peach-redis-tool` 的 `RedisDao`；scan 的 count 是批次提示，不是全局返回上限 |
-| 应用缓存 | 优先现有多级缓存和模块 cacheResolver；原子 Lua/认证状态不能机械换成缓存注解 |
+| 应用缓存 | 除网关外只用 Spring Cache 原生注解或 CacheManager，按需使用模块 CacheResolver；原子 Lua/认证状态不能机械换成缓存注解 |
 | 分布式锁 / 接口防重复 | 对应 Redisson 封装；不替代 DB 唯一性，核对代理和事务先后 |
 | 可靠异步处理 | 按需求选择 Stream 或延迟队列；不能用 Pub/Sub 代替可靠投递 |
 | Codec、key、拓扑变化 | 查当前底座/配置及直接调用方，先确认兼容性，不复制历史 RedisConfig |
@@ -25,10 +25,10 @@ description: 为业务增加缓存、失效、计数、分布式锁、防重复�
 ## 核心不变量
 
 - key 有稳定应用/业务命名空间；多用户数据包含隔离维度，敏感参数不原文入 key。
-- 缓存明确 TTL、失效、回源和一致性策略；多级缓存承认本地失效传播存在窗口。
+- 缓存名表示一起失效的范围，Key 标识具体查询。使用全局 TTL，特殊值由 CachePolicyProvider 覆盖。回源用 @Cacheable(sync = true) 或 Cache.get(key, Callable)，不能拆成先 get 再 put。写事务通过 Cache.evict/clear 或 @CacheEvict 登记失效，同库事务提交后立即尝试，失败由持久记录重试。Pub/Sub 有传播窗口，关键判断查权威数据。
 - Redis Stream、延迟队列等消费者必须业务幂等，并明确 ACK、重试、积压和死信/补偿治理。
 - 分布式锁只覆盖最小临界区，等待小于上游超时；锁不能替代数据库唯一约束、事务或业务状态校验。
-- 布隆过滤器“可能存在”必须回查权威数据源，不能直接用于授权、余额、唯一性最终判断。
+- BloomFilterManager 按名称取句柄。只有完整同步后的 DEFINITELY_NOT_EXIST 可以拦截，UNKNOWN 与 MIGHT_EXIST 必须回查权威数据源，不能直接用于授权、余额、唯一性最终判断。
 - 禁止在线请求 `KEYS *`、无边界 scan 或大范围同步删除。
 - Pub/Sub 不作为可靠消息保证；队列消息不能假设绝不重复或丢失。
 - RedissonClient/连接资源统一生命周期，不为单个业务创建独立客户端。

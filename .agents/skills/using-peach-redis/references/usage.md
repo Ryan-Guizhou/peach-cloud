@@ -20,7 +20,7 @@
 
 `peach-redis-multicache-starter`
 
-沿用调用方的 cacheResolver、缓存名、key 与失效策略
+使用 Spring Cache 注解或 CacheManager。按需使用 CacheResolver 组装实际范围，不在 Nacos 注册业务名称
 
 分布式锁或接口防重复
 
@@ -38,7 +38,7 @@ Stream 或延迟执行
 
 `peach-redission-bloomfilter-starter`
 
-`BloomFilterService`，按业务契约回查权威数据
+`BloomFilterManager`，按业务契约回查权威数据
 
 先检查调用方已经获得的依赖与 Bean，再确认是否需要引入新 starter。涉及缓存时同时定位读写和失效入口。修改键结构或 codec 时核对已有数据及并行运行的调用方。
 
@@ -106,7 +106,7 @@ key 范围、过期时间、异常/释放行为
 
 分段 Bloom
 
-`peach-redission-bloomfilter`：`BloomFilterService`、`SegmentedBloomFilterService`
+`peach-redission-bloomfilter`：`BloomFilterManager`、`BloomFilter`
 
 分段发现、扩容、计数和误判；命中后仍回查权威来源
 
@@ -116,3 +116,17 @@ key 范围、过期时间、异常/释放行为
 -   key、codec、TTL、拓扑或 ACK 模型变化，从当前源码与调用方核对兼容性；未确认的迁移决策遵循根 AGENTS.md。
 -   历史拼写只用于兼容。基于原生类型的命中不自动判违规：原子 Lua、认证状态及会话契约需看实际语义，不能机械换成普通缓存注解。
 -   源码与现有测试可作取证资料；没有执行运行验证就不宣称故障切换、恢复或生产迁移已通过。本 reference 不授权启动 Redis 或运行专项测试。
+
+
+## 动态缓存和过滤器
+
+以下为按项目 API 改写的 Service 片段。用构造器注入 Spring CacheManager，orgId 来自可信上下文，dao 为业务占位。读写必须使用相同的范围。写入在公开事务方法内执行，使用同一 JDBC 数据源，部署 V14 后再启动。
+
+```java
+return cacheManager.getCache("storage:" + orgId)
+        .get("id:" + id, () -> dao.selectSanitizedView(orgId, id));
+```
+
+只缓存脱敏视图，返回可变对象前复制。单条更新后调用 `cacheManager.getCache("storage:" + orgId).evict("id:" + id)`，如果还影响列表就清除整个机构范围。实际启用状态与归属直接查库。订阅只能加速失效，不能证明其他节点已收到。失效记录写入失败必须回滚业务。
+
+Bloom Starter 的 `com.peach.redis.bloom.core.BloomFilterManager` 通过构造器注入。查询业务 ID 的示例为 `manager.<String>getFilter("file").check(fileId)`。只有可信负判断可以跳过查询。首次建空过滤器不会授予否定能力。重建回调在同一线程分页提交全部元素，并在确认增量已追平后正常返回。无法保证覆盖时抛出异常或先调用 suspend()，保留权威回源。不要把用户输入作为任意过滤器名称。

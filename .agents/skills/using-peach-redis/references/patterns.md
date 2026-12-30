@@ -35,7 +35,7 @@ return submitOrder(command);
 依赖 peach-redis-multicache-starter。下面方法依据 ProductAnnotationCacheExample 摘编，Product 和 productStore 是该 quickstart 的演示模型与内存 Store，业务模块应使用自身真实查询服务，不能依赖 quickstart。Cacheable/CacheEvict 来自 org.springframework.cache.annotation；CACHE_NAME 是该类已有常量。
 
 ```java
-@Cacheable(cacheNames = CACHE_NAME, key = "#productId")
+@Cacheable(sync = true, cacheNames = CACHE_NAME, key = "#productId")
 public Product getById(String productId) {
     return productStore.findById(productId);
 }
@@ -74,6 +74,6 @@ return distributedLockTemplate.call("inventory-template", sku,
 
 Redis 接入见 [peach-redis README](../../../../peach-middleware/peach-redis/README.md)，可运行示例在 `peach-redis-quickstart`。Redisson 接入见 [peach-redission README](../../../../peach-middleware/peach-redission/README.md)，可运行示例在 `peach-redission-quickstart`。业务依赖仍按能力选择 starter，不依赖聚合示例。quickstart 目录不放 Markdown。
 
-动态缓存解析参考 ScopedCacheExample 和同目录 ScopedCacheResolver：限定 catalog / inventory，配置 scoped-product:catalog 与 scoped-product:inventory；注解与手动失效共享缓存名和 key，必须经 Spring 代理调用。不要按任意用户输入无限创建缓存实例。
+动态缓存解析参考 ScopedCacheExample 和同目录 ScopedCacheResolver：限定 catalog / inventory，由解析器动态组装 scoped-product:catalog 与 scoped-product:inventory，无需预注册；注解与手动失效共享缓存名和 key，必须经 Spring 代理调用。不要按任意用户输入无限创建缓存实例。
 
-Bloom provider 包和 META-INF/services 完整展示 KeyNamingStrategy、CodecProvider、BloomScalePolicy 三个扩展；示例采用 StringCodec 与固定倍增，参数或溢出明确失败。命名/编码变化需核对存量数据兼容性；BloomWarmupHandler 演示多个命名空间的小批量预热，生产分页读取权威数据，不能把可能存在当成最终业务判断。
+Bloom provider 包和 META-INF/services 完整展示 KeyNamingStrategy、CodecProvider、BloomScalePolicy 三个扩展；示例采用 StringCodec 与固定倍增，参数或溢出明确失败。命名/编码变化需核对存量数据兼容性；BloomWarmupHandler 演示多个命名空间的小批量预热，生产通过 BloomFilterManager 获取动态句柄，rebuild 回调分页读取权威数据并追平并发增量。只有完整同步后的 DEFINITELY_NOT_EXIST 可跳过查询，UNKNOWN 与 MIGHT_EXIST 都要查权威源。
