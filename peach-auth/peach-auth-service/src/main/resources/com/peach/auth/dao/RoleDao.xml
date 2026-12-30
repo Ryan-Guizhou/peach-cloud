@@ -323,12 +323,12 @@
         SELECT <include refid="allColumnAlias"/> FROM PEACH_ROLE
         WHERE ORG_ID = #{orgId} AND COALESCE(IS_DELETE,0) = 0
         <if test="roleId != null and roleId != ''">AND ROLE_ID = #{roleId}</if>
-        <if test="roleCode != null and roleCode != ''">AND LOCATE(#{roleCode}, ROLE_CODE) &gt; 0</if>
-        <if test="roleName != null and roleName != ''">AND LOCATE(#{roleName}, ROLE_NAME) &gt; 0</if>
-        <if test="keyword != null and keyword != ''">AND (LOCATE(#{keyword}, ROLE_CODE) &gt; 0 OR LOCATE(#{keyword}, ROLE_NAME) &gt; 0)</if>
+        <if test="roleCode != null and roleCode != ''">AND POSITION(#{roleCode} IN ROLE_CODE) &gt; 0</if>
+        <if test="roleName != null and roleName != ''">AND POSITION(#{roleName} IN ROLE_NAME) &gt; 0</if>
+        <if test="keyword != null and keyword != ''">AND (POSITION(#{keyword} IN ROLE_CODE) &gt; 0 OR POSITION(#{keyword} IN ROLE_NAME) &gt; 0)</if>
         ORDER BY ROLE_CODE, ROLE_ID
     </select>
-    <insert id="provisionAdministratorRole">
+    <insert id="provisionAdministratorRole" databaseId="mysql">
         INSERT INTO PEACH_ROLE (
         ROLE_ID,                                          ORG_ID,                                           ROLE_CODE,                                        ROLE_NAME,
         ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE,
@@ -336,35 +336,184 @@
         ) VALUES (
         REPLACE(UUID(), '-', ''),                         #{orgId},                                         'RL0001',                                         '系统管理员',
         '预制完整权限角色',                                       'ORG',                                            'SYSTEM',                                         0,
-        DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),          #{operator},                                      '/workspace'
+        DATE_FORMAT(CURRENT_TIMESTAMP, '%Y-%m-%d %H:%i:%s'),          #{operator},                                      '/workspace'
         )
         ON DUPLICATE KEY UPDATE IS_DELETE = 0
     </insert>
 
-    <insert id="provisionAdministratorOrganization">
+    <insert id="provisionAdministratorRole" databaseId="postgresql">
+        INSERT INTO PEACH_ROLE (
+        ROLE_ID,                                          ORG_ID,                                           ROLE_CODE,                                        ROLE_NAME,
+        ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID,                                       SKIP_URL
+        ) VALUES (
+        REPLACE(CAST(gen_random_uuid() AS VARCHAR), '-', ''),  #{orgId},                                    'RL0001',                                         '系统管理员',
+        '预制完整权限角色',                                       'ORG',                                            'SYSTEM',                                         0,
+        TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'),   #{operator},                                     '/workspace'
+        )
+        ON CONFLICT (ORG_ID, ROLE_CODE) DO UPDATE SET IS_DELETE = 0
+    </insert>
+
+    <insert id="provisionAdministratorRole" databaseId="oracle">
+        MERGE INTO PEACH_ROLE t
+        USING (SELECT #{orgId,jdbcType=VARCHAR} ORG_ID FROM DUAL) s
+        ON (t.ORG_ID = s.ORG_ID AND t.ROLE_CODE = 'RL0001')
+        WHEN MATCHED THEN UPDATE SET t.IS_DELETE = 0
+        WHEN NOT MATCHED THEN INSERT (
+            ROLE_ID,                                          ORG_ID,                                           ROLE_CODE,                                        ROLE_NAME,
+            ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE,
+            CREATED_TIME,                                     CREATOR_ID,                                       SKIP_URL
+        ) VALUES (
+            REPLACE(RAWTOHEX(SYS_GUID()), '-', ''), #{orgId,jdbcType=VARCHAR}, 'RL0001', '系统管理员',
+            '预制完整权限角色', 'ORG', 'SYSTEM', 0,
+            TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS'), #{operator,jdbcType=VARCHAR}, '/workspace'
+        )
+    </insert>
+
+    <insert id="provisionAdministratorRole" databaseId="sqlserver">
+        IF NOT EXISTS (SELECT 1 FROM PEACH_ROLE WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND ROLE_CODE = 'RL0001')
+            INSERT INTO PEACH_ROLE (
+                ROLE_ID,                                          ORG_ID,                                           ROLE_CODE,                                        ROLE_NAME,
+                ROLE_DESC,                                        ROLE_SCOPE,                                       ROLE_TYPE,                                        IS_DELETE,
+                CREATED_TIME,                                 CREATOR_ID,                                       SKIP_URL
+            ) VALUES (
+                REPLACE(CAST(NEWID() AS VARCHAR(36)), '-', ''), #{orgId,jdbcType=VARCHAR}, 'RL0001', '系统管理员',
+                '预制完整权限角色', 'ORG', 'SYSTEM', 0,
+                FORMAT(GETDATE(), 'yyyy-MM-dd HH:mm:ss'), #{operator,jdbcType=VARCHAR}, '/workspace'
+            );
+        ELSE
+            UPDATE PEACH_ROLE SET IS_DELETE = 0
+            WHERE ORG_ID = #{orgId,jdbcType=VARCHAR} AND ROLE_CODE = 'RL0001';
+    </insert>
+
+    <insert id="provisionAdministratorOrganization" databaseId="mysql">
         INSERT INTO PEACH_USER_ORG (
         ID,                                               USER_ID,                                          ORG_ID,                                           IS_DEFAULT,
         STATUS,                                           IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID
         )
         SELECT MD5(CONCAT('admin-user-org:', u.USER_ID, ':', #{orgId})), u.USER_ID, #{orgId}, 0,
-               'ENABLE', 0, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'), #{operator}
+               'ENABLE', 0, DATE_FORMAT(CURRENT_TIMESTAMP, '%Y-%m-%d %H:%i:%s'), #{operator}
         FROM PEACH_USER u
         WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
         ON DUPLICATE KEY UPDATE IS_DELETE = 0, STATUS = 'ENABLE'
     </insert>
 
-    <insert id="provisionAdministratorMember">
+    <insert id="provisionAdministratorOrganization" databaseId="postgresql">
+        INSERT INTO PEACH_USER_ORG (
+        ID,                                               USER_ID,                                          ORG_ID,                                           IS_DEFAULT,
+        STATUS,                                           IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID
+        )
+        SELECT MD5(CONCAT('admin-user-org:', u.USER_ID, ':', #{orgId})), u.USER_ID, #{orgId}, 0,
+               'ENABLE', 0, TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'), #{operator}
+        FROM PEACH_USER u
+        WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
+        ON CONFLICT (USER_ID, ORG_ID) DO UPDATE SET IS_DELETE = 0, STATUS = 'ENABLE'
+    </insert>
+
+    <insert id="provisionAdministratorOrganization" databaseId="oracle">
+        MERGE INTO PEACH_USER_ORG t
+        USING (
+            SELECT LOWER(RAWTOHEX(STANDARD_HASH('admin-user-org:' || u.USER_ID || ':' || #{orgId,jdbcType=VARCHAR}, 'MD5'))) ID,
+                   u.USER_ID USER_ID, #{orgId,jdbcType=VARCHAR} ORG_ID
+            FROM PEACH_USER u
+            WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
+        ) s
+        ON (t.USER_ID = s.USER_ID AND t.ORG_ID = s.ORG_ID)
+        WHEN MATCHED THEN UPDATE SET t.IS_DELETE = 0, t.STATUS = 'ENABLE'
+        WHEN NOT MATCHED THEN INSERT (
+            ID,                                               USER_ID,                                          ORG_ID,                                           IS_DEFAULT,
+            STATUS,                                           IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID
+        ) VALUES (
+            s.ID,                                             s.USER_ID,                                        s.ORG_ID,                                         0,
+            'ENABLE',                                         0,                                                ,                                                 ,
+            TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS'), #{operator,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <insert id="provisionAdministratorOrganization" databaseId="sqlserver">
+        UPDATE PEACH_USER_ORG SET IS_DELETE = 0, STATUS = 'ENABLE'
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND USER_ID IN (SELECT USER_ID FROM PEACH_USER
+                          WHERE USER_CODE = 'admin' AND COALESCE(IS_DELETE, 0) = 0);
+        INSERT INTO PEACH_USER_ORG (
+            ID,                                               USER_ID,                                          ORG_ID,                                           IS_DEFAULT,
+            STATUS,                                           IS_DELETE,                                        CREATED_TIME,                                     CREATOR_ID
+        )
+        SELECT LOWER(CONVERT(VARCHAR(32), HASHBYTES('MD5', CONCAT('admin-user-org:', u.USER_ID, ':', #{orgId})), 2)),
+               u.USER_ID,                                       #{orgId,jdbcType=VARCHAR},                       0,                                               'ENABLE',
+               0,
+               FORMAT(GETDATE(), 'yyyy-MM-dd HH:mm:ss'), #{operator,jdbcType=VARCHAR}
+        FROM PEACH_USER u
+        WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
+          AND NOT EXISTS (SELECT 1 FROM PEACH_USER_ORG o
+                          WHERE o.USER_ID = u.USER_ID AND o.ORG_ID = #{orgId,jdbcType=VARCHAR});
+    </insert>
+
+    <insert id="provisionAdministratorMember" databaseId="mysql">
         INSERT INTO PEACH_AUTH_PARTY (
         ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
         PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
         CREATOR_ID
         )
         SELECT MD5(CONCAT('admin-membership:', #{orgId}, ':RL0001:', u.USER_CODE)), #{orgId}, 'RL0001', 'SYSTEM',
-               u.USER_CODE, 'USER', 0, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+               u.USER_CODE, 'USER', 0, DATE_FORMAT(CURRENT_TIMESTAMP, '%Y-%m-%d %H:%i:%s'),
                #{operator}
         FROM PEACH_USER u
         WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
         ON DUPLICATE KEY UPDATE IS_DELETE = 0
+    </insert>
+
+    <insert id="provisionAdministratorMember" databaseId="postgresql">
+        INSERT INTO PEACH_AUTH_PARTY (
+        ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
+        PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID
+        )
+        SELECT MD5(CONCAT('admin-membership:', #{orgId}, ':RL0001:', u.USER_CODE)), #{orgId}, 'RL0001', 'SYSTEM',
+               u.USER_CODE, 'USER', 0, TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'),
+               #{operator}
+        FROM PEACH_USER u
+        WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
+        ON CONFLICT (ORG_ID, ROLE_CODE, ROLE_TYPE, PARTY_CODE, PARTY_TYPE) DO UPDATE SET IS_DELETE = 0
+    </insert>
+
+    <insert id="provisionAdministratorMember" databaseId="oracle">
+        MERGE INTO PEACH_AUTH_PARTY t
+        USING (
+            SELECT LOWER(RAWTOHEX(STANDARD_HASH('admin-membership:' || #{orgId,jdbcType=VARCHAR} || ':RL0001:' || u.USER_CODE, 'MD5'))) ID,
+                   u.USER_CODE PARTY_CODE, #{orgId,jdbcType=VARCHAR} ORG_ID
+            FROM PEACH_USER u
+            WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
+        ) s
+        ON (t.ORG_ID = s.ORG_ID AND t.ROLE_CODE = 'RL0001' AND t.ROLE_TYPE = 'SYSTEM'
+            AND t.PARTY_CODE = s.PARTY_CODE AND t.PARTY_TYPE = 'USER')
+        WHEN MATCHED THEN UPDATE SET t.IS_DELETE = 0
+        WHEN NOT MATCHED THEN INSERT (
+            ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
+            PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
+            CREATOR_ID,                                       ,                                                 ,                                                 ,
+        ) VALUES (
+            s.ID,                                             s.ORG_ID,                                         'RL0001',                                         'SYSTEM',
+            s.PARTY_CODE,                                     'USER',                                           0,                                                ,
+            TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS'), #{operator,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <insert id="provisionAdministratorMember" databaseId="sqlserver">
+        INSERT INTO PEACH_AUTH_PARTY (
+            ID,                                               ORG_ID,                                           ROLE_CODE,                                        ROLE_TYPE,
+            PARTY_CODE,                                       PARTY_TYPE,                                       IS_DELETE,                                        CREATED_TIME,
+            CREATOR_ID,                                       ,                                                 ,                                                 ,
+        )
+        SELECT LOWER(CONVERT(VARCHAR(32), HASHBYTES('MD5', CONCAT('admin-membership:', #{orgId}, ':RL0001:', u.USER_CODE)), 2)),
+               #{orgId,jdbcType=VARCHAR},                        'RL0001',                                         'SYSTEM',                                        u.USER_CODE,
+               'USER',                                          0,
+               FORMAT(GETDATE(), 'yyyy-MM-dd HH:mm:ss'), #{operator,jdbcType=VARCHAR}
+        FROM PEACH_USER u
+        WHERE u.USER_CODE = 'admin' AND COALESCE(u.IS_DELETE, 0) = 0
+          AND NOT EXISTS (SELECT 1 FROM PEACH_AUTH_PARTY p
+                          WHERE p.ORG_ID = #{orgId,jdbcType=VARCHAR} AND p.ROLE_CODE = 'RL0001'
+                            AND p.ROLE_TYPE = 'SYSTEM' AND p.PARTY_CODE = u.USER_CODE AND p.PARTY_TYPE = 'USER');
     </insert>
 
     <sql id="provisionedRoleScope">
@@ -374,7 +523,7 @@
                     WHERE o.ORG_ID = r.ORG_ID AND COALESCE(o.IS_DELETE, 0) = 0)
     </sql>
 
-    <insert id="provisionAdministratorFunctions">
+    <insert id="provisionAdministratorFunctions" databaseId="mysql">
         <!-- 批量授权按业务键生成稳定主键，避免重复 ID 误触发其他授权行的主键更新。 -->
         INSERT INTO PEACH_AUTH_FUNCTION (
         ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
@@ -382,7 +531,7 @@
         CREATOR_ID
         )
         SELECT MD5(CONCAT('admin-function:', r.ORG_ID, ':', r.ROLE_CODE, ':', f.FUNC_CODE)), r.ORG_ID, r.ROLE_CODE, 'ROLE',
-               f.FUNC_CODE, 'ENABLE', 0, DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'),
+               f.FUNC_CODE, 'ENABLE', 0, DATE_FORMAT(CURRENT_TIMESTAMP, '%Y-%m-%d %H:%i:%s'),
                #{operator}
         FROM PEACH_ROLE r CROSS JOIN PEACH_FUNCTION f
         WHERE <include refid="provisionedRoleScope"/>
@@ -390,7 +539,69 @@
         ON DUPLICATE KEY UPDATE IS_DELETE = 0, STATE = 'ENABLE'
     </insert>
 
-    <insert id="provisionAdministratorResources">
+    <insert id="provisionAdministratorFunctions" databaseId="postgresql">
+        <!-- 批量授权按业务键生成稳定主键，避免重复 ID 误触发其他授权行的主键更新。 -->
+        INSERT INTO PEACH_AUTH_FUNCTION (
+        ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+        FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+        CREATOR_ID
+        )
+        SELECT MD5(CONCAT('admin-function:', r.ORG_ID, ':', r.ROLE_CODE, ':', f.FUNC_CODE)), r.ORG_ID, r.ROLE_CODE, 'ROLE',
+               f.FUNC_CODE, 'ENABLE', 0, TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'),
+               #{operator}
+        FROM PEACH_ROLE r CROSS JOIN PEACH_FUNCTION f
+        WHERE <include refid="provisionedRoleScope"/>
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+        ON CONFLICT (ORG_ID, PARTY_CODE, PARTY_TYPE, FUNC_CODE) DO UPDATE SET IS_DELETE = 0, STATE = 'ENABLE'
+    </insert>
+
+    <insert id="provisionAdministratorFunctions" databaseId="oracle">
+        MERGE INTO PEACH_AUTH_FUNCTION t
+        USING (
+            SELECT LOWER(RAWTOHEX(STANDARD_HASH('admin-function:' || r.ORG_ID || ':' || r.ROLE_CODE || ':' || f.FUNC_CODE, 'MD5'))) ID,
+                   r.ORG_ID ORG_ID, r.ROLE_CODE ROLE_CODE, f.FUNC_CODE FUNC_CODE
+            FROM PEACH_ROLE r CROSS JOIN PEACH_FUNCTION f
+            WHERE <include refid="provisionedRoleScope"/>
+              AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+        ) s
+        ON (t.ORG_ID = s.ORG_ID AND t.PARTY_CODE = s.ROLE_CODE
+            AND t.PARTY_TYPE = 'ROLE' AND t.FUNC_CODE = s.FUNC_CODE)
+        WHEN MATCHED THEN UPDATE SET t.IS_DELETE = 0, t.STATE = 'ENABLE'
+        WHEN NOT MATCHED THEN INSERT (
+            ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+            FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+            CREATOR_ID,                                       ,                                                 ,                                                 ,
+        ) VALUES (
+            s.ID,                                             s.ORG_ID,                                         s.ROLE_CODE,                                      'ROLE',
+            s.FUNC_CODE,                                      'ENABLE',                                         0,                                                ,
+            TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS'), #{operator,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <insert id="provisionAdministratorFunctions" databaseId="sqlserver">
+        UPDATE PEACH_AUTH_FUNCTION SET IS_DELETE = 0, STATE = 'ENABLE'
+        WHERE PARTY_TYPE = 'ROLE'
+          AND ORG_ID IN (SELECT r.ORG_ID FROM PEACH_ROLE r WHERE <include refid="provisionedRoleScope"/>)
+          AND FUNC_CODE IN (SELECT f.FUNC_CODE FROM PEACH_FUNCTION f
+                            WHERE COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0);
+        INSERT INTO PEACH_AUTH_FUNCTION (
+            ID,                                               ORG_ID,                                           PARTY_CODE,                                       PARTY_TYPE,
+            FUNC_CODE,                                        STATE,                                            IS_DELETE,                                        CREATED_TIME,
+            CREATOR_ID,                                       ,                                                 ,                                                 ,
+        )
+        SELECT LOWER(CONVERT(VARCHAR(32), HASHBYTES('MD5', CONCAT('admin-function:', r.ORG_ID, ':', r.ROLE_CODE, ':', f.FUNC_CODE)), 2)),
+               r.ORG_ID,                                         r.ROLE_CODE,                                      'ROLE',                                           f.FUNC_CODE,
+               'ENABLE',                                         0,                                                ,                                                 ,
+               FORMAT(GETDATE(), 'yyyy-MM-dd HH:mm:ss'), #{operator,jdbcType=VARCHAR}
+        FROM PEACH_ROLE r CROSS JOIN PEACH_FUNCTION f
+        WHERE <include refid="provisionedRoleScope"/>
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+          AND NOT EXISTS (SELECT 1 FROM PEACH_AUTH_FUNCTION a
+                          WHERE a.ORG_ID = r.ORG_ID AND a.PARTY_CODE = r.ROLE_CODE
+                            AND a.PARTY_TYPE = 'ROLE' AND a.FUNC_CODE = f.FUNC_CODE);
+    </insert>
+
+    <insert id="provisionAdministratorResources" databaseId="mysql">
         <!-- 类型参与生成主键，实际冲突恢复仍由机构、角色、功能与资源编码唯一键约束。 -->
         INSERT INTO PEACH_AUTH_RESOURCE (
         RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
@@ -399,14 +610,84 @@
         )
         SELECT MD5(CONCAT('admin-resource:', r.ORG_ID, ':', r.ROLE_CODE, ':', d.FUNC_CODE, ':', d.RESOURCE_TYPE, ':', d.RESOURCE_CODE)),
                r.ORG_ID, r.ROLE_CODE, d.FUNC_CODE,
-               d.RESOURCE_TYPE, d.RESOURCE_CODE, d.RESOURCE_NAME, 0,
-               DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s'), #{operator}
+               d.RESOURCE_TYPE,                                  d.RESOURCE_CODE,                                  d.RESOURCE_NAME,                                  0,
+               DATE_FORMAT(CURRENT_TIMESTAMP, '%Y-%m-%d %H:%i:%s'), #{operator}
         FROM PEACH_ROLE r CROSS JOIN PEACH_RESOURCE d
         JOIN PEACH_FUNCTION f ON f.FUNC_CODE = d.FUNC_CODE
         WHERE <include refid="provisionedRoleScope"/>
           AND COALESCE(d.IS_DELETE, 0) = 0
           AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
         ON DUPLICATE KEY UPDATE IS_DELETE = 0, RESOURCE_NAME = VALUES(RESOURCE_NAME), OP_TYPE = VALUES(OP_TYPE)
+    </insert>
+
+    <insert id="provisionAdministratorResources" databaseId="postgresql">
+        <!-- 类型参与生成主键，实际冲突恢复仍由机构、角色、功能与资源编码唯一键约束。 -->
+        INSERT INTO PEACH_AUTH_RESOURCE (
+        RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+        OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+        CREATED_TIME,                                     CREATOR_ID
+        )
+        SELECT MD5(CONCAT('admin-resource:', r.ORG_ID, ':', r.ROLE_CODE, ':', d.FUNC_CODE, ':', d.RESOURCE_TYPE, ':', d.RESOURCE_CODE)),
+               r.ORG_ID, r.ROLE_CODE, d.FUNC_CODE,
+               d.RESOURCE_TYPE,                                  d.RESOURCE_CODE,                                  d.RESOURCE_NAME,                                  0,
+               TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS'), #{operator}
+        FROM PEACH_ROLE r CROSS JOIN PEACH_RESOURCE d
+        JOIN PEACH_FUNCTION f ON f.FUNC_CODE = d.FUNC_CODE
+        WHERE <include refid="provisionedRoleScope"/>
+          AND COALESCE(d.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+        ON CONFLICT (ORG_ID, PARTY_CODE, FUNC_CODE, RESOURCE_CODE)
+        DO UPDATE SET IS_DELETE = 0, RESOURCE_NAME = EXCLUDED.RESOURCE_NAME, OP_TYPE = EXCLUDED.OP_TYPE
+    </insert>
+
+    <insert id="provisionAdministratorResources" databaseId="oracle">
+        MERGE INTO PEACH_AUTH_RESOURCE t
+        USING (
+            SELECT LOWER(RAWTOHEX(STANDARD_HASH('admin-resource:' || r.ORG_ID || ':' || r.ROLE_CODE || ':' || d.FUNC_CODE
+                                                || ':' || d.RESOURCE_TYPE || ':' || d.RESOURCE_CODE, 'MD5'))) RESOURCE_ID,
+                   r.ORG_ID ORG_ID, r.ROLE_CODE ROLE_CODE, d.FUNC_CODE FUNC_CODE,
+                   d.RESOURCE_TYPE RESOURCE_TYPE, d.RESOURCE_CODE RESOURCE_CODE, d.RESOURCE_NAME RESOURCE_NAME
+            FROM PEACH_ROLE r CROSS JOIN PEACH_RESOURCE d
+            JOIN PEACH_FUNCTION f ON f.FUNC_CODE = d.FUNC_CODE
+            WHERE <include refid="provisionedRoleScope"/>
+              AND COALESCE(d.IS_DELETE, 0) = 0
+              AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+        ) s
+        ON (t.ORG_ID = s.ORG_ID AND t.PARTY_CODE = s.ROLE_CODE
+            AND t.FUNC_CODE = s.FUNC_CODE AND t.RESOURCE_CODE = s.RESOURCE_CODE)
+        WHEN MATCHED THEN UPDATE SET t.IS_DELETE = 0, t.RESOURCE_NAME = s.RESOURCE_NAME, t.OP_TYPE = s.RESOURCE_TYPE
+        WHEN NOT MATCHED THEN INSERT (
+            RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+            OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+            CREATED_TIME, CREATOR_ID
+        ) VALUES (
+            s.RESOURCE_ID,                                    s.ORG_ID,                                         s.ROLE_CODE,                                      s.FUNC_CODE,
+            s.RESOURCE_TYPE,                                  s.RESOURCE_CODE,                                  s.RESOURCE_NAME,                                  0,
+            TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS'), #{operator,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <insert id="provisionAdministratorResources" databaseId="sqlserver">
+        UPDATE PEACH_AUTH_RESOURCE SET IS_DELETE = 0
+        WHERE ORG_ID IN (SELECT r.ORG_ID FROM PEACH_ROLE r WHERE <include refid="provisionedRoleScope"/>);
+        INSERT INTO PEACH_AUTH_RESOURCE (
+            RESOURCE_ID,                                      ORG_ID,                                           PARTY_CODE,                                       FUNC_CODE,
+            OP_TYPE,                                          RESOURCE_CODE,                                    RESOURCE_NAME,                                    IS_DELETE,
+            CREATED_TIME, CREATOR_ID
+        )
+        SELECT LOWER(CONVERT(VARCHAR(32), HASHBYTES('MD5',
+                   CONCAT('admin-resource:', r.ORG_ID, ':', r.ROLE_CODE, ':', d.FUNC_CODE, ':', d.RESOURCE_TYPE, ':', d.RESOURCE_CODE)), 2)),
+               r.ORG_ID,                                         r.ROLE_CODE,                                      d.FUNC_CODE,                                      d.RESOURCE_TYPE,
+               d.RESOURCE_CODE,                                  d.RESOURCE_NAME,                                  0,                                                ,
+               FORMAT(GETDATE(), 'yyyy-MM-dd HH:mm:ss'), #{operator,jdbcType=VARCHAR}
+        FROM PEACH_ROLE r CROSS JOIN PEACH_RESOURCE d
+        JOIN PEACH_FUNCTION f ON f.FUNC_CODE = d.FUNC_CODE
+        WHERE <include refid="provisionedRoleScope"/>
+          AND COALESCE(d.IS_DELETE, 0) = 0
+          AND COALESCE(f.IS_DELETE, 0) = 0 AND COALESCE(f.IS_DISABLE, 0) = 0
+          AND NOT EXISTS (SELECT 1 FROM PEACH_AUTH_RESOURCE a
+                          WHERE a.ORG_ID = r.ORG_ID AND a.PARTY_CODE = r.ROLE_CODE
+                            AND a.FUNC_CODE = d.FUNC_CODE AND a.RESOURCE_CODE = d.RESOURCE_CODE);
     </insert>
 
     <select id="selectPermissionRoles" resultType="com.peach.auth.vo.RoleVO">

@@ -369,10 +369,10 @@
     <select id="selectByQO" resultType="com.peach.auth.vo.RouterVO">
         SELECT <include refid="allColumnAlias"/> FROM PEACH_ROUTER
         WHERE COALESCE(IS_DELETE, 0) = 0
-        <if test="routerCode != null and routerCode != ''">AND LOCATE(#{routerCode}, ROUTER_CODE) &gt; 0</if>
-        <if test="routerName != null and routerName != ''">AND LOCATE(#{routerName}, ROUTER_NAME) &gt; 0</if>
-        <if test="moduleCode != null and moduleCode != ''">AND LOCATE(#{moduleCode}, MODULE_CODE) &gt; 0</if>
-        <if test="routerUrl != null and routerUrl != ''">AND LOCATE(#{routerUrl}, ROUTER_URL) &gt; 0</if>
+        <if test="routerCode != null and routerCode != ''">AND POSITION(#{routerCode} IN ROUTER_CODE) &gt; 0</if>
+        <if test="routerName != null and routerName != ''">AND POSITION(#{routerName} IN ROUTER_NAME) &gt; 0</if>
+        <if test="moduleCode != null and moduleCode != ''">AND POSITION(#{moduleCode} IN MODULE_CODE) &gt; 0</if>
+        <if test="routerUrl != null and routerUrl != ''">AND POSITION(#{routerUrl} IN ROUTER_URL) &gt; 0</if>
         ORDER BY MODULE_CODE, ROUTER_CODE, ROUTER_ID
     </select>
 

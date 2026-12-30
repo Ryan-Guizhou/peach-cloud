@@ -8,7 +8,7 @@
         ) VALUES (
             #{aggregateType,jdbcType=VARCHAR}, #{aggregateId,jdbcType=VARCHAR}, #{fromState,jdbcType=VARCHAR},
             #{event,jdbcType=VARCHAR}, #{toState,jdbcType=VARCHAR}, #{operatorId,jdbcType=VARCHAR},
-            #{remark,jdbcType=VARCHAR}, NOW()
+            #{remark,jdbcType=VARCHAR}, CURRENT_TIMESTAMP
         )
     </insert>
 </mapper>

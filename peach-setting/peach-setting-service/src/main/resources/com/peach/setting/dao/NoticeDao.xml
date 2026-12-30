@@ -424,12 +424,35 @@
         ORDER BY PRIORITY DESC, MODIFY_TIME DESC
     </select>
 
-    <select id="selectByNoticeCode" resultType="com.peach.setting.vo.NoticeVO">
+    <select id="selectByNoticeCode" resultType="com.peach.setting.vo.NoticeVO" databaseId="mysql">
         SELECT
         <include refid="allColumnAlias" />
         FROM PEACH_NOTICE
         WHERE COALESCE(IS_DELETE, 0) = 0 AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
         LIMIT 1
+    </select>
+
+    <select id="selectByNoticeCode" resultType="com.peach.setting.vo.NoticeVO" databaseId="postgresql">
+        SELECT
+        <include refid="allColumnAlias" />
+        FROM PEACH_NOTICE
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
+        LIMIT 1
+    </select>
+
+    <select id="selectByNoticeCode" resultType="com.peach.setting.vo.NoticeVO" databaseId="oracle">
+        SELECT
+        <include refid="allColumnAlias" />
+        FROM PEACH_NOTICE
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
+        AND ROWNUM = 1
+    </select>
+
+    <select id="selectByNoticeCode" resultType="com.peach.setting.vo.NoticeVO" databaseId="sqlserver">
+        SELECT TOP 1
+        <include refid="allColumnAlias" />
+        FROM PEACH_NOTICE
+        WHERE COALESCE(IS_DELETE, 0) = 0 AND NOTICE_CODE = #{noticeCode,jdbcType=VARCHAR}
     </select>
 </mapper>
 

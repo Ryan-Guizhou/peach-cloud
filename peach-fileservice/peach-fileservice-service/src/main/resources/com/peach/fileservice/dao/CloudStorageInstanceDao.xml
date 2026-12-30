@@ -220,9 +220,9 @@
                 AND ORG_ID = #{orgId,jdbcType=VARCHAR}
             </if>
             <if test="keyword != null and keyword != ''">
-                AND (LOCATE(#{keyword,jdbcType=VARCHAR}, INSTANCE_NAME) &gt; 0
-                    OR LOCATE(#{keyword,jdbcType=VARCHAR}, STORE_TYPE) &gt; 0
-                    OR LOCATE(#{keyword,jdbcType=VARCHAR}, BUCKET_NAME) &gt; 0)
+                AND (POSITION(#{keyword,jdbcType=VARCHAR} IN INSTANCE_NAME) &gt; 0
+                    OR POSITION(#{keyword,jdbcType=VARCHAR} IN STORE_TYPE) &gt; 0
+                    OR POSITION(#{keyword,jdbcType=VARCHAR} IN BUCKET_NAME) &gt; 0)
             </if>
             <if test="instanceName != null and instanceName != ''">
                 AND INSTANCE_NAME = #{instanceName,jdbcType=VARCHAR}
@@ -264,8 +264,27 @@
         SELECT COALESCE((SELECT REVISION FROM PEACH_STORAGE_REVISION WHERE ORG_ID = #{value,jdbcType=VARCHAR}), 0)
     </select>
 
-    <insert id="advanceCatalog">
+    <insert id="advanceCatalog" databaseId="mysql">
         INSERT INTO PEACH_STORAGE_REVISION (ORG_ID, REVISION) VALUES (#{value,jdbcType=VARCHAR}, 1)
         ON DUPLICATE KEY UPDATE REVISION = REVISION + 1
+    </insert>
+
+    <insert id="advanceCatalog" databaseId="postgresql">
+        INSERT INTO PEACH_STORAGE_REVISION (ORG_ID, REVISION) VALUES (#{value,jdbcType=VARCHAR}, 1)
+        ON CONFLICT (ORG_ID) DO UPDATE SET REVISION = PEACH_STORAGE_REVISION.REVISION + 1
+    </insert>
+
+    <insert id="advanceCatalog" databaseId="oracle">
+        MERGE INTO PEACH_STORAGE_REVISION t
+        USING (SELECT #{value,jdbcType=VARCHAR} ORG_ID FROM DUAL) s
+        ON (t.ORG_ID = s.ORG_ID)
+        WHEN MATCHED THEN UPDATE SET t.REVISION = t.REVISION + 1
+        WHEN NOT MATCHED THEN INSERT (ORG_ID, REVISION) VALUES (s.ORG_ID, 1)
+    </insert>
+
+    <insert id="advanceCatalog" databaseId="sqlserver">
+        UPDATE PEACH_STORAGE_REVISION SET REVISION = REVISION + 1 WHERE ORG_ID = #{value,jdbcType=VARCHAR};
+        IF @@ROWCOUNT = 0
+            INSERT INTO PEACH_STORAGE_REVISION (ORG_ID, REVISION) VALUES (#{value,jdbcType=VARCHAR}, 1);
     </insert>
 </mapper>

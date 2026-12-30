@@ -12,10 +12,18 @@
     <select id="selectPublishStatus" resultType="string">
         SELECT PUBLISH_STATUS FROM PEACH_SETTING_REVISION WHERE ID = 'PLATFORM' AND COALESCE(IS_DELETE, 0) = 0
     </select>
-    <update id="increaseVersion">
+    <!--
+        时间列是 varchar(20)，各库隐式转换格式不一致，必须显式格式化。
+        该片段在本 mapper 内按 databaseId 提供同名定义，避免跨文件依赖。
+    -->
+    <sql id="nowText" databaseId="mysql">DATE_FORMAT(CURRENT_TIMESTAMP, '%Y-%m-%d %H:%i:%s')</sql>
+    <sql id="nowText" databaseId="postgresql">TO_CHAR(CURRENT_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS')</sql>
+    <sql id="nowText" databaseId="oracle">TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS')</sql>
+    <sql id="nowText" databaseId="sqlserver">FORMAT(GETDATE(), 'yyyy-MM-dd HH:mm:ss')</sql>
 
+    <update id="increaseVersion">
         UPDATE PEACH_SETTING_REVISION SET REVISION = REVISION + 1, PUBLISH_STATUS = 'PENDING',
-            MODIFY_TIME = DATE_FORMAT(NOW(), '%Y-%m-%d %H:%i:%s')
+            MODIFY_TIME = <include refid="nowText"/>
         WHERE ID = 'PLATFORM' AND COALESCE(IS_DELETE, 0) = 0
     </update>
     <update id="markPublished">

@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.auth.dao.DashboardDao">
+    <!--
+        日期列格式化为 yyyy-MM-dd 文本，各库函数不同，按 databaseId 提供同名片段。
+    -->
+    <sql id="dateText" databaseId="mysql">DATE_FORMAT(, '%Y-%m-%d')</sql>
+    <sql id="dateText" databaseId="postgresql">TO_CHAR(, 'YYYY-MM-DD')</sql>
+    <sql id="dateText" databaseId="oracle">TO_CHAR(, 'YYYY-MM-DD')</sql>
+    <sql id="dateText" databaseId="sqlserver">FORMAT(, 'yyyy-MM-dd')</sql>
     <select id="authorized" resultType="boolean">
         SELECT EXISTS (
             SELECT 1 FROM PEACH_USER u
@@ -22,11 +29,41 @@
         )
     </select>
 
-    <insert id="recordVisit">
+    <insert id="recordVisit" databaseId="mysql">
         INSERT INTO PEACH_PAGE_VIEW_DAY
             (ORG_ID, VIEW_DAY, USER_ID, VIEW_COUNT, CREATED_TIME, CREATOR_ID, MODIFY_TIME, MODIFIER_ID, IS_DELETE)
         VALUES (#{actor.orgId}, LEFT(#{time}, 10), #{actor.userId}, 1, #{time}, #{actor.userId}, #{time}, #{actor.userId}, 0)
         ON DUPLICATE KEY UPDATE VIEW_COUNT = VIEW_COUNT + 1, MODIFY_TIME = #{time}, MODIFIER_ID = #{actor.userId}
+    </insert>
+
+    <insert id="recordVisit" databaseId="postgresql">
+        INSERT INTO PEACH_PAGE_VIEW_DAY
+            (ORG_ID, VIEW_DAY, USER_ID, VIEW_COUNT, CREATED_TIME, CREATOR_ID, MODIFY_TIME, MODIFIER_ID, IS_DELETE)
+        VALUES (#{actor.orgId}, LEFT(#{time}, 10), #{actor.userId}, 1, #{time}, #{actor.userId}, #{time}, #{actor.userId}, 0)
+        ON CONFLICT (ORG_ID, VIEW_DAY, USER_ID) DO UPDATE
+        SET VIEW_COUNT = PEACH_PAGE_VIEW_DAY.VIEW_COUNT + 1,
+            MODIFY_TIME = #{time}, MODIFIER_ID = #{actor.userId}
+    </insert>
+
+    <insert id="recordVisit" databaseId="oracle">
+        MERGE INTO PEACH_PAGE_VIEW_DAY t
+        USING (SELECT #{actor.orgId} ORG_ID, #{time} VIEW_TIME, #{actor.userId} USER_ID FROM DUAL) s
+        ON (t.ORG_ID = s.ORG_ID AND t.VIEW_DAY = LEFT(s.VIEW_TIME, 10) AND t.USER_ID = s.USER_ID)
+        WHEN MATCHED THEN UPDATE SET t.VIEW_COUNT = t.VIEW_COUNT + 1,
+            t.MODIFY_TIME = #{time}, t.MODIFIER_ID = #{actor.userId}
+        WHEN NOT MATCHED THEN INSERT
+            (ORG_ID, VIEW_DAY, USER_ID, VIEW_COUNT, CREATED_TIME, CREATOR_ID, MODIFY_TIME, MODIFIER_ID, IS_DELETE)
+            VALUES (s.ORG_ID, LEFT(s.VIEW_TIME, 10), s.USER_ID, 1, #{time}, #{actor.userId}, #{time}, #{actor.userId}, 0)
+    </insert>
+
+    <insert id="recordVisit" databaseId="sqlserver">
+        UPDATE PEACH_PAGE_VIEW_DAY SET VIEW_COUNT = VIEW_COUNT + 1,
+            MODIFY_TIME = #{time}, MODIFIER_ID = #{actor.userId}
+        WHERE ORG_ID = #{actor.orgId} AND VIEW_DAY = LEFT(#{time}, 10) AND USER_ID = #{actor.userId};
+        IF @@ROWCOUNT = 0
+            INSERT INTO PEACH_PAGE_VIEW_DAY
+                (ORG_ID, VIEW_DAY, USER_ID, VIEW_COUNT, CREATED_TIME, CREATOR_ID, MODIFY_TIME, MODIFIER_ID, IS_DELETE)
+            VALUES (#{actor.orgId}, LEFT(#{time}, 10), #{actor.userId}, 1, #{time}, #{actor.userId}, #{time}, #{actor.userId}, 0);
     </insert>
 
     <sql id="members">
@@ -50,7 +87,7 @@
     <select id="totals" resultType="com.peach.auth.vo.DashboardVO">
         SELECT members.users, members.newUsers, members.previousNewUsers,
                visits.views, visits.previousViews, visits.visitors,
-               (SELECT DATE_FORMAT(MIN(VIEW_DAY), '%Y-%m-%d') <include refid="visitScope"/>) AS firstDay
+               (SELECT <include refid="dateText">MIN(VIEW_DAY)</include> <include refid="visitScope"/>) AS firstDay
         FROM (
             SELECT COUNT(*) AS users,
                    COUNT(CASE WHEN joinedAt &gt;= #{start} AND joinedAt &lt; #{end} THEN 1 END) AS newUsers,
@@ -74,7 +111,7 @@
             WHERE joinedAt &gt;= #{start} AND joinedAt &lt; #{end}
             GROUP BY LEFT(joinedAt, 10)
             UNION ALL
-            SELECT DATE_FORMAT(VIEW_DAY, '%Y-%m-%d'), 0, SUM(VIEW_COUNT), COUNT(DISTINCT USER_ID)
+            SELECT <include refid="dateText">VIEW_DAY</include>, 0, SUM(VIEW_COUNT), COUNT(DISTINCT USER_ID)
             <include refid="visitScope"/>
             AND VIEW_DAY &gt;= #{start} AND VIEW_DAY &lt; #{end}
             GROUP BY VIEW_DAY

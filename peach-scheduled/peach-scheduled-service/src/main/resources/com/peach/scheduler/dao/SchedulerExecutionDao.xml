@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.peach.scheduler.dao.SchedulerExecutionDao">
+    <!--
+        datetime(3) 列需要毫秒精度时间，各库函数不同，按 databaseId 提供同名片段。
+    -->
+    <sql id="nowMillis" databaseId="mysql">NOW(3)</sql>
+    <sql id="nowMillis" databaseId="postgresql">CURRENT_TIMESTAMP</sql>
+    <sql id="nowMillis" databaseId="oracle">CURRENT_TIMESTAMP</sql>
+    <sql id="nowMillis" databaseId="sqlserver">SYSDATETIME()</sql>
     <resultMap id="ExecutionMap" type="com.peach.scheduled.entity.SchedulerExecutionDO">
         <id column="EXECUTION_ID" property="executionId" />
         <result column="JOB_ID" property="jobId" />
@@ -39,41 +46,41 @@
          TRACE_ID, VERSION, CREATED_TIME, MODIFY_TIME)
         VALUES
         (#{executionId}, #{jobId}, #{jobCode}, #{occurrenceKey}, #{triggerType}, #{scheduledTime}, #{state}, #{attempt},
-         #{traceId}, #{version}, NOW(3), NOW(3))
+         #{traceId}, #{version}, <include refid="nowMillis"/>, <include refid="nowMillis"/>)
     </insert>
     <update id="updateState">
         UPDATE PEACH_SCHEDULER_EXECUTION
         SET STATE = #{toState}, ERROR_TYPE = #{errorType}, ERROR_MESSAGE = #{errorMessage},
-            VERSION = VERSION + 1, MODIFY_TIME = NOW(3)
+            VERSION = VERSION + 1, MODIFY_TIME = <include refid="nowMillis"/>
         WHERE EXECUTION_ID = #{executionId} AND STATE = #{fromState} AND VERSION = #{version}
     </update>
     <update id="claim">
         UPDATE PEACH_SCHEDULER_EXECUTION
         SET STATE = 'RUNNING', EXECUTOR_INSTANCE = #{executorInstance}, LEASE_UNTIL = #{leaseUntil},
-            START_TIME = NOW(3), FINISH_TIME = NULL, DURATION_MS = NULL,
-            VERSION = VERSION + 1, MODIFY_TIME = NOW(3)
+            START_TIME = <include refid="nowMillis"/>, FINISH_TIME = NULL, DURATION_MS = NULL,
+            VERSION = VERSION + 1, MODIFY_TIME = <include refid="nowMillis"/>
         WHERE EXECUTION_ID = #{executionId} AND STATE = 'QUEUED' AND VERSION = #{version}
     </update>
     <update id="complete">
         UPDATE PEACH_SCHEDULER_EXECUTION
         SET STATE = #{toState}, FINISH_TIME = #{finishTime}, DURATION_MS = #{durationMs}, LEASE_UNTIL = NULL,
             NEXT_RETRY_TIME = NULL, ERROR_TYPE = #{errorType}, ERROR_MESSAGE = #{errorMessage},
-            VERSION = VERSION + 1, MODIFY_TIME = NOW(3)
+            VERSION = VERSION + 1, MODIFY_TIME = <include refid="nowMillis"/>
         WHERE EXECUTION_ID = #{executionId} AND STATE = #{fromState} AND VERSION = #{version}
           AND EXECUTOR_INSTANCE = #{executorInstance}
     </update>
     <update id="scheduleRetry">
         UPDATE PEACH_SCHEDULER_EXECUTION
         SET STATE = 'RETRY_WAIT', LEASE_UNTIL = NULL, NEXT_RETRY_TIME = #{nextRetryTime},
-            FINISH_TIME = NOW(3), ERROR_TYPE = #{errorType}, ERROR_MESSAGE = #{errorMessage},
-            VERSION = VERSION + 1, MODIFY_TIME = NOW(3)
+            FINISH_TIME = <include refid="nowMillis"/>, ERROR_TYPE = #{errorType}, ERROR_MESSAGE = #{errorMessage},
+            VERSION = VERSION + 1, MODIFY_TIME = <include refid="nowMillis"/>
         WHERE EXECUTION_ID = #{executionId} AND STATE = 'RUNNING' AND VERSION = #{version}
     </update>
     <update id="requeueRetry">
         UPDATE PEACH_SCHEDULER_EXECUTION
         SET STATE = 'QUEUED', ATTEMPT = ATTEMPT + 1, EXECUTOR_INSTANCE = NULL, LEASE_UNTIL = NULL,
             NEXT_RETRY_TIME = NULL, START_TIME = NULL, FINISH_TIME = NULL, DURATION_MS = NULL,
-            VERSION = VERSION + 1, MODIFY_TIME = NOW(3)
+            VERSION = VERSION + 1, MODIFY_TIME = <include refid="nowMillis"/>
         WHERE EXECUTION_ID = #{executionId} AND STATE = 'RETRY_WAIT' AND VERSION = #{version}
     </update>
     <select id="countActiveByJobId" resultType="int">
@@ -128,7 +135,7 @@
         LIMIT #{safePageSize} OFFSET #{offset}
     </select>
     <sql id="unclaimedQueue">
-        STATE = 'QUEUED' AND MODIFY_TIME &lt;= TIMESTAMPADD(SECOND, -#{seconds}, NOW(3))
+        STATE = 'QUEUED' AND MODIFY_TIME &lt;= TIMESTAMPADD(SECOND, -#{seconds}, <include refid="nowMillis"/>)
     </sql>
     <select id="selectStaleQueued" resultMap="ExecutionMap">
         SELECT <include refid="columns" /> FROM PEACH_SCHEDULER_EXECUTION
@@ -137,7 +144,7 @@
     </select>
     <update id="reserveRedispatch">
         UPDATE PEACH_SCHEDULER_EXECUTION
-        SET VERSION = VERSION + 1, MODIFY_TIME = NOW(3)
+        SET VERSION = VERSION + 1, MODIFY_TIME = <include refid="nowMillis"/>
         WHERE EXECUTION_ID = #{executionId} AND VERSION = #{version}
           AND <include refid="unclaimedQueue" />
     </update>

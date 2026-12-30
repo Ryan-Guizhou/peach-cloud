@@ -9,8 +9,8 @@
     </sql>
     <sql id="allColumnAlias">
         ID as id,                                         CODE as code,                                     NAME as name,                                     MODULE_CODE as moduleCode,
-        VALUE_TYPE as valueType,                          PARAM_VALUE as `value`,                           DEFAULT_VALUE as defaultValue,                    MIN_VALUE as `minValue`,
-        MAX_VALUE as `maxValue`,                          PUBLIC_FLAG as publicFlag,                        STATUS as status,                                 IS_DELETE as isDelete,
+        VALUE_TYPE as valueType,                          PARAM_VALUE as value,                             DEFAULT_VALUE as defaultValue,                    MIN_VALUE as minValue,
+        MAX_VALUE as maxValue,                            PUBLIC_FLAG as publicFlag,                        STATUS as status,                                 IS_DELETE as isDelete,
         CREATED_TIME as createdTime,                      CREATOR_ID as creatorId,                          MODIFY_TIME as modifyTime,                        MODIFIER_ID as modifierId
     </sql>
     <sql id="allColumnValue">

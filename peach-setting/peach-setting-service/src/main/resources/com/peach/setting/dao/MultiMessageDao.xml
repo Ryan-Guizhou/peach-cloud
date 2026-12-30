@@ -347,8 +347,8 @@
             AND ORG_ID = 'PLATFORM'
             AND COALESCE(MESSAGE_TYPE, '') != 'NOTICE_CONTENT'
             <if test="keyword != null and keyword != ''">
-                AND (LOCATE(#{keyword,jdbcType=VARCHAR}, MESSAGE_KEY) &gt; 0
-                    OR LOCATE(#{keyword,jdbcType=VARCHAR}, MESSAGE_CONTENT) &gt; 0)
+                AND (POSITION(#{keyword,jdbcType=VARCHAR} IN MESSAGE_KEY) &gt; 0
+                    OR POSITION(#{keyword,jdbcType=VARCHAR} IN MESSAGE_CONTENT) &gt; 0)
             </if>
             <if test="orgId != null and orgId != ''">
                 AND ORG_ID = #{orgId,jdbcType=VARCHAR}

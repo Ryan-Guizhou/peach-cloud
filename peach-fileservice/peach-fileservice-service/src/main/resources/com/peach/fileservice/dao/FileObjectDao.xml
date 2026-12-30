@@ -438,9 +438,9 @@
         </where>
     </select>
 
-    <select id="selectActiveBySha256AndSize" resultType="com.peach.fileservice.vo.FileObjectVO">
+    <select id="selectActiveBySha256AndSize" resultType="com.peach.fileservice.vo.FileObjectVO" databaseId="mysql">
         SELECT
-        <include refid="allColumnAlias" />
+            <include refid="allColumnAlias" />
         FROM PEACH_FILE_OBJECT
         WHERE ORG_ID = #{orgId,jdbcType=VARCHAR}
           AND HASH_SHA256 = #{hashSha256,jdbcType=VARCHAR}
@@ -448,6 +448,42 @@
           AND IS_DELETE = 0
           AND STORAGE_STATUS = 'ACTIVE'
         LIMIT 1 FOR UPDATE
+    </select>
+
+    <select id="selectActiveBySha256AndSize" resultType="com.peach.fileservice.vo.FileObjectVO" databaseId="postgresql">
+        SELECT
+            <include refid="allColumnAlias" />
+        FROM PEACH_FILE_OBJECT
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND HASH_SHA256 = #{hashSha256,jdbcType=VARCHAR}
+          AND FILE_SIZE = #{fileSize,jdbcType=BIGINT}
+          AND IS_DELETE = 0
+          AND STORAGE_STATUS = 'ACTIVE'
+        LIMIT 1 FOR UPDATE
+    </select>
+
+    <select id="selectActiveBySha256AndSize" resultType="com.peach.fileservice.vo.FileObjectVO" databaseId="oracle">
+        SELECT
+            <include refid="allColumnAlias" />
+        FROM PEACH_FILE_OBJECT
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND HASH_SHA256 = #{hashSha256,jdbcType=VARCHAR}
+          AND FILE_SIZE = #{fileSize,jdbcType=BIGINT}
+          AND IS_DELETE = 0
+          AND STORAGE_STATUS = 'ACTIVE'
+          AND ROWNUM = 1
+        FOR UPDATE
+    </select>
+
+    <select id="selectActiveBySha256AndSize" resultType="com.peach.fileservice.vo.FileObjectVO" databaseId="sqlserver">
+        SELECT TOP 1
+            <include refid="allColumnAlias" />
+        FROM PEACH_FILE_OBJECT WITH (UPDLOCK, ROWLOCK)
+        WHERE ORG_ID = #{orgId,jdbcType=VARCHAR}
+          AND HASH_SHA256 = #{hashSha256,jdbcType=VARCHAR}
+          AND FILE_SIZE = #{fileSize,jdbcType=BIGINT}
+          AND IS_DELETE = 0
+          AND STORAGE_STATUS = 'ACTIVE'
     </select>
 
     <update id="increaseRefCount">

@@ -457,8 +457,8 @@
                 AND r.BIZ_TYPE = #{bizType,jdbcType=VARCHAR}
             </if>
             <if test="keyword != null and keyword != ''">
-                AND (LOCATE(#{keyword,jdbcType=VARCHAR}, r.FILE_NAME) &gt; 0
-                    OR LOCATE(#{keyword,jdbcType=VARCHAR}, r.DISPLAY_NAME) &gt; 0)
+                AND (POSITION(#{keyword,jdbcType=VARCHAR} IN r.FILE_NAME) &gt; 0
+                    OR POSITION(#{keyword,jdbcType=VARCHAR} IN r.DISPLAY_NAME) &gt; 0)
             </if>
             <if test="bizId != null and bizId != ''">
                 AND r.BIZ_ID = #{bizId,jdbcType=VARCHAR}
@@ -474,7 +474,7 @@
         ORDER BY r.CREATED_TIME DESC
     </select>
 
-    <select id="selectDetailByFileId" resultType="com.peach.fileservice.vo.FileRecordVO">
+    <select id="selectDetailByFileId" resultType="com.peach.fileservice.vo.FileRecordVO" databaseId="mysql">
         SELECT
             r.FILE_ID as fileId, r.OBJECT_ID as objectId, r.ORG_ID as orgId, r.BIZ_TYPE as bizType,
             r.BIZ_ID as bizId,
@@ -487,6 +487,50 @@
         LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND r.ORG_ID = o.ORG_ID
         WHERE r.FILE_ID = #{fileId,jdbcType=VARCHAR}
         LIMIT 1
+    </select>
+
+    <select id="selectDetailByFileId" resultType="com.peach.fileservice.vo.FileRecordVO" databaseId="postgresql">
+        SELECT
+            r.FILE_ID as fileId, r.OBJECT_ID as objectId, r.ORG_ID as orgId, r.BIZ_TYPE as bizType,
+            r.BIZ_ID as bizId,
+            r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
+            r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
+            r.EXPIRE_DELETE_TIME as expireDeleteTime, r.REMARK as remark, r.IS_DELETE as isDelete, r.CREATED_TIME as createdTime,
+            r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
+            o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
+        FROM PEACH_FILE_RECORD r
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND r.ORG_ID = o.ORG_ID
+        WHERE r.FILE_ID = #{fileId,jdbcType=VARCHAR}
+        LIMIT 1
+    </select>
+
+    <select id="selectDetailByFileId" resultType="com.peach.fileservice.vo.FileRecordVO" databaseId="oracle">
+        SELECT
+            r.FILE_ID as fileId, r.OBJECT_ID as objectId, r.ORG_ID as orgId, r.BIZ_TYPE as bizType,
+            r.BIZ_ID as bizId,
+            r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
+            r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
+            r.EXPIRE_DELETE_TIME as expireDeleteTime, r.REMARK as remark, r.IS_DELETE as isDelete, r.CREATED_TIME as createdTime,
+            r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
+            o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
+        FROM PEACH_FILE_RECORD r
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND r.ORG_ID = o.ORG_ID
+        WHERE r.FILE_ID = #{fileId,jdbcType=VARCHAR}
+          AND ROWNUM = 1
+    </select>
+
+    <select id="selectDetailByFileId" resultType="com.peach.fileservice.vo.FileRecordVO" databaseId="sqlserver">
+        SELECT TOP 1
+            r.FILE_ID as fileId, r.OBJECT_ID as objectId, r.ORG_ID as orgId, r.BIZ_TYPE as bizType,
+            r.BIZ_ID as bizId,
+            r.BIZ_TAG as bizTag, r.FILE_NAME as fileName, r.DISPLAY_NAME as displayName, r.CONTENT_TYPE as contentType,
+            r.FILE_SIZE as fileSize, r.FILE_EXT as fileExt, r.FILE_STATUS as fileStatus, r.DELETE_TIME as deleteTime,
+            r.EXPIRE_DELETE_TIME as expireDeleteTime, r.REMARK as remark, r.IS_DELETE as isDelete, r.CREATED_TIME as createdTime,
+            r.CREATOR_ID as creatorId, r.MODIFY_TIME as modifyTime, r.MODIFIER_ID as modifierId,
+            o.STORAGE_PROVIDER as storageProvider, o.BUCKET_NAME as bucketName, o.OBJECT_KEY as objectKey, o.STORAGE_STATUS as storageStatus
+        FROM PEACH_FILE_RECORD r
+        LEFT JOIN PEACH_FILE_OBJECT o ON r.OBJECT_ID = o.OBJECT_ID AND r.ORG_ID = o.ORG_ID
+        WHERE r.FILE_ID = #{fileId,jdbcType=VARCHAR}
     </select>
 
     <select id="countActiveByObjectId" resultType="java.lang.Integer">
