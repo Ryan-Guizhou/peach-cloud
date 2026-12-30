@@ -1,14 +1,13 @@
 package com.peach.captcha.service.impl;
 
-import com.peach.captcha.key.CaptchaRedisKey;
-import com.peach.common.key.KeyBuilder;
-
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.util.AesUtil;
 import com.peach.captcha.util.CaptchaImageUtil;
 import com.peach.captcha.util.RandomUtils;
 import com.peach.common.response.Response;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.response.StatusEnum;
+import com.peach.common.util.PeachSecureRandom;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 
@@ -18,13 +17,10 @@ import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import com.peach.common.util.PeachSecureRandom;
-
 import java.security.SecureRandom;
 
 /**
- * Text验证码服务实现类。
- * 文字/算术验证码服务实现类
+ * 文字/算术验证码：下发算式或字符图片，校验用户输入的答案。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -44,6 +40,11 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
     private static final int IMAGE_HEIGHT = 60;
 
     /**
+     * 答案与密钥在缓存中的分隔符。
+     */
+    private static final String ANSWER_SEPARATOR = "#";
+
+    /**
      * 复用安全随机数实例，用于选择验证码类型和生成图片噪点。
      */
     private static final SecureRandom RANDOM = PeachSecureRandom.get();
@@ -55,29 +56,19 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
             return response;
         }
 
-        // 1. Generate captcha image and answer / 生成验证码图片和答案
         Object[] imageAndAnswer = generateImageAndAnswer();
         BufferedImage image = (BufferedImage) imageAndAnswer[0];
         String answer = (String) imageAndAnswer[1];
 
-        // 2. Convert to Base64 / 转换为Base64
-        String imageBase64 = CaptchaImageUtil.getImageToBase64Str(image);
-        captchaVO.setSlidingOriginalImageBase64(imageBase64);
-        captchaVO.setToken(RandomUtils.getUuid());
+        captchaVO.setSlidingOriginalImageBase64(CaptchaImageUtil.getImageToBase64Str(image));
+        captchaVO.setToken(UniqueIdFacade.generateUuid());
 
-        // 3. Generate secret key (for decrypting answer submitted by frontend) / 生成密钥（用于解密前端提交的答案）
         String secretKey = AesUtil.getKey();
-        if (CAPTCHA_AES_STATUS) {
+        if (properties.isEncryptCoordinates()) {
             captchaVO.setSecretKey(secretKey);
         }
 
-        // 4. Store in Redis (Format: answer#secretKey) / 存入Redis（格式：答案#密钥）
-        String codeKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA, captchaVO.getToken())
-                .getRealKey();
-
-        setCaptchaCahche(codeKey, answer + "#" + secretKey);
-
+        setCaptchaCache(challengeKey(captchaVO.getToken()), answer + ANSWER_SEPARATOR + secretKey);
         return Response.success(captchaVO);
     }
 
@@ -88,55 +79,37 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
             return response;
         }
 
-        String codeKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA, captchaVO.getToken())
-                .getRealKey();
-
-        String val = consumeCaptchaByKey(codeKey);
-        if (val == null) {
-            log.warn("captcha check cache entry not found");
-            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
-        }
-
+        String val = consumeCaptchaByKey(challengeKey(captchaVO.getToken()));
         if (StringUtil.isBlank(val)) {
-            log.warn("captcha check cache value is empty");
+            log.warn("Captcha challenge is missing or empty");
             return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
 
-        String[] parts = val.split("#");
+        String[] parts = val.split(ANSWER_SEPARATOR);
         if (parts.length != 2) {
-            log.warn("captcha check cache value format is invalid");
+            log.warn("Captcha cached challenge has an unexpected format");
             return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
         String rightAnswer = parts[0];
         String secretKey = parts[1];
 
         try {
-            // Decrypt user submitted answer / 解密用户提交的答案
-            String pointJson = captchaVO.getAnswer();
-            // Compatible with cases where pointJson is used for answer / 兼容pointJson用于传答案的情况
-            String userAnswer = AesUtil.aesDecrypt(pointJson, secretKey);
-
-            // Compare (ignore case) / 比较（忽略大小写）
+            String userAnswer = AesUtil.aesDecrypt(captchaVO.getAnswer(), secretKey);
             if (!rightAnswer.equalsIgnoreCase(userAnswer)) {
+                afterValidateFail(captchaVO);
                 return Response.fail("validate fail");
             }
 
-            // Secondary verification Token / 二次校验Token
             String value = AesUtil.aesEncrypt(captchaVO.getToken().concat("@").concat(userAnswer), secretKey);
-            log.debug("captcha secondary verification token generated");
-
-            String secondKey = KeyBuilder.from(CaptchaRedisKey.RUNNING_CAPTCHA_SECOND, value)
-                    .getRealKey();
-            setCaptchaCahche(secondKey, captchaVO.getToken());
+            setCaptchaCache(receiptKey(value), captchaVO.getToken());
 
             captchaVO.setResult(true);
             captchaVO.setCaptchaVerification(value);
             return Response.success(captchaVO);
-
         } catch (Exception e) {
-            log.error("Text captcha check error", e);
-            return Response.fail(e.getMessage());
+            log.warn("Text captcha check failed, reason={}", e.getClass().getSimpleName());
+            afterValidateFail(captchaVO);
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
     }
 
@@ -146,95 +119,70 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
         if (!validatedReq(r)) {
             return r;
         }
-
         try {
-            String codeKey = KeyBuilder.from(CaptchaRedisKey.RUNNING_CAPTCHA_SECOND, captchaVO.getCaptchaVerification())
-                    .getRealKey();
-            if (consumeCaptchaByKey(codeKey) == null) {
-                log.warn("captcha secondary verification cache entry not found");
+            if (consumeCaptchaByKey(receiptKey(captchaVO.getCaptchaVerification())) == null) {
+                log.warn("Captcha receipt is missing or already consumed");
                 return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
             }
             return Response.success();
         } catch (Exception e) {
-            log.warn("captcha verification failed, reason={}", e.getClass().getSimpleName());
-            return Response.fail(e.getMessage());
+            log.warn("Captcha secondary verification failed, reason={}", e.getClass().getSimpleName());
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
     }
 
     /**
-     * Generate image and answer / 生成图片和答案
+     * 生成图片与答案。
      *
-     * @return Object[]{BufferedImage, String}
+     * @return 二元数组，下标 0 为图片、下标 1 为答案
      */
     private Object[] generateImageAndAnswer() {
         BufferedImage image = new BufferedImage(IMAGE_WIDTH, IMAGE_HEIGHT, BufferedImage.TYPE_INT_RGB);
         Graphics2D g2d = image.createGraphics();
 
-        // Background / 背景
         g2d.setColor(Color.WHITE);
         g2d.fillRect(0, 0, IMAGE_WIDTH, IMAGE_HEIGHT);
-
-        // Antialiasing / 抗锯齿
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
         String displayText = "";
         String answer = "";
 
-        // Retry logic for text length / 文本长度重试逻辑
         int maxRetries = 3;
-        // Initial font size / 初始字体大小
         int fontSize = 30;
         Font font = null;
         FontMetrics fm = null;
 
         for (int i = 0; i <= maxRetries; i++) {
-            // Generate content / 生成内容
             Object[] content = generateContent();
             displayText = (String) content[0];
             answer = (String) content[1];
 
-            // If last retry, use fallback / 如果是最后一次重试，使用兜底方案
             if (i == maxRetries) {
                 displayText = "1 + 1 = ?";
                 answer = "2";
             }
 
-            // Check if text fits / 检查文本是否合适
-            font = this.waterMarkFont != null ? this.waterMarkFont.deriveFont(Font.BOLD, fontSize) : new Font("Arial", Font.BOLD, fontSize);
+            font = this.waterMarkFont != null
+                    ? this.waterMarkFont.deriveFont(Font.BOLD, fontSize)
+                    : new Font("Arial", Font.BOLD, fontSize);
             g2d.setFont(font);
             fm = g2d.getFontMetrics();
 
-            // If text fits with current font or can be scaled down effectively
-            // Check against minimum font size (12) / 检查最小字体大小(12)
-            // Estimate if it will fit even at size 12 / 估算在12号字体下是否能放下
-            // 30px -> width W. 12px -> width approx W * (12/30).
-            // We want W_12 < IMAGE_WIDTH - 20
-
-            // Simple check: Check width at 12px / 简单检查：检查12px时的宽度
+            // 按最小字号估算，能放下就不再重试。
             Font minFont = font.deriveFont(Font.BOLD, 12f);
             g2d.setFont(minFont);
             FontMetrics minFm = g2d.getFontMetrics();
-            int minWidth = minFm.stringWidth(displayText);
-
-            if (minWidth < IMAGE_WIDTH - 20) {
-                // Fits! Restore original font for scaling logic below / 放得下！恢复原字体用于下方的缩放逻辑
+            if (minFm.stringWidth(displayText) < IMAGE_WIDTH - 20) {
                 g2d.setFont(font);
                 fm = g2d.getFontMetrics();
                 break;
             }
-            // Doesn't fit, retry / 放不下，重试
         }
 
-        // Draw interference lines / 绘制干扰线
         drawInterference(g2d);
-
-        // Draw text / 绘制文字
         g2d.setColor(Color.BLACK);
 
-        // Dynamic font scaling / 动态字体缩放
         int textWidth = fm.stringWidth(displayText);
-
-        // Reduce font size if text is too wide / 如果文字太宽则缩小字体
         while (textWidth > IMAGE_WIDTH - 20 && fontSize > 12) {
             fontSize -= 2;
             font = font.deriveFont(Font.BOLD, fontSize);
@@ -243,23 +191,19 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
             textWidth = fm.stringWidth(displayText);
         }
 
-        // Center text / 文字居中
         int x = (IMAGE_WIDTH - textWidth) / 2;
         int y = (IMAGE_HEIGHT - fm.getHeight()) / 2 + fm.getAscent();
-
         g2d.drawString(displayText, x, y);
 
-        // Draw noise / 绘制噪点
         drawNoise(image);
-
         g2d.dispose();
         return new Object[]{image, answer};
     }
 
     /**
-     * Generate content (Math or Text) / 生成内容（算术或文字）
+     * 生成算式或字符内容。
      *
-     * @return Object[]{displayText, answer}
+     * @return 二元数组，下标 0 为展示文本、下标 1 为答案
      */
     private Object[] generateContent() {
         boolean isMath = RANDOM.nextBoolean();
@@ -267,7 +211,6 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
         String answer;
 
         if (isMath) {
-            // Arithmetic / 算术
             int num1 = RandomUtils.getRandomInt(1, 20);
             int num2 = RandomUtils.getRandomInt(1, 20);
             int operator = RandomUtils.getRandomInt(0, 3);
@@ -293,7 +236,6 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
                 }
             }
         } else {
-            // Character / 字符
             answer = RandomUtils.getRandomString(5);
             displayText = answer;
         }
@@ -301,9 +243,9 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
     }
 
     /**
-     * Draw interference lines / 绘制干扰线
+     * 绘制干扰线。
      *
-     * @param g Graphics2D
+     * @param g 绘图上下文
      */
     private void drawInterference(Graphics2D g) {
         g.setColor(Color.LIGHT_GRAY);
@@ -317,9 +259,9 @@ public class TextCaptchaServiceImpl extends AbstractCacheService {
     }
 
     /**
-     * Draw noise pixels / 绘制噪点
+     * 绘制噪点。
      *
-     * @param image BufferedImage
+     * @param image 目标图片
      */
     private void drawNoise(BufferedImage image) {
         for (int i = 0; i < 50; i++) {

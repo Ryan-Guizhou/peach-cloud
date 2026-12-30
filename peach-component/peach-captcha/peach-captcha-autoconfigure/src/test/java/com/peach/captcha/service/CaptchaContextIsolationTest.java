@@ -1,20 +1,16 @@
 package com.peach.captcha.service;
 
 import com.peach.captcha.CaptchaProperties;
+import com.peach.captcha.constant.CaptchaEnum;
+import com.peach.captcha.factory.CaptchaServiceFactory;
 import com.peach.captcha.key.CaptchaRedisKey;
+import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.model.PointVO;
+import com.peach.captcha.service.impl.cache.MemoryCaptchaCacheService;
 import com.peach.captcha.util.AesUtil;
 import com.peach.common.key.KeyBuilder;
-import com.peach.captcha.CaptchaServiceAutoconfigure;
-import com.peach.captcha.model.CaptchaVO;
-import com.peach.captcha.constant.CaptchaEnum;
-import com.peach.captcha.constant.CaptchaPropertiesConst;
-import com.peach.captcha.factory.CaptchaServiceFactory;
-import com.peach.captcha.service.impl.cache.MemoryCaptchaCacheService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
-
-import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,8 +29,8 @@ class CaptchaContextIsolationTest {
      */
     @Test
     void shouldCreateIndependentServicesPerContextWithoutSharingSettings() {
-        Properties firstConfig = config("first-watermark");
-        Properties secondConfig = config("second-watermark");
+        CaptchaProperties firstConfig = config("first-watermark");
+        CaptchaProperties secondConfig = config("second-watermark");
         MemoryCaptchaCacheService firstCache = new MemoryCaptchaCacheService(2);
         MemoryCaptchaCacheService secondCache = new MemoryCaptchaCacheService(2);
 
@@ -46,8 +42,10 @@ class CaptchaContextIsolationTest {
         secondCache.set("shared-key", "second", 60);
         assertThat(firstCache.getAndDelete("shared-key")).isEqualTo("first");
         assertThat(secondCache.get("shared-key")).isEqualTo("second");
-        assertThat(ReflectionTestUtils.getField(first, "WATER_MARK")).isEqualTo("first-watermark");
-        assertThat(ReflectionTestUtils.getField(second, "WATER_MARK")).isEqualTo("second-watermark");
+        assertThat(((CaptchaProperties) ReflectionTestUtils.getField(first, "properties"))
+                .getWatermark().getText()).isEqualTo("first-watermark");
+        assertThat(((CaptchaProperties) ReflectionTestUtils.getField(second, "properties"))
+                .getWatermark().getText()).isEqualTo("second-watermark");
     }
 
     /**
@@ -72,7 +70,7 @@ class CaptchaContextIsolationTest {
         var cache = new MemoryCaptchaCacheService(20);
         var properties = new CaptchaProperties();
         for (String type : java.util.List.of("BLOCKPUZZLE", "CLICKWORD")) {
-            var service = CaptchaServiceAutoconfigure.createService(properties, cache, type);
+            var service = CaptchaServiceFactory.createService(properties, cache, type);
             var request = new CaptchaVO();
             request.setCaptchaType(type);
             request.setClientUid("component-test");
@@ -98,8 +96,8 @@ class CaptchaContextIsolationTest {
     void clickReceiptIsSingleUseAndTypeBound() throws Exception {
         var cache = new MemoryCaptchaCacheService(20);
         var properties = new CaptchaProperties();
-        var click = CaptchaServiceAutoconfigure.createService(properties, cache, "CLICKWORD");
-        var slider = CaptchaServiceAutoconfigure.createService(properties, cache, "BLOCKPUZZLE");
+        var click = CaptchaServiceFactory.createService(properties, cache, "CLICKWORD");
+        var slider = CaptchaServiceFactory.createService(properties, cache, "BLOCKPUZZLE");
         var request = new CaptchaVO();
         request.setToken("click-fixture");
         request.setClientUid("test-browser");
@@ -126,14 +124,12 @@ class CaptchaContextIsolationTest {
      * @param watermark 水印内容
      * @return 测试属性
      */
-    private static Properties config(String watermark) {
-        Properties properties = new Properties();
-        properties.setProperty(CaptchaPropertiesConst.CAPTCHA_TYPE,
-                CaptchaEnum.CaptchaServiceType.TEXT.getCode());
-        properties.setProperty(CaptchaPropertiesConst.CAPTCHA_CACHETYPE,
-                CaptchaEnum.CaptchaCacheType.MEMORY.getCode());
-        properties.setProperty(CaptchaPropertiesConst.CAPTCHA_WATER_MARK, watermark);
-        properties.setProperty(CaptchaPropertiesConst.REQ_FREQUENCY_LIMIT_ENABLE, "0");
+    private static CaptchaProperties config(String watermark) {
+        CaptchaProperties properties = new CaptchaProperties();
+        properties.setServiceType(CaptchaEnum.CaptchaServiceType.TEXT);
+        properties.setCacheType(CaptchaEnum.CaptchaCacheType.MEMORY);
+        properties.getWatermark().setText(watermark);
+        properties.getRateLimit().setEnabled(false);
         return properties;
     }
 }

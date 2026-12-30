@@ -8,7 +8,8 @@ peach:
   captcha:
     cache-type: MEMORY
     service-type: TEXT
-    req-frequency-limit-enable: "0"
+    rate-limit:
+      enabled: false
 
 quickstart:
   captcha:

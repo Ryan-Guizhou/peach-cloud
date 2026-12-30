@@ -2,7 +2,7 @@ package com.peach.auth.service.support;
 
 import com.peach.auth.common.AuthLoginValueSetConst;
 import com.peach.auth.vo.LoginInitVO;
-import com.peach.captcha.constant.CaptchaEnum;
+import com.peach.common.constant.CaptchaTypeEnum;
 import com.peach.common.constant.ValidationMessageKey;
 import com.peach.common.util.StringUtil;
 import io.micrometer.core.instrument.Metrics;
@@ -77,11 +77,14 @@ public class LoginInitConfigSupport {
 
     /**
      * 限制登录端只选择已装配的验证码类型，未知值回退到滑块。
+     *
+     * @param config 登录配置
+     * @return 数据库中选择且受支持的类型编码
      */
     private String captchaType(Map<String, String> config) {
-        String click = CaptchaEnum.CaptchaServiceType.CLICKWORD.getCode();
-        return click.equals(config.get(AuthLoginValueSetConst.CAPTCHA_TYPE))
-                ? click : CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode();
+        String configured = config.get(AuthLoginValueSetConst.CAPTCHA_TYPE);
+        return CaptchaTypeEnum.supports(configured)
+                ? configured : CaptchaTypeEnum.BLOCKPUZZLE.getCode();
     }
 
     /**
@@ -118,7 +121,7 @@ public class LoginInitConfigSupport {
         defaults.put(AuthLoginValueSetConst.SYSTEM_DESCRIPTION, DEFAULT_SYSTEM_DESCRIPTION);
         defaults.put(AuthLoginValueSetConst.ENCRYPTION_ALGORITHM, DEFAULT_ENCRYPTION_ALGORITHM);
         defaults.put(AuthLoginValueSetConst.CAPTCHA_ENABLED, "true");
-        defaults.put(AuthLoginValueSetConst.CAPTCHA_TYPE, CaptchaEnum.CaptchaServiceType.BLOCKPUZZLE.getCode());
+        defaults.put(AuthLoginValueSetConst.CAPTCHA_TYPE, CaptchaTypeEnum.BLOCKPUZZLE.getCode());
         return defaults;
     }
 

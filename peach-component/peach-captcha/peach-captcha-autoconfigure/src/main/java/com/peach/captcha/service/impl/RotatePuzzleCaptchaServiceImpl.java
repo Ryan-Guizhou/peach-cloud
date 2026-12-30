@@ -1,14 +1,12 @@
 package com.peach.captcha.service.impl;
 
-import com.peach.captcha.key.CaptchaRedisKey;
-import com.peach.common.key.KeyBuilder;
-
 import com.alibaba.fastjson.JSON;
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.util.AesUtil;
 import com.peach.captcha.util.CaptchaImageUtil;
 import com.peach.captcha.util.RandomUtils;
 import com.peach.common.response.Response;
+import com.peach.common.unique.UniqueIdFacade;
 import com.peach.common.response.StatusEnum;
 import com.peach.common.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
@@ -21,8 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * RotatePuzzle验证码服务实现类。
- * 旋转拼图验证码服务实现类
+ * 旋转拼图验证码：下发随机旋转的底图，校验用户旋转回正的角度。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -36,6 +33,15 @@ public class RotatePuzzleCaptchaServiceImpl extends AbstractCacheService {
      */
     private static final String ANGLE_ATTRIBUTE = "angle";
 
+    /**
+     * 密钥在缓存中的属性名。
+     */
+    private static final String SECRET_KEY_ATTRIBUTE = "secretKey";
+
+    /**
+     * 允许的角度误差（度）。
+     */
+    private static final int ANGLE_TOLERANCE = 5;
 
     @Override
     public Response get(CaptchaVO captchaVO) {
@@ -44,50 +50,29 @@ public class RotatePuzzleCaptchaServiceImpl extends AbstractCacheService {
             return response;
         }
 
-        // 1. Get original rotate image / 获取旋转底图
         BufferedImage originalImage = images.getRotateImage();
         if (originalImage == null) {
-            log.error("init original rotate image error");
+            log.error("Captcha rotate background image is unavailable");
             return Response.fail("init original rotate image error");
         }
 
-        // 2. Generate rotated image / 生成旋转图片
-        // Random rotation angle 0 - 360 / 随机旋转角度 0 - 360
         int randomAngle = RandomUtils.getRandomInt(0, 360);
-
-        // Rotate image / 旋转图片
         BufferedImage rotatedImage = rotateImage(originalImage, randomAngle);
 
-        // 3. Convert to Base64 / 转换 Base64
-        String rotatedImageBase64 = CaptchaImageUtil.getImageToBase64Str(rotatedImage);
-        // Also return the original image for verification/reference / 也返回原图用于验证/参考
-        String originalImageBase64 = CaptchaImageUtil.getImageToBase64Str(originalImage);
+        captchaVO.setRotateImageBase64(CaptchaImageUtil.getImageToBase64Str(rotatedImage));
+        // 原图复用滑块原图字段下发，供前端展示参照。
+        captchaVO.setSlidingOriginalImageBase64(CaptchaImageUtil.getImageToBase64Str(originalImage));
+        captchaVO.setToken(UniqueIdFacade.generateUuid());
 
-        // 4. Generate Token and Cache / 生成 Token 和 缓存
-        // Target restore angle = 360 - randomAngle / 目标还原角度 = 360 - randomAngle
-        int targetAngle = (360 - randomAngle) % 360;
-
-        captchaVO.setRotateImageBase64(rotatedImageBase64);
-        // Use SlidingOriginalImageBase64 field to store the unrotated image / 使用 SlidingOriginalImageBase64 字段存储未旋转的原图
-        captchaVO.setSlidingOriginalImageBase64(originalImageBase64);
-        captchaVO.setToken(RandomUtils.getUuid());
-
-        // Generate secret key / 生成密钥
         String secretKey = AesUtil.getKey();
-        if (CAPTCHA_AES_STATUS) {
+        if (properties.isEncryptCoordinates()) {
             captchaVO.setSecretKey(secretKey);
         }
 
-        String codeKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA, captchaVO.getToken())
-                .getRealKey();
-
-        // Store correct angle and secret key / 存储正确角度和密钥
         Map<String, Object> cacheMap = new HashMap<>();
-        cacheMap.put(ANGLE_ATTRIBUTE, targetAngle);
-        cacheMap.put("secretKey", secretKey);
-
-        setCaptchaCahche(codeKey, JSON.toJSONString(cacheMap));
+        cacheMap.put(ANGLE_ATTRIBUTE, (360 - randomAngle) % 360);
+        cacheMap.put(SECRET_KEY_ATTRIBUTE, secretKey);
+        setCaptchaCache(challengeKey(captchaVO.getToken()), JSON.toJSONString(cacheMap));
 
         return Response.success(captchaVO);
     }
@@ -99,109 +84,86 @@ public class RotatePuzzleCaptchaServiceImpl extends AbstractCacheService {
             return response;
         }
 
-        String codeKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA, captchaVO.getToken())
-                .getRealKey();
-
-        String s = consumeCaptchaByKey(codeKey);
-        if (s == null) {
-            log.warn("captcha check cache entry not found");
-            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
-        }
-
+        String s = consumeCaptchaByKey(challengeKey(captchaVO.getToken()));
         if (StringUtil.isBlank(s)) {
-            log.warn("captcha check cache value is empty");
-             return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
+            log.warn("Captcha challenge is missing or empty");
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
 
         try {
             Map<String, Object> cacheMap = JSON.parseObject(s, Map.class);
             if (cacheMap == null) {
-                log.error("captcha check cache map invalid");
-                return Response.fail("validate fail");
+                log.error("Captcha cached challenge cannot be parsed");
+                return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
             }
 
             Integer targetAngle = (Integer) cacheMap.get(ANGLE_ATTRIBUTE);
-            String secretKey = (String) cacheMap.get("secretKey");
-
-            // Decrypt user submitted angle / 解密用户提交的角度
-            String pointJson = captchaVO.getAnswer();
-            Double userAngleDouble = parseUserAngle(pointJson, secretKey);
-
+            String secretKey = (String) cacheMap.get(SECRET_KEY_ATTRIBUTE);
+            Double userAngleDouble = parseUserAngle(captchaVO.getAnswer(), secretKey);
+            if (userAngleDouble == null) {
+                afterValidateFail(captchaVO);
+                return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
+            }
             int userAngle = userAngleDouble.intValue();
 
-            // Verify deviation (allow +- 5 degrees) / 验证偏差 (允许 +- 5 度)
             int diff = Math.abs(userAngle - targetAngle);
-            // Handle 0/360 boundary / 处理 0/360 边界问题
+            // 处理 0/360 边界。
             if (diff > 180) {
                 diff = 360 - diff;
             }
-
-            if (diff > 5) {
+            if (diff > ANGLE_TOLERANCE) {
+                afterValidateFail(captchaVO);
                 return Response.fail("validate fail");
             }
 
-            // Generate secondary verification / 生成二次校验
-            String value = AesUtil.aesEncrypt(captchaVO.getToken().concat("@").concat(String.valueOf(userAngle)), secretKey);
-            String secondKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA_SECOND, value)
-                .getRealKey();
-            setCaptchaCahche(secondKey, captchaVO.getToken());
+            String value = AesUtil.aesEncrypt(
+                    captchaVO.getToken().concat("@").concat(String.valueOf(userAngle)), secretKey);
+            setCaptchaCache(receiptKey(value), captchaVO.getToken());
 
             captchaVO.setResult(true);
             captchaVO.setCaptchaVerification(value);
             return Response.success(captchaVO);
-
         } catch (Exception e) {
-            log.error("Rotate check error", e);
-            return Response.fail(e.getMessage());
+            log.warn("Rotate captcha check failed, reason={}", e.getClass().getSimpleName());
+            afterValidateFail(captchaVO);
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
         }
     }
 
     @Override
     public Response verification(CaptchaVO captchaVO) {
         Response response = super.verification(captchaVO);
-        if (!validatedReq(response)){
+        if (!validatedReq(response)) {
             return response;
         }
-
-        String codeKey = KeyBuilder
-                .from(CaptchaRedisKey.RUNNING_CAPTCHA_SECOND, captchaVO.getCaptchaVerification())
-                .getRealKey();
-
-        if (consumeCaptchaByKey(codeKey) == null) {
-                log.warn("captcha secondary verification cache entry not found");
-                return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
-            }
+        if (consumeCaptchaByKey(receiptKey(captchaVO.getCaptchaVerification())) == null) {
+            log.warn("Captcha receipt is missing or already consumed");
+            return Response.fail(StatusEnum.API_CAPTCHA_INVALID);
+        }
         return Response.success();
     }
 
     /**
-     * Rotate Image / 图片旋转
+     * 按指定角度旋转图片。
+     *
+     * @param bufferedImage 原始图片
+     * @param angle 旋转角度
+     * @return 旋转后的图片
      */
     private BufferedImage rotateImage(BufferedImage bufferedImage, int angle) {
         int width = bufferedImage.getWidth();
         int height = bufferedImage.getHeight();
 
-        // Create new image (supports transparency) / 创建新的图片（支持透明度）
         BufferedImage rotatedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g2d = rotatedImage.createGraphics();
-
-        // Set antialiasing / 设置抗锯齿
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
-        // Rotation center / 旋转中心
-        int centerX = width / 2;
-        int centerY = height / 2;
-
         AffineTransform transform = new AffineTransform();
-        transform.rotate(Math.toRadians(angle), centerX, centerY);
-
+        transform.rotate(Math.toRadians(angle), width / 2.0, height / 2.0);
         g2d.setTransform(transform);
         g2d.drawImage(bufferedImage, 0, 0, null);
         g2d.dispose();
-
         return rotatedImage;
     }
 
@@ -210,7 +172,7 @@ public class RotatePuzzleCaptchaServiceImpl extends AbstractCacheService {
      *
      * @param pointJson 坐标数据
      * @param secretKey 加密密钥
-     * @return 用户旋转角度
+     * @return 用户旋转角度；解析失败时为 {@code null}
      */
     private Double parseUserAngle(String pointJson, String secretKey) {
         try {
@@ -221,6 +183,7 @@ public class RotatePuzzleCaptchaServiceImpl extends AbstractCacheService {
             }
             return Double.parseDouble(decrypted);
         } catch (Exception e) {
+            log.warn("Rotate captcha angle parse failed, reason={}", e.getClass().getSimpleName());
             return null;
         }
     }

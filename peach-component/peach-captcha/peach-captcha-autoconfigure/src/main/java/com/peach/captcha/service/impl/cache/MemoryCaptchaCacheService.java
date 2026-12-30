@@ -81,11 +81,6 @@ public class MemoryCaptchaCacheService implements CaptchaCacheService {
     }
 
     @Override
-    public Long increment(String key, long val) {
-        return incrementAndExpire(key, val, 60L);
-    }
-
-    @Override
     public synchronized Long incrementAndExpire(String key, long val, long expiresInSeconds) {
         if (val <= 0L) {
             throw new IllegalArgumentException("Captcha increment must be positive");
@@ -108,13 +103,6 @@ public class MemoryCaptchaCacheService implements CaptchaCacheService {
         return current == null ? null : current.value();
     }
 
-    /**
-     * 清理过期键，只有内部显式调用和写入超限时才触发扫描。
-     */
-    public synchronized void cleanExpired() {
-        Instant now = clock.instant();
-        entries.entrySet().removeIf(entry -> !entry.getValue().expiresAt().isAfter(now));
-    }
 
     public synchronized void clear() {
         entries.clear();

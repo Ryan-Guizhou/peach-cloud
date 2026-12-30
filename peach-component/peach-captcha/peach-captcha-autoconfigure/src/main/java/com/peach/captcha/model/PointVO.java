@@ -1,17 +1,16 @@
 package com.peach.captcha.model;
 
-import java.io.Serial;
-import java.io.Serializable;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.peach.captcha.util.JsonUtil;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.io.Serial;
+import java.io.Serializable;
+
 /**
- * Point视图对象。
+ * 验证码坐标与挑战密钥。
  *
- * @param secretKey 验证码密钥
+ * @param secretKey 验证码密钥；未启用坐标加密时为空
  * @param x 横坐标
  * @param y 纵坐标
  *
@@ -32,30 +31,23 @@ public record PointVO(
         this(null, x, y);
     }
 
+    /**
+     * 序列化为 JSON 文本写入挑战缓存；反序列化入口为 {@link #parseJson(String)}。
+     *
+     * @return JSON 文本
+     */
+    @JsonIgnore
     public String toJsonString() {
-        return String.format("{\"secretKey\":\"%s\",\"x\":%d,\"y\":%d}", secretKey, x, y);
+        return JsonUtil.toJsonString(this);
     }
 
     /**
-     * 从 JSON 恢复验证码坐标。
+     * 从 JSON 文本恢复坐标；文本非法时返回 {@code null}，由调用方按验证码失效处理。
      *
-     * @param jsonStr JSON文本
+     * @param jsonStr JSON 文本
      * @return 解析后的坐标
      */
     public static PointVO parseJson(String jsonStr) {
-        Map<String, Object> m = HashMap.newHashMap(64);
-        Arrays.stream(jsonStr
-                .replaceFirst(",\\{", "\\{")
-                .replaceFirst("\\{", "")
-                .replaceFirst("\\}", "")
-                .replaceAll("\"", "")
-                .split(",")).forEach(item -> {
-            String[] parts = item.split(":");
-            m.put(parts[0], parts.length > 1 ? parts[1] : "");
-        });
-        int parsedX = Double.valueOf(String.valueOf(m.getOrDefault("x", "0"))).intValue();
-        int parsedY = Double.valueOf(String.valueOf(m.getOrDefault("y", "0"))).intValue();
-        String parsedSecretKey = String.valueOf(m.getOrDefault("secretKey", ""));
-        return new PointVO(parsedSecretKey, parsedX, parsedY);
+        return JsonUtil.parseObject(jsonStr);
     }
 }

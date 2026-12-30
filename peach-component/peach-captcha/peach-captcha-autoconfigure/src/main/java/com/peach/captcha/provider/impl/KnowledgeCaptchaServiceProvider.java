@@ -6,7 +6,7 @@ import com.peach.captcha.service.CaptchaService;
 import com.peach.captcha.service.impl.KnowledgeCaptchaServiceImpl;
 
 /**
- * Knowledge验证码服务提供者。
+ * 知识问答验证的服务提供者。
  *
  * @Author Mr Shu
  * @Version 1.0.0

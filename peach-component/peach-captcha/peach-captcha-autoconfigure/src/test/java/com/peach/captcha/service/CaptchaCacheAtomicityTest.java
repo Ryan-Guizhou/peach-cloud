@@ -1,16 +1,13 @@
 package com.peach.captcha.service;
 
-import com.peach.captcha.constant.CaptchaConst;
+import com.peach.captcha.CaptchaProperties;
 import com.peach.captcha.limit.DefaultFrequencyLimitHandler;
 import com.peach.captcha.model.CaptchaVO;
 import com.peach.captcha.service.impl.cache.MemoryCaptchaCacheService;
-import com.peach.captcha.util.MemoryCacheUtil;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Properties;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -27,11 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * @CreateTime 2026/11/11 00:00
  */
 class CaptchaCacheAtomicityTest {
-
-    @AfterEach
-    void clearCache() {
-        MemoryCacheUtil.clear();
-    }
 
     /**
      * 验证并发请求只能消费同一凭证一次。
@@ -63,15 +55,33 @@ class CaptchaCacheAtomicityTest {
     @Test
     void shouldApplyGetLimitUsingAtomicCounter() {
         CaptchaCacheService cache = new MemoryCaptchaCacheService();
-        Properties properties = new Properties();
-        properties.setProperty(CaptchaConst.REQ_GET_MINUTE_LIMIT, "2");
-        DefaultFrequencyLimitHandler handler = new DefaultFrequencyLimitHandler(properties, cache);
+        CaptchaProperties.RateLimit limit = new CaptchaProperties.RateLimit();
+        limit.setGetPerMinute(2);
+        DefaultFrequencyLimitHandler handler = new DefaultFrequencyLimitHandler(limit, cache);
 
         CaptchaVO request = new CaptchaVO();
         request.setClientUid("captcha-limit-test");
 
         assertNull(handler.validateGet(request));
         assertNull(handler.validateGet(request));
+        assertNotNull(handler.validateGet(request));
+    }
+
+    /**
+     * 验证校验失败次数达到阈值后锁定获取接口。
+     */
+    @Test
+    void shouldLockGetAfterFailureThresholdReached() {
+        CaptchaCacheService cache = new MemoryCaptchaCacheService();
+        CaptchaProperties.RateLimit limit = new CaptchaProperties.RateLimit();
+        limit.setFailureThreshold(1);
+        DefaultFrequencyLimitHandler handler = new DefaultFrequencyLimitHandler(limit, cache);
+
+        CaptchaVO request = new CaptchaVO();
+        request.setClientUid("captcha-lock-test");
+
+        handler.recordFailure(request.getClientUid());
+        handler.recordFailure(request.getClientUid());
         assertNotNull(handler.validateGet(request));
     }
 }

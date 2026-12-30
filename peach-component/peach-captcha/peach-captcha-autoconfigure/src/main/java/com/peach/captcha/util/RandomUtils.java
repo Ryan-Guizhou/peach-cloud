@@ -1,14 +1,14 @@
 package com.peach.captcha.util;
 
 import com.peach.common.constant.PubCommonConst;
+import com.peach.common.util.PeachSecureRandom;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.UnsupportedEncodingException;
-import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
+import java.security.SecureRandom;
 
 /**
- * 随机工具类 / Random tool class。
+ * 验证码取值工具：随机整数、随机字符串与随机汉字。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -18,109 +18,84 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class RandomUtils {
 
     /**
-     * 随机数字符串 / Random number string
+     * 随机字符串使用的字符集。
      */
-    private static final String NUMBER_STRING = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final String ALPHANUMERIC = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
+    /**
+     * 汉字区编码起始值，一级汉字占 16~55 区。
+     */
+    private static final int HAN_HIGH_BASE = 176;
 
-    private RandomUtils(){
+    /**
+     * 一级汉字区数量。
+     */
+    private static final int HAN_HIGH_RANGE = 39;
+
+    /**
+     * 汉字位编码起始值，每区 94 个汉字。
+     */
+    private static final int HAN_LOW_BASE = 161;
+
+    /**
+     * 汉字位数量。
+     */
+    private static final int HAN_LOW_RANGE = 93;
+
+    /**
+     * 挑战密钥与 token 需要密码学安全随机源，避免可预测的验证码内容。
+     */
+    private static final SecureRandom RANDOM = PeachSecureRandom.get();
+
+    private RandomUtils() {
         throw new IllegalStateException("Utility class");
     }
 
     /**
-     * 生成UUID
+     * 生成区间内随机整数，包含起始值、不含结束值。
      *
-     */
-    public static String getUuid() {
-        String uuid = UUID.randomUUID().toString();
-        uuid = uuid.replace("-", "");
-        return uuid;
-    }
-
-    /**
-     * 获取一个随机数 / Get a random number
-     *
-     * @param startNum 开始数字 / Start number
-     * @param endNum 结束数字 / End number
-     * @return  int 随机数 / Random number
+     * @param startNum 起始值，含
+     * @param endNum 结束值，不含
+     * @return 区间内随机整数
      */
     public static int getRandomInt(int startNum, int endNum) {
         if (startNum >= endNum) {
             throw new IllegalArgumentException("startNum must be less than endNum");
         }
-        return ThreadLocalRandom.current().nextInt(startNum, endNum);
+        return RANDOM.nextInt(startNum, endNum);
     }
 
     /**
-     * 获取一个随机数 / Get a random number
+     * 生成指定长度的小写字母与数字随机串。
      *
-     * @param num 随机数范围 / Random number range
-     * @return  int 随机数 / Random number
+     * @param length 目标长度
+     * @return 随机串
      */
-    public static int getRandomInt(int num) {
-        if (num <= 0) {
-            throw new IllegalArgumentException("num must be greater than 0");
+    public static String getRandomString(int length) {
+        if (length <= 0) {
+            throw new IllegalArgumentException("length must be greater than 0");
         }
-        return ThreadLocalRandom.current().nextInt(num);
-    }
-
-
-    /**
-     * 获取一个随机字符串(a-zA-z0-9) / Get a random string
-     *
-     * @param length 字符串长度 / String length
-     * @return  String 随机字符串 / Random string
-     */
-    public static String getRandomString(int length){
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        StringBuilder sb = new StringBuilder();
-        for(int i = 0; i<length; i++){
-            sb.append(NUMBER_STRING.charAt(r.nextInt(NUMBER_STRING.length())));
+        StringBuilder builder = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            builder.append(ALPHANUMERIC.charAt(RANDOM.nextInt(ALPHANUMERIC.length())));
         }
-        return sb.toString();
+        return builder.toString();
     }
 
     /**
-     * 获取一个随机汉字 / Get a random Chinese character
+     * 生成一个一级汉字。
      *
-     * @return  String 随机汉字 / Random Chinese character
+     * @return 随机汉字，编码不可用时返回 null
      */
     public static String getRandomHan() {
-
-        int highCode;
-        int lowCode;
-
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-
-        //B0 + 0~39(16~55) 一级汉字所占区
-        highCode = (176 + Math.abs(random.nextInt(39)));
-        //A1 + 0~93 每区有94个汉字
-        lowCode = (161 + Math.abs(random.nextInt(93)));
-
-        byte[] b = new byte[2];
-        b[0] = (Integer.valueOf(highCode)).byteValue();
-        b[1] = (Integer.valueOf(lowCode)).byteValue();
-
+        int highCode = HAN_HIGH_BASE + RANDOM.nextInt(HAN_HIGH_RANGE);
+        int lowCode = HAN_LOW_BASE + RANDOM.nextInt(HAN_LOW_RANGE);
+        byte[] bytes = {(byte) highCode, (byte) lowCode};
         try {
-             return new String(b, PubCommonConst.GBK);
+            return new String(bytes, PubCommonConst.GBK);
         } catch (UnsupportedEncodingException e) {
-            log.error("Cannot encode CAPTCHA data, errorType={}", e.getClass().getSimpleName());
+            log.error("Cannot encode captcha character, errorType={}", e.getClass().getSimpleName());
             return null;
         }
     }
-
-    /**
-     * 获取一个随机汉字 / Get a random Chinese character
-     *
-     * @param character 字符串 / String
-     * @return  String 随机汉字 / Random Chinese character
-     */
-    public static String getRandomHan(String character) {
-        if (character == null || character.isEmpty()) {
-            throw new IllegalArgumentException("character must be not null or empty");
-        }
-        return String.valueOf(character.charAt(ThreadLocalRandom.current().nextInt(character.length())));
-    }
-
-
 }
