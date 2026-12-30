@@ -25,7 +25,7 @@ import com.peach.fileservice.vo.FileUploadVO;
 import com.peach.satoken.constant.SatokenConstant;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import lombok.extern.slf4j.Slf4j;
-import com.peach.redis.tool.RedisTextDao;
+import com.peach.redis.tool.RedisDao;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -76,7 +76,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
 
     private final ObjectMapper objectMapper;
 
-    private final RedisTextDao redis;
+    private final RedisDao redis;
 
     private final DistributedLockTemplate distributedLockTemplate;
 
@@ -310,7 +310,7 @@ public class UserProfileServiceImpl implements IUserProfileService {
      */
     private void putProfileCacheField(String userId, String field, @Nullable String value) {
         if (value != null) {
-            redis.putHashField(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, field, value);
+            redis.hmSet(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId, field, value);
         }
     }
 }

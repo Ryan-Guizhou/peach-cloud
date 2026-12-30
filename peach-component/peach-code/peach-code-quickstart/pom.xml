@@ -73,7 +73,7 @@
         </dependency>
         <dependency>
             <groupId>com.peach</groupId>
-            <artifactId>peach-redis-starter</artifactId>
+            <artifactId>peach-redis-tool-starter</artifactId>
         </dependency>
     </dependencies>
 

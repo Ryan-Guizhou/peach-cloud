@@ -40,6 +40,9 @@ public class RedisToolOperationsExample {
      * 先登记全部数据键，使前置清理发生在任何业务写入之前。
      */
     public void prepare() {
+        context.key(RedisToolKey.VALUE, "text");
+        context.key(RedisToolKey.HASH, "text");
+        context.key(RedisToolKey.SET, "text");
         for (RedisToolKey definition : List.of(RedisToolKey.VALUE, RedisToolKey.HASH,
                 RedisToolKey.LIST, RedisToolKey.SET, RedisToolKey.ZSET, RedisToolKey.DELETE)) {
             for (String id : List.of("main", "other", "missing")) {
@@ -53,6 +56,7 @@ public class RedisToolOperationsExample {
      */
     public void run() throws Exception {
         stringAndTtl();
+        atomicOperations();
         hash();
         list();
         set();
@@ -63,6 +67,36 @@ public class RedisToolOperationsExample {
 
     private String key(RedisToolKey definition, String id) {
         return context.key(definition, id);
+    }
+
+    /** 核对文本协议、原子更新和脚本返回值，使用独立的演示键。 */
+    private void atomicOperations() {
+        String value = key(RedisToolKey.VALUE, "text");
+        String hash = key(RedisToolKey.HASH, "text");
+        String set = key(RedisToolKey.SET, "text");
+        String payload = "{\"type\":\"demo\"}";
+        redisDao.vSet(value, payload);
+        check(!redisDao.vSetIfAbsent(value, "other"), "vSetIfAbsent existing");
+        check(payload.equals(redisDao.vGet(value)), "vGet");
+        check(redisDao.expire(value, TTL), "expire");
+        check(redisDao.ttl(value) > 0, "ttl");
+        check(payload.equals(redisDao.vGetAndDelete(value)) && !redisDao.existsKey(value), "vGetAndDelete");
+        check(redisDao.vSetIfAbsent(value, 1L, TTL), "vSetIfAbsent missing");
+        check("2".equals(redisDao.execute(RedisDao.ALLOCATE, List.of(value), "1", "10")), "execute");
+        redisDao.vSet(value, payload, TTL.toSeconds());
+        check(redisDao.scan(value, 10, 1).equals(Set.of(value)), "scan");
+        check(redisDao.delete(value), "delete");
+
+        check(!redisDao.putHashFieldIfPresent(hash, "state", "new"), "missing hash");
+        redisDao.hmSet(hash, "state", "ready");
+        check(redisDao.putHashFieldIfPresent(hash, "state", "done"), "putHashFieldIfPresent");
+        check("done".equals(redisDao.hmGet(hash, "state")), "hmGet");
+        redisDao.replaceHash(hash, Map.of("id", "demo"));
+        check(redisDao.hmGet(hash).equals(Map.of("id", "demo")), "replaceHash");
+        redisDao.replaceSet(set, Set.of("one", "two"));
+        check(redisDao.sSize(set) == 2, "replaceSet");
+        redisDao.replaceSet(set, Set.of());
+        check(!redisDao.existsKey(set), "empty replacement");
     }
 
     /**

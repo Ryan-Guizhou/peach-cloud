@@ -19,7 +19,7 @@ Allocate business codes by `CODE_TYPE`. MySQL row locks and a permanent ledger e
 </dependency>
 ```
 
-Deploy the [rule table](../../sql/PEACH_CODE_RULE.sql) and the permanent allocation ledger `PEACH_CODE_ISSUED`, then provision one rule per business type. Auto-configuration requires `JdbcTemplate` and uses a dedicated JDBC transaction manager for that same data source; without JDBC it does not register a default generator. Redis is optional: synchronization activates only when the application supplies Spring Data Redis and a `StringRedisTemplate`. The component does not create a Redis client.
+Deploy the [rule table](../../sql/PEACH_CODE_RULE.sql) and the permanent allocation ledger `PEACH_CODE_ISSUED`, then provision one rule per business type. Auto-configuration requires `JdbcTemplate` and uses a dedicated JDBC transaction manager for that same data source; without JDBC it does not register a default generator. Redis is optional: synchronization activates only when the application supplies peach-redis-tool-starter and a `RedisDao`. The component does not create a Redis client.
 
 ```java
 String menuCode = codeGenerator.next("MENU");         // M00001

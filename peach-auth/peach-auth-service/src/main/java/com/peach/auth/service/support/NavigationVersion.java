@@ -1,5 +1,7 @@
 package com.peach.auth.service.support;
 
+import com.peach.auth.common.AuthRedisConst;
+import com.peach.common.constant.PubCommonConst;
 import com.peach.redis.tool.RedisDao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -7,7 +9,6 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Set;
 import java.util.UUID;
@@ -22,18 +23,6 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class NavigationVersion {
-    /**
-     * 全节点共享的导航版本键。
-     */
-    private static final String REVISION = "peach:auth:navigation:revision";
-    /**
-     * 导航版本的共享存活时间。
-     */
-    private static final Duration LIFETIME = Duration.ofHours(1);
-    /**
-     * 进程内复用共享版本的窗口，单位纳秒。
-     */
-    private static final long VERSION_REUSE_NANOS = 100_000_000L;
     private final RedisDao redis;
     private Version cached;
 
@@ -56,7 +45,7 @@ public class NavigationVersion {
             throw new IllegalStateException("Navigation cache version unavailable");
         }
         try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            MessageDigest digest = MessageDigest.getInstance(PubCommonConst.DIGEST_SHA256);
             functions.stream().sorted().forEach(code -> digest.update(
                     (code.length() + ":" + code).getBytes(StandardCharsets.UTF_8)));
             return stamp + ":" + HexFormat.of().formatHex(digest.digest());
@@ -79,7 +68,7 @@ public class NavigationVersion {
         cached = null;
         String next = UUID.randomUUID().toString();
         long now = System.nanoTime();
-        if (!redis.vSet(REVISION, next, LIFETIME)) {
+        if (!redis.vSet(AuthRedisConst.NAVIGATION_REVISION, next, AuthRedisConst.NAVIGATION_LIFETIME)) {
             throw new IllegalStateException("Navigation cache version update failed");
         }
         cached = new Version(next, now);
@@ -90,13 +79,13 @@ public class NavigationVersion {
      */
     private synchronized String currentStamp() {
         long now = System.nanoTime();
-        if (cached != null && now - cached.readAt() < VERSION_REUSE_NANOS) {
+        if (cached != null && now - cached.readAt() < AuthRedisConst.VERSION_REUSE_NANOS) {
             return cached.stamp();
         }
-        Object version = redis.vGet(REVISION);
+        Object version = redis.vGet(AuthRedisConst.NAVIGATION_REVISION);
         if (version == null) {
             String initial = UUID.randomUUID().toString();
-            version = redis.vSetIfAbsent(REVISION, initial, LIFETIME) ? initial : redis.vGet(REVISION);
+            version = redis.vSetIfAbsent(AuthRedisConst.NAVIGATION_REVISION, initial, AuthRedisConst.NAVIGATION_LIFETIME) ? initial : redis.vGet(AuthRedisConst.NAVIGATION_REVISION);
         }
         if (!(version instanceof String stamp) || stamp.isBlank()) {
             return null;

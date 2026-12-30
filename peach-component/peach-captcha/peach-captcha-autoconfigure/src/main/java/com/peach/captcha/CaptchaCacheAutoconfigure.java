@@ -5,7 +5,7 @@ import com.peach.captcha.constant.CaptchaEnum;
 import com.peach.captcha.service.impl.cache.MemoryCaptchaCacheService;
 import com.peach.captcha.service.impl.cache.RedisCaptchaCacheService;
 import org.springframework.beans.factory.BeanFactory;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisDao;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import com.peach.captcha.service.CaptchaCacheService;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -36,7 +36,7 @@ public class CaptchaCacheAutoconfigure {
             return new MemoryCaptchaCacheService(Integer.parseInt(captchaProperties.getCacheNumber()));
         }
         if (CaptchaEnum.CaptchaCacheType.REDIS == type) {
-            return new RedisCaptchaCacheService(beanFactory.getBean(StringRedisTemplate.class));
+            return new RedisCaptchaCacheService(beanFactory.getBean(RedisDao.class));
         }
         return CaptchaServiceFactory.getCaptchaCacheService(type.getCode());
     }

@@ -1,5 +1,6 @@
 package com.peach.code.autoconfigure;
 
+import com.peach.redis.tool.RedisDaoImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class RedisCodeCoordinationIntegrationTest {
         connectionFactory = new LettuceConnectionFactory(REDIS.getHost(), REDIS.getMappedPort(6379));
         connectionFactory.afterPropertiesSet();
         redis = new StringRedisTemplate(connectionFactory);
-        coordinator = new RedisCodeSequenceCoordinator(redis, new CodeProperties());
+        coordinator = new RedisCodeSequenceCoordinator(new RedisDaoImpl(redis), new CodeProperties());
         // 仅测试独占容器允许扫描测试命名空间。
         Set<String> keys = redis.keys("peach:code:sequence:v2:*");
         if (keys != null && !keys.isEmpty()) {

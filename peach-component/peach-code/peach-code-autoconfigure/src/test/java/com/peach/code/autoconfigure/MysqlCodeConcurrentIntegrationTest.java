@@ -1,5 +1,6 @@
 package com.peach.code.autoconfigure;
 
+import com.peach.redis.tool.RedisDaoImpl;
 import com.peach.code.CodeGeneratorException;
 import com.peach.code.autoconfigure.CodeProperties;
 import com.peach.code.autoconfigure.PeachCodeGenerator;
@@ -100,7 +101,7 @@ class MysqlCodeConcurrentIntegrationTest {
         if (keys != null && !keys.isEmpty()) {
             redis.delete(keys);
         }
-        var coordinator = new RedisCodeSequenceCoordinator(redis, new CodeProperties());
+        var coordinator = new RedisCodeSequenceCoordinator(new RedisDaoImpl(redis), new CodeProperties());
         first = new PeachCodeGenerator(jdbc, new CodeProperties(), transactionManager, coordinator);
         second = new PeachCodeGenerator(jdbc, new CodeProperties(), transactionManager, coordinator);
     }

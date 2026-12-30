@@ -1,5 +1,6 @@
 package com.peach.redission.distributedlock.quickstart.example;
 
+import com.peach.common.exception.LockException;
 import com.peach.redission.distrbutedlock.locker.LockType;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
 import com.peach.redission.distributedlock.quickstart.store.InventoryStockStore;
@@ -73,12 +74,10 @@ public class InventoryTemplateLockExample {
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
                 unexpected.compareAndSet(null, ex);
+            } catch (LockException busy) {
+                failed.incrementAndGet();
+                log.info("Worker failed to acquire lock, errorType={}", busy.getClass().getSimpleName());
             } catch (Exception ex) {
-                if (isLockAcquisitionFailure(ex)) {
-                    failed.incrementAndGet();
-                    log.info("compete worker failed to acquire lock: {}", ex.getMessage());
-                    return;
-                }
                 unexpected.compareAndSet(null, ex);
             }
         };
@@ -106,17 +105,5 @@ public class InventoryTemplateLockExample {
         if (success.get() != 1 || failed.get() != 1 || stockStore.get(sku) != 0) {
             throw new IllegalStateException("compete self-check failed");
         }
-    }
-
-    /**
-     * 判断异常是否源于未取得锁。
-     *
-     * @param ex 原始异常
-     * @return 是否为获取锁失败
-     */
-    private static boolean isLockAcquisitionFailure(Throwable ex) {
-        return ex instanceof IllegalStateException
-                && ex.getMessage() != null
-                && ex.getMessage().contains("Failed to acquire distributed lock");
     }
 }

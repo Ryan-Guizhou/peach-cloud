@@ -1,5 +1,7 @@
 package com.peach.auth.service.support;
 
+import com.peach.auth.common.AuthPermissionConst;
+import com.peach.auth.common.AuthRedisConst;
 import com.peach.auth.dao.AuthPartyDao;
 import com.peach.auth.dao.UserDao;
 import com.peach.auth.dao.UserOrgDao;
@@ -14,7 +16,7 @@ import com.peach.auth.vo.UserOrgVO;
 import com.peach.auth.vo.UserVO;
 import com.peach.common.constant.SaTokenConstant;
 import com.peach.common.util.StringUtil;
-import com.peach.redis.tool.RedisTextDao;
+import com.peach.redis.tool.RedisDao;
 import com.peach.satoken.constant.SatokenConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +42,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class LoginPermissionCacheRefresher {
 
-    private final RedisTextDao redis;
+    private final RedisDao redis;
 
     private final UserDao userDao;
 
@@ -107,10 +109,10 @@ public class LoginPermissionCacheRefresher {
         UserVO userVO = users.get(0);
         UserSensitiveFieldSupport.decryptUserFields(userVO);
         UserOrgVO currentUserOrg = resolveUserOrg(userVO.getUserId(), orgId);
-        if (currentUserOrg == null || !("ENABLE".equals(userVO.getStatus()) || "1".equals(userVO.getStatus()))) {
+        if (currentUserOrg == null || !AuthPermissionConst.isEnabled(userVO.getStatus())) {
             String userId = userVO.getUserId();
             redis.delete(SaTokenConstant.userApiResourceCacheKey(userId, orgId));
-            if (orgId.equals(redis.hashField(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId,
+            if (orgId.equals(redis.hmGet(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId,
                     SatokenConstant.USER_PROFILE_FIELD_ORG_ID))) {
                 clearSharedKeys(userId);
             }
@@ -122,7 +124,7 @@ public class LoginPermissionCacheRefresher {
         List<RoleVO> roleList = roleService.selectByUserCode(roleQO);
         LoginPermissionSnapshotVO snapshot = loginPermissionAssembler.assemble(
                 currentUserOrg, roleList);
-        String activeOrg = redis.hashField(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userVO.getUserId(),
+        Object activeOrg = redis.hmGet(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userVO.getUserId(),
                 SatokenConstant.USER_PROFILE_FIELD_ORG_ID);
         if (activeOrg != null && !orgId.equals(activeOrg)) {
             redis.replaceSet(SaTokenConstant.userApiResourceCacheKey(userVO.getUserId(), orgId),
@@ -146,7 +148,7 @@ public class LoginPermissionCacheRefresher {
         String apiKey = SaTokenConstant.userApiResourceCacheKey(
                 userId, currentUserOrg.getOrgId());
         String legacyApiKey = SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId;
-        String buttonKey = "peach:security:user:button-resources:" + userId;
+        String buttonKey = SaTokenConstant.USER_BUTTON_RESOURCE_CACHE_PREFIX + userId;
         Map<String, String> profile = new LinkedHashMap<>();
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_ID, userId);
         profile.put(SatokenConstant.USER_PROFILE_FIELD_USER_CODE, userVO.getUserCode());
@@ -154,7 +156,7 @@ public class LoginPermissionCacheRefresher {
         profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_ID, currentUserOrg.getOrgId());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_CODE, currentUserOrg.getOrgCode());
         profile.put(SatokenConstant.USER_PROFILE_FIELD_ORG_NAME, currentUserOrg.getOrgName());
-        profile.put(SatokenConstant.USER_PROFILE_FIELD_CONTEXT_VERSION, "1");
+        profile.put(SatokenConstant.USER_PROFILE_FIELD_CONTEXT_VERSION, AuthRedisConst.INITIAL_CONTEXT_VERSION);
         Set<String> apiResources = resources(snapshot.getApiResourceCodes());
         redis.replaceSet(apiKey, apiResources);
         redis.replaceSet(legacyApiKey, apiResources);
@@ -193,7 +195,7 @@ public class LoginPermissionCacheRefresher {
     private void clearSharedKeys(String userId) {
         redis.delete(SatokenConstant.USER_PROFILE_CACHE_PREFIX + userId);
         redis.delete(SaTokenConstant.USER_API_RESOURCE_CACHE_PREFIX + userId);
-        redis.delete("peach:security:user:button-resources:" + userId);
+        redis.delete(SaTokenConstant.USER_BUTTON_RESOURCE_CACHE_PREFIX + userId);
     }
 
     /**

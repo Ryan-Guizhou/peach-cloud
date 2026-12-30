@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import com.peach.redis.tool.RedisDao;
 
 /**
  * 业务编码发号能力的自动装配。
@@ -26,7 +26,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  */
 @AutoConfiguration
 @AutoConfigureAfter(name = {"org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration",
-        "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration"})
+        "org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
+        "com.peach.redis.tool.autoconfigure.RedisDaoAutoConfiguration"})
 
 @ConditionalOnClass({JdbcTemplate.class, CodeGenerator.class})
 @ConditionalOnProperty(prefix = "peach.code", name = "enabled", havingValue = "true", matchIfMissing = true)
@@ -58,13 +59,13 @@ public class PeachCodeAutoConfiguration {
      * @CreateTime 2026/11/23 10:45
      */
     @Configuration(proxyBeanMethods = false)
-    @ConditionalOnClass(StringRedisTemplate.class)
+    @ConditionalOnClass(RedisDao.class)
     static class RedisCoordinationConfiguration {
 
         @Bean
-        @ConditionalOnBean(StringRedisTemplate.class)
+        @ConditionalOnBean(RedisDao.class)
         @ConditionalOnProperty(prefix = "peach.code", name = "redis-enabled", havingValue = "true", matchIfMissing = true)
-        CodeSequenceCoordinator codeSequenceCoordinator(StringRedisTemplate redis, CodeProperties properties) {
+        CodeSequenceCoordinator codeSequenceCoordinator(RedisDao redis, CodeProperties properties) {
             return new RedisCodeSequenceCoordinator(redis, properties);
         }
     }

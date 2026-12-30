@@ -1,5 +1,6 @@
 package com.peach.satoken.config;
 
+import com.peach.common.constant.PubCommonConst;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -19,5 +20,5 @@ public class RequestIdProperties {
 
     private boolean enabled = true;
 
-    private String headerName = "X-Request-Id";
+    private String headerName = PubCommonConst.HEADER_REQUEST_ID;
 }

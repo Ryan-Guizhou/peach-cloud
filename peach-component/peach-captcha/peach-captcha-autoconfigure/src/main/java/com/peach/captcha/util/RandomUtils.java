@@ -104,7 +104,7 @@ public final class RandomUtils {
         try {
              return new String(b, PubCommonConst.GBK);
         } catch (UnsupportedEncodingException e) {
-            log.error("UnsupportedEncodingException:{}",e.getMessage());
+            log.error("Cannot encode CAPTCHA data, errorType={}", e.getClass().getSimpleName());
             return null;
         }
     }

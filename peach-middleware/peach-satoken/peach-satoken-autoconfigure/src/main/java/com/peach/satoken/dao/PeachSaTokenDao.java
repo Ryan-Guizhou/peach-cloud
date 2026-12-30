@@ -1,7 +1,11 @@
 package com.peach.satoken.dao;
 
+import com.peach.redis.tool.RedisDao;
+import com.peach.redis.tool.RedisDaoImpl;
+import com.peach.redis.tool.autoconfigure.RedisToolProperties;
 import cn.dev33.satoken.dao.SaTokenDao;
 import cn.dev33.satoken.session.SaSession;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -13,26 +17,18 @@ import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
 import com.peach.common.util.DateUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.connection.ClusterTopology;
-import org.springframework.data.redis.connection.RedisClusterConnection;
-import org.springframework.data.redis.connection.RedisClusterNode;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.jedis.JedisConnectionFactory;
-import org.springframework.data.redis.core.Cursor;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
-import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import jakarta.annotation.PostConstruct;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -82,15 +78,7 @@ public class PeachSaTokenDao implements SaTokenDao {
      */
     public ObjectMapper objectMapper;
 
-    /**
-     * 字符串 Redis 模板。
-     */
-    public StringRedisTemplate stringRedisTemplate;
-
-    /**
-     * 对象 Redis 模板。
-     */
-    public RedisTemplate<String, Object> objectRedisTemplate;
+    private RedisDao redisDao;
 
     private boolean initialized = false;
 
@@ -133,23 +121,12 @@ public class PeachSaTokenDao implements SaTokenDao {
             return;
         }
 
-        StringRedisSerializer keySerializer = new StringRedisSerializer();
-        GenericJackson2JsonRedisSerializer valueSerializer = createValueSerializer();
-
-        StringRedisTemplate stringTemplate = new StringRedisTemplate();
-        stringTemplate.setConnectionFactory(redisConnectionFactory);
-        stringTemplate.afterPropertiesSet();
-
-        RedisTemplate<String, Object> template = new RedisTemplate<>();
-        template.setConnectionFactory(redisConnectionFactory);
-        template.setKeySerializer(keySerializer);
-        template.setHashKeySerializer(keySerializer);
-        template.setValueSerializer(valueSerializer);
-        template.setHashValueSerializer(valueSerializer);
-        template.afterPropertiesSet();
-
-        this.stringRedisTemplate = stringTemplate;
-        this.objectRedisTemplate = template;
+        objectMapper = createObjectMapper();
+        // Sa-Token 与网关共享文本凭证，会话对象按既有 JSON 格式读写。
+        StringRedisTemplate template = new StringRedisTemplate(redisConnectionFactory);
+        String mode = redisConnectionFactory instanceof JedisConnectionFactory jedis
+                && jedis.getClusterConfiguration() != null ? "cluster" : "standalone";
+        redisDao = new RedisDaoImpl(template, new RedisToolProperties(), mode);
         this.initialized = true;
     }
 
@@ -158,7 +135,7 @@ public class PeachSaTokenDao implements SaTokenDao {
      *
      * @return 配置完成的 JSON 序列化器
      */
-    private GenericJackson2JsonRedisSerializer createValueSerializer() {
+    private ObjectMapper createObjectMapper() {
         ObjectMapper mapper = new ObjectMapper();
         mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
@@ -171,13 +148,19 @@ public class PeachSaTokenDao implements SaTokenDao {
         timeModule.addDeserializer(LocalTime.class, new LocalTimeDeserializer(TIME_FORMATTER));
         mapper.registerModule(timeModule);
 
-        this.objectMapper = mapper;
-        return new GenericJackson2JsonRedisSerializer(mapper);
+        return mapper;
     }
 
     @Override
     public String get(String key) {
-        return stringRedisTemplate.opsForValue().get(key);
+        return (String) redisDao.vGet(key);
+    }
+
+    /** 原子竞争服务间凭证，沿用 Sa-Token 的永不过期语义。 */
+    public boolean saveSharedTokenIfAbsent(String key, String candidate, long ttl) {
+        return ttl == SaTokenDao.NEVER_EXPIRE
+                ? redisDao.vSetIfAbsent(key, candidate)
+                : redisDao.vSetIfAbsent(key, candidate, Duration.ofSeconds(ttl));
     }
 
     @Override
@@ -186,9 +169,9 @@ public class PeachSaTokenDao implements SaTokenDao {
             return;
         }
         if (timeout == SaTokenDao.NEVER_EXPIRE) {
-            stringRedisTemplate.opsForValue().set(key, value);
+            redisDao.vSet(key, value);
         } else {
-            stringRedisTemplate.opsForValue().set(key, value, timeout, TimeUnit.SECONDS);
+            redisDao.vSet(key, value, timeout);
         }
     }
 
@@ -203,32 +186,37 @@ public class PeachSaTokenDao implements SaTokenDao {
 
     @Override
     public void delete(String key) {
-        stringRedisTemplate.delete(key);
+        redisDao.delete(key);
     }
 
     // 获取字符串值的剩余过期时间。
     @Override
     public long getTimeout(String key) {
-        Long expire = stringRedisTemplate.getExpire(key);
-        return expire == null ? 0 : expire;
+        long millis = redisDao.ttl(key);
+        // Redis TTL 按最近的整秒返回，负值为 Sa-Token 约定的状态码。
+        return millis < 0 ? millis : Math.round((double) millis / TimeUnit.SECONDS.toMillis(1));
     }
 
     // 更新字符串值过期时间。
     @Override
     public void updateTimeout(String key, long timeout) {
         if (timeout == SaTokenDao.NEVER_EXPIRE) {
-            long expire = getTimeout(key);
-            if (expire != SaTokenDao.NEVER_EXPIRE) {
-                this.set(key, this.get(key), timeout);
-            }
-            return;
+            redisDao.persist(key);
+        } else if (timeout <= 0) {
+            redisDao.delete(key);
+        } else {
+            redisDao.expire(key, Duration.ofSeconds(timeout));
         }
-        stringRedisTemplate.expire(key, timeout, TimeUnit.SECONDS);
     }
 
     @Override
     public Object getObject(String key) {
-        return objectRedisTemplate.opsForValue().get(key);
+        String json = get(key);
+        try {
+            return json == null ? null : objectMapper.readValue(json, Object.class);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Failed to decode Sa-Token session", ex);
+        }
     }
 
     @Override
@@ -248,10 +236,10 @@ public class PeachSaTokenDao implements SaTokenDao {
         if (timeout == 0 || timeout <= SaTokenDao.NOT_VALUE_EXPIRE) {
             return;
         }
-        if (timeout == SaTokenDao.NEVER_EXPIRE) {
-            objectRedisTemplate.opsForValue().set(key, object);
-        } else {
-            objectRedisTemplate.opsForValue().set(key, object, timeout, TimeUnit.SECONDS);
+        try {
+            set(key, objectMapper.writeValueAsString(object), timeout);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Failed to encode Sa-Token session", ex);
         }
     }
 
@@ -266,27 +254,19 @@ public class PeachSaTokenDao implements SaTokenDao {
 
     @Override
     public void deleteObject(String key) {
-        objectRedisTemplate.delete(key);
+        redisDao.delete(key);
     }
 
     // 获取对象值剩余过期时间。
     @Override
     public long getObjectTimeout(String key) {
-        Long expire = objectRedisTemplate.getExpire(key);
-        return expire == null ? 0 : expire;
+        return getTimeout(key);
     }
 
     // 更新对象值过期时间。
     @Override
     public void updateObjectTimeout(String key, long timeout) {
-        if (timeout == SaTokenDao.NEVER_EXPIRE) {
-            long expire = getObjectTimeout(key);
-            if (expire != SaTokenDao.NEVER_EXPIRE) {
-                this.setObject(key, this.getObject(key), timeout);
-            }
-            return;
-        }
-        objectRedisTemplate.expire(key, timeout, TimeUnit.SECONDS);
+        updateTimeout(key, timeout);
     }
 
     @Override
@@ -335,12 +315,13 @@ public class PeachSaTokenDao implements SaTokenDao {
         if (size == 0) {
             return List.of();
         }
-        Set<String> keys = scanKeys(prefix + "*" + keyword + "*");
+        Set<Object> keys = redisDao.scan(prefix + "*" + keyword + "*", SEARCH_SCAN_BATCH_SIZE, searchMaxMatches);
         if (keys.isEmpty()) {
             return List.of();
         }
         // SCAN returns no consistent snapshot; sort explicitly for deterministic pagination.
-        List<String> list = new ArrayList<>(keys);
+        List<String> list = new ArrayList<>(keys.size());
+        keys.forEach(key -> list.add((String) key));
         Collections.sort(list);
         if (!sortType) {
             Collections.reverse(list);
@@ -352,81 +333,4 @@ public class PeachSaTokenDao implements SaTokenDao {
         int toIndex = size == -1 ? list.size() : (int) Math.min((long) fromIndex + size, list.size());
         return new ArrayList<>(list.subList(fromIndex, toIndex));
     }
-
-    /**
-     * 替换 Redis KEYS 为游标 SCAN；Cluster 模式扫描全部主节点。
-     *
-     * <p>返回数据并非在线写入下的一致快照；结果到达上限时抛出异常，
-     * 而不是静默返回不完整的会话列表。调用方应使用管理端限频。</p>
-     */
-    private Set<String> scanKeys(String pattern) {
-        ScanOptions options = ScanOptions.scanOptions().match(pattern).count(SEARCH_SCAN_BATCH_SIZE).build();
-        Set<String> keys = new LinkedHashSet<>();
-        try {
-            if (redisConnectionFactory instanceof JedisConnectionFactory jedisFactory
-                    && jedisFactory.getClusterConfiguration() != null) {
-                try (RedisClusterConnection connection = redisConnectionFactory.getClusterConnection()) {
-                    // Do not scan a former master after Cluster replica promotion.
-                    // A failed master can remain present in clusterGetNodes() temporarily.
-                    Set<RedisClusterNode> reportedNodes = new LinkedHashSet<>();
-                    connection.clusterGetNodes().forEach(reportedNodes::add);
-                    Set<RedisClusterNode> activeMasters =
-                            new ClusterTopology(reportedNodes).getActiveMasterNodes();
-                    if (activeMasters.isEmpty()) {
-                        throw new IllegalStateException("No active Redis Cluster masters available for Sa-Token search");
-                    }
-                    // Fail closed on incomplete slot coverage rather than return partial sessions.
-                    for (int slot = 0; slot < 16_384; slot++) {
-                        boolean owned = false;
-                        for (RedisClusterNode master : activeMasters) {
-                            if (master.servesSlot(slot)) {
-                                owned = true;
-                                break;
-                            }
-                        }
-                        if (!owned) {
-                            throw new IllegalStateException("Active Redis Cluster master missing hash slot " + slot);
-                        }
-                    }
-                    for (RedisClusterNode node : activeMasters) {
-                        try (Cursor<byte[]> cursor = connection.scan(node, options)) {
-                            while (cursor.hasNext()) {
-                                String key = stringRedisTemplate.getStringSerializer().deserialize(cursor.next());
-                                addSearchResult(keys, key);
-                            }
-                        }
-                    }
-                }
-            } else {
-                try (Cursor<String> cursor = stringRedisTemplate.scan(options)) {
-                    while (cursor.hasNext()) {
-                        addSearchResult(keys, cursor.next());
-                    }
-                }
-            }
-        } catch (IllegalStateException exception) {
-            throw exception;
-        } catch (Exception exception) {
-            throw new IllegalStateException("Sa-Token Redis SCAN failed", exception);
-        }
-        return keys;
-    }
-
-    /**
-     * 将匹配的会话键加入受限结果集。
-     *
-     * @param keys 目标键集合
-     * @param key 业务键
-     * @throws IllegalStateException 当前状态不允许继续处理
-     */
-    private void addSearchResult(Set<String> keys, String key) {
-        if (key == null || keys.contains(key)) {
-            return;
-        }
-        if (keys.size() >= searchMaxMatches) {
-            throw new IllegalStateException("Sa-Token Redis search result limit exceeded: " + searchMaxMatches);
-        }
-        keys.add(key);
-    }
-
 }

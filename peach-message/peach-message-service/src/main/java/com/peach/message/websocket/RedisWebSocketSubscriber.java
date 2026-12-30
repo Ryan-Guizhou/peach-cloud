@@ -30,7 +30,12 @@ public class RedisWebSocketSubscriber implements MessageListener {
     public void onMessage(Message message, byte[] pattern) {
         WebSocketMessageDTO pushMessage;
         try {
-            pushMessage = JSON.parseObject(message.getBody(), WebSocketMessageDTO.class);
+            byte[] body = message.getBody();
+            if (body.length > 0 && body[0] == '"') {
+                pushMessage = JSON.parseObject(JSON.parseObject(body, String.class), WebSocketMessageDTO.class);
+            } else {
+                pushMessage = JSON.parseObject(body, WebSocketMessageDTO.class);
+            }
         } catch (Exception e) {
             log.error("Deserialize WebSocket push message failed, reason={}", e.getClass().getSimpleName());
             return;
