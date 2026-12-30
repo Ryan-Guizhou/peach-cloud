@@ -2,24 +2,22 @@ import { computed, ref, shallowRef } from 'vue'
 import { readLocale, saveLocale } from '../utils/locale-preference'
 
 export interface Translations {
-  revision: number
   defaultLocale: string
   locales: string[]
   resources: Record<string, Record<string, string>>
 }
 
-const cacheKey = 'peach.frontend.translations.v1'
+const cacheKey = 'peach.frontend.translations'
 let preferredLocale = readLocale()
 export const locale = ref(preferredLocale ?? 'zh_CN')
 const current = shallowRef<Translations>()
 export const ready = computed(() => Boolean(current.value))
-export const revision = computed(() => current.value?.revision ?? 0)
 export const languages = computed(() => current.value?.locales ?? [])
 
 function validBundle(value: unknown): value is Translations {
   if (!value || typeof value !== 'object') return false
   const bundle = value as Partial<Translations>
-  if (!Number.isSafeInteger(bundle.revision) || Number(bundle.revision) < 1 || !Array.isArray(bundle.locales)
+  if (!Array.isArray(bundle.locales)
     || !bundle.locales.includes('zh_CN') || new Set(bundle.locales).size !== bundle.locales.length
     || !bundle.locales.every(item => typeof item === 'string' && /^[a-z]{2,3}_[A-Z]{2}$/.test(item))
     || !bundle.defaultLocale || !bundle.locales.includes(bundle.defaultLocale)

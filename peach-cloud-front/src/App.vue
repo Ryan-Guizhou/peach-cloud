@@ -9,7 +9,7 @@ import enUS from 'ant-design-vue/es/locale/en_US'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import { useLocale } from './composables/useLocale'
 const theme = useAppearance()
-const { locale, refresh, checkVersion } = useLocale()
+const { locale, refresh } = useLocale()
 const route = useRoute()
 // 语言包未就绪时没有已发布资源，只按当前界面语言给出内置兜底。
 const shellFallback = (key: string) => {
@@ -28,38 +28,29 @@ watchEffect(() => {
 })
 const languageError = ref('')
 let disposed = false
-let versionTimer: ReturnType<typeof setInterval> | undefined
+let refreshTimer: ReturnType<typeof setInterval> | undefined
 async function refreshLanguage() {
   try { await refresh(); if (!disposed) languageError.value = '' }
   catch {
     if (!disposed) languageError.value = 'ui.shell.unable.to.load.translations'
   }
 }
-async function checkLanguageVersion(event?: Event) {
-  if (disposed || document.visibilityState !== 'visible') return
-  if (!ready.value) return
-  try { await checkVersion(event?.type === 'peach:settings-changed'); if (!disposed) languageError.value = '' }
-  catch {
-    if (!disposed) languageError.value = 'ui.shell.language.version.check.failed'
-  }
-}
-function syncSettings(event: Event) {
-  if (ready.value) void checkLanguageVersion(event)
-  else void refreshLanguage()
+function syncSettings() {
+  if (!disposed && document.visibilityState === 'visible') void refreshLanguage()
 }
 onMounted(() => {
   void refreshLanguage()
   window.addEventListener('peach:settings-changed', syncSettings)
   window.addEventListener('online', syncSettings)
-  document.addEventListener('visibilitychange', checkLanguageVersion)
-  versionTimer = setInterval(() => { void checkLanguageVersion() }, 2000)
+  document.addEventListener('visibilitychange', syncSettings)
+  refreshTimer = setInterval(syncSettings, 300_000)
 })
 onBeforeUnmount(() => {
   disposed = true
-  if (versionTimer) clearInterval(versionTimer)
+  if (refreshTimer) clearInterval(refreshTimer)
   window.removeEventListener('peach:settings-changed', syncSettings)
   window.removeEventListener('online', syncSettings)
-  document.removeEventListener('visibilitychange', checkLanguageVersion)
+  document.removeEventListener('visibilitychange', syncSettings)
 })
 </script>
 <template>

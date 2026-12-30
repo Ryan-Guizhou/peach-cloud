@@ -13,7 +13,6 @@ interface WebSocketPayload {
   url?: string
   orgId?: string
   publicationId?: string
-  revision?: number
 }
 
 interface WebSocketEvent {

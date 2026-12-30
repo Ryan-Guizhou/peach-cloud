@@ -14,12 +14,17 @@ interface PendingOptions {
 }
 
 // 仅共享同一会话中的在途请求。动态值集可能含用户信息，完成后不保留结果。
-const requests = new WeakMap<AuthSession, Map<string, PendingOptions>>()
+let requests = new WeakMap<AuthSession, Map<string, PendingOptions>>()
+function invalidateOptions() {
+  requests = new WeakMap<AuthSession, Map<string, PendingOptions>>()
+}
+window.addEventListener('peach:settings-changed', invalidateOptions)
+if (import.meta.hot) import.meta.hot.dispose(() => window.removeEventListener('peach:settings-changed', invalidateOptions))
 
-function requestOptions(session: AuthSession, revision: number, code: string, keyword: string, pageNum: number) {
+function requestOptions(session: AuthSession, code: string, keyword: string, pageNum: number) {
   const pending = requests.get(session) ?? new Map<string, PendingOptions>()
   requests.set(session, pending)
-  const key = JSON.stringify([session.userId, session.orgId, revision, code, keyword, pageNum])
+  const key = JSON.stringify([session.userId, session.orgId, code, keyword, pageNum])
   let entry = pending.get(key)
   if (!entry) {
     const controller = new AbortController()
@@ -45,7 +50,7 @@ function requestOptions(session: AuthSession, revision: number, code: string, ke
 }
 
 export function useValueSet(code: string, enabled = true) {
-  const { t, revision } = useLocale()
+  const { t } = useLocale()
   const auth = useAuthStore()
   const rows = ref<ValueOption[]>([])
   const total = ref(0)
@@ -64,7 +69,7 @@ export function useValueSet(code: string, enabled = true) {
       loading.value = false
       return
     }
-    const current = requestOptions(auth.session, revision.value, code, keyword.value, pageNum.value)
+    const current = requestOptions(auth.session, code, keyword.value, pageNum.value)
     request = current
     loading.value = true
     try {
@@ -87,7 +92,7 @@ export function useValueSet(code: string, enabled = true) {
       }
     }
   }
-  watch([() => auth.session?.token, () => auth.session?.orgId, () => auth.session?.userId, revision], () => {
+  watch([() => auth.session?.token, () => auth.session?.orgId, () => auth.session?.userId], () => {
     rows.value = []
     total.value = 0
     error.value = ''
@@ -95,7 +100,14 @@ export function useValueSet(code: string, enabled = true) {
     void load()
   })
   watch(keyword, () => { pageNum.value = 1; void load() })
-  onMounted(() => { void load() })
-  onBeforeUnmount(() => { request?.release(); request = undefined })
+  onMounted(() => {
+    window.addEventListener('peach:settings-changed', load)
+    void load()
+  })
+  onBeforeUnmount(() => {
+    window.removeEventListener('peach:settings-changed', load)
+    request?.release()
+    request = undefined
+  })
   return { options, total, loading, error, keyword, pageNum, load }
 }

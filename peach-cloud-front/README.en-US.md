@@ -6,7 +6,7 @@ English | [中文](README.md)
 
 Use the palette in the top bar to select Cloud blue, Ink pine or Peach bloom. The current browser stores the preference. Existing installations require the [translation migration](../sql/migrations/v1_platform_translations.sql) and publication of the updated language bundle by the settings service. See the [design system](DESIGN.md) and [interaction contract](UX-CONTRACT.md).
 
-Development and production both load the published bundle from the settings service. Browsers receive frontend resources and explicitly shared common messages. If loading fails or required resources are missing, the page retains the last successful bundle. First-time visitors without a valid cache see a retry prompt. After an upgrade, check the revision and the `ui.shell.*` entries for each locale at `/api/setting/runtime/frontend`.
+Development and production both load the published bundle from the settings service. Browsers receive frontend resources and explicitly shared common messages. If loading fails or required resources are missing, the page retains the last successful bundle. First-time visitors without a valid cache see a retry prompt. After an upgrade, check the `ui.shell.*` entries for each locale at `/api/setting/runtime/frontend`.
 
 ## Purpose
 
@@ -81,7 +81,7 @@ Settings pages include dictionary items, value-set items, business parameters an
 
 ## Platform translations
 
-Search by key, content, locale, type or scope in language management under Translation resources. For example, the profile heading uses `profile.basic`. Preserve placeholders such as `{0}` and `{1}` when editing. The UI uses `tr(key, values)`, loads published resources from `/setting/runtime/frontend` and detects revisions through `/setting/runtime/version`.
+Search by key, content, locale, type or scope in language management under Translation resources. For example, the profile heading uses `profile.basic`. Preserve placeholders such as `{0}` and `{1}` when editing. The UI uses `tr(key, values)`, loads published resources from `/setting/runtime/frontend` and refreshes on WebSocket notifications, reconnect, visibility and a five-minute fallback timer.
 
 | Type | Scope |
 | --- | --- |
