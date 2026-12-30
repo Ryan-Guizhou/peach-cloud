@@ -17,7 +17,7 @@ import com.peach.setting.qo.DictItemQO;
 import com.peach.setting.qo.DictTypeQO;
 import com.peach.setting.service.IDictService;
 import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.service.support.SettingCatalog;
 import com.peach.setting.vo.DictItemVO;
 import com.peach.setting.vo.DictTypeVO;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +48,7 @@ public class DictServiceImpl implements IDictService {
 
     private final DictItemDao dictItemDao;
 
-    private final SettingVersionCache settingVersionCache;
+    private final SettingCatalog catalog;
 
     @Override
     public PageResult<DictTypeVO> typePageList(DictTypeQO qo) {
@@ -60,7 +60,7 @@ public class DictServiceImpl implements IDictService {
 
     @Override
     public DictTypeVO typeSelectById(String id) {
-        return settingVersionCache.read("dictTypeDao", id, DictTypeVO.class, () -> dictTypeDao.selectById(id));
+        return catalog.read("dictTypeDao", id, DictTypeVO.class, () -> dictTypeDao.selectById(id));
     }
 
     @Override
@@ -78,7 +78,7 @@ public class DictServiceImpl implements IDictService {
             dictTypeDO.setStatus(1);
         }
         PlatformSettings.persist(() -> dictTypeDao.insert(dictTypeDO));
-        settingVersionCache.changed();
+        catalog.dictionaryChanged(data.getDictCode());
     }
 
     @Override
@@ -97,7 +97,7 @@ public class DictServiceImpl implements IDictService {
             throw new BusinessException("Dictionary code cannot be changed");
         }
         PlatformSettings.persist(() -> dictTypeDao.updateById(dictTypeDO));
-        settingVersionCache.changed();
+        catalog.dictionaryChanged(existing.getDictCode());
     }
 
     @Override
@@ -106,6 +106,7 @@ public class DictServiceImpl implements IDictService {
         for (String id : ids) {
             DictTypeVO type = dictTypeDao.selectById(id);
             if (type != null && type.getDictCode() != null) {
+                catalog.dictionaryChanged(type.getDictCode());
                 protectBuiltIn(type.getDictCode());
                 dictItemDao.delByDictCode(type.getDictCode());
             }
@@ -118,7 +119,7 @@ public class DictServiceImpl implements IDictService {
             PlatformSettings.requireScope(existing.getOrgId());
         }
         dictTypeDao.delByIds(ids);
-        settingVersionCache.changed();
+
     }
 
     @Override
@@ -131,13 +132,13 @@ public class DictServiceImpl implements IDictService {
 
     @Override
     public List<DictItemVO> itemListByDictCode(String dictCode) {
-        return settingVersionCache.readList(SettingVersionCache.DICT_ITEMS, dictCode, DictItemVO.class,
+        return catalog.readList(SettingCatalog.DICT_ITEMS, dictCode, DictItemVO.class,
                 () -> dictItemDao.selectByDictCode(dictCode));
     }
 
     @Override
     public DictItemVO itemSelectById(String id) {
-        return settingVersionCache.read("dictItemDao", id, DictItemVO.class, () -> dictItemDao.selectById(id));
+        return catalog.read("dictItemDao", id, DictItemVO.class, () -> dictItemDao.selectById(id));
     }
 
     @Override
@@ -160,7 +161,7 @@ public class DictServiceImpl implements IDictService {
             dictItemDO.setStatus(1);
         }
         PlatformSettings.persist(() -> dictItemDao.insert(dictItemDO));
-        settingVersionCache.changed();
+        catalog.dictionaryChanged(data.getDictCode());
     }
 
     @Override
@@ -180,7 +181,7 @@ public class DictServiceImpl implements IDictService {
             throw new BusinessException("Dictionary item identity cannot be changed");
         }
         PlatformSettings.persist(() -> dictItemDao.updateById(dictItemDO));
-        settingVersionCache.changed();
+        catalog.dictionaryChanged(existing.getDictCode());
     }
 
     @Override
@@ -192,12 +193,13 @@ public class DictServiceImpl implements IDictService {
                 throw new BusinessException("Platform setting was not found");
             }
             PlatformSettings.requireScope(existing.getOrgId());
+            catalog.dictionaryChanged(existing.getDictCode());
         }
         for (String id : ids) {
             protectBuiltIn(dictItemDao.selectById(id).getDictCode());
         }
         dictItemDao.delByIds(ids);
-        settingVersionCache.changed();
+
     }
 
     private void fillCurrentOrg(DictTypeQO qo) {

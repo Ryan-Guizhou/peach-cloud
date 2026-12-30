@@ -1,6 +1,6 @@
 package com.peach.setting.config;
 
-import com.peach.redis.manager.MultiCacheManager;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.interceptor.CacheOperationInvocationContext;
 import org.springframework.cache.interceptor.SimpleCacheResolver;
 import org.springframework.stereotype.Component;
@@ -17,12 +17,13 @@ import java.util.Collection;
 @Component("settingCacheResolver")
 public class SettingCacheResolver extends SimpleCacheResolver {
 
-    public SettingCacheResolver(MultiCacheManager cacheManager) {
+    public SettingCacheResolver(CacheManager cacheManager) {
         super(cacheManager);
     }
 
     @Override
     public Collection<String> getCacheNames(CacheOperationInvocationContext<?> context) {
-        return super.getCacheNames(context);
+        String namespace = (String) context.getArgs()[0];
+        return java.util.List.of(namespace);
     }
 }

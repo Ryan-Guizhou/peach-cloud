@@ -35,9 +35,6 @@ public interface RedisDao {
     /** 在持久化水位基础上分配下一流水号。 */
     RedisScript<String> ALLOCATE = RedisScript.of(
             new ClassPathResource("lua/allocate.lua"), String.class);
-    /** 防止旧版本覆盖新配置。 */
-    RedisScript<Long> PUBLISH_REVISION = RedisScript.of(
-            new ClassPathResource("lua/publish-revision.lua"), Long.class);
     /** 递增验证码计数并设置过期时间。 */
     RedisScript<Long> CAPTCHA_INCREMENT_WITH_TTL = RedisScript.of(
             new ClassPathResource("lua/captcha-increment-with-ttl.lua"), Long.class);

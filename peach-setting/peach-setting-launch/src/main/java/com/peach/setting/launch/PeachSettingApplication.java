@@ -32,6 +32,7 @@ import java.io.IOException;
  * @CreateTime 2026/1/24 15:17
  */
 @Slf4j
+@org.springframework.transaction.annotation.EnableTransactionManagement(order = Integer.MAX_VALUE - 1)
 @EnableCaching
 @EnableDiscoveryClient
 @EnableScheduling

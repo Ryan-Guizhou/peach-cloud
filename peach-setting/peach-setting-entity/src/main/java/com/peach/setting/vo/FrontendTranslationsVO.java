@@ -24,9 +24,6 @@ public class FrontendTranslationsVO implements Serializable {
     @Serial
     private static final long serialVersionUID = 493183671649802751L;
 
-    @Schema(description = "发布版本")
-    private long revision;
-
     @Schema(description = "默认语言")
     private String defaultLocale;
 

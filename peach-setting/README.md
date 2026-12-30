@@ -59,13 +59,13 @@ artifactId：`peach-setting`
 2. REST 层接收配置维护和查询请求。
 3. Service 层处理配置数据的校验、查询和持久化。
 4. 其他服务通过 OpenFeign 模块查询配置数据。
-5. 公共配置按已提交版本缓存，并在提交后发布语言和网关策略快照；公告通过持久接收记录与 WebSocket 提醒触达。
+5. 按目录范围失效缓存，提交后按需发布语言和网关策略快照。公告通过持久接收记录与 WebSocket 提醒触达。
 
 ## 配置说明
 
 - 启动配置位于 `peach-setting-launch/src/main/resources/application-*.yml`。
 - 数据库、Nacos、Redis 等连接参数需要按 profile 配置。
-- 当前配置写入成功以新版本发布完成为边界；调用方不得自行增加不核对版本的旧数据缓存。
+- 提交后发布失败时数据库可能已更新，核对待发布状态后重试。
 
 ## 边界与限制
 
@@ -87,7 +87,7 @@ mvn -pl peach-setting/peach-setting-launch -am -Dspring-boot.run.profiles=dev sp
 | 现象 | 检查点 | 处理方式 |
 | --- | --- | --- |
 | 字典查询为空 | 公共数据迁移、编码与启用状态是否正确 | 检查 PLATFORM 数据与查询参数 |
-| 配置发布失败 | 版本发布状态、Redis 与补偿任务是否可用 | 核对待发布状态并重试发布 |
+| 配置发布失败 | 发布状态、Redis 与补偿任务是否可用 | 核对待发布状态并重试发布 |
 | 多语言消息缺失 | 语言编码、消息 key、默认语言是否存在 | 补齐配置记录并检查前端语言选择 |
 | Feign 调用失败 | 服务注册、接口依赖、Nacos 是否正常 | 检查 `peach-setting-openfeign-external` 和服务状态 |
 | 生产配置泄漏 | 是否把应用密钥当作业务配置维护 | 敏感配置应放入安全配置体系，不写入普通配置表 |

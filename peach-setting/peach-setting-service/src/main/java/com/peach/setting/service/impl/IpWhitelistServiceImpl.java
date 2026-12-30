@@ -14,8 +14,8 @@ import com.peach.setting.entity.IpWhitelistDO;
 import com.peach.setting.qo.IpWhitelistQO;
 import com.peach.setting.service.IIpWhitelistService;
 import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingRevisionPublisher;
-import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.service.support.SettingSnapshotPublisher;
+import com.peach.setting.service.support.SettingCatalog;
 import com.peach.setting.vo.IpWhitelistVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,11 +40,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class IpWhitelistServiceImpl implements IIpWhitelistService {
 
-    private final SettingVersionCache cache;
+    private final SettingCatalog cache;
 
     private final IpWhitelistDao ipWhitelistDao;
 
-    private final SettingRevisionPublisher publisher;
+    private final SettingSnapshotPublisher publisher;
 
     @Override
     public PageResult<IpWhitelistVO> pageList(IpWhitelistQO qo) {
@@ -83,7 +83,7 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
             ipWhitelistDO.setStatus(PubCommonConst.LOGIC_TRUE);
         }
         PlatformSettings.persist(() -> ipWhitelistDao.insert(ipWhitelistDO));
-        cache.changed();
+        cache.policyChanged();
     }
 
     @Override
@@ -101,7 +101,7 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
         ipWhitelistDO.setOrgId(PlatformSettings.SCOPE);
         ipWhitelistDO.setModifyTime(DateUtil.nowTime());
         PlatformSettings.persist(() -> ipWhitelistDao.updateById(ipWhitelistDO));
-        cache.changed();
+        cache.policyChanged();
     }
 
     @Override
@@ -109,7 +109,7 @@ public class IpWhitelistServiceImpl implements IIpWhitelistService {
     public void delete(List<String> ids) {
         ids.forEach(this::selectById);
         ipWhitelistDao.delByIds(ids);
-        cache.changed();
+        cache.policyChanged();
     }
 
     @Override

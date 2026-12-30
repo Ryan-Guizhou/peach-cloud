@@ -4,7 +4,7 @@ import com.peach.scheduler.annotation.PeachJob;
 import com.peach.scheduler.core.JobContext;
 import com.peach.scheduler.core.JobHandler;
 import com.peach.scheduler.core.JobResult;
-import com.peach.setting.service.support.SettingRevisionPublisher;
+import com.peach.setting.service.support.SettingSnapshotPublisher;
 import com.peach.setting.service.impl.NoticeDispatchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,10 +21,10 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @PeachJob(value = "settingPublication", jobCode = "setting_publication_retry",
-        jobName = "平台配置发布与公告触达补偿", description = "重试待发布版本与公告接收事件")
+        jobName = "平台配置发布与公告触达补偿", description = "重试配置发布与公告接收事件")
 public class SettingPublicationJob implements JobHandler {
 
-    private final SettingRevisionPublisher publisher;
+    private final SettingSnapshotPublisher publisher;
 
     private final NoticeDispatchService dispatch;
 

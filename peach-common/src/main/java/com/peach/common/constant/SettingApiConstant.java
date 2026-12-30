@@ -16,7 +16,6 @@ public final class SettingApiConstant {
     public static final String ITEM_LIST = "/item/list";
     public static final String ITEM_LIST_VALUE_SET_CODE = ITEM_LIST + "/{valueSetCode}";
     public static final String RUNTIME_SEGMENT = "/runtime";
-    public static final String VERSION = "/version";
     public static final String MULTI_MESSAGE_PREFIX = ROOT + "/multiMessage";
     public static final String DICT_PREFIX = ROOT + "/dict";
     public static final String TYPE_PAGE_LIST = "/type/pageList";

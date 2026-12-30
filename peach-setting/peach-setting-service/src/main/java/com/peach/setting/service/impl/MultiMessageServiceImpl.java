@@ -18,7 +18,7 @@ import com.peach.setting.qo.LanguageQO;
 import com.peach.setting.qo.MulitMessageQO;
 import com.peach.setting.service.IMultiMessageService;
 import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.service.support.SettingCatalog;
 import com.peach.setting.vo.LanguageVO;
 import com.peach.setting.vo.MulitMessageVO;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +50,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     private final MultiMessageDao multiMessageDao;
 
-    private final SettingVersionCache settingVersionCache;
+    private final SettingCatalog catalog;
 
     @Override
     public PageResult<LanguageVO> languagePageList(LanguageQO qo) {
@@ -62,7 +62,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     @Override
     public LanguageVO languageSelectById(String id) {
-        return settingVersionCache.read("languageDao", id, LanguageVO.class, () -> languageDao.selectById(id));
+        return catalog.read("languageDao", id, LanguageVO.class, () -> languageDao.selectById(id));
     }
 
     @Override
@@ -90,7 +90,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         languageDO.setOrgId(PlatformSettings.SCOPE);
         PlatformSettings.persist(() -> languageDao.insert(languageDO));
         requireLanguageInvariant();
-        settingVersionCache.changed();
+        catalog.translationsChanged();
     }
 
     @Override
@@ -119,7 +119,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         languageDO.fillModifyTime();
         PlatformSettings.persist(() -> languageDao.updateById(languageDO));
         requireLanguageInvariant();
-        settingVersionCache.changed();
+        catalog.translationsChanged();
     }
 
     @Override
@@ -139,7 +139,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
         }
         languageDao.delByIds(ids);
         requireLanguageInvariant();
-        settingVersionCache.changed();
+        catalog.translationsChanged();
     }
 
     @Override
@@ -152,14 +152,14 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
 
     @Override
     public List<MulitMessageVO> messageListByKey(String messageKey) {
-        return settingVersionCache.readList("multiMessageDao", messageKey, MulitMessageVO.class,
+        return catalog.readList("multiMessageDao", messageKey, MulitMessageVO.class,
                 () -> multiMessageDao.selectByMessageKey(messageKey)).stream()
                 .filter(item -> !"NOTICE_CONTENT".equals(item.getMessageType())).toList();
     }
 
     @Override
     public MulitMessageVO messageSelectById(String id) {
-        var message = settingVersionCache.read("multiMessageDao", id, MulitMessageVO.class, () -> multiMessageDao.selectById(id));
+        var message = catalog.read("multiMessageDao", id, MulitMessageVO.class, () -> multiMessageDao.selectById(id));
         if (message == null || "NOTICE_CONTENT".equals(message.getMessageType())) {
             throw new BusinessException("Translation was not found");
         }
@@ -186,7 +186,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
             multiMessageDO.setStatus(1);
         }
         PlatformSettings.persist(() -> multiMessageDao.insert(multiMessageDO));
-        settingVersionCache.changed();
+        catalog.translationsChanged();
     }
 
     @Override
@@ -215,7 +215,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
             validateTranslationScope(type, scope);
         }
         PlatformSettings.persist(() -> multiMessageDao.updateById(multiMessageDO));
-        settingVersionCache.changed();
+        catalog.translationsChanged();
     }
 
     @Override
@@ -232,7 +232,7 @@ public class MultiMessageServiceImpl implements IMultiMessageService {
             }
         }
         multiMessageDao.delByIds(ids);
-        settingVersionCache.changed();
+        catalog.translationsChanged();
     }
 
     private void fillCurrentOrg(LanguageQO qo) {

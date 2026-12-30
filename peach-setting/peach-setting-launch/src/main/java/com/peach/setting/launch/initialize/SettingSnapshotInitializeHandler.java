@@ -2,13 +2,13 @@ package com.peach.setting.launch.initialize;
 
 import com.peach.initialize.base.AbstractAppCommandLineHandler;
 import com.peach.initialize.base.InitializeFailurePolicy;
-import com.peach.setting.service.support.SettingRevisionPublisher;
+import com.peach.setting.service.support.SettingSnapshotPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Component;
 
 /**
- * 按当前版本补齐网关策略和翻译快照，失败由配置发布任务补偿。
+ * 启动时重建网关策略和翻译快照，失败由配置发布任务补偿。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SettingSnapshotInitializeHandler extends AbstractAppCommandLineHandler {
 
-    private final SettingRevisionPublisher publisher;
+    private final SettingSnapshotPublisher publisher;
 
     @Override
     public String taskName() {
@@ -37,6 +37,6 @@ public class SettingSnapshotInitializeHandler extends AbstractAppCommandLineHand
 
     @Override
     public void executeInitialize(ConfigurableApplicationContext context) {
-        publisher.publish();
+        publisher.forcePublish();
     }
 }

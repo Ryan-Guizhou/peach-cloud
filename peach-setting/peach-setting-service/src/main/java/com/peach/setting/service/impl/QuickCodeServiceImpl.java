@@ -15,7 +15,7 @@ import com.peach.setting.entity.QuickCodeDO;
 import com.peach.setting.qo.QuickCodeQO;
 import com.peach.setting.service.IQuickCodeService;
 import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.service.support.SettingCatalog;
 import com.peach.setting.vo.QuickCodeVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,7 +54,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
 
     private final QuickCodeDao dao;
 
-    private final SettingVersionCache cache;
+    private final SettingCatalog cache;
 
     /**
      * 校验当前登录用户在凭证机构内具备系统管理员身份，缺失登录上下文或身份不足时抛出业务异常。
@@ -112,7 +112,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
                 throw new BusinessException("Login policy was not updated");
             }
         }
-        cache.changed();
+        cache.parametersChanged();
     }
 
     @Override
@@ -156,7 +156,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
         } catch (DuplicateKeyException exception) {
             throw new BusinessException("Parameter code already exists");
         }
-        cache.changed();
+        cache.parametersChanged();
     }
 
     @Override
@@ -202,7 +202,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
         value.fillModifyTime();
         // 行锁已确认记录存在；重复保存可能没有物理变更，不能按影响行数误报失败。
         dao.updateDefinition(value);
-        cache.changed();
+        cache.parametersChanged();
     }
 
     @Override
@@ -213,7 +213,7 @@ public class QuickCodeServiceImpl implements IQuickCodeService {
             throw new BusinessException("Built-in parameter cannot be deleted");
         }
         dao.delById(id);
-        cache.changed();
+        cache.parametersChanged();
     }
 
     @Override

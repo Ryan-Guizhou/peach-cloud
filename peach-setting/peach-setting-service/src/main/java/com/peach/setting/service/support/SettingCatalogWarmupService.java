@@ -30,7 +30,7 @@ public class SettingCatalogWarmupService {
      */
     private static final int MAX_ITEMS = 500;
 
-    private final SettingVersionCache cache;
+    private final SettingCatalog cache;
 
     private final DictItemDao dictionaries;
 
@@ -42,8 +42,7 @@ public class SettingCatalogWarmupService {
      * 登录配置始终由业务入口聚合，避免绕过公开字段筛选。
      */
     public void warmLoginOptions() {
-        loginOptions.itemListByValueSetCode(IValueSetService.LOGIN_CONFIG_CODE);
-        requireHit(SettingVersionCache.LOGIN_OPTIONS, IValueSetService.LOGIN_CONFIG_CODE, ValueSetItemVO.class);
+        complete(loginOptions.itemListByValueSetCode(IValueSetService.LOGIN_CONFIG_CODE));
     }
 
     /**
@@ -52,9 +51,9 @@ public class SettingCatalogWarmupService {
      * @param code 字典编码
      */
     public void warmDictionary(@NotBlank(message = ValidationMessageKey.FIELD_REQUIRED) String code) {
-        cache.readList(SettingVersionCache.DICT_ITEMS, code, DictItemVO.class,
+        cache.readList(SettingCatalog.DICT_ITEMS, code, DictItemVO.class,
                 () -> complete(dictionaries.selectWarmupItems(code, MAX_ITEMS + 1)));
-        requireHit(SettingVersionCache.DICT_ITEMS, code, DictItemVO.class);
+        requireHit(SettingCatalog.DICT_ITEMS, code, DictItemVO.class);
     }
 
     /**
@@ -66,9 +65,9 @@ public class SettingCatalogWarmupService {
         if (IValueSetService.LOGIN_CONFIG_CODE.equals(code)) {
             throw new IllegalArgumentException("Login options require the public configuration loader");
         }
-        cache.readList(SettingVersionCache.VALUE_SET_ITEMS, code, ValueSetItemVO.class,
+        cache.readList(SettingCatalog.VALUE_SET_ITEMS, code, ValueSetItemVO.class,
                 () -> complete(valueSets.selectWarmupItems(code, MAX_ITEMS + 1)));
-        requireHit(SettingVersionCache.VALUE_SET_ITEMS, code, ValueSetItemVO.class);
+        requireHit(SettingCatalog.VALUE_SET_ITEMS, code, ValueSetItemVO.class);
     }
 
     /**
@@ -78,7 +77,7 @@ public class SettingCatalogWarmupService {
      * @param code 目录编码
      * @param type 缓存条目类型
      * @param <T> 目录视图类型
-     * @throws IllegalStateException 当前版本没有命中有效缓存
+     * @throws IllegalStateException 当前范围没有命中有效缓存
      */
     private <T> void requireHit(String namespace, String code, Class<T> type) {
         List<T> items = cache.readList(namespace, code, type, () -> {

@@ -6,7 +6,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.peach.common.security.IpWhitelistPolicy;
 import com.peach.common.util.IpNetwork;
-import com.peach.common.util.language.PublishedJsonCache;
+
 import com.peach.common.util.language.TranslationSnapshot;
 import com.peach.message.common.MessageConst;
 import com.peach.message.common.enums.MessageEnum;
@@ -16,7 +16,7 @@ import com.peach.setting.dao.IpWhitelistDao;
 import com.peach.setting.dao.LanguageDao;
 import com.peach.setting.dao.MultiMessageDao;
 import com.peach.setting.dao.QuickCodeDao;
-import com.peach.setting.dao.SettingRevisionDao;
+import com.peach.setting.dao.SettingPublicationDao;
 import com.peach.setting.qo.LanguageQO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.serializer.SerializationException;
@@ -40,7 +40,7 @@ import java.util.function.Predicate;
  */
 @Service
 @RequiredArgsConstructor
-public class SettingRevisionPublisher {
+public class SettingSnapshotPublisher {
 
     private final RedisDao redis;
 
@@ -54,11 +54,7 @@ public class SettingRevisionPublisher {
 
     private final MultiMessageDao messageDao;
 
-    private final SettingRevisionDao revisionDao;
-
-    private final PublishedJsonCache<Long> policyVersions = new PublishedJsonCache<>();
-
-    private final PublishedJsonCache<Long> translationVersions = new PublishedJsonCache<>();
+    private final SettingPublicationDao publication;
 
     /**
      * 独立事务避免提交回调的数据库写入悬挂在已提交事务上。
@@ -69,7 +65,7 @@ public class SettingRevisionPublisher {
     }
 
     /**
-     * 管理员主动刷新时强制重建当前版本的两份快照。
+     * 管理员主动刷新时强制重建最新的两份快照。
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void forcePublish() {
@@ -77,19 +73,34 @@ public class SettingRevisionPublisher {
     }
 
     /**
-     * 先构建再锁定版本行，避免并发发布相同版本时重复写入和广播。
-     *
-     * @param force 人工刷新时忽略已有快照
-     * @throws IllegalStateException 配置变化、资源超限或发布失败
+     * 锁定发布状态后重新读取最新数据。重试只保存待发布意图，不复用上次构建结果。
      */
     private void publishSnapshot(boolean force) {
-        long version = revisionDao.selectVersion();
-        if (!force && isPublished(version)) {
+        String status = publication.lockStatus();
+        if (status == null) {
+            throw new IllegalStateException("Missing settings publication state");
+        }
+        if (!force && SettingConst.PUBLISHED.equals(status) && snapshotsAvailable()) {
             return;
         }
-        TranslationSnapshot translations = buildTranslations(version);
+        boolean all = force || "PENDING".equals(status) || SettingConst.PUBLISHED.equals(status);
+        if (all || "POLICY".equals(status)) {
+            publishPolicy();
+        }
+        if (all || "LANGUAGE".equals(status)) {
+            publishTranslations();
+        }
+        WebSocketMessageDTO event = new WebSocketMessageDTO();
+        event.setMode(MessageEnum.WsPushMode.BROADCAST);
+        event.setType(MessageConst.SETTINGS_CHANGED);
+        event.setPayload(Map.of());
+        event.setTimestamp(System.currentTimeMillis());
+        redis.convertAndSend(MessageConst.WEBSOCKET_REDIS_TOPIC, JSON.toJSONString(event));
+        publication.published();
+    }
+
+    private void publishPolicy() {
         IpWhitelistPolicy policy = new IpWhitelistPolicy();
-        policy.setRevision(version);
         var enabled = quickCodeDao.selectByCode(SettingConst.IP_WHITELIST_ENABLED_CODE);
         if (enabled == null || !Integer.valueOf(1).equals(enabled.getStatus()) || !"BOOLEAN".equals(enabled.getValueType())
                 || (!"true".equals(enabled.getValue()) && !"false".equals(enabled.getValue()))) {
@@ -98,66 +109,37 @@ public class SettingRevisionPublisher {
         policy.setEnabled("true".equals(enabled.getValue()));
         policy.setNetworks(ipDao.selectEnabledList().stream()
                 .map(item -> IpNetwork.parse(item.getIpAddress()).toCidr()).distinct().toList());
+        if (!redis.vSet(IpWhitelistPolicy.REDIS_KEY, JSON.toJSONString(policy))) {
+            throw new IllegalStateException("IP policy publication failed");
+        }
+    }
+
+    private void publishTranslations() {
+        TranslationSnapshot translations = buildTranslations();
         String translationJson = JSON.toJSONString(translations);
         if (translationJson.getBytes(StandardCharsets.UTF_8).length > SettingConst.MAX_SNAPSHOT_BYTES) {
             throw new IllegalStateException("Translation bundle exceeds publication limit");
         }
-        if (version != revisionDao.lockPublicationVersion()) {
-            throw new IllegalStateException("Settings changed during publication; retry publication");
+        if (!redis.vSet(TranslationSnapshot.REDIS_KEY, translationJson)) {
+            throw new IllegalStateException("Translations publication failed");
         }
-        if (!force && isPublished(version)) {
-            return;
-        }
-        Long ipPublished = redis.execute(RedisDao.PUBLISH_REVISION, List.of(IpWhitelistPolicy.REDIS_KEY), String.valueOf(version), JSON.toJSONString(policy));
-        Long translationsPublished = redis.execute(RedisDao.PUBLISH_REVISION, List.of(TranslationSnapshot.REDIS_KEY), String.valueOf(version), translationJson);
-        if (!Long.valueOf(1).equals(ipPublished) || !Long.valueOf(1).equals(translationsPublished)) {
-            throw new IllegalStateException("A newer setting version has been published; retry with the current version");
-        }
-        WebSocketMessageDTO event = new WebSocketMessageDTO();
-        event.setMode(MessageEnum.WsPushMode.BROADCAST);
-        event.setType(MessageConst.SETTINGS_CHANGED);
-        event.setPayload(Map.of(SettingConst.REVISION_FIELD, version));
-        event.setTimestamp(System.currentTimeMillis());
-        redis.convertAndSend(MessageConst.WEBSOCKET_REDIS_TOPIC, JSON.toJSONString(event));
-        revisionDao.markPublished(version);
     }
 
-    /**
-     * 只有发布状态与两个完整快照都匹配才允许跳过本次发布。
-     *
-     * @param version 当前数据库版本
-     * @return 是否可以复用已有快照
-     */
-    private boolean isPublished(long version) {
+    private boolean snapshotsAvailable() {
         try {
-            return SettingConst.PUBLISHED.equals(revisionDao.selectPublishStatus())
-                    && Long.valueOf(version).equals(policyVersions.resolve((String) redis.vGet(IpWhitelistPolicy.REDIS_KEY),
-                            json -> validatedVersion(json, this::validPolicy)))
-                    && Long.valueOf(version).equals(translationVersions.resolve((String) redis.vGet(TranslationSnapshot.REDIS_KEY),
-                            json -> validatedVersion(json, this::validTranslations)));
-        } catch (SerializationException | ClassCastException ex) {
-            // 旧版原始 JSON 或异常快照无法复用，仍由 Lua 检查版本后再发布。
+            return validSnapshot((String) redis.vGet(IpWhitelistPolicy.REDIS_KEY), this::validPolicy)
+                    && validSnapshot((String) redis.vGet(TranslationSnapshot.REDIS_KEY), this::validTranslations);
+        } catch (SerializationException | ClassCastException failure) {
             return false;
         }
     }
 
-    /**
-     * 按网关使用的 JSON 解析规则检查快照，损坏数据不复用旧结果。
-     *
-     * @param json 当前发布原文
-     * @param validator 资源结构检查
-     * @return 通过检查的版本，缺字段或内容损坏时返回空
-     */
-    private Long validatedVersion(String json, Predicate<Map<?, ?>> validator) {
+    private boolean validSnapshot(String json, Predicate<Map<?, ?>> validator) {
         try {
-            if (!(mapper.readValue(json, Object.class) instanceof Map<?, ?> snapshot)
-                    || !(snapshot.get(SettingConst.REVISION_FIELD) instanceof Number revision)) {
-                return null;
-            }
-            long version = Long.parseLong(revision.toString());
-            return version > 0 && validator.test(snapshot) ? version : null;
-        } catch (JsonProcessingException | IllegalArgumentException exception) {
-            return null;
+            return json != null && mapper.readValue(json, Object.class) instanceof Map<?, ?> snapshot
+                    && validator.test(snapshot);
+        } catch (JsonProcessingException | IllegalArgumentException failure) {
+            return false;
         }
     }
 
@@ -209,12 +191,10 @@ public class SettingRevisionPublisher {
     /**
      * 从启用语言和可发布资源构造快照，基线或默认语言无效时拒绝发布。
      *
-     * @param version 待发布的配置版本
-     * @return 当前版本的前后端分类翻译快照
+     * @return 最新的前后端分类翻译快照
      */
-    private TranslationSnapshot buildTranslations(long version) {
+    private TranslationSnapshot buildTranslations() {
         TranslationSnapshot snapshot = new TranslationSnapshot();
-        snapshot.setRevision(version);
         LanguageQO query = new LanguageQO();
         query.setOrgId(PlatformSettings.SCOPE);
         var languages = languageDao.selectByQO(query).stream()

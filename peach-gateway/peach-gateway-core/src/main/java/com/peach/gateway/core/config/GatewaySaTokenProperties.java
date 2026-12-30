@@ -56,7 +56,6 @@ public class GatewaySaTokenProperties {
      */
     private List<GatewaySecurityEndpointRule> publicEndpoints = Arrays.asList(
             GatewaySecurityEndpointRule.of(PubCommonConst.REQUEST_GET, ServicePathConstant.GATEWAY_PREFIX + SettingApiConstant.RUNTIME_PREFIX + SettingApiConstant.FRONTEND),
-            GatewaySecurityEndpointRule.of(PubCommonConst.REQUEST_GET, ServicePathConstant.GATEWAY_PREFIX + SettingApiConstant.RUNTIME_PREFIX + SettingApiConstant.VERSION),
             GatewaySecurityEndpointRule.of(PubCommonConst.REQUEST_OPTIONS, ServicePathConstant.ALL_PATHS),
             GatewaySecurityEndpointRule.any(AuthApiConstant.LOGIN),
             GatewaySecurityEndpointRule.any(AuthApiConstant.LOGOUT),

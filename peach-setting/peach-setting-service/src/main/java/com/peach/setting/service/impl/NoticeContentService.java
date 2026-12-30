@@ -8,7 +8,7 @@ import com.peach.setting.dto.NoticeDTO;
 import com.peach.setting.entity.MultiMessageDO;
 import com.peach.setting.entity.NoticeDO;
 import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.service.support.SettingCatalog;
 import com.peach.setting.vo.MulitMessageVO;
 import com.peach.setting.vo.NoticeVO;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +38,7 @@ public class NoticeContentService {
 
     private final MultiMessageDao dao;
 
-    private final SettingVersionCache cache;
+    private final SettingCatalog cache;
 
     /**
      * 为管理端编辑补齐草稿翻译，发布快照不经过此入口。
@@ -134,7 +134,7 @@ public class NoticeContentService {
         if (command.getContentEn() != null && !command.getContentEn().isBlank()) {
             insert(prefix + ".body", "en_US", command.getContentEn());
         }
-        cache.changed();
+        cache.translationsChanged();
     }
 
     /**

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peach.setting.dao.SettingPublicationDao">
+    <select id="lockStatus" resultType="string" flushCache="true" useCache="false" timeout="3">
+        SELECT PUBLISH_STATUS FROM PEACH_SETTING_PUBLICATION WHERE ID = 'PLATFORM' FOR UPDATE
+    </select>
+    <update id="pending">
+        INSERT INTO PEACH_SETTING_PUBLICATION (ID, PUBLISH_STATUS)
+        VALUES ('PLATFORM', #{value,jdbcType=VARCHAR})
+        ON DUPLICATE KEY UPDATE PUBLISH_STATUS = CASE
+            WHEN PUBLISH_STATUS IN ('PUBLISHED', 'NOTIFY') THEN #{value,jdbcType=VARCHAR}
+            WHEN #{value,jdbcType=VARCHAR} = 'NOTIFY' OR PUBLISH_STATUS = #{value,jdbcType=VARCHAR} THEN PUBLISH_STATUS
+            ELSE 'PENDING'
+        END
+    </update>
+    <update id="published">
+        UPDATE PEACH_SETTING_PUBLICATION SET PUBLISH_STATUS = 'PUBLISHED' WHERE ID = 'PLATFORM'
+    </update>
+</mapper>

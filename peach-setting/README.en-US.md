@@ -26,8 +26,8 @@ English | [中文](README.md)
 
 ## Boundaries
 
-- Successful configuration writes publish the current version. A publication failure can follow a committed database change and remains pending for retry.
-- Consumers must preserve the version boundary instead of retaining independent stale caches. The Vue frontend switches languages at runtime; announcement content is excluded from public language bundles.
+- Cache scopes are evicted after commit. Failed snapshot publication remains pending for retry.
+- Vue refreshes translations on change notifications. Announcement content stays outside public language bundles.
 
 ## Troubleshooting
 

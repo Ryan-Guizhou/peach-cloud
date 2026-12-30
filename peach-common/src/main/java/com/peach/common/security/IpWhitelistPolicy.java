@@ -16,7 +16,6 @@ public class IpWhitelistPolicy {
      * 完整白名单策略快照的Redis键。
      */
     public static final String REDIS_KEY = "peach:gateway:ip-whitelist:snapshot";
-    private long revision;
-    private boolean enabled;
+    private Boolean enabled;
     private List<String> networks;
 }

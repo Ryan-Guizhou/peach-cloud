@@ -13,7 +13,7 @@ import com.peach.setting.qo.ValueSetResolveQO;
 import com.peach.setting.service.IDictService;
 import com.peach.setting.service.IValueSetService;
 import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
+
 import com.peach.setting.vo.SettingOptionVO;
 import com.peach.setting.vo.ValueSetVO;
 import jakarta.validation.Valid;
@@ -43,7 +43,7 @@ public class ValueSetResolver {
 
     private final IValueSetService values;
 
-    private final SettingVersionCache cache;
+
 
     private final IDictService dictionaries;
 
@@ -73,7 +73,7 @@ public class ValueSetResolver {
             @NotNull(message = ValidationMessageKey.FIELD_REQUIRED) @Valid ValueSetResolveQO query) {
         PlatformSettings.requirePage(query);
         String code = query.getValueSetCode();
-        OptionCatalog definition = cache.read("valueSetOptions", code, OptionCatalog.class, () -> loadCatalog(code));
+        OptionCatalog definition = loadCatalog(code);
         if ("DYNAMIC".equals(definition.getSourceType())) {
             String userId = AuditContext.currentUserId().orElseThrow(() -> new BusinessException("Login context is missing"));
             String orgId = AuditContext.requireOrgId();

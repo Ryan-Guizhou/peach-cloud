@@ -89,10 +89,10 @@ public class GatewayIpWhitelistGlobalFilter implements GlobalFilter, Ordered {
         }
         try {
             IpWhitelistPolicy policy = mapper.readValue(json, IpWhitelistPolicy.class);
-            if (policy.getNetworks() == null || policy.getRevision() < 1) {
+            if (policy.getNetworks() == null || policy.getEnabled() == null) {
                 throw new IllegalArgumentException("Invalid IP policy");
             }
-            Snapshot next = new Snapshot(json, policy.isEnabled(),
+            Snapshot next = new Snapshot(json, policy.getEnabled(),
                     policy.getNetworks().stream().map(IpNetwork::parse).toList());
             cached = next;
             return next;

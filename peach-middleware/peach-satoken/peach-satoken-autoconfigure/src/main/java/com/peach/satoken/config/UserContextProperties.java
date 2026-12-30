@@ -41,7 +41,6 @@ public class UserContextProperties {
      */
     private List<SatokenEndpointRule> publicEndpoints = Arrays.asList(
             SatokenEndpointRule.of(PubCommonConst.REQUEST_GET, SettingApiConstant.RUNTIME_PREFIX + SettingApiConstant.FRONTEND),
-            SatokenEndpointRule.of(PubCommonConst.REQUEST_GET, SettingApiConstant.RUNTIME_PREFIX + SettingApiConstant.VERSION),
             SatokenEndpointRule.of(PubCommonConst.REQUEST_OPTIONS, ServicePathConstant.ALL_PATHS),
             SatokenEndpointRule.any(AuthApiConstant.LOGIN),
             SatokenEndpointRule.any(AuthApiConstant.LOGOUT),
@@ -57,7 +56,6 @@ public class UserContextProperties {
             SatokenEndpointRule.of(PubCommonConst.REQUEST_POST, AuthApiConstant.ROOT + AuthApiConstant.INIT),
             SatokenEndpointRule.of(PubCommonConst.REQUEST_GET, AuthApiConstant.ROOT + AuthApiConstant.RSA_PUBLIC_KEY),
             SatokenEndpointRule.of(PubCommonConst.REQUEST_GET, SettingApiConstant.EXTERNAL_PREFIX + SettingApiConstant.VALUE_SET_SEGMENT + SettingApiConstant.ITEM_LIST + ServicePathConstant.ALL_PATHS),
-            SatokenEndpointRule.of(PubCommonConst.REQUEST_GET, SettingApiConstant.EXTERNAL_PREFIX + SettingApiConstant.RUNTIME_SEGMENT + SettingApiConstant.VERSION),
             SatokenEndpointRule.any(ServicePathConstant.KNIFE4J_DOC),
             SatokenEndpointRule.any(ServicePathConstant.SWAGGER_RESOURCES),
             SatokenEndpointRule.any(ServicePathConstant.SWAGGER_RESOURCES + ServicePathConstant.ALL_PATHS),

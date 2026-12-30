@@ -8,7 +8,7 @@ import com.peach.redis.tool.RedisDao;
 import com.peach.setting.dao.QuickCodeDao;
 import com.peach.setting.entity.QuickCodeDO;
 import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.service.support.SettingCatalog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -29,7 +29,7 @@ public class IpWhitelistPolicyService {
 
     private final RedisDao redis;
 
-    private final SettingVersionCache cache;
+    private final SettingCatalog cache;
 
     private final PublishedJsonCache<IpWhitelistPolicy> policies = new PublishedJsonCache<>();
 
@@ -45,13 +45,13 @@ public class IpWhitelistPolicyService {
             throw new IllegalStateException("IP policy has not been published");
         }
         var policy = policies.resolve(json, value -> JSON.parseObject(value, IpWhitelistPolicy.class));
-        if (policy == null || policy.getRevision() < 1) {
+        if (policy == null || policy.getEnabled() == null) {
             throw new IllegalStateException("Published IP policy is invalid");
         }
-        return policy.isEnabled();
+        return policy.getEnabled();
     }
     /**
-     * 专用资源权限下只更新白名单开关，提交后发布当前版本，故障保留待发布状态。
+     * 专用资源权限下只更新白名单开关，提交后发布当前策略，故障保留待发布状态。
      *
      * @param enabled 目标开关
      */
@@ -72,6 +72,6 @@ public class IpWhitelistPolicyService {
         change.setPublicFlag(0);
         change.fillModifyTime();
         dao.updateById(change);
-        cache.changed();
+        cache.policyChanged();
     }
 }

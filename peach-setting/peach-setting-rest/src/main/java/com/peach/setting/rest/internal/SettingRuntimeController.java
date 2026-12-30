@@ -26,9 +26,4 @@ public class SettingRuntimeController {
     public Response frontend() {
         return Response.success(service.frontend());
     }
-
-    @GetMapping(SettingApiConstant.VERSION)
-    public Response version() {
-        return Response.success(service.version());
-    }
 }

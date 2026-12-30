@@ -18,7 +18,7 @@ import com.peach.setting.qo.ValueSetQO;
 import com.peach.setting.service.IQuickCodeService;
 import com.peach.setting.service.IValueSetService;
 import com.peach.setting.service.support.PlatformSettings;
-import com.peach.setting.service.support.SettingVersionCache;
+import com.peach.setting.service.support.SettingCatalog;
 import com.peach.setting.vo.ValueSetItemVO;
 import com.peach.setting.vo.ValueSetVO;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +51,7 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     private final ValueSetItemDao valueSetItemDao;
 
-    private final SettingVersionCache settingVersionCache;
+    private final SettingCatalog catalog;
 
     @Override
     public PageResult<ValueSetVO> pageList(ValueSetQO qo) {
@@ -63,7 +63,7 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     @Override
     public ValueSetVO selectById(String id) {
-        return settingVersionCache.read("valueSetDao", id, ValueSetVO.class, () -> valueSetDao.selectById(id));
+        return catalog.read("valueSetDao", id, ValueSetVO.class, () -> valueSetDao.selectById(id));
     }
 
     @Override
@@ -85,7 +85,7 @@ public class ValueSetServiceImpl implements IValueSetService {
         }
         validateDefinition(valueSetDO);
         PlatformSettings.persist(() -> valueSetDao.insert(valueSetDO));
-        settingVersionCache.changed();
+        catalog.valueSetChanged(data.getValueSetCode());
     }
 
     @Override
@@ -109,7 +109,7 @@ public class ValueSetServiceImpl implements IValueSetService {
         }
         validateDefinition(valueSetDO);
         PlatformSettings.persist(() -> valueSetDao.updateById(valueSetDO));
-        settingVersionCache.changed();
+        catalog.valueSetChanged(existing.getValueSetCode());
     }
 
     @Override
@@ -118,6 +118,7 @@ public class ValueSetServiceImpl implements IValueSetService {
         for (String id : ids) {
             ValueSetVO valueSet = valueSetDao.selectById(id);
             if (valueSet != null && valueSet.getValueSetCode() != null) {
+                catalog.valueSetChanged(valueSet.getValueSetCode());
                 valueSetItemDao.delByValueSetCode(valueSet.getValueSetCode());
             }
         }
@@ -129,7 +130,7 @@ public class ValueSetServiceImpl implements IValueSetService {
             PlatformSettings.requireScope(existing.getOrgId());
         }
         valueSetDao.delByIds(ids);
-        settingVersionCache.changed();
+
     }
 
     @Override
@@ -143,10 +144,9 @@ public class ValueSetServiceImpl implements IValueSetService {
     @Override
     public List<ValueSetItemVO> itemListByValueSetCode(String valueSetCode) {
         if (LOGIN_CONFIG_CODE.equals(valueSetCode)) {
-            return settingVersionCache.readList(SettingVersionCache.LOGIN_OPTIONS, valueSetCode, ValueSetItemVO.class,
-                    this::loadLoginOptions);
+            return loadLoginOptions();
         }
-        return settingVersionCache.readList(SettingVersionCache.VALUE_SET_ITEMS, valueSetCode, ValueSetItemVO.class,
+        return catalog.readList(SettingCatalog.VALUE_SET_ITEMS, valueSetCode, ValueSetItemVO.class,
                 () -> valueSetItemDao.selectByValueSetCode(valueSetCode));
     }
 
@@ -168,7 +168,7 @@ public class ValueSetServiceImpl implements IValueSetService {
 
     @Override
     public ValueSetItemVO itemSelectById(String id) {
-        return settingVersionCache.read("valueSetItemDao", id, ValueSetItemVO.class, () -> valueSetItemDao.selectById(id));
+        return catalog.read("valueSetItemDao", id, ValueSetItemVO.class, () -> valueSetItemDao.selectById(id));
     }
 
     @Override
@@ -190,7 +190,7 @@ public class ValueSetServiceImpl implements IValueSetService {
             valueSetItemDO.setVisibleFlag(1);
         }
         PlatformSettings.persist(() -> valueSetItemDao.insert(valueSetItemDO));
-        settingVersionCache.changed();
+        catalog.valueSetChanged(data.getValueSetCode());
     }
 
     @Override
@@ -209,7 +209,7 @@ public class ValueSetServiceImpl implements IValueSetService {
         valueSetItemDO.setValueSetCode(existing.getValueSetCode());
         valueSetItemDO.setItemCode(existing.getItemCode());
         PlatformSettings.persist(() -> valueSetItemDao.updateById(valueSetItemDO));
-        settingVersionCache.changed();
+        catalog.valueSetChanged(existing.getValueSetCode());
     }
 
     @Override
@@ -221,9 +221,10 @@ public class ValueSetServiceImpl implements IValueSetService {
                 throw new BusinessException("Platform setting was not found");
             }
             PlatformSettings.requireScope(existing.getOrgId());
+            catalog.valueSetChanged(existing.getValueSetCode());
         }
         valueSetItemDao.delByIds(ids);
-        settingVersionCache.changed();
+
     }
 
     private void fillCurrentOrg(ValueSetQO qo) {

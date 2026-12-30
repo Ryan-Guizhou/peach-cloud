@@ -32,12 +32,4 @@ public interface SettingFeignClient {
      */
     @GetMapping(SettingApiConstant.VALUE_SET_SEGMENT + SettingApiConstant.ITEM_LIST_VALUE_SET_CODE)
     Response listValueSetItems(@PathVariable("valueSetCode") String valueSetCode);
-
-    /**
-     * 读取当前平台配置版本，供调用方按版本隔离本地缓存。
-     *
-     * @return 已提交的配置版本
-     */
-    @GetMapping(SettingApiConstant.RUNTIME_SEGMENT + SettingApiConstant.VERSION)
-    Response version();
 }

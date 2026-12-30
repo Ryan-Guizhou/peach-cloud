@@ -35,10 +35,10 @@ public class MessageIpPolicy {
         Snapshot snapshot = cached;
         if (snapshot == null || !snapshot.json().equals(json)) {
             IpWhitelistPolicy policy = JSON.parseObject(json, IpWhitelistPolicy.class);
-            if (policy == null || policy.getRevision() < 1 || policy.getNetworks() == null) {
+            if (policy == null || policy.getEnabled() == null || policy.getNetworks() == null) {
                 return false;
             }
-            snapshot = new Snapshot(json, policy.isEnabled(), policy.getNetworks().stream().map(IpNetwork::parse).toList());
+            snapshot = new Snapshot(json, policy.getEnabled(), policy.getNetworks().stream().map(IpNetwork::parse).toList());
             cached = snapshot;
         }
         if (!snapshot.enabled()) {

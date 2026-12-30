@@ -24,7 +24,6 @@ public class TranslationSnapshot {
     /** 识别登录锁定提示中的等待分钟数，保留动态参数。 */
     private static final Pattern LOCK_MINUTES = Pattern.compile(
             "The account is locked, try again in ([0-9]{1,19}) minute\\(s\\)");
-    private long revision;
     private String defaultLocale = "zh_CN";
     private List<String> locales = List.of("zh_CN", "en_US");
     private Map<String, Map<String, String>> frontend;

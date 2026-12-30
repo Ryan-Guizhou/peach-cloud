@@ -2,7 +2,6 @@ package com.peach.setting.service.impl;
 
 import com.peach.common.exception.LockException;
 import com.peach.common.util.desensitize.DesensitizeUtil;
-import com.peach.redis.manager.MultiCacheManagerService;
 import com.peach.redis.tool.RedisDao;
 import com.peach.redission.distrbutedlock.locker.LockType;
 import com.peach.redission.distrbutedlock.support.DistributedLockTemplate;
@@ -39,7 +38,6 @@ public class NoticeReadFlushTask {
 
     private final LegacyNoticeReadService legacyReads;
 
-    private final MultiCacheManagerService multiCacheManagerService;
 
     /**
      * 周期批量消费暂存的已读回执，逐条落库并推进游标，无法匹配的旧格式条目只记录告警。
@@ -91,7 +89,6 @@ public class NoticeReadFlushTask {
             return false;
         }
         legacyReads.persist(parts[0], parts[1], String.valueOf(value));
-        multiCacheManagerService.clear(SettingConst.CACHE_NOTICE);
         if (redisDao.lRemove(queue, 0, item) == 0) {
             return false;
         }
