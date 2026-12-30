@@ -2,7 +2,9 @@ package com.peach.redission.bloomfilter.quickstart;
 
 import com.peach.redis.bloom.autoconfigure.BloomFilterProperties;
 import com.peach.redis.bloom.core.BloomStatus;
-import com.peach.redis.bloom.core.SegmentedBloomFilterService;
+import com.peach.redis.bloom.core.BloomFilterManager;
+import com.peach.redis.bloom.core.BloomFilterOptions;
+import com.peach.redis.bloom.core.BloomResult;
 import com.peach.redis.bloom.spi.BloomScalePolicy;
 import com.peach.redis.bloom.spi.CodecProvider;
 import com.peach.redis.bloom.spi.KeyNamingStrategy;
@@ -36,37 +38,33 @@ class BloomTwoClientServerIntegrationTest {
         RedissonClient secondClient = client();
         String namespace = "bloom-" + UUID.randomUUID();
         BloomFilterProperties properties = new BloomFilterProperties();
-        properties.setKeyPrefix("twoclient:bloom");
         properties.setInitialCapacity(2L);
-        properties.setLoadFactor(0.9d);
         properties.setMaxSegments(8);
-        properties.setEnableLocalCache(true);
-        SegmentedBloomFilterService first = new SegmentedBloomFilterService(firstClient, properties,
+        BloomFilterManager first = new BloomFilterManager(firstClient, properties,
                 CodecProvider.defaultJacksonCodec(), KeyNamingStrategy.defaultStrategy(),
-                BloomScalePolicy.defaultPolicy());
-        SegmentedBloomFilterService second = new SegmentedBloomFilterService(secondClient, properties,
+                BloomScalePolicy.defaultPolicy(), "test");
+        BloomFilterManager second = new BloomFilterManager(secondClient, properties,
                 CodecProvider.defaultJacksonCodec(), KeyNamingStrategy.defaultStrategy(),
-                BloomScalePolicy.defaultPolicy());
+                BloomScalePolicy.defaultPolicy(), "test");
 
         try {
-            first.clear(namespace);
-            first.initNamespace(namespace, 2L, 0.001d);
-            assertThat(second.mightContain(namespace, "never-added")).isFalse();
-            assertThat(first.add(namespace, "sku-1")).isTrue();
-            assertThat(first.add(namespace, "sku-2")).isTrue();
-            assertThat(first.segments(namespace)).isGreaterThanOrEqualTo(2);
-            assertThat(first.add(namespace, "sku-3")).isTrue();
+            first.getFilter(namespace).clear();
+            first.<String>getFilter(namespace).rebuild(new BloomFilterOptions(2L, 0.001d), sink -> { });
+            assertThat(second.<String>getFilter(namespace).check("never-added")).isEqualTo(BloomResult.DEFINITELY_NOT_EXIST);
+            assertThat(first.<String>getFilter(namespace).add("sku-1")).isTrue();
+            assertThat(first.<String>getFilter(namespace).add("sku-2")).isTrue();
+            assertThat(first.getFilter(namespace).status().segments).isGreaterThanOrEqualTo(2);
+            assertThat(first.<String>getFilter(namespace).add("sku-3")).isTrue();
 
-            assertThat(second.mightContain(namespace, "sku-3")).isTrue();
-            assertThat(second.mightContainAll(namespace,
-                    List.of("sku-1", "sku-2", "sku-3"))).isTrue();
-            BloomStatus state = second.status(namespace);
+            assertThat(second.<String>getFilter(namespace).check("sku-3") == BloomResult.MIGHT_EXIST).isTrue();
+            assertThat(List.of("sku-1", "sku-2", "sku-3").stream().allMatch(sku -> second.<String>getFilter(namespace).check(sku) == BloomResult.MIGHT_EXIST)).isTrue();
+            BloomStatus state = second.getFilter(namespace).status();
             assertThat(state.segmentStatuses).hasSizeGreaterThanOrEqualTo(2);
             assertThat(state.segmentStatuses.get(0).countApprox).isGreaterThanOrEqualTo(2L);
             assertThat(state.segmentStatuses.get(1).countApprox).isGreaterThanOrEqualTo(1L);
         } finally {
             try {
-                first.clear(namespace);
+                first.getFilter(namespace).clear();
             } finally {
                 secondClient.shutdown();
                 firstClient.shutdown();

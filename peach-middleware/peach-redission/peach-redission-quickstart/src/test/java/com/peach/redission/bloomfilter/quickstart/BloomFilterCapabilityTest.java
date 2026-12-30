@@ -2,7 +2,9 @@ package com.peach.redission.bloomfilter.quickstart;
 
 import com.peach.redis.bloom.autoconfigure.BloomFilterProperties;
 import com.peach.redis.bloom.core.BloomStatus;
-import com.peach.redis.bloom.core.SegmentedBloomFilterService;
+import com.peach.redis.bloom.core.BloomFilterManager;
+import com.peach.redis.bloom.core.BloomFilterOptions;
+import com.peach.redis.bloom.core.BloomResult;
 import com.peach.redis.bloom.spi.BloomScalePolicy;
 import com.peach.redis.bloom.spi.CodecProvider;
 import com.peach.redis.bloom.spi.KeyNamingStrategy;
@@ -27,7 +29,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 验证 BloomFilterService 对外能力：成员判断、批量与状态清理。
+ * 验证 BloomFilterManager 对外能力：成员判断、批量与状态清理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -127,10 +129,10 @@ class BloomFilterCapabilityTest {
         assertThat(status).isNotNull();
         assertThat(status.segments).isGreaterThanOrEqualTo(1);
         assertThat(skuStatusClearExample.segments()).isGreaterThanOrEqualTo(1);
-        assertThat(skuStatusClearExample.mightContain("sku-status-1")).isTrue();
+        assertThat(skuStatusClearExample.check("sku-status-1")).isEqualTo(BloomResult.MIGHT_EXIST);
 
         skuStatusClearExample.clear();
-        assertThat(skuStatusClearExample.mightContain("sku-status-1")).isFalse();
+        assertThat(skuStatusClearExample.check("sku-status-1")).isEqualTo(BloomResult.UNKNOWN);
         assertThat(skuStatusClearExample.segments()).isZero();
     }
     /**
@@ -140,35 +142,32 @@ class BloomFilterCapabilityTest {
     void anotherServiceShouldSeeNewSegmentsAndIndependentCounters() {
         String namespace = "bloom-recovery-27";
         BloomFilterProperties props = new BloomFilterProperties();
-        props.setKeyPrefix("bloom-test");
-        props.setEnableLocalCache(true);
         props.setInitialCapacity(2L);
-        props.setLoadFactor(0.9d);
         props.setMaxSegments(8);
 
-        SegmentedBloomFilterService first = new SegmentedBloomFilterService(redissonClient, props,
-                CodecProvider.defaultJacksonCodec(), KeyNamingStrategy.defaultStrategy(), BloomScalePolicy.defaultPolicy());
-        SegmentedBloomFilterService second = new SegmentedBloomFilterService(redissonClient, props,
-                CodecProvider.defaultJacksonCodec(), KeyNamingStrategy.defaultStrategy(), BloomScalePolicy.defaultPolicy());
-        first.clear(namespace);
+        BloomFilterManager first = new BloomFilterManager(redissonClient, props,
+                CodecProvider.defaultJacksonCodec(), KeyNamingStrategy.defaultStrategy(), BloomScalePolicy.defaultPolicy(), "test");
+        BloomFilterManager second = new BloomFilterManager(redissonClient, props,
+                CodecProvider.defaultJacksonCodec(), KeyNamingStrategy.defaultStrategy(), BloomScalePolicy.defaultPolicy(), "test");
+        first.getFilter(namespace).clear();
         try {
-            first.initNamespace(namespace, 2L, 0.001d);
+            first.<String>getFilter(namespace).rebuild(new BloomFilterOptions(2L, 0.001d), sink -> { });
             // Prime the second service's lookup before the first service scales.
-            assertThat(second.mightContain(namespace, "not-yet-added")).isFalse();
-            assertThat(first.add(namespace, "sku-1")).isTrue();
-            assertThat(first.add(namespace, "sku-2")).isTrue();
-            assertThat(first.segments(namespace)).isGreaterThanOrEqualTo(2);
-            assertThat(first.add(namespace, "sku-3")).isTrue();
+            assertThat(second.<String>getFilter(namespace).check("not-yet-added")).isEqualTo(BloomResult.DEFINITELY_NOT_EXIST);
+            assertThat(first.<String>getFilter(namespace).add("sku-1")).isTrue();
+            assertThat(first.<String>getFilter(namespace).add("sku-2")).isTrue();
+            assertThat(first.getFilter(namespace).status().segments).isGreaterThanOrEqualTo(2);
+            assertThat(first.<String>getFilter(namespace).add("sku-3")).isTrue();
             // The second instance must not use an old segment-name snapshot.
-            assertThat(second.mightContain(namespace, "sku-3")).isTrue();
-            assertThat(second.mightContainAll(namespace, List.of("sku-1", "sku-2", "sku-3"))).isTrue();
+            assertThat(second.<String>getFilter(namespace).check("sku-3") == BloomResult.MIGHT_EXIST).isTrue();
+            assertThat(List.of("sku-1", "sku-2", "sku-3").stream().allMatch(sku -> second.<String>getFilter(namespace).check(sku) == BloomResult.MIGHT_EXIST)).isTrue();
 
-            BloomStatus status = first.status(namespace);
+            BloomStatus status = first.getFilter(namespace).status();
             assertThat(status.segmentStatuses).hasSizeGreaterThanOrEqualTo(2);
             assertThat(status.segmentStatuses.get(0).countApprox).isGreaterThanOrEqualTo(2);
             assertThat(status.segmentStatuses.get(1).countApprox).isGreaterThanOrEqualTo(1);
         } finally {
-            first.clear(namespace);
+            first.getFilter(namespace).clear();
         }
     }
 
@@ -179,18 +178,17 @@ class BloomFilterCapabilityTest {
     void legacySharedCountMustNotBeReusedForNewSegments() {
         String namespace = "bloom-legacy-27";
         BloomFilterProperties props = new BloomFilterProperties();
-        props.setKeyPrefix("bloom-legacy");
-        SegmentedBloomFilterService service = new SegmentedBloomFilterService(redissonClient, props,
-                CodecProvider.defaultJacksonCodec(), KeyNamingStrategy.defaultStrategy(), BloomScalePolicy.defaultPolicy());
-        service.clear(namespace);
+        BloomFilterManager service = new BloomFilterManager(redissonClient, props,
+                CodecProvider.defaultJacksonCodec(), KeyNamingStrategy.defaultStrategy(), BloomScalePolicy.defaultPolicy(), "test");
+        service.getFilter(namespace).clear();
         String legacyCounterKey = "bloom-legacy:" + namespace + ":count";
         try {
             redissonClient.getAtomicLong(legacyCounterKey).set(99999L);
-            service.initNamespace(namespace, 8L, 0.001d);
-            service.add(namespace, "legacy-sku");
-            assertThat(service.status(namespace).totalCountApprox).isLessThan(99999L);
+            service.<String>getFilter(namespace).rebuild(new BloomFilterOptions(8L, 0.001d), sink -> { });
+            service.<String>getFilter(namespace).add("legacy-sku");
+            assertThat(service.getFilter(namespace).status().totalCountApprox).isLessThan(99999L);
         } finally {
-            service.clear(namespace);
+            service.getFilter(namespace).clear();
             redissonClient.getAtomicLong(legacyCounterKey).delete();
         }
     }

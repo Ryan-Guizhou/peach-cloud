@@ -1,6 +1,8 @@
 package com.peach.redission.bloomfilter.quickstart.example;
 
-import com.peach.redis.bloom.core.BloomFilterService;
+import com.peach.redis.bloom.core.BloomFilterManager;
+import com.peach.redis.bloom.core.BloomFilterOptions;
+import com.peach.redis.bloom.core.BloomResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,14 +26,14 @@ public class SkuBatchExample {
      */
     public static final String NAMESPACE = "qs-sku-batch";
 
-    private final BloomFilterService bloomFilterService;
+    private final BloomFilterManager manager;
 
     /**
      * 清空并初始化命名空间。
      */
     public void resetAndInit() {
-        bloomFilterService.clear(NAMESPACE);
-        bloomFilterService.initNamespace(NAMESPACE, 1000L, 0.01d);
+        manager.getFilter(NAMESPACE).clear();
+        manager.<String>getFilter(NAMESPACE).rebuild(new BloomFilterOptions(1000L, 0.01d), sink -> { });
         log.info("sku batch init, namespace={}", NAMESPACE);
     }
 
@@ -39,7 +41,7 @@ public class SkuBatchExample {
      * 批量写入 SKU。
      */
     public void addAll(Collection<String> skus) {
-        bloomFilterService.addAll(NAMESPACE, skus);
+        manager.<String>getFilter(NAMESPACE).addAll(skus);
         log.info("sku batch addAll, count={}", skus == null ? 0 : skus.size());
     }
 
@@ -47,7 +49,7 @@ public class SkuBatchExample {
      * 批量判断：全部可能存在才返回 true。
      */
     public boolean mightContainAll(Collection<String> skus) {
-        boolean allPresent = bloomFilterService.mightContainAll(NAMESPACE, skus);
+        boolean allPresent = skus.stream().allMatch(sku -> manager.<String>getFilter(NAMESPACE).check(sku) != BloomResult.DEFINITELY_NOT_EXIST);
         log.info("sku batch mightContainAll, count={}, allPresent={}", skus == null ? 0 : skus.size(), allPresent);
         return allPresent;
     }
@@ -56,6 +58,6 @@ public class SkuBatchExample {
      * 清理本样例命名空间，供测试隔离。
      */
     public void clear() {
-        bloomFilterService.clear(NAMESPACE);
+        manager.getFilter(NAMESPACE).clear();
     }
 }

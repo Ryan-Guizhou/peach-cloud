@@ -1,7 +1,8 @@
 package com.peach.redission.bloomfilter.quickstart.example;
 
 import com.peach.initialize.base.AbstractAppStartedEventHandler;
-import com.peach.redis.bloom.core.BloomFilterService;
+import com.peach.redis.bloom.core.BloomFilterManager;
+import com.peach.redis.bloom.core.BloomFilterOptions;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,7 +24,7 @@ import java.util.List;
 @ConditionalOnProperty(name = "quickstart.bloomfilter.warmup.enabled", havingValue = "true")
 public class BloomWarmupHandler extends AbstractAppStartedEventHandler {
 
-    private final BloomFilterService bloomFilterService;
+    private final BloomFilterManager manager;
 
     @Override
     public Integer executeOrder() {
@@ -33,8 +34,8 @@ public class BloomWarmupHandler extends AbstractAppStartedEventHandler {
     @Override
     public void executeInitialize(ConfigurableApplicationContext context) {
         for (String namespace : List.of("quickstart-user", "quickstart-order")) {
-            bloomFilterService.initNamespace(namespace, 1000L, 0.01d);
-            bloomFilterService.addAll(namespace, List.of("1", "2", "3"));
+            manager.<String>getFilter(namespace).rebuild(new BloomFilterOptions(1000, 0.01),
+                    sink -> List.of("1", "2", "3").forEach(sink));
             log.info("Bloom warmup completed, namespace={}", namespace);
         }
     }

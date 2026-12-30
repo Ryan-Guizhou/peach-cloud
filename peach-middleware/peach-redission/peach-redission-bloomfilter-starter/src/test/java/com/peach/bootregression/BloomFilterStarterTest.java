@@ -1,7 +1,7 @@
 package com.peach.bootregression;
 
 import com.peach.redis.bloom.autoconfigure.BloomFilterAutoConfiguration;
-import com.peach.redis.bloom.core.BloomFilterService;
+import com.peach.redis.bloom.core.BloomFilterManager;
 import com.peach.redisson.autoconfigure.PeachRedissonAutoConfiguration;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RedissonClient;
@@ -34,7 +34,7 @@ class BloomFilterStarterTest {
         runner.withBean("applicationRedisClient", RedissonClient.class, () -> client)
                 .run(context -> {
                     assertThat(context).hasNotFailed().hasSingleBean(RedissonClient.class)
-                            .hasSingleBean(BloomFilterService.class);
+                            .hasSingleBean(BloomFilterManager.class);
                     verifyNoInteractions(client);
                 });
     }
@@ -44,12 +44,12 @@ class BloomFilterStarterTest {
      */
     @Test
     void userBloomServiceTakesPrecedence() {
-        BloomFilterService service = mock(BloomFilterService.class);
+        BloomFilterManager service = mock(BloomFilterManager.class);
         runner.withBean("applicationRedisClient", RedissonClient.class, () -> mock(RedissonClient.class))
-                .withBean(BloomFilterService.class, () -> service)
+                .withBean(BloomFilterManager.class, () -> service)
                 .run(context -> {
-                    assertThat(context).hasNotFailed().hasSingleBean(BloomFilterService.class);
-                    assertThat(context.getBean(BloomFilterService.class)).isSameAs(service);
+                    assertThat(context).hasNotFailed().hasSingleBean(BloomFilterManager.class);
+                    assertThat(context.getBean(BloomFilterManager.class)).isSameAs(service);
                 });
     }
 
@@ -59,7 +59,7 @@ class BloomFilterStarterTest {
     @Test
     void disabledBloomAndClientCreateNoRuntime() {
         runner.withPropertyValues("peach.redis.bloom.enabled=false", "peach.redis.redisson.enabled=false")
-                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(BloomFilterService.class)
+                .run(context -> assertThat(context).hasNotFailed().doesNotHaveBean(BloomFilterManager.class)
                         .doesNotHaveBean(RedissonClient.class));
     }
 }

@@ -1,6 +1,8 @@
 package com.peach.redission.bloomfilter.quickstart.example;
 
-import com.peach.redis.bloom.core.BloomFilterService;
+import com.peach.redis.bloom.core.BloomFilterManager;
+import com.peach.redis.bloom.core.BloomFilterOptions;
+import com.peach.redis.bloom.core.BloomResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,14 +24,14 @@ public class SkuMembershipExample {
      */
     public static final String NAMESPACE = "qs-sku-member";
 
-    private final BloomFilterService bloomFilterService;
+    private final BloomFilterManager manager;
 
     /**
      * 清空并初始化命名空间（仅在段不存在时创建首段）。
      */
     public void resetAndInit() {
-        bloomFilterService.clear(NAMESPACE);
-        bloomFilterService.initNamespace(NAMESPACE, 1000L, 0.01d);
+        manager.getFilter(NAMESPACE).clear();
+        manager.<String>getFilter(NAMESPACE).rebuild(new BloomFilterOptions(1000L, 0.01d), sink -> { });
         log.info("sku membership init, namespace={}", NAMESPACE);
     }
 
@@ -39,7 +41,7 @@ public class SkuMembershipExample {
      * @return true 表示该值此前可能不存在（近似语义）
      */
     public boolean add(String sku) {
-        boolean added = bloomFilterService.add(NAMESPACE, sku);
+        boolean added = manager.<String>getFilter(NAMESPACE).add(sku);
         log.info("sku membership add, sku={}, added={}", sku, added);
         return added;
     }
@@ -48,7 +50,7 @@ public class SkuMembershipExample {
      * 判断 SKU 是否可能存在；命中仍需回查权威数据源。
      */
     public boolean mightContain(String sku) {
-        boolean present = bloomFilterService.mightContain(NAMESPACE, sku);
+        boolean present = manager.<String>getFilter(NAMESPACE).check(sku) != BloomResult.DEFINITELY_NOT_EXIST;
         log.info("sku membership mightContain, sku={}, present={}", sku, present);
         return present;
     }
@@ -57,6 +59,6 @@ public class SkuMembershipExample {
      * 清理本样例命名空间，供测试隔离。
      */
     public void clear() {
-        bloomFilterService.clear(NAMESPACE);
+        manager.getFilter(NAMESPACE).clear();
     }
 }

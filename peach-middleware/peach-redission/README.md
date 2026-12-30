@@ -27,15 +27,15 @@
 | `peach-redission-distributedlock-starter` | `@DistrbutedLock`、`DistributedLockTemplate`、`DistributedLocker` | 可重入、公平、读写锁策略；注解和编程式保护；锁等待超时 | 库存、账户状态、调度协调 | `@DistrbutedLock` 保留历史拼写；看门狗/显式 lease 的语义必须区分；关键操作还需数据库约束 |
 | `peach-redission-repeat-starter` | `@RepeatLimit` | 同业务 key 限制并发或成功后窗口防重 | 下单、提交表单、避免重复执行 | 成功标记持久化失败会抛出结果不确定异常；必须先核对持久业务状态，不能盲目重试 |
 | `peach-redission-delayqueue-starter` | `DelayQueueContext`、`ConsumerTask`、`RedisDelayQueue` | 唯一可靠 Lua 队列：原子认领、心跳租约、fencing ACK、有界重试、DLQ 与重放；支持主题分区 | 订单超时、延迟通知 | 切换前须排空历史 Redisson 队列；at-least-once，不承诺 exactly-once |
-| `peach-redission-bloomfilter-starter` | `BloomFilterService`、`BloomStatus`、`KeyNamingStrategy` / `BloomScalePolicy` / `CodecProvider` SPI | 成员预判、批量添加/查询、分段扩容、状态/清理、SPI 扩展 | SKU、内容去重预过滤 | 分段计数已按段隔离，旧计数通过位图近似回填，段目录每次从 Redis 获取；Bloom 仍不能替代权威数据源 |
+| `peach-redission-bloomfilter-starter` | `BloomFilterManager`、`BloomStatus` | 动态名称、分段扩容、重建 | 成员预判 | 未知时回查权威源 |
 
 ### 如何选择
 
 - **锁：** 对多个服务实例的同一资源使用 `DistributedLockTemplate` 或注解；临界区外部副作用需要幂等/状态版本控制。
 - **提交防重：** `@RepeatLimit` 针对短时间重复请求；支付/订单创建必须保留数据库唯一约束与幂等记录。
 - **延迟任务：** `DelayQueueContext` 统一使用当前可靠队列。推荐传入稳定消息 ID 的重载进行去重；发布前必须先排空历史 Redisson 队列。
-- **分段元数据兼容：** 新分段计数键包含分段名；旧共享计数键保留用于回滚。旧段首次访问会用 Bloom 位图 `count()` 估计真实数量（这是近似值）；段目录不再使用无法跨节点失效的本地快照。升级时应验证新旧实例并存及回滚。
-- **大规模成员预判：** Bloom Filter 可减少无效查询，但“可能存在”必须回源验证；Redis 元数据异常不能按“必然不存在”处理。动态命名空间的本地段句柄缓存由 `peach.redis.bloom.local-cache-maximum-size` 限制（默认 `4096`），超过上限按最近最少使用淘汰；不缓存段目录，禁用 `enable-local-cache` 可关闭句柄缓存。
+
+- 仅在完整同步并返回 DEFINITELY_NOT_EXIST 时才允许跳过查询。MIGHT_EXIST、UNKNOWN 都要回查权威源。
 - **普通 Redis Template / Stream / Caffeine 多级缓存：** 请使用 [peach-redis](../peach-redis/README.md)。
 
 ### 最简 Maven 依赖（当前仓库）
@@ -133,6 +133,8 @@ flowchart LR
 延迟队列的发送方和 `ConsumerTask` 使用同一个 topic。消费者完成真实业务后才返回。`delayqueue-worker` 是受管执行组，推荐 `max-concurrency` 与 `peach.delay.queue.worker-count` 一致、`max-pending: 0`、`backpressure: REJECT`。缺失该组时启动失败。
 
 Bloom 的“可能存在”只能作为回查前置过滤。`KeyNamingStrategy`、`CodecProvider` 和 `BloomScalePolicy` 通过 SPI 注册。切换命名或编码会改变存量数据含义，先做迁移。预热不是数据库迁移。
+
+注入 BloomFilterManager，使用 `manager.<String>getFilter("file").check(fileId)`。获取句柄不创建数据。getOrCreate 校验显式 BloomFilterOptions。rebuild 的同步回调须加载全部分页并覆盖并发新增后才能正常返回。构建失败或不完整时不能拦截请求。同步存在缺口前调用 suspend()，通过重建恢复。原地重建期间过滤器不可用于否定判断。peach.redis.bloom 管理公共默认值，按应用名和逻辑名隔离。Nacos 属性重绑定影响后续创建、段数限制和运行开关。启动时禁用不会创建 Bean。
 
 ## 防重与锁生命周期修复
 

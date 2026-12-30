@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * 启动后演示 BloomFilterService 的成员判断、批量与状态清理。
+ * 启动后演示 BloomFilterManager 的成员判断、批量与状态清理。
  *
  * @Author Mr Shu
  * @Version 1.0.0
@@ -76,6 +76,6 @@ public class BloomFilterDemoRunner implements ApplicationRunner {
                 status == null ? null : status.toSimpleString(),
                 skuStatusClearExample.segments());
         skuStatusClearExample.clear();
-        log.info("afterClear mightContain={}", skuStatusClearExample.mightContain("sku-status-1"));
+        log.info("afterClear result={}", skuStatusClearExample.check("sku-status-1"));
     }
 }

@@ -16,7 +16,7 @@ With the queue Starter installed, `peach.delay.queue.enabled` defaults to `true`
 
 The independent `peach-redisson-starter` retains `peach.redis.mode / host / username / password` and adds optional `peach.redis.sentinel-username` and `peach.redis.sentinel-password` for Sentinel-specific credentials. Leaving these blank preserves existing behavior. Redisson TLS continues to use `peach.redis.redisson.ssl-enable`, independently of Jedis `peach.redis.ssl-enabled`. A nonzero database in Cluster mode fails at startup rather than silently accessing database zero. Production ACL, certificates and failover still require separate acceptance. The two Nacos templates share the same names and must never embed real credentials.
 
-Dynamic Bloom namespaces use a bounded local segment-handle cache (`peach.redis.bloom.local-cache-maximum-size`, default `4096`), with LRU eviction. The segment directory itself is always read from Redis to preserve cross-instance visibility; disabling `enable-local-cache` bypasses this handle cache.
+
 
 **Managed DelayQueue callbacks:** Automatic `ConsumerTask.execute` dispatch uses the `peach-virtual-thread` static group `delayqueue-worker` and never creates a private platform worker pool. Platform scheduler threads remain only for polling and lease heartbeat. Configure `peach.virtual-thread.groups.delayqueue-worker` with `max-concurrency` matching `peach.delay.queue.worker-count`, `max-pending: 0`, and `backpressure: REJECT`. The enabled Starter fails startup when the group is absent. Manual `pollOnce` remains synchronous on the caller's thread.
 
@@ -29,15 +29,15 @@ Dynamic Bloom namespaces use a bounded local segment-handle cache (`peach.redis.
 | `peach-redission-distributedlock-starter` | `@DistrbutedLock`, `DistributedLockTemplate`, `DistributedLocker` | Reentrant, fair, read/write lock strategies; annotation or programmatic locking; wait timeout | Inventory, account state, scheduler coordination | Historic annotation spelling; distinguish watchdog and explicit lease; retain database guards for critical operations |
 | `peach-redission-repeat-starter` | `@RepeatLimit` | Restrict concurrent submissions per business key, or reject repeats for a post-success window | Checkout, form submit, duplicate execution | Failure to persist a success marker raises an uncertain-result error; verify durable business state before retry |
 | `peach-redission-delayqueue-starter` | `DelayQueueContext`, `ConsumerTask`, `RedisDelayQueue` | One reliable Lua-backed queue: atomic claims, heartbeats, fenced ACK, bounded retries, DLQ and replay; isolated topic partitions | Order expiry and delayed business jobs | Legacy Redisson queue messages must be drained before switching; at-least-once, not exactly-once |
-| `peach-redission-bloomfilter-starter` | `BloomFilterService`, `BloomStatus`, `KeyNamingStrategy` / `BloomScalePolicy` / `CodecProvider` SPIs | Membership pre-check, batch add/query, segmented scaling, status/clear, extension SPI | SKU and content prefilters | Counters are per segment; old counters are lazily approximated from filter bits; segment lists are loaded from Redis to avoid stale cross-node negatives; authoritative lookup remains required |
+| `peach-redission-bloomfilter-starter` | `BloomFilterManager`, `BloomStatus` | Dynamic names, segmented growth, rebuild | Membership checks | Unknown results require a source lookup |
 
 ### Which module should I use?
 
 - **Lock:** use `DistributedLockTemplate` or annotation for resources shared across service instances; business side effects still need idempotency or version checks.
 - **Duplicate submit:** `@RepeatLimit` rejects repeated requests in a window; payment/order creation also requires uniqueness and durable idempotency.
 - **Delayed tasks:** `DelayQueueContext` uses the single reliable queue. Use the stable message-ID overload to reject duplicates; drain the historical Redisson queue before a deployment cutover.
-- **Segment metadata migration:** New counters include a segment identifier; the old shared counter remains for rollback. On first access an old segment's count is estimated with `count()` (approximate), and segment names are no longer cached as an uninvalidated local snapshot. Validate mixed-version rollout and rollback.
-- **Membership prefilter:** Bloom filters reduce unnecessary lookups, but positive results require authoritative lookup; errors reading Redis metadata must not mean “definitely absent”.
+
+- Only DEFINITELY_NOT_EXIST may skip lookup after complete synchronization. MIGHT_EXIST and UNKNOWN both require the authoritative source.
 - **RedisTemplate / Stream / Caffeine + Redis caching:** use [peach-redis](../peach-redis/README.en-US.md).
 
 ### Minimal Maven dependency (current repository)
@@ -135,6 +135,8 @@ Wrap the critical section with `DistributedLockTemplate.call` or `@DistrbutedLoc
 Delay-queue publishers and `ConsumerTask` share one topic. Return only after the real business action finishes. `delayqueue-worker` is a managed group: match `max-concurrency` to `peach.delay.queue.worker-count`, set `max-pending: 0` and `backpressure: REJECT`. Startup fails when the group is missing.
 
 A Bloom "might exist" result is only a pre-filter. Register `KeyNamingStrategy`, `CodecProvider` and `BloomScalePolicy` through SPI. Changing naming or codec changes the meaning of existing data. Warmup is not a database migration.
+
+Inject BloomFilterManager. Use `manager.<String>getFilter("file").check(fileId)`. Obtaining a handle creates no data. getOrCreate checks explicit BloomFilterOptions. Rebuild accepts a synchronous callback that must load all pages and cover concurrent inserts before returning. A failed or incomplete build cannot reject requests. Call suspend() before a synchronization gap and rebuild to resume. The existing filter is unavailable during an in-place rebuild. Configure shared defaults under peach.redis.bloom. Application name and logical name isolate the data. Nacos rebinding affects future allocations, the segment limit and the runtime switch. A filter disabled at startup has no bean.
 
 ## Repeat guard and lock lifecycle fixes
 

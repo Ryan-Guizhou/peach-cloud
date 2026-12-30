@@ -12,16 +12,10 @@ peach:
       consumer-type: group
     bloom:
       enabled: true
-      key-prefix: peach:quickstart:bloom
       initial-capacity: 1000
       false-positive-probability: 0.01
-      default-namespace: product-sku
   multicache:
     enabled: true
-    cache-names: [product-manager, product-annotation, scoped-product:catalog, scoped-product:inventory]
-    cache-prefix: peach:quickstart:multicache
-    redis:
-      default-expiration: PT10M
   delay:
     queue:
       enabled: true
@@ -40,10 +34,6 @@ peach:
       burst:
         max-concurrency: 1
         max-pending: 0
-        backpressure: REJECT
-      multicache-clear:
-        max-concurrency: 4
-        max-pending: 16
         backpressure: REJECT
       delayqueue-worker:
         max-concurrency: 4

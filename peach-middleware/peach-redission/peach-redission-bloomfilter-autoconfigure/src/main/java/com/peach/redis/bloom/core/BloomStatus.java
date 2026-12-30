@@ -59,6 +59,7 @@ public class BloomStatus {
         }
     }
 
+    public String state;
     public String namespace;
     public int segments;
     public String tailSegment;

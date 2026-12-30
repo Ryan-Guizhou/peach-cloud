@@ -2,8 +2,8 @@ package com.peach.redis.bloom.autoconfigure;
 
 
 import com.peach.redis.bloom.constant.SpiConstant;
-import com.peach.redis.bloom.core.BloomFilterService;
-import com.peach.redis.bloom.core.SegmentedBloomFilterService;
+import com.peach.redis.bloom.core.BloomFilterManager;
+import org.springframework.core.env.Environment;
 import com.peach.redis.bloom.spi.BloomScalePolicy;
 import com.peach.redis.bloom.spi.CodecProvider;
 import com.peach.redis.bloom.spi.KeyNamingStrategy;
@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.ServiceLoader;
 
 /**
- * 布隆过滤器的自动装配，提供默认的 {@link com.peach.redis.bloom.core.BloomFilterService} 实现。
+ * 布隆过滤器的自动装配，提供默认的 {@link com.peach.redis.bloom.core.BloomFilterManager} 实现。
  * 支持通过 SPI 覆盖命名策略、编解码器与扩容策略；
  * 同时允许用户自定义 Bean 覆盖（使用 @ConditionalOnMissingBean）。
  *
@@ -47,11 +47,11 @@ public class BloomFilterAutoConfiguration {
      */
     @Bean
     @Primary
-    @ConditionalOnMissingBean(BloomFilterService.class)
-    public BloomFilterService bloomFilterService(RedissonClient redissonClient,
-                                                 BloomFilterProperties properties) {
+    @ConditionalOnMissingBean(BloomFilterManager.class)
+    public BloomFilterManager bloomFilterManager(RedissonClient redissonClient,
+                                                 BloomFilterProperties properties, Environment environment) {
 
-        log.info("Starting BloomFilterService auto-configuration");
+        log.info("Starting BloomFilterManager auto-configuration");
 
         // 使用增强的SPI加载方法
         CodecProvider codecProvider = loadSpiImplementation(CodecProvider.class,
@@ -64,13 +64,13 @@ public class BloomFilterAutoConfiguration {
                 BloomScalePolicy.defaultPolicy(), SpiConstant.SCALE_POLICY_SPI_NAME);
 
         // 汇总报告
-        log.info("BloomFilterService Configuration Summary:");
+        log.info("BloomFilterManager Configuration Summary:");
         log.info("Codec Provider: {}", getImplementationName(codecProvider));
         log.info("Key Naming: {}", getImplementationName(keyNaming));
         log.info("Scale Policy: {}", getImplementationName(scalePolicy));
 
-        return new SegmentedBloomFilterService(redissonClient, properties,
-                codecProvider, keyNaming, scalePolicy);
+        return new BloomFilterManager(redissonClient, properties,
+                codecProvider, keyNaming, scalePolicy, environment.getProperty("spring.application.name", "local"));
     }
 
 
